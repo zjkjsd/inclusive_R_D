@@ -265,7 +265,7 @@ deficit of the exclusive lines), f_Λ from Λ_c⁺ X (B⁺ 2.1 +0.9 −0.6 %; B�
 *Input.* One official MC16rd file each of mixed and charged generic MC (experiment 18; 259,945 and
 204,379 events; 519,890 B⁰ and 408,758 B⁺ decays), run by the user through
 `scripts/mc_truth/b_decay_truth_basf2.py` (light-2609-luna); files in `Samples/mc_truth/`. Analysis:
-`scripts/mc_truth/truth_analysis.py`; summary table `Notebooks/Plotting/csv_output/truth_b_decays_summary.csv`.
+`scripts/mc_truth/truth_analysis.py`; summary table `csv_output/truth_b_decays_summary.csv`.
 Independent check (2026-11-20): a reimplementation reproduced every number; a code review found one
 bug (exclusive lines of class none/limit were given weight 1, undoing the P7 vetoes and the
 half_limit of 4319), fixed; numbers below are after the fix.

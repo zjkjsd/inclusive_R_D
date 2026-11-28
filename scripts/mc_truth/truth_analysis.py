@@ -6,7 +6,7 @@ Input: Samples/mc_truth/truth_mixed.root, truth_charged.root (b_decay_truth_basf
 Needs uproot, numpy, pandas and scripts/tools (decay_table, pdg_match).
 
 Run:  python3 scripts/mc_truth/truth_analysis.py [--toys 20000]
-Writes Notebooks/Plotting/csv_output/truth_b_decays_summary.csv and prints the tables.
+Writes csv_output/truth_b_decays_summary.csv and prints the tables.
 
 Definitions
 -----------
@@ -154,7 +154,7 @@ def main():
     ap.add_argument('--toys', type=int, default=20000)
     a = ap.parse_args()
     mt = dt.build_mode_table()
-    tab = pm.read_table(os.path.join(ROOT, 'Notebooks/Plotting/csv_output/b_mode_pdg_table.csv'))
+    tab = pm.read_table(os.path.join(ROOT, 'csv_output/b_mode_pdg_table.csv'))
     tab_lookup = {(int(m), tuple(k)): i for i, (m, k) in enumerate(zip(tab['mother_pdg'], tab['key']))}
     parts = []
     for fn, tree in (('truth_mixed.root', 'B0'), ('truth_charged.root', 'Bplus')):
@@ -220,7 +220,7 @@ def main():
     r_c = rates(b, b['c'].to_numpy())
     show = pd.concat({'raw': r_raw, 'piece-2 c': r_c}, axis=1)
     print(show.round(3).to_string())
-    show.to_csv(os.path.join(ROOT, 'Notebooks/Plotting/csv_output/truth_b_decays_summary.csv'))
+    show.to_csv(os.path.join(ROOT, 'csv_output/truth_b_decays_summary.csv'))
 
     # ---- 4. priors for N2 and r_s from the upper-vertex D_s and D rates (BaBar 2007)
     print('\n=== 4. Priors: N2 and r_s from D_s+ X (upper) and D0 + D+ X (upper), BaBar 2007')

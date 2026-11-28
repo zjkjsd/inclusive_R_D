@@ -43,6 +43,7 @@ Before that reprocessing, read `docs/NEXT_REPROCESSING.md` (variables to add to 
 | `scripts/tools/decay_table.py`, `scripts/tools/pdg_match.py` | BBbar model step B0: decay-file parser and classification; PDG comparison and per-line corrections (`Samples/dec/pdg_exceptions.json`) |
 | `scripts/mc_truth/` | Generator truth of MC16rd B decays (basf2 steering and analysis) |
 | `scripts/tests/` | Standalone tests for the modules in `scripts/tools/` |
+| `csv_output/` | Committed decision tables of the BBbar model: decay-mode tables per sample (`bbbar_modes_*.csv`, written by `utilities.export_bbbar_decay_mode_tables`), PDG comparison and per-line c (`b_mode_pdg_*.csv`, `b_mode_isospin_check.csv`, written by `scripts/tools/pdg_match.py`), generator-truth summary (`truth_b_decays_summary.csv`); the code writes here by absolute path (`utilities.CSV_DIR`, `pdg_match.CSV_DIR`), whatever the working directory. Moved from `Notebooks/Plotting/csv_output/` on 2026-11-28 |
 | `Notebooks/` | Training-set preparation, PID studies, truth checks, fitting examples, and validation plots |
 | `Fit_toys/` | Toy-fit workflow and example workspaces |
 | `docs/ANALYSIS_CONTEXT.md` | Physics categories, fit model, control regions, open issues, and editing guardrails |

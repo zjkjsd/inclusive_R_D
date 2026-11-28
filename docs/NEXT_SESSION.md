@@ -31,7 +31,7 @@ the history.
 > Code and data: `scripts/tools/decay_table.py` (decay-file parser, classification),
 > `scripts/tools/pdg_match.py` (PDG comparison and the per-line c; `python3 scripts/tools/pdg_match.py`;
 > exception actions include `external`, `sub_decay`, `override`, `tau_ratio`), `Samples/dec/pdg_exceptions.json`,
-> `Samples/dec/pdg_bf_B_2026.json` (cached PDG values), outputs in `Notebooks/Plotting/csv_output/`
+> `Samples/dec/pdg_bf_B_2026.json` (cached PDG values), outputs in `csv_output/`
 > (`b_mode_pdg_table.csv`, `b_mode_pdg_review.csv`, `b_mode_pdg_nodes.csv`, `b_mode_isospin_check.csv`, the
 > sample tables `bbbar_modes_*.csv`, `truth_b_decays_summary.csv`). The BBbar weights of the current tuning
 > are in `utilities.py` (`prepare_bbbar_reweighting`, `apply_bbbar_weights`) and

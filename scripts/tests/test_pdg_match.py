@@ -4,7 +4,7 @@ Run from the repository root:  python3 scripts/tests/test_pdg_match.py
 
 The tests need only files of the repository: the decay file, evt.pdl, the cached PDG table
 (Samples/dec/pdg_bf_B_2026.json), the exceptions file and the decay-mode tables in
-Notebooks/Plotting/csv_output. They do not import the `pdg` package and need no network.
+csv_output. They do not import the `pdg` package and need no network.
 """
 import json
 import math

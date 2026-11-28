@@ -9,8 +9,8 @@
 !Notebooks/Plotting/
 !Notebooks/Plotting/plots/
 !Notebooks/Plotting/plots/bdt_cut_optimization/
-!Notebooks/Plotting/csv_output/
-!Notebooks/Plotting/csv_output/*.csv
+!csv_output/
+!csv_output/*.csv
 !Notebooks/Old_tests/
 !Notebooks/figures/
 !Recon_scripts/

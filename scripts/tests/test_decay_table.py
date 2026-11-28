@@ -3,7 +3,7 @@
 Run from the repository root:  python3 scripts/tests/test_decay_table.py
 
 The tests need only the files in the repository: the decay file, evt.pdl and the decay-mode
-tables in Notebooks/Plotting/csv_output. The reference sample is bbbar_modes_run1_e_combCR.csv
+tables in csv_output. The reference sample is bbbar_modes_run1_e_combCR.csv
 (run1 e, MC_e_comb); the other bbbar_modes_*.csv files are checked with validation_report.
 """
 import os
@@ -18,7 +18,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
 import decay_table as dt  # noqa: E402
 
-CSV_DIR = os.path.join(ROOT, 'Notebooks', 'Plotting', 'csv_output')
+CSV_DIR = os.path.join(ROOT, 'csv_output')
 REFERENCE = os.path.join(CSV_DIR, 'bbbar_modes_run1_e_combCR.csv')
 # table name -> (component, side, B type) in the per-sample files
 TABLE_KEYS = {'comb_charged_Dside': ('comb', 'D', 521), 'comb_charged_ellside': ('comb', 'ell', 521),
@@ -415,7 +415,7 @@ def _utilities_functions():
     that the test needs numpy and pandas only (importing utilities needs uproot, lightgbm, ...)."""
     import re
     src = open(os.path.join(ROOT, 'scripts', 'tools', 'utilities.py')).read()
-    ns = {'np': np, 'pd': pd}
+    ns = {'np': np, 'pd': pd, 'CSV_DIR': CSV_DIR}
     for start in ('QUARK_LIKE_PDG = ', 'def decay_mode_table', 'def b_ancestry_check',
                   'def export_bbbar_decay_mode_tables'):
         a = src.index(start)

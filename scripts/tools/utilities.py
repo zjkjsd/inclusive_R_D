@@ -1948,7 +1948,13 @@ def b_ancestry_check(df, side, label=''):
     return res
 
 
-def export_bbbar_decay_mode_tables(samples, tag, out_dir='csv_output', selection='',
+# Folder of the decision tables (decay-mode tables, PDG comparison, truth summaries) at the
+# repository root; independent of the working directory of the calling notebook.
+import os as _os
+CSV_DIR = _os.path.normpath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..', 'csv_output'))
+
+
+def export_bbbar_decay_mode_tables(samples, tag, out_dir=CSV_DIR, selection='',
                                    weight_col=None, overwrite=False):
     """Write the decay-mode table of the BBbar background of one sample and run the sanity checks.
 
@@ -1964,7 +1970,7 @@ def export_bbbar_decay_mode_tables(samples, tag, out_dir='csv_output', selection
     tag : short name of the sample, used in the file name and written to the `tag` column.
         Suggested form: '<run>_<channel>_<region>', e.g. 'run1_e_combCR', 'run2_mu_wc_combCR',
         'run2_e_SR'. Letters, digits, '_', '-', '+' and '.' only.
-    out_dir : output directory.
+    out_dir : output directory; default `CSV_DIR` (`csv_output/` at the repository root).
     selection : the cut that defines the sample (free text, written to the `selection` column), so
         that the file documents itself.
     weight_col : optional column with the candidate weight (e.g. the PID weight). Its sum goes to
