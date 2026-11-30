@@ -142,8 +142,10 @@ Summary of the answer forwarded by the user (the full text is with the user):
 Our reading (2026-11-30; `docs/B0_MODEL_CODE_REVIEW.md`, 3.2): the arithmetic reproduces; the reply confirms
 the leftover (0.26 % against our 0.29–0.31 %, the difference being the D₀\* rate) and treats it as an
 uncertainty, which is what our model does (masked lines at nominal, a one-sided nuisance up to the leftover).
-Two follow-up points: the reply uses D₀\* = 0.126 % (HFLAV) while the xwiki table gives 0.08 %; and whether the
-leftover is better generated as D₀\*ℓν (LLSW) than with the Goity–Roberts lines.
+Two follow-up points: (1) the reply uses the full D₀\*ℓν rate 0.126 % (= HFLAV product 0.084 % × 1/f_π, f_π = 2/3),
+while the 2023 table of the xwiki page lists D₀\* = 0.08 %, which equals the product without 1/f_π (the D₁, D₁′
+and D₂\* entries of the same table include it): is the D₀\* entry missing the factor 3/2? (2) Would the leftover
+be better generated as D₀\*ℓν (LLSW) than with the Goity–Roberts lines?
 
 ## Sources
 

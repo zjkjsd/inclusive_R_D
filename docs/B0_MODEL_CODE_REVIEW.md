@@ -281,7 +281,20 @@ Dπ average 0.385 → 0.577; 5.7σ with the HFLAV error). *Assessment:* consiste
 masked lines), and a one-sided nuisance whose full range is the leftover: our remainders × 3/2 are 0.29 %
 (B⁰; 0.31 % in B⁺ normalization) and 0.30 % (B⁺) for Dπ, 0.06 % (B⁰) and 0.002 % (B⁺) for D\*π, i.e. ν = 1 is
 about 1σ of their residual. The difference between their 0.26 and our 0.30 is the D₀\* rate: the reply uses
-0.126 % (B⁺) = HFLAV, while the xwiki table, and our model since 4.7, use 0.08 %. Open, for the user to raise
+0.126 % (B⁺) = HFLAV, while the xwiki table, and our model since 4.7, use 0.08 %. *Re-read 2026-11-30
+(user's question on the 3/2).* The 3/2 is 1/f_π with f_π = B(D\*\* → D(\*)π⁺)/B(D\*\* → D(\*)π) = 2/3 (xwiki,
+section B → D\*\*ℓν: the isospin Clebsch–Gordan of an I = ½ state into D(\*)(I = ½) + π(I = 1); the experiments
+reconstruct only the charged-pion mode). Both the measured inclusive Dπℓν (charged-pion modes) and the
+D\*\* products (Tables 34–37, charged-pion modes) are multiplied by it to get all pion charges; in the
+difference it cancels (residual 0.17 % per charged mode). In the reply 0.084 % is the HFLAV product
+B(B⁻ → D₀\*⁰ℓν) × B(D₀\*⁰ → D⁺π⁻) and 0.126 % the full D₀\*ℓν rate. In the xwiki HFLAV-2023 table D₁ (0.64),
+D₁′ (0.28) and D₂\* (0.32) are full rates (their products × 3/2, as in the reply: 0.405 + Dππ, 0.278, 0.194 +
+0.128), and the older tables give D₀\* = 0.28 × 3/2 = 0.42 %; the 2023 D₀\* entry, 0.08 %, equals the product
+without the 3/2. So the table's D₀\* is very likely the charged-pion product, and the full rate consistent with
+the reply is 0.126 % (B⁺), 0.117 % (B⁰). Our model took 0.08 % as the full rate (4.7). Question (1) to the
+group therefore reads: is the D₀\* entry of the 2023 table missing the factor 1/f_π? If yes: D₀\*ℓν +0.046 /
++0.043 % (B⁺ / B⁰), the D(\*)η gap −0.023 % per mode to keep X_c closed, and our Dπ remainder becomes their
+0.26 %. Open, for the user to raise
 with the group: (1) which D₀\* rate the generic-MC recommendation means (0.08 or 0.126 %; with 0.126 the D(\*)η
 gap would shrink by about 0.046 % per flavor to keep the inclusive closed); (2) whether the Dπ leftover is
 better carried by the D₀\*ℓν lines (S-wave, LLSW form factors) than by the masked Goity–Roberts lines, given
@@ -311,8 +324,10 @@ the parameters start at their prior centres (4.1 D).
 
 *Open from M2 (2026-11-30).* (1) The B⁰ and B̄⁰ PYTHIA blocks use different PYTHIA modes on two lines
 (2142–2143: PYTHIA 43; 3952–3953: 65 and 63; B⁺ 5509–5510 and B⁻ 7052–7053: 43; the B_s blocks use 65 in
-both conjugates, 7449/7904); mean n of B⁰ and B̄⁰ PYTHIA decays differs by
-0.01 only; the meaning of the modes is to be checked in the PYTHIA 8 manual (pythia.org redirects to
-pythia8.web.cern.ch, refused by the proxy on 2026-11-30); listed in `docs/DECAY_FILE_ISSUES_FOR_BELLE2.md`.
-(2) The ntuple slot order is assumed equal to the generator order (first 7 daughters); a check on one ntuple
-event would settle it. (3) The two SLME questions above.
+both conjugates, 7449/7904). PYTHIA 8 manual (ParticleDecays; read 2026-11-30 from a GitHub mirror of the
+htmldoc, the official pythia.org redirects to pythia8.web.cern.ch, refused by the proxy): 43 = random
+multiplicity ≥ 3, 63/65 = fixed multiplicity 3/5. Generator truth shows no effect (B⁰ and B̄⁰ single-charm
+PYTHIA multiplicity distributions agree within 0.5 point per bin); listed in
+`docs/DECAY_FILE_ISSUES_FOR_BELLE2.md` (6e); no action for the model. (2) The ntuple slot order is taken equal
+to the generator order (first 7 daughters), as instructed by the user (2026-11-30). (3) The SLME questions
+above.
