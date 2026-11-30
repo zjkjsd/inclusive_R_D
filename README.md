@@ -47,7 +47,7 @@ Before that reprocessing, read `docs/NEXT_REPROCESSING.md` (variables to add to 
 | `Notebooks/` | Training-set preparation, PID studies, truth checks, fitting examples, and validation plots |
 | `Fit_toys/` | Toy-fit workflow and example workspaces |
 | `docs/ANALYSIS_CONTEXT.md` | Physics categories, fit model, control regions, open issues, and editing guardrails |
-| `docs/BDT_OPTIMIZATION_AND_BBBAR_PLAN.md` | Plan and status of the BDT optimization and the BBbar background model; the B0 review records are `docs/B0_PIECE*_REVIEW.md`, the next-session prompt `docs/NEXT_SESSION.md` |
+| `docs/BDT_OPTIMIZATION_AND_BBBAR_PLAN.md` | Plan and status of the BDT optimization and the BBbar background model; the B0 review records are `docs/B0_PIECE*_REVIEW.md` and, for the coding of the model, `docs/B0_MODEL_CODE_REVIEW.md`, the next-session prompt `docs/NEXT_SESSION.md` |
 | `Old_scripts/` | Superseded implementations retained for reference; do not use as the default workflow |
 | `Samples/` | Local grid ntuples (never commit these; create/download locally); exception: the committed inputs `Samples/dec/` (decay file, evt.pdl, PDG cache, exceptions) and `Samples/mc_truth/` (generator-truth files) |
 

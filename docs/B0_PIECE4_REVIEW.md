@@ -459,7 +459,9 @@ variant, while the absolute level is uncertain by a factor 3 and stays with N₂
 that moves our transfers (CR → WC up to about 1.5 %). The four closure channels contain no D⁺ and pull in
 opposite directions (PYTHIA's b → cc̄s composition off by factors 2–3), so they are reported, not fitted;
 the unmeasured B⁰ ψ(3770)K\* lines (593–607) keep c = 1 ± 1 with a note. Implementation: with the tuning
-code (B4); the closure table in piece 7.
+code (B4); the closure table in piece 7. *Note (2026-11-30, M1 of `docs/B0_MODEL_CODE_REVIEW.md`):* the
+unmeasured ψ(3770) lines (597–607; 4163–4169) are in N₂ (decision 3.3 of piece 3: charmonium of any mass),
+their 1 ± 1 is not drawn in the toys; 592–594 (ψ(3770)K⁰) are measured by isospin (c 0.503).
 
 ### 3.5 The D₁(2420) decay table (opened 2026-11-25)
 
