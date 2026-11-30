@@ -232,9 +232,125 @@ def test_share_table():
     assert s.loc['no ancestor B'].abs().max() == 0
 
 
+# --------------------------------------------------------------------------------------------
+# M2: parameterized weights
+# --------------------------------------------------------------------------------------------
+_W = None
+_CLS = None
+
+
+def weights():
+    global _W
+    if _W is None:
+        _W = bm.ModelWeights(model())
+    return _W
+
+
+def classified():
+    global _CLS
+    if _CLS is None:
+        _CLS = bm.load_classified(sorted(glob.glob(os.path.join(CSV_DIR, 'bbbar_modes_*.csv'))), model())
+    return _CLS
+
+
+def table_as_classes(sel):
+    """Rows of the PDG table as B decays (m_row = their position), for rate checks."""
+    t = model().table
+    pos = np.flatnonzero(sel)
+    return pd.DataFrame({'m_class': t['m_class'].to_numpy()[pos], 'm_row': pos,
+                         'm_c': np.nan_to_num(t['c'].to_numpy()[pos], nan=1.0), 'n_body': 0}), pos
+
+
+def test_d1_weights():
+    w2, w3 = bm.d1_weights()
+    assert abs(w2 - 1.0731) < 5e-5 and abs(w3 - 0.8907) < 5e-5          # pdg_exceptions.json values
+    for k in (-2, -1, 0, 1, 2):
+        a, b = bm.d1_weights(k)
+        assert abs(bm.D1_BF_2BODY * a + bm.D1_BF_3BODY * b - 1) < 1e-12
+    w = weights().d1_weight([10413, -10423, -413, 413, 411, 413], [511, 521, -10413, 423, 10413, 10423],
+                            bm.start_params())
+    assert np.allclose(w, [w3, w3, w2, 1, 1, w2])
+
+
+def test_norms_and_eps_rate():
+    W = weights()
+    assert abs(W.R[511] - 5.8504) < 1e-3 and abs(W.R[521] - 7.1885) < 1e-3
+    for b in ('511', '521'):
+        cr = W.norms['per_b'][b]['class_rates']
+        r = W.R[int(b)]
+        for eps in (-0.2, 0.2, 0.6):
+            new = cr['n1_py_same'] * (1 - eps) + cr['n1_py_other'] * (1 + eps * r)
+            assert abs(new - cr['n1_py_same'] - cr['n1_py_other']) < 1e-12
+        # the slope keeps every PYTHIA cell's rate at generator level
+        for cell, cnt in W.norms['per_b'][b]['n_body_counts'].items():
+            cnt = np.asarray(cnt, float)
+            if cnt.sum() == 0:
+                continue
+            for a in (-0.3, 0.2):
+                n = np.arange(len(cnt))
+                assert abs((cnt * np.exp(a * n)).sum() / W.slope_norm(int(b), cell, a) - cnt.sum()) < 1e-6 * cnt.sum()
+
+
+def test_rate_conservation_table():
+    """theta and the three gap nuisances keep the rate per (B flavor[, lepton]) (M2-b, M2-e)."""
+    W = weights()
+    t = model().table
+    bf = t['bf_mc'].to_numpy()
+    for cls_set, over in (((('n2_theta_direct', 'n2_theta_rest')), dict(theta=-0.35)),
+                          (bm.GAP_CLASSES, dict(k_dds=1.0)), (bm.GAP_CLASSES, dict(nu_nonres=1.0)),
+                          (bm.GAP_CLASSES, dict(k_etapipi=1.0)), (bm.GAP_CLASSES, dict(k_etapipi=-0.7))):
+        for mo in (511, -511, 521, -521):
+            sel = t['m_class'].isin(cls_set).to_numpy() & (t['mother_pdg'].to_numpy() == mo)
+            cl, pos = table_as_classes(sel)
+            w0 = W.side_weight(cl, abs(mo), bm.neutral_params())
+            w1 = W.side_weight(cl, abs(mo), bm.neutral_params(**over))
+            assert abs((bf[pos] * (w1 - w0)).sum()) < 1e-12, (cls_set, over, mo)
+            assert (w1 >= 0).all() or over.get('k_etapipi', 0) < 0, (over, mo)
+    # the moved non-resonant rate equals the node remainders x 3/2 per flavor and lepton
+    sel = (t['m_class'] == 'sl_gap_nonres').to_numpy() & (t['mother_pdg'].to_numpy() == 511)
+    cl, pos = table_as_classes(sel)
+    moved = (bf[pos] * W.side_weight(cl, 511, bm.neutral_params(nu_nonres=1.0))).sum()
+    rem = W.nonres_remainder
+    assert abs(moved - 2 * 1.5 * (rem[(511, 'D')] + rem[(511, 'Dst')])) < 1e-12        # e and mu
+    assert abs(rem[(511, 'D')] - 0.001924) < 2e-6                                       # S042.311
+
+
+def test_side_weight_rules():
+    W = weights()
+    p = bm.start_params(N1=1.2, N2=0.9, r_s=1.1, eps=0.2, a=0.0)
+    cl = pd.DataFrame({'m_class': ['veto', 'n1_excl', 'n2_ds_excl', 'n1_py_same', 'n1_py_other', 'xu_lnu',
+                                   'sl_rsl', 'meas_exact'],
+                       'm_row': [0, 1, 2, -1, -1, 3, 4, 5], 'm_c': [0.0, 0.5, 1.0, 1.0, 1.0, 1.0, 0.95, 0.8],
+                       'n_body': 4})
+    w = W.side_weight(cl, 511, p)
+    assert np.allclose(w, [0, 0.6, 0.99, 1.2 * 0.8, 1.2 * (1 + 0.2 * W.R[511]), 1.0, 0.95, 0.8])
+    assert (W.side_weight(cl, 0, p) == 1).all()
+    assert bm.prior_penalty(bm.start_params()) < 1e-12
+    assert abs(bm.prior_penalty(bm.start_params(r_bg=1.86)) - 1) < 1e-12
+    assert abs(bm.prior_penalty(bm.start_params(eps=0.4)) - 1) < 1e-12
+    assert bm.prior_penalty(bm.start_params(nu_nonres=1.5)) == np.inf
+    # D-side rule: a full 7-slot PYTHIA list without stored charm is N1 'rest' on the D side only
+    d = lst(211, -211, 211, -211, 111, 111, 111)
+    r = bm.classify_lists(d, 511, model())
+    assert r['m_class'].iat[0] == 'charmless_py' and r['list_state'].iat[0] > 0
+    assert bm.apply_d_side_rule(r.copy())['m_class'].iat[0] == 'n1_py_rest'
+
+
+def test_first_order_effects():
+    """eps and theta reproduce the M2 facts (raw MC, comb both sides, docs/B0_MODEL_CODE_REVIEW.md M2)."""
+    W = weights()
+    e = bm.first_order_change(classified(), W, bm.neutral_params(eps=0.2))
+    assert abs(e['combCR'] + 4.409) < 0.01 and abs(e['SR'] + 2.863) < 0.01 and abs(e['WC'] - 1.455) < 0.01, e
+    e = bm.first_order_change(classified(), W, bm.neutral_params(theta=-0.35))
+    assert abs(e['combCR'] + 2.075) < 0.01 and abs(e['SR'] + 2.247) < 0.01 and abs(e['WC'] + 1.069) < 0.01, e
+    e = bm.first_order_change(classified(), W, bm.neutral_params(a=0.1))   # slope: changes shapes and selection only
+    assert all(abs(v) < 3 for v in e.values()), e
+
+
 TESTS = [test_every_row_has_a_class, test_theta_family, test_class_rules_on_lines, test_draw_rules,
          test_own_row_c_for_anti_b, test_flavor_ambiguous_same_c, test_pythia_eps_rule,
-         test_classify_side_and_samples, test_share_table]
+         test_classify_side_and_samples, test_share_table, test_d1_weights, test_norms_and_eps_rate,
+         test_rate_conservation_table, test_side_weight_rules, test_first_order_effects]
 
 
 def main():

@@ -124,6 +124,27 @@ measured 0.536 ± 0.028 %. Saturated; masking is fine here.
    1196700001–04, 1196708000/01, 1296700001–04, 1296708000/01)? The FEI-skimmed uDSTs listed in
    BELLE2-NOTE-PH-2026-035 cannot be used by analyses with a different selection.
 
+## Reply of the working group (received 2026-11-30)
+
+Summary of the answer forwarded by the user (the full text is with the user):
+
+- With HFLAV 2023 (PRD 113, 012008, Tables 33–37), B⁰ results converted to B⁺ with τ⁺/τ⁰ = 1.076 ± 0.004 and
+  all pion charges (× 3/2): inclusive Dπℓν 0.577 ± 0.022 %, D\*πℓν 0.837 ± 0.031 %.
+- Resonant D\*\* → D(\*)π: Dπ 0.320 ± 0.281 % (D₀\* 0.084 × 3/2 = 0.126 ± 0.285, D₂\* 0.085 × 1.52 × 3/2 = 0.194 ±
+  0.023); D\*π 0.810 ± 0.027 % (D₁′ 0.278, D₂\* 0.128, D₁ 0.405).
+- Residuals: **Dπ 0.26 ± 0.28 % (0.9σ), D\*π 0.03 ± 0.04 % (0.7σ)**; compatible with zero, so non-resonant
+  D(\*)πℓν stays at zero in the gap calculation.
+- Caveat: the D₀\* uncertainty is inflated from 0.021 to 0.19 (Belle and BaBar disagree, χ² 11/1); with the
+  HFLAV uncertainty the Dπ residual would be 0.26 ± 0.04 (5.7σ). D₀\* is an S-wave and behaves much like phase
+  space; the EvtGen PHSP model misses the V−A structure and the Goity–Roberts model gives a wrong lepton
+  spectrum.
+
+Our reading (2026-11-30; `docs/B0_MODEL_CODE_REVIEW.md`, 3.2): the arithmetic reproduces; the reply confirms
+the leftover (0.26 % against our 0.29–0.31 %, the difference being the D₀\* rate) and treats it as an
+uncertainty, which is what our model does (masked lines at nominal, a one-sided nuisance up to the leftover).
+Two follow-up points: the reply uses D₀\* = 0.126 % (HFLAV) while the xwiki table gives 0.08 %; and whether the
+leftover is better generated as D₀\*ℓν (LLSW) than with the Goity–Roberts lines.
+
 ## Sources
 
 - Belle II xwiki, Physics SLMissing / MC Samples WG1, "Correction of BF(B to Xc l ν) in generic MC",

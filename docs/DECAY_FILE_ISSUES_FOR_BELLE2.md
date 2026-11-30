@@ -177,6 +177,12 @@ Xc ℓν) in generic MC", HFLAV 2023 table (version of 2026-11-17).
 | 6d.5 | B⁰ 417, 418 (B⁺ 4055, 4056): D\*τν, Dτν | HQET3 (CLN) with HFLAV 2016 parameters; BF = R(D) 0.299, R(D\*) 0.258 × the light-lepton BF | the light-lepton partners 366/367 (3998/3999) use BGL (arXiv:2008.09341, 1510.03657); Belle II analyses reweight both to BLPRXP (arXiv:2206.11281: R(D) = 0.288, R(D\*) = 0.249) | τ and light-lepton modes of the same transition use different form-factor families (EvtBGLFF cannot generate D\*τν) | one FF family for ℓ and τ, e.g. BLPRXP |
 | 6d.6 | `evt.pdl` D₁′(2430) (D'_1±, D'_10) | 2427 MeV / 384 MeV (release 08) | release-09 evt.pdl 314 MeV (basf2 main 2412 / 314 MeV) | already changed after release 08. MC16rd broad-D\*\* lineshapes use 384 MeV; MCAmbulance (defaults 314 MeV, release-09) scales D₁′ℓν weights by 0.960 (e, μ) / 0.981 (τ) | none for the file; a note for MC16rd users |
 
+## 6e. PYTHIA mode differs between the B⁰ and B̄⁰ blocks (added 2026-11-30)
+
+| # | Lines (conjugates) | Decay file | Expected | Effect | Proposed fix |
+|---|---|---|---|---|---|
+| 6e.1 | B⁰ 2142, 2143; B̄⁰ 3952, 3953 | B⁰: `u anti-d anti-c d` 0.0447 and `u anti-s anti-c d` 0.0204 with `PYTHIA 43`; B̄⁰: the conjugates with `PYTHIA 65` and `PYTHIA 63` | the same PYTHIA mode in both conjugate blocks, as for every other B⁰/B̄⁰, B±, B_s line (B⁺ 5509–5510 and B⁻ 7052–7053: 43; B_s 7449/7904: 65 in both) | 6.5 % of B⁰ decays generated with a different PYTHIA matrix-element mode than their conjugates; mean number of daughters of B⁰ and B̄⁰ PYTHIA decays differs by 0.01 only (generator truth, 2026-11-30); the meaning of the modes is not yet checked against the PYTHIA 8 manual | use one mode for both blocks |
+
 ## 7. Related PDG listing issues (for information)
 
 These affect anyone who copies PDG values into a decay file:

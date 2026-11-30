@@ -7,7 +7,7 @@ every point opens with a short *context* paragraph, then facts, options with a r
 decision; a decision is entered only after it was discussed and agreed. Status labels: OPEN, AGREED
 (decided, not implemented), DONE (implemented, tests pass).
 
-Last updated: 2026-11-30 (M1 decided and implemented; the user's comments on the scope recorded in 3.1).
+Last updated: 2026-11-30 (M1 and M2 decided and implemented; SLME reply on non-resonant D(\*)πℓν in 3.2).
 
 Line numbers refer to `Samples/dec/DECAY_BELLE2_rel08.DEC`. "Yield" means the PID-weighted comb + hadB
 yield of the 12 sample tables `csv_output/bbbar_modes_*.csv` (e and μ, run1 and run2 summed), per region
@@ -19,7 +19,7 @@ yield of the 12 sample tables `csv_output/bbbar_modes_*.csv` (e and μ, run1 and
 |---|---|---|---|
 | – | Order and code layout | AGREED (2026-11-28), section 3.0 | order M1 → M2 → M3 (decision, probably deferred) → B1 on the mode tables → M4 → M5 → M6; modules `scripts/tools/bbbar_model.py` (M1, M2, M3 hook, B1 composition) and `scripts/tools/bbbar_toys.py` (M4, M5); inputs and outputs in section 2; tests `scripts/tests/test_bbbar_model.py`, `test_bbbar_toys.py`; merged into `utilities.py` once B0 is complete (piece 5) |
 | M1 | Line lookup and model class per B decay | AGREED (2026-11-30); DONE (2026-11-30, `scripts/tools/bbbar_model.py`, 9 tests), section 3.1 | **(a)** key = (signed flavor, `mode_key` of the stored order without trailing photons) into `b_mode_pdg_table.csv`, c from the decay's **own** row (anti-B rows included; not from the partner, not `dmID`); precedence veto → semileptonic → inclusive → measured (by `how`) → θ family → N₂ D_s class → N₂ → N₁ → charmless; flavor-unknown exclusive decays (same order in both blocks) take the BF-weighted mean of the B⁰ and B̄⁰ rows (changed from "the B⁰ row" on 2026-11-30; the rows agree for 509 of 515 such final states and all 57 in the samples); truncated 7-slot lists classified by stored content and flagged; ψ(3770) lines in N₂ (593/594 stay measured, isospin); b → u W(→ cs̄) lines in N₁ by content; B⁰ → D_sD_s in the D_s class; D_s(\*)Kℓν fixed PDG c, no parameter; X_uℓν, charmless τ and X_s weight 1, no parameter, not under the slope a. **(b)** the toys draw by class: measured hadronic (exact, product, nonres, isospin, external; node lines through their inputs), the r_SL lines (D, D\*, D₁, D₂\* ℓν), τ lines (R and partner as separate sources), charmless lines (1 ± 1 or limit/2 ± limit/2, truncated at 0); not drawn: N₁/N₂ lines (half_limit and limit ones included; nominal weight N × c), broad D\*\* and all gap lines (the PDG π⁺π⁻ lines included), X_uℓν; N₁/N₂ lines feeding a remainder keep the remainder at its nominal value (0.012 % of the yield); r_SL prior vs drawn σ_c overlap revisited at B3. **(c)** charmonium-only decays stay in N₂; the N₂ prior was fitted to ≥ 2 open charm only (mismatch 0.71 % of B decays, 0.027 % of the yield; recorded). **(d)** weights act on comb (product over its two B decays) and hadB (its B) only; subject to change: applying them to every component in the tuning regions (user's point, 2026-11-30), provided the same weights enter the SR templates (B9); the component scope is a parameter of the code |
-| M2 | Parameterized weights: r_SL, r_broad+gap, 4.7 composition nuisances, ε (R from truth with the M1 rule), θ, D₁ table | OPEN | – |
+| M2 | Parameterized weights | AGREED (2026-11-30); DONE (2026-11-30, `bbbar_model.ModelWeights`, `scripts/mc_truth/model_norms.py` → `Samples/dec/bbbar_model_norms.json`, 5 more tests), section 3.2 | **(a) ε**: R = N_same/N_other computed in code from truth with the M1 7-slot rule, **5.8504 (B⁰), 7.1885 (B⁺)** (rate kept exactly); prior 0.2 ± 0.2 kept; D-side rule: a D-side PYTHIA list (full or truncated) without stored charm → `n1_py_rest`. **(b) θ**: ratio Σ BF·c direct/rest per flavor from the table (0.833 B⁰, 0.310 B⁺), start −0.35, constrained parameter. **(c) D₁**: × w₃ if \|D_genMotherPDG\| ∈ {10413, 10423}, × w₂ if \|D_genMotherPDG\| = 413 and \|D_genGMPDG\| ∈ {10413, 10423}; w₂ = 0.6429/0.5991 = **1.07311** + 0.046 κ, w₃ = (1 − 0.5991 w₂)/0.4009 (**0.89075**; rate exact; σ(w₃) = 0.069 by conservation, the record's 0.076 superseded); candidate chain only; one toy source with the D₁-table c (M4). **(d)** r_SL Gaussian 1.00 ± 0.05; r_broad+gap lognormal, median 1, σ_ln = ln 1.86 = 0.621; both common to B⁰/B⁺. **(e)** gap nuisances per (flavor, lepton), rate-conserving: D/D\* κ: D-type gap lines × (1 + 0.5κ), D\*-type × (1 − 0.5κ S_D/S_D\*); non-resonant ν ∈ [0, 1] (half-Gaussian, nominal 0): masked lines get ν × the node remainder (charged pion; π⁰ half), the rate taken from the D(\*)η lines; η/ππ κ: 0.5κ of the η rate moved to the ππ lines, spread by BF_MC. **(f) a**: n = 7-slot n_body; w = exp(a n)/⟨exp(a n)⟩ per (\|B\|, PYTHIA cell) at generator level (rate kept per cell); one a; charmless PYTHIA under a. **(g)** one N₁ (free, start 1) for B⁰ and B⁺, compared with the unitarity values **1.134 / 1.170** (not k); N₂, r_s as decided. **(h)** code as listed; the tuning adapter and the removal of the old fakeD factors in M6 |
 | M3 | Gap-shape proxy (4.7 d) | OPEN | – |
 | M4 | Source model of the c and toy generator (4.2) | OPEN | – |
 | M5 | Propagation through the linearized tuning; eigen-NPs | OPEN | – |
@@ -112,6 +112,10 @@ to 0.1 point; scripts in the session scratchpad `m1/`).*
 | r_broad+gap: gap non-resonant D(\*)π (masked, c = 0) | 0.53 / 0.00 | 0.61 / 0.00 | 0.2 / 0.0 | 1.2 / 0.0 | 0.0 / 0.0 | 0.2 / 0.0 | 1.2 / 0.0 | 0.0 / 0.0 | 0.2 / 0.0 | 2.2 / 0.0 | 0.2 / 0.0 |
 | other (charmless, X_uℓν, D_sKℓν, X_s, vetoed) | 2.58 / 2.31 | 2.42 / 2.31 | 0.1 / 0.1 | 1.0 / 1.0 | 0.0 / 0.0 | 0.1 / 0.1 | 0.9 / 0.9 | 0.0 / 0.0 | 0.1 / 0.1 | 1.5 / 1.5 | 0.0 / 0.0 |
 | sum | | | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 |
+
+   *Note (2026-11-30, M2-a):* with the D-side rule (a D-side PYTHIA list with 7 filled slots and no stored
+   charm is N₁ "rest") about 0.1 % of the comb D yield moves from "other" to "N₁ PYTHIA rest" in every
+   region (CR, SR, WC: 0.0 → 0.1 and 0.1 → 0.0 in the table above); no other cell changes by more than 0.05.
 
 7. Points where the records were silent or contradicted each other: every unmeasured hadronic line has
    c = 1 ± 1 in the table (piece-3 3.6), while 4.1 does not draw the N₁/N₂ lines (they carry σ on 8.2 % of
@@ -209,7 +213,106 @@ flavor in proportion to its BF. **Decision (2026-11-30, user): switch to the BF-
   with the same rule.
 - The ε sample shares of piece-4 3.3 (B⁰ "same" 52 / 37 / 49 % of CR / SR / WC) are not reproduced (now 29 /
   23 / 25 % of the region yield, 40 / 36 / 43 % of the comb D side); to be redone in M2 with the refreshed
-  lower-vertex rates.
+  lower-vertex rates. *Correction (2026-11-30, M2 facts):* this was a normalization mismatch, not a
+  discrepancy: the 3.3 numbers reproduce exactly (52.11 / 36.97 / 48.76 %) with comb counted on both sides in
+  the numerator and once in the denominator, i.e. a first-order sensitivity, not a share of the yield.
 - The yield-by-class table of the plan (B.13) predates the piece-3 externals (about 3 % of the yield moved
   from "had. none" to "had. exact"), and an exact → node shift of 1–6 points is already in the repository's
   first commit; update when the plan is next revised.
+
+### 3.2 M2: parameterized weights (opened 2026-11-30)
+
+*Context.* M1 gives every B decay a class and a nominal c. M2 turns the piece-4 parameters into weights on
+those classes: N₁, N₂, r_s, ε, θ, the PYTHIA slope a, r_SL, r_broad+gap and the three gap nuisances of 4.7, plus
+the D₁(2420) weight on the candidate D's chain. The per-B weight is c × the parameters of its class; comb
+multiplies its two B, hadB has one; the D₁ factor multiplies the event once. The tuning (B4, wired in at M6)
+fits the parameters; B3 tests which of them the data determine.
+
+*Facts (2026-11-30; four agents, the key numbers recomputed by an independent fifth; scripts in the session
+scratchpad `m2/`).*
+- ε: the record's R = 6.0 / 7.5 counts first-generation lower-vertex charm only (reproduced: 6.0005 /
+  7.4814); the agreed definition, and the M1 code, also classify the upper-vertex D of b → ucs̄ (2150, 5515)
+  by the charge rule (0.19–0.21 % of B decays), which gives R = 5.8504 / 7.1885 (7-slot code rule; 5.8196 /
+  7.1897 with 12 slots). Only the R of the same rule keeps the rate; 6.0 / 7.5 adds +0.156 / +0.246 % of B
+  decays at ε = 0.2. Lower-vertex D± X / D⁰ X with the current c (truth): B⁰ 46.64 / 38.39 %, B⁺ 6.67 /
+  77.64 %; BaBar-matching ε (3.3 method, slopes recomputed): B⁰ 0.465 ± 0.158 (D±), 0.45 ± 0.14 (D⁰); B⁺
+  0.172 ± 0.064 (D±), −0.07 ± 0.20 (D⁰). First order, ε = 0.2 (raw, R of the code): CR −4.41 %, SR −2.86 %, WC
+  +1.46 %; after an N₁ refit in the CR: SR +0.26 %, WC +5.72 %. The 3.3 table is reproduced with R = 6.0 / 7.5
+  (its after-refit column scales the PYTHIA N₁ cells only). Truncated lists: 669 B⁰ (0.129 %) and 221 B⁺
+  truth decays have their only charm beyond slot 7 and fall to charmless PYTHIA in the 7-slot code; on the
+  comb D side this is 0.11–0.12 % of the yield.
+- θ: S_direct/S_rest = 12.5/15.0 (B⁰), 6.5/21.0 (B⁺) ·10⁻³; all 24 family rows have c = 1 ± 1, not drawn;
+  rate kept exactly. No starting value in the records. θ = −0.35, first order (raw): CR −2.08 %, SR −2.25 %,
+  WC −1.07 %; transfers with a common normalization free −0.17 / +1.0 %, with N₂ free −0.09 / +0.36 %. The
+  4.4 row (−0.12 / +0.72 % for "30 % moved") is not reproduced (−0.15 / +0.86 % at θ = −0.30). Line 674 is
+  a "rest" line: the prior centre raises the S042.609 closure from 2.95 to about 3.2 (estimate).
+- D₁: decay-file lines 9621–9627 (D₁⁺), 9632–9638 (D₁⁰), D\*⁺ 8113–8117 (B(D\*⁺ → D⁺X) = 0.323), D\*⁰ → D⁰
+  only; `D_genGMPDG` = `genMotherPDG(1)` (`Recon_scripts/2_Reconstruction.py`:226, 249). D⁺ per D₁ decay:
+  D₁⁺ 0.351 → 0.324, D₁⁰ 0.244 → 0.240 with the weights. D₁ among the D-side B daughters: 1.1–1.5 % of the
+  yield; effect −0.06 to −0.08 %, transfers ≈ 0.01 % (exact value needs the ntuple columns). The product c
+  of the D₁ lines use the corrected table (checked: 368, 4000, 736); the HFLAV override of D₁ℓν and the D₁D_s
+  externals use 0.4286 / 0.429 hard-coded.
+- r_SL +0.05 (with c): CR +1.83 %, SR +1.80 %, WC +3.40 %. r_broad+gap: 0.86 = 100 % × gap/(broad + gap)
+  (0.857); median-1 lognormal +1σ (1.86): +9.2 / +6.8 / +16.1 %; a mean-1 reading would move the central
+  value to 0.76.
+- Gap nuisances (with c, first order, implemented forms): D/D\* κ = 1: +0.58 / +0.61 / +0.40 %; non-resonant
+  ν = 1: −0.03 / +0.15 / +0.46 %; η/ππ κ = 1: −0.86 / −0.86 / −1.16 % (CR / SR / WC). Node remainders (PDG −
+  MC after c, per light lepton): S042.311 0.1924 %, S042.312 0.0422 %, S041.418 0.2012 %, S041.419 0.0016 %.
+- a: B.6 defines neither n nor n̄. Truth mean n of PYTHIA: 4.75 (exact), 4.68 (7 slots); n > 7 for 4.7 / 5.0 %.
+  exp(a(n − n̄)) is not rate-conserving (+1.7 to +2.2 % of all B decays at \|a\| = 0.2) and, with a per-flavor
+  n̄, moves rate between cells (a = +0.2: N₂ −12 %, N₁ rest −18 %, N₁ other +15 %).
+- Unitarity at the starting values (code classes, generator level): total B rate 94.48 % (B⁰), 93.73 % (B⁺);
+  N₁ needed 1.134 / 1.170. The record's k = 1.10 / 1.13 rescales all PYTHIA instead.
+
+*Options and recommendations (presented 2026-11-30):* M2-a … M2-h as in the decision table (alternatives
+shown: R = 6.0 / 7.5; θ start 0; rounded D₁ weights; mean-1 lognormal; the D/D\* nuisance on the η pair only;
+the non-resonant rate not conserved or taken from η + ππ; multiplicative η/ππ; exp(a(n − n̄)) with n̄ per
+flavor or per class; two N₁ per flavor).
+
+*SL/ME working group reply (2026-11-30, forwarded by the user) on `docs/SLME_NONRESONANT_DPILNU_NOTE.md`.*
+With HFLAV 2023 (PRD 113, 012008, Tables 33–37), B⁰ converted to B⁺ with τ⁺/τ⁰ = 1.076, all pion charges
+(× 3/2): inclusive Dπℓν 0.577 ± 0.022 %, D\*πℓν 0.837 ± 0.031 %; resonant Dπ 0.320 ± 0.281 % (D₀\* 0.126 ±
+0.285, D₂\* 0.194 ± 0.023), D\*π 0.810 ± 0.027 %; residuals **Dπ 0.26 ± 0.28 %, D\*π 0.03 ± 0.04 %**, both
+compatible with zero, so non-resonant D(\*)πℓν stays at zero. Caveat: the D₀\* error is inflated from 0.021 to
+0.19 (product) because Belle and BaBar disagree (χ² 11/1); with the HFLAV error the Dπ residual is 0.26 ±
+0.04 (5.7σ). D₀\* is an S-wave and close to phase space; EvtGen PHSP misses the V−A structure and the
+Goity–Roberts model gives a wrong lepton spectrum. *Checked (2026-11-30):* the arithmetic reproduces (e.g.
+Dπ average 0.385 → 0.577; 5.7σ with the HFLAV error). *Assessment:* consistent with M2-e: nominal 0 (the
+masked lines), and a one-sided nuisance whose full range is the leftover: our remainders × 3/2 are 0.29 %
+(B⁰; 0.31 % in B⁺ normalization) and 0.30 % (B⁺) for Dπ, 0.06 % (B⁰) and 0.002 % (B⁺) for D\*π, i.e. ν = 1 is
+about 1σ of their residual. The difference between their 0.26 and our 0.30 is the D₀\* rate: the reply uses
+0.126 % (B⁺) = HFLAV, while the xwiki table, and our model since 4.7, use 0.08 %. Open, for the user to raise
+with the group: (1) which D₀\* rate the generic-MC recommendation means (0.08 or 0.126 %; with 0.126 the D(\*)η
+gap would shrink by about 0.046 % per flavor to keep the inclusive closed); (2) whether the Dπ leftover is
+better carried by the D₀\*ℓν lines (S-wave, LLSW form factors) than by the masked Goity–Roberts lines, given
+the group's remark on the GR lepton spectrum (a change of carrier of the ν nuisance; not implemented).
+
+**Decision (2026-11-30, user): M2-a to M2-h AGREED, conditional on the SLME reply being consistent with
+them; judged consistent (assessment above).** Reasons: each weight keeps its rate where the decision says so
+(checked at generator level), the constants come from the same 7-slot classification the ntuples use, and
+the parameters start at their prior centres (4.1 D).
+
+*Implemented (2026-11-30).*
+- `scripts/tools/bbbar_model.py`: `PARAMETERS` (start values and priors), `start_params`, `neutral_params`,
+  `prior_penalty` (−2 ln prior; N₂, r_s bivariate), `d1_weights`, `ModelWeights` (`side_weight`,
+  `d1_weight`, `event_weight`, `slope_norm`; per-row constants: θ ratio, gap D/D\* slope, non-resonant and
+  η/ππ terms from `b_mode_pdg_nodes.csv`), `apply_d_side_rule` (applied by `classify_side` and
+  `classify_mode_tables` on the D side), `n_body` in the output, `load_classified` and `first_order_change`
+  (first-order yield changes from the sample tables).
+- `scripts/mc_truth/model_norms.py` → `Samples/dec/bbbar_model_norms.json`: R, the n_body counts of every
+  PYTHIA cell per \|B\|, class rates (519,890 B⁰ and 408,758 B⁺ truth decays; D-side rule at generator level:
+  669 / 221 decays).
+- Tests (`scripts/tests/test_bbbar_model.py`, 14 now): D₁ weights and their rate; R, ε rate and slope rate per
+  cell at generator level; θ and each gap nuisance keep the rate per flavor and lepton on the table, and the
+  moved non-resonant rate equals the remainders × 3/2; side-weight rules, priors and the D-side rule; first-
+  order ε and θ effects reproduce the facts (−4.409 / −2.863 / +1.455 %, −2.075 / −2.247 / −1.069 %).
+- Combination of the gap nuisances: g_D/D\* × (c + ν term + η/ππ term), each rate-conserving alone, the
+  product to second order.
+
+*Open from M2 (2026-11-30).* (1) The B⁰ and B̄⁰ PYTHIA blocks use different PYTHIA modes on two lines
+(2142–2143: PYTHIA 43; 3952–3953: 65 and 63; B⁺ 5509–5510 and B⁻ 7052–7053: 43; the B_s blocks use 65 in
+both conjugates, 7449/7904); mean n of B⁰ and B̄⁰ PYTHIA decays differs by
+0.01 only; the meaning of the modes is to be checked in the PYTHIA 8 manual (pythia.org redirects to
+pythia8.web.cern.ch, refused by the proxy on 2026-11-30); listed in `docs/DECAY_FILE_ISSUES_FOR_BELLE2.md`.
+(2) The ntuple slot order is assumed equal to the generator order (first 7 daughters); a check on one ntuple
+event would settle it. (3) The two SLME questions above.

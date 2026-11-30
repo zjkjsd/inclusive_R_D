@@ -23,6 +23,7 @@ classify_samples(samples)  adds the class columns to the components in scope (co
 classify_mode_tables(...)  the same on the tables of `decay_table.load_mode_tables`.
 class_shares(...)          yield share per class group, per region and table (the M1 share table).
 """
+import json
 import os
 
 import numpy as np
@@ -105,7 +106,7 @@ GROUPS = ['measured hadronic', 'N1 exclusive', 'N1 PYTHIA same', 'N1 PYTHIA othe
 DEFAULT_SCOPE = {'bkg_combinatorial': ('D', 'ell'), 'bkg_hadronicB_secondaryL': ('D',)}
 
 OUT_COLUMNS = ['m_class', 'm_row', 'm_c', 'm_sigma_c', 'm_param', 'm_draw', 'gen_class', 'list_state',
-               'b_flavor', 'n_charm', 'n_charmonium', 'flavor_ambiguous']
+               'b_flavor', 'n_charm', 'n_charmonium', 'flavor_ambiguous', 'n_body']
 
 
 # --------------------------------------------------------------------------------------------
@@ -278,8 +279,9 @@ def classify_lists(d, b_abs, model=None):
                   parameter 'one', 0 for 'zero'); for a flavor-ambiguous decay the BF-weighted mean of
                   the B and anti-B rows (`_flavor_mean`).
       m_param, m_draw : parameters that scale the decay and the toy rule for sigma_c (`CLASSES`).
-      gen_class, list_state, b_flavor, n_charm, n_charmonium, flavor_ambiguous : from
-                  `decay_table.classify_decays` (charm counts are lower bounds if list_state > 0).
+      gen_class, list_state, b_flavor, n_charm, n_charmonium, flavor_ambiguous, n_body : from
+                  `decay_table.classify_decays` (charm counts and n_body are lower bounds if
+                  list_state > 0).
     """
     model = model or ModelTable()
     d = np.asarray(d)
@@ -329,7 +331,7 @@ def classify_lists(d, b_abs, model=None):
             c = 0.0
         recs.append((cls_, pos, c, s, param, draw))
     u = pd.DataFrame(recs, columns=['m_class', 'm_row', 'm_c', 'm_sigma_c', 'm_param', 'm_draw'])
-    for col in ('gen_class', 'list_state', 'b_flavor', 'n_charm', 'n_charmonium', 'flavor_ambiguous'):
+    for col in ('gen_class', 'list_state', 'b_flavor', 'n_charm', 'n_charmonium', 'flavor_ambiguous', 'n_body'):
         u[col] = r[col].to_numpy()
     return u.iloc[inverse].reset_index(drop=True)[OUT_COLUMNS]
 
@@ -337,7 +339,21 @@ def classify_lists(d, b_abs, model=None):
 def _no_b_frame(n):
     return pd.DataFrame({'m_class': ['no_b'] * n, 'm_row': -1, 'm_c': 1.0, 'm_sigma_c': np.nan,
                          'm_param': 'one', 'm_draw': 'no', 'gen_class': 0, 'list_state': 0,
-                         'b_flavor': 0, 'n_charm': 0, 'n_charmonium': 0, 'flavor_ambiguous': False})
+                         'b_flavor': 0, 'n_charm': 0, 'n_charmonium': 0, 'flavor_ambiguous': False,
+                         'n_body': 0})
+
+
+def apply_d_side_rule(res):
+    """D-side rule (M2-a, 2026-11-30): the B of the D candidate makes charm, so a PYTHIA decay of the D
+    side whose stored (full or truncated) 7-slot list holds no charm lost it beyond slot 7: class
+    'n1_py_rest' (N1 x a, no eps) instead of 'charmless_py'. `res` has the columns `OUT_COLUMNS`
+    (unprefixed); modified in place and returned."""
+    m = (res['m_class'] == 'charmless_py') & (res['list_state'] > 0)
+    if m.any():
+        res.loc[m, 'm_class'] = 'n1_py_rest'
+        res.loc[m, 'm_param'] = CLASSES['n1_py_rest'][0]
+        res.loc[m, 'm_draw'] = CLASSES['n1_py_rest'][1]
+    return res
 
 
 def classify_side(df, side, model=None, prefix=None):
@@ -358,6 +374,8 @@ def classify_side(df, side, model=None, prefix=None):
         m = b_abs == b
         if m.any():
             res = classify_lists(arr[b][m], b, model)
+            if side == 'D':
+                apply_d_side_rule(res)
             for col in OUT_COLUMNS:
                 out.loc[m, col] = res[col].to_numpy()
     out.insert(0, 'b_abs', b_abs)
@@ -394,6 +412,8 @@ def classify_mode_tables(tables, model=None):
     out = {}
     for key, t in tables.items():
         res = classify_lists(t[dt.RAW_COLUMNS].to_numpy(), key[2], model)
+        if key[1] == 'D':
+            apply_d_side_rule(res)
         out[key] = pd.concat([t.reset_index(drop=True), res], axis=1)
     return out
 
@@ -426,3 +446,308 @@ def class_shares(paths, model=None, weight='sum_w', with_c=False):
     df = 100 * df / df.sum()
     order = [(r, tb) for r in ('combCR', 'SR', 'WC') for tb in ('comb D', 'comb ell', 'hadB')]
     return df[[c for c in order if c in df.columns]]
+
+
+# --------------------------------------------------------------------------------------------
+# M2: parameterized weights
+# --------------------------------------------------------------------------------------------
+# Decisions: docs/B0_MODEL_CODE_REVIEW.md, point M2 (2026-11-30). Prior kinds:
+#   ('free',)                      no penalty
+#   ('gauss', mu, sigma)           ((x - mu) / sigma)^2
+#   ('lognormal', median, s_ln)    ((ln x - ln median) / s_ln)^2
+#   ('halfgauss', sigma, upper)    (x / sigma)^2 on [0, upper]
+#   ('mvn', names, mu, cov)        joint Gaussian of several parameters (N2, r_s)
+NORMS_JSON = os.path.join(os.path.dirname(pm.DEFAULT_EXCEPTIONS), 'bbbar_model_norms.json')
+
+D1_BF_2BODY = 0.5991          # decay file, D_1 -> D* pi (lines 9622-9623, 9633-9634)
+D1_BF_3BODY = 0.4009          # decay file, D_1 -> D pi pi (lines 9624-9626, 9635-9637)
+D1_BF_2BODY_TARGET = 0.6429   # piece 4, 4.5 (pdg_exceptions.json sub_decay entry): B(D1 -> D* pi)
+D1_SIGMA_2BODY = 0.046        # +-0.046 on the two-body weight; the three-body one follows by rate conservation
+
+PARAMETERS = {
+    'N1':        dict(start=1.0, prior=('free',)),
+    'N2':        dict(start=0.93, prior=('mvn',)),
+    'r_s':       dict(start=1.00, prior=('mvn',)),
+    'eps':       dict(start=0.2, prior=('gauss', 0.2, 0.2)),
+    'theta':     dict(start=-0.35, prior=('gauss', -0.35, 0.35)),
+    'a':         dict(start=0.0, prior=('free',)),
+    'r_SL':      dict(start=1.0, prior=('gauss', 1.0, 0.05)),
+    'r_bg':      dict(start=1.0, prior=('lognormal', 1.0, float(np.log(1.86)))),
+    'k_dds':     dict(start=0.0, prior=('gauss', 0.0, 1.0)),      # gap D/D*: +-50 % at k = +-1
+    'nu_nonres': dict(start=0.0, prior=('halfgauss', 1.0, 1.0)),  # 0 <-> measured remainder
+    'k_etapipi': dict(start=0.0, prior=('gauss', 0.0, 1.0)),      # 50 % of eta -> pi pi at k = 1
+    'k_d1':      dict(start=0.0, prior=('gauss', 0.0, 1.0)),      # D1 table nuisance
+}
+MVN_PRIOR = dict(names=('N2', 'r_s'), mu=(0.93, 1.00), sigma=(0.13, 0.25), rho=-0.6)
+
+# nodes whose measured remainder feeds the non-resonant nuisance: (|B|, charm type) -> PDG id
+NONRES_NODES = {(511, 'D'): 'S042.311', (511, 'Dst'): 'S042.312',
+                (521, 'D'): 'S041.418', (521, 'Dst'): 'S041.419'}
+GAP_CLASSES = ('sl_gap_eta', 'sl_gap_pipi', 'sl_gap_nonres')
+
+
+def start_params(**over):
+    """Starting values of all parameters (prior centres, a = 0, N1 = 1), with overrides."""
+    p = {k: v['start'] for k, v in PARAMETERS.items()}
+    unknown = set(over) - set(p)
+    if unknown:
+        raise KeyError(f'unknown parameters {sorted(unknown)}')
+    p.update(over)
+    return p
+
+
+def neutral_params(**over):
+    """Parameters at which every weight is c (or 1): N1 = N2 = r_s = 1 and all shifts 0."""
+    p = start_params(N2=1.0, r_s=1.0, eps=0.0, theta=0.0)
+    p.update(over)
+    return p
+
+
+def prior_penalty(params):
+    """-2 ln(prior) up to a constant (chi2 form), summed over all parameters."""
+    pen = 0.0
+    for name, spec in PARAMETERS.items():
+        kind, x = spec['prior'][0], params[name]
+        if kind == 'gauss':
+            pen += ((x - spec['prior'][1]) / spec['prior'][2]) ** 2
+        elif kind == 'lognormal':
+            if x <= 0:
+                return np.inf
+            pen += (np.log(x / spec['prior'][1]) / spec['prior'][2]) ** 2
+        elif kind == 'halfgauss':
+            if x < 0 or x > spec['prior'][2]:
+                return np.inf
+            pen += (x / spec['prior'][1]) ** 2
+    mu = np.array(MVN_PRIOR['mu'])
+    s = np.array(MVN_PRIOR['sigma'])
+    cov = np.outer(s, s) * np.array([[1, MVN_PRIOR['rho']], [MVN_PRIOR['rho'], 1]])
+    dx = np.array([params[n] for n in MVN_PRIOR['names']]) - mu
+    pen += float(dx @ np.linalg.solve(cov, dx))
+    return pen
+
+
+def d1_weights(k_d1=0.0):
+    """(w_2body, w_3body) of the D1(2420) table: D* pi lines and D pi pi lines (piece 4, 4.5), rate
+    conserving exactly: BF2 w2 + BF3 w3 = 1."""
+    w2 = D1_BF_2BODY_TARGET / D1_BF_2BODY + D1_SIGMA_2BODY * k_d1
+    w3 = (1.0 - D1_BF_2BODY * w2) / D1_BF_3BODY
+    return w2, w3
+
+
+def _charm_type(key):
+    a = {abs(x) for x in key}
+    if a & {411, 421}:
+        return 'D'
+    if a & {413, 423}:
+        return 'Dst'
+    return ''
+
+
+def _lepton(key):
+    a = {abs(x) for x in key}
+    return 11 if 11 in a else (13 if 13 in a else (15 if 15 in a else 0))
+
+
+class ModelWeights:
+    """Per-B and per-event weights of the BBbar model (M2).
+
+    Built once from a `ModelTable` and the generator-level constants (`bbbar_model_norms.json`, written
+    by scripts/mc_truth/model_norms.py). The per-row constants of the PDG table (theta ratio, gap
+    nuisance terms) are precomputed; `side_weight` is vectorized over candidates.
+    """
+
+    def __init__(self, model=None, norms_json=None, nodes_csv=None):
+        self.model = model or ModelTable()
+        with open(norms_json or NORMS_JSON) as f:
+            self.norms = json.load(f)
+        self.R = {int(b): v['R'] for b, v in self.norms['per_b'].items()}
+        self.n_counts = {(int(b), c): np.asarray(n, dtype=float)
+                         for b, v in self.norms['per_b'].items() for c, n in v['n_body_counts'].items()}
+        self._row_constants(nodes_csv or pm.DEFAULT_NODES_CSV)
+
+    # -- constants per row of the PDG table ---------------------------------------------------
+    def _row_constants(self, nodes_csv):
+        t = self.model.table
+        n = len(t)
+        b_abs = np.abs(t['mother_pdg'].to_numpy())
+        bf = t['bf_mc'].to_numpy(dtype=float)
+        c = np.nan_to_num(t['c'].to_numpy(dtype=float), nan=1.0)
+        bfc = bf * c
+        cls_ = t['m_class'].to_numpy()
+        ctype = np.array([_charm_type(k) for k in t['key']])
+        lep = np.array([_lepton(k) for k in t['key']])
+
+        # theta: w_rest = 1 - theta * S_direct / S_rest per (signed) mother, S = sum BF c
+        self.theta_ratio = np.zeros(n)
+        for m in np.unique(t['mother_pdg']):
+            sel = t['mother_pdg'].to_numpy() == m
+            sd = bfc[sel & (cls_ == 'n2_theta_direct')].sum()
+            sr = bfc[sel & (cls_ == 'n2_theta_rest')].sum()
+            if sr > 0:
+                self.theta_ratio[sel & (cls_ == 'n2_theta_rest')] = sd / sr
+
+        # gap nuisances, per (signed mother, lepton)
+        nodes = pd.read_csv(nodes_csv)
+        rem = {}
+        for (b, ty), pid in NONRES_NODES.items():
+            r = nodes[nodes['pdgid'] == pid]
+            if not len(r):
+                raise LookupError(f'{nodes_csv}: node {pid} missing')
+            rem[(b, ty)] = float((r['value'] - r['bf_mc_weighted']).iloc[0])
+        self.nonres_remainder = rem
+        self.gap_dd = np.ones(n)               # D/D* factor slope: g = 1 + k_dds * gap_dd
+        self.gap_add_nonres = np.zeros(n)      # additive c per unit nu
+        self.gap_add_etapipi = np.zeros(n)     # additive c per unit k_etapipi
+        gap = np.isin(cls_, GAP_CLASSES)
+        for m in np.unique(t['mother_pdg']):
+            for l_ in (11, 13):
+                sel = gap & (t['mother_pdg'].to_numpy() == m) & (lep == l_)
+                if not sel.any():
+                    continue
+                s_d = bfc[sel & (ctype == 'D')].sum()
+                s_ds = bfc[sel & (ctype == 'Dst')].sum()
+                self.gap_dd[sel & (ctype == 'D')] = 0.5
+                if s_ds > 0:
+                    self.gap_dd[sel & (ctype == 'Dst')] = -0.5 * s_d / s_ds
+                eta = sel & (cls_ == 'sl_gap_eta')
+                pipi = sel & (cls_ == 'sl_gap_pipi')
+                nonres = sel & (cls_ == 'sl_gap_nonres')
+                s_eta = bfc[eta].sum()
+                # non-resonant: charged-pion line = node remainder, pi0 line = half (decay-file split)
+                moved = 0.0
+                for i in np.flatnonzero(nonres):
+                    key = t['key'].iat[i]
+                    r = rem[(int(b_abs[i]), ctype[i])] * (1.0 if any(abs(x) == 211 for x in key) else 0.5)
+                    self.gap_add_nonres[i] = r / bf[i]
+                    moved += r
+                if s_eta > 0:
+                    self.gap_add_nonres[eta] = -c[eta] * moved / s_eta
+                    # eta -> pi pi: 50 % of the eta rate per unit k, spread over pi pi by BF_MC
+                    self.gap_add_etapipi[eta] = -0.5 * c[eta]
+                    if bf[pipi].sum() > 0:
+                        self.gap_add_etapipi[pipi] = 0.5 * s_eta / bf[pipi].sum()
+        self.row_b_abs = b_abs
+
+    # -- slope normalization --------------------------------------------------------------------
+    def slope_norm(self, b_abs, cell, a):
+        """<exp(a n)> of a PYTHIA cell at generator level (7-slot n, as in the ntuples)."""
+        cnt = self.n_counts[(b_abs, cell)]
+        if cnt.sum() == 0:
+            return 1.0
+        n = np.arange(len(cnt))
+        return float((cnt * np.exp(a * n)).sum() / cnt.sum())
+
+    # -- weights ------------------------------------------------------------------------------
+    def side_weight(self, classes, b_abs, params, use_c=True):
+        """Weight of one B decay per row.
+
+        classes : DataFrame with the columns m_class, m_row, m_c, n_body (unprefixed; e.g. the output of
+                  `classify_lists`, or `classify_side` with the prefix stripped).
+        b_abs : array or scalar, 511 / 521 (0: weight 1).
+        params : dict (see `start_params`). use_c : False sets every c to 1 (raw MC; masked lines stay 0
+                  only through their class parameter 'zero').
+        """
+        p = params
+        cls_ = np.asarray(classes['m_class'])
+        row = np.asarray(classes['m_row'], dtype=int)
+        c = np.asarray(classes['m_c'], dtype=float) if use_c else np.ones(len(cls_))
+        nb = np.asarray(classes['n_body'], dtype=int)
+        b = np.broadcast_to(np.asarray(b_abs), cls_.shape)
+        w = c.copy()
+        has_row = row >= 0
+        rr = np.where(has_row, row, 0)
+
+        def m(*names):
+            return np.isin(cls_, names)
+
+        w[m('veto')] = 0.0
+        w[m('n1_excl')] *= p['N1']
+        w[m('n2_excl')] *= p['N2']
+        w[m('n2_ds_excl')] *= p['N2'] * p['r_s']
+        w[m('n2_theta_direct')] *= p['N2'] * (1 + p['theta'])
+        mr = m('n2_theta_rest')
+        w[mr] *= p['N2'] * (1 - p['theta'] * self.theta_ratio[rr[mr]])
+        # PYTHIA cells: c = 1; class factors x slope exp(a n) / <exp(a n)>_cell
+        for cell, fac in (('n1_py_same', p['N1'] * (1 - p['eps'])),
+                          ('n1_py_other', None),
+                          ('n1_py_rest', p['N1']),
+                          ('n2_py', p['N2']),
+                          ('n2_ds_py', p['N2'] * p['r_s']),
+                          ('charmless_py', 1.0)):
+            sel = cls_ == cell
+            if not sel.any():
+                continue
+            for bb in (511, 521):
+                s2 = sel & (b == bb)
+                if not s2.any():
+                    continue
+                f = fac if fac is not None else p['N1'] * (1 + p['eps'] * self.R[bb])
+                slope = np.exp(p['a'] * nb[s2]) / self.slope_norm(bb, cell, p['a']) if p['a'] else 1.0
+                w[s2] = f * slope
+        w[m('sl_rsl', 'sl_tau_rsl')] *= p['r_SL']
+        w[m('sl_broad', 'sl_tau_broad')] *= p['r_bg']
+        mg = m(*GAP_CLASSES)
+        if mg.any():
+            ri = rr[mg]
+            base = c[mg] + p['nu_nonres'] * self.gap_add_nonres[ri] + p['k_etapipi'] * self.gap_add_etapipi[ri]
+            if not use_c:
+                base = base - c[mg] + 1.0
+            w[mg] = p['r_bg'] * (1 + p['k_dds'] * self.gap_dd[ri]) * base
+        w[b == 0] = 1.0
+        return w
+
+    def d1_weight(self, mother, grandmother, params):
+        """Event factor of the D1(2420) table on the candidate D's chain (M2-c): x w3 if the D comes
+        directly from a D1 (D pi pi), x w2 if from a D*+- whose mother is a D1 (D* pi), else 1."""
+        w2, w3 = d1_weights(params['k_d1'])
+        mo, gm = np.abs(np.asarray(mother)), np.abs(np.asarray(grandmother))
+        d1 = np.isin(mo, (10413, 10423))
+        via = (mo == 413) & np.isin(gm, (10413, 10423))
+        return np.where(d1, w3, np.where(via, w2, 1.0))
+
+    def event_weight(self, df, params, sides=('D', 'ell'), use_c=True, d1=True):
+        """Event weight of candidates classified with `classify_side` / `classify_samples`: product of
+        the side weights over `sides` (comb: both; hadB: ('D',)), times the D1 factor if the columns
+        D_genMotherPDG and D_genGMPDG are present and d1 is True."""
+        w = np.ones(len(df))
+        for s_ in sides:
+            cols = {c: df[f'{s_}_{c}'] for c in ('m_class', 'm_row', 'm_c', 'n_body')}
+            w *= self.side_weight(pd.DataFrame(cols), df[f'{s_}_b_abs'].to_numpy(), params, use_c)
+        if d1 and 'D_genMotherPDG' in df and 'D_genGMPDG' in df:
+            w *= self.d1_weight(df['D_genMotherPDG'], df['D_genGMPDG'], params)
+        return w
+
+
+def load_classified(paths, model=None):
+    """Classified sample tables, once: {(region, component, side, b_abs, file tag): table} for
+    `first_order_change` and studies that evaluate many parameter points."""
+    model = model or ModelTable()
+    out = {}
+    for path in paths:
+        tag = os.path.basename(path)[len('bbbar_modes_'):-len('.csv')]
+        region = pm._region(tag)
+        for key, t in classify_mode_tables(dt.load_mode_tables(path), model).items():
+            out[(region,) + key + (tag,)] = t
+    return out
+
+
+def first_order_change(classified, weights, params, ref=None, use_c=False):
+    """First-order relative change (%) of the comb + hadB yield per region from the sample tables.
+
+    classified : output of `load_classified`. Y = comb (counted once) + hadB. With per-side marginal tables
+    the comb product weight is linearized: dY = sum over comb D and comb ell rows of y (w - w_ref) + sum
+    over hadB rows of y (w - w_ref). ref : reference parameters (default `neutral_params()`); use_c :
+    include the nominal c (False = raw MC, as in the piece-4 effect tables). Returns {region: percent}.
+    """
+    ref = neutral_params() if ref is None else ref
+    acc = {}
+    for (region, comp, side, b_abs, _tag), t in classified.items():
+        y = t['sum_w'].to_numpy()
+        w1 = weights.side_weight(t, b_abs, params, use_c)
+        w0 = weights.side_weight(t, b_abs, ref, use_c)
+        d, base = acc.get(region, (0.0, 0.0))
+        d += float((y * (w1 - w0)).sum())
+        if comp == 'hadB' or side == 'D':
+            base += float((y * w0).sum())
+        acc[region] = (d, base)
+    return {r: 100 * d / base for r, (d, base) in acc.items()}

@@ -461,14 +461,14 @@ charm); the same gap would bias the CR → SR transfer.
 | r_SL | light-lepton D, D\*, narrow D\*\* ℓν (piece 4, 4.6); τ lines follow their partner × R | prior 1.00 ± 0.05 (B3 Fisher: prior or free) |
 | r_broad+gap | broad D\*\* (D₀\*, D₁′) ℓν and the gap modes (4.6) | prior 1.0 ± 0.86 lognormal (4.7) |
 | gap composition | rate-conserving nuisances D/D\* (± 50 %), non-resonant D(\*)π (0 ↔ measured remainder), η/ππ (± 50 %); gap-model shape nuisance from a proxy reweighting (4.7) | nuisances |
-| ε | PYTHIA single-charm isospin: w_same = 1 − ε, w_other = 1 + ε·R (4.3) | prior 0.2 ± 0.2 |
+| ε | PYTHIA single-charm isospin: w_same = 1 − ε, w_other = 1 + ε·R (4.3); R = 5.850 (B⁰), 7.189 (B⁺) from truth with the code's rule (M2-a) | prior 0.2 ± 0.2 |
 | θ | direct-D± share of the D(\*)D̄(\*)K\* family, rate-conserving (4.4) | prior −0.35 ± 0.35 |
 | w_D₁ | D₁(2420) decay table: D\*π × 1.073, Dππ × 0.891 (4.5), on `D_genMotherPDG` / `D_genGMPDG` | nuisance ±0.046 / ±0.076 |
 | (none) | form factors and broad-D\*\* lineshape (4.8): not a BBbar parameter; one global HAMMER + MCAmbulance weight set for every semileptonic decay of the event, set up with the SR step (B9) once the truth of both B is stored; comb FF effect for now inside r_SL, r_broad+gap and the tuning | – |
-| N₁ | unmeasured b → c + light quarks: PYTHIA and unmeasured exclusive decays with a single charm quark (piece 3, 3.3); with an isospin parameter for its PYTHIA part (3.5) | free; isospin parameter with a prior (piece 4) |
+| N₁ | unmeasured b → c + light quarks: PYTHIA and unmeasured exclusive decays with a single charm quark (piece 3, 3.3); with an isospin parameter for its PYTHIA part (3.5) | free, one for B⁰ and B⁺ (M2-g; compare with the unitarity values 1.134 / 1.170 at the starting values); isospin parameter ε with a prior (piece 4) |
 | N₂ | unmeasured b → cc̄s(d): PYTHIA and unmeasured exclusive decays with a cc̄ pair (two open-charm hadrons or charmonium) (3.1, 3.3); D_s class scaled by N₂·r_s | prior N₂ = 0.93 ± 0.13, r_s = 1.00 ± 0.25, correlation −0.6 (3.2, revised after 3.4) |
-| a | all PYTHIA decays, by exp(a · (n − n̄)) | free |
-| (none) | charmless decays: measured lines c, unmeasured c = 1 ± 1 per line, PYTHIA weight 1 (≤ 0.17 % of the yield; piece 3, 2026-11-20) | fixed |
+| a | all PYTHIA decays (charmless included), by exp(a · n)/⟨exp(a · n)⟩ per (\|B\|, PYTHIA cell) at generator level, n = stored daughters without PHOTOS photons (7 slots); rate kept per cell (M2-f, 2026-11-30) | free |
+| (none) | charmless decays: measured lines c, unmeasured c = 1 ± 1 per line, PYTHIA weight 1 under the slope a (≤ 0.17 % of the yield; piece 3, 2026-11-20; M2-f) | fixed |
 | later, if needed: p\*_D slope | PYTHIA decays | free |
 
 The truth information needed is already read: the daughter lists, `D_mcPDG`, `D_genMotherPDG` /
@@ -476,7 +476,7 @@ The truth information needed is already read: the daughter lists, `D_mcPDG`, `D_
 
 **OPEN:**
 
-- whether single- and double-charm decays share one slope a;
+- whether single- and double-charm decays share one slope a (M2-f: one a to start; B3 Fisher decides);
 - regularization vs smooth functions (design piece 2; discussed, revisit if needed);
 - which parameters the data can determine: the Fisher run of step B3 (method agreed in design piece 5).
 
@@ -690,7 +690,7 @@ independent script. Sample: the six CSVs (run1 e, `MC_e_comb`).
 | 1 | Generator classification: parser + lookup of the final state | AGREED and DONE |
 | 2 | PDG comparison: the unit (PDG final state, not decay-file line), the definition of "measured", product-of-BF modes, K⁰ vs K_S, upper limits | DONE (2026-11-17): all review points decided and implemented; record in `docs/B0_PIECE2_REVIEW.md`, cases in `docs/B0_PIECE2_CASES.md` |
 | 3 | Exclusive modes without a measurement: how they enter the model. | DONE (2026-11-20): classes N₁/N₂ by quark process with priors, LHCb-based c for the D\*\*D_s and D_s Dπ lines, c = 1 ± 1 for the rest, isospin parameter for PYTHIA single charm; record in `docs/B0_PIECE3_REVIEW.md` (section 4 is the summary) |
-| 4 | Priors: c_k applied as weights or only setting widths; correlations between modes; one r_SL or a split (D, D\*, narrow D\*\* vs broad D\*\* + gap); τ modes (their MC BF comes from a theory R(D\*), so a PDG correction would be circular) | AGREED (2026-11-27), all points 4.1–4.8; rate corrections of 4.5–4.7 DONE (166 exceptions); the event weights (ε, θ, D₁), r_SL/r_broad+gap, the composition nuisances and the toys of 4.1/4.2 are to be coded (B4). Record and summary in `docs/B0_PIECE4_REVIEW.md` (section 1 decisions, section 4 summary). Coding: points M1–M6 in `docs/B0_MODEL_CODE_REVIEW.md` (order and layout AGREED 2026-11-28; M1, line lookup and model classes, DONE 2026-11-30 in `scripts/tools/bbbar_model.py`, with the class shares per region) |
+| 4 | Priors: c_k applied as weights or only setting widths; correlations between modes; one r_SL or a split (D, D\*, narrow D\*\* vs broad D\*\* + gap); τ modes (their MC BF comes from a theory R(D\*), so a PDG correction would be circular) | AGREED (2026-11-27), all points 4.1–4.8; rate corrections of 4.5–4.7 DONE (166 exceptions); the event weights (ε, θ, D₁), r_SL/r_broad+gap, the composition nuisances and the toys of 4.1/4.2 are to be coded (B4). Record and summary in `docs/B0_PIECE4_REVIEW.md` (section 1 decisions, section 4 summary). Coding: points M1–M6 in `docs/B0_MODEL_CODE_REVIEW.md` (order and layout AGREED 2026-11-28; M1, line lookup and model classes, DONE 2026-11-30 in `scripts/tools/bbbar_model.py`, with the class shares per region; M2, parameterized weights, DONE 2026-11-30: `bbbar_model.ModelWeights`, generator constants in `Samples/dec/bbbar_model_norms.json`) |
 | 5 | Code layout and committed inputs | AGREED: develop and test in separate modules; merge into `utilities.py` at the end if it fits. `evt_rel08.pdl` is committed next to the decay file. Cached PDG table: with piece 2 |
 
 **Piece 1 (DONE): `scripts/tools/decay_table.py`.** Needs numpy and pandas only.

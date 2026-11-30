@@ -16,9 +16,10 @@ scripts/
 │   ├── bdt_cut_optimization.py
 │   ├── decay_table.py                  # BBbar model B0 piece 1: decay-file parser and classification
 │   ├── pdg_match.py                    # B0 pieces 2–4: PDG comparison, per-line correction c
-│   ├── bbbar_model.py                  # B0 model code: line lookup and model classes (M1)
+│   ├── bbbar_model.py                  # B0 model code: line lookup, model classes (M1), weights (M2)
 │   └── pdg_review_cases.py             # writes docs/B0_PIECE2_CASES.md
-├── mc_truth/                           # generator truth of MC16rd B decays (basf2 steering + analysis)
+├── mc_truth/                           # generator truth of MC16rd B decays (basf2 steering + analysis;
+│                                       #   model_norms.py writes Samples/dec/bbbar_model_norms.json)
 └── tests/
     ├── test_bdt_cut_optimization.py
     ├── test_bbbar_model.py
