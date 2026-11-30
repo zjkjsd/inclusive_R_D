@@ -309,8 +309,10 @@ the details:
 - **Only MC in the target.** Data enter only through the fakeD and continuum measurements of their
   own CRs, so the comb CR data are not looked at while choosing the cut.
 
-**Contamination priors (AGREED).** Central values come from MC; fakeD is 0.87 for run1 and 1.0 for
-run2, as in the tuning.
+**Contamination priors (AGREED).** Central values come from MC. *Update 2026-11-30 (user):* the old fakeD
+scale factors (0.87 for run1, 1.0 for run2, still hard-coded in `5_BBbkg_weights_optuna_minuit.py`) are
+obsolete and not used any more; the fakeD normalization is to be re-measured with the tuned SR cut of Part A
+(D_M sidebands), consistently for run1 and run2.
 
 | Component | Prior width |
 |---|---|
@@ -688,7 +690,7 @@ independent script. Sample: the six CSVs (run1 e, `MC_e_comb`).
 | 1 | Generator classification: parser + lookup of the final state | AGREED and DONE |
 | 2 | PDG comparison: the unit (PDG final state, not decay-file line), the definition of "measured", product-of-BF modes, K⁰ vs K_S, upper limits | DONE (2026-11-17): all review points decided and implemented; record in `docs/B0_PIECE2_REVIEW.md`, cases in `docs/B0_PIECE2_CASES.md` |
 | 3 | Exclusive modes without a measurement: how they enter the model. | DONE (2026-11-20): classes N₁/N₂ by quark process with priors, LHCb-based c for the D\*\*D_s and D_s Dπ lines, c = 1 ± 1 for the rest, isospin parameter for PYTHIA single charm; record in `docs/B0_PIECE3_REVIEW.md` (section 4 is the summary) |
-| 4 | Priors: c_k applied as weights or only setting widths; correlations between modes; one r_SL or a split (D, D\*, narrow D\*\* vs broad D\*\* + gap); τ modes (their MC BF comes from a theory R(D\*), so a PDG correction would be circular) | AGREED (2026-11-27), all points 4.1–4.8; rate corrections of 4.5–4.7 DONE (166 exceptions); the event weights (ε, θ, D₁), r_SL/r_broad+gap, the composition nuisances and the toys of 4.1/4.2 are to be coded (B4). Record and summary in `docs/B0_PIECE4_REVIEW.md` (section 1 decisions, section 4 summary). Coding: points M1–M6 in `docs/B0_MODEL_CODE_REVIEW.md` (order and layout AGREED 2026-11-28; M1, line lookup and model classes, AGREED 2026-11-30, with the class shares per region) |
+| 4 | Priors: c_k applied as weights or only setting widths; correlations between modes; one r_SL or a split (D, D\*, narrow D\*\* vs broad D\*\* + gap); τ modes (their MC BF comes from a theory R(D\*), so a PDG correction would be circular) | AGREED (2026-11-27), all points 4.1–4.8; rate corrections of 4.5–4.7 DONE (166 exceptions); the event weights (ε, θ, D₁), r_SL/r_broad+gap, the composition nuisances and the toys of 4.1/4.2 are to be coded (B4). Record and summary in `docs/B0_PIECE4_REVIEW.md` (section 1 decisions, section 4 summary). Coding: points M1–M6 in `docs/B0_MODEL_CODE_REVIEW.md` (order and layout AGREED 2026-11-28; M1, line lookup and model classes, DONE 2026-11-30 in `scripts/tools/bbbar_model.py`, with the class shares per region) |
 | 5 | Code layout and committed inputs | AGREED: develop and test in separate modules; merge into `utilities.py` at the end if it fits. `evt_rel08.pdl` is committed next to the decay file. Cached PDG table: with piece 2 |
 
 **Piece 1 (DONE): `scripts/tools/decay_table.py`.** Needs numpy and pandas only.

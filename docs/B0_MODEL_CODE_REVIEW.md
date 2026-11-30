@@ -7,7 +7,7 @@ every point opens with a short *context* paragraph, then facts, options with a r
 decision; a decision is entered only after it was discussed and agreed. Status labels: OPEN, AGREED
 (decided, not implemented), DONE (implemented, tests pass).
 
-Last updated: 2026-11-30 (M1 decided).
+Last updated: 2026-11-30 (M1 decided and implemented; the user's comments on the scope recorded in 3.1).
 
 Line numbers refer to `Samples/dec/DECAY_BELLE2_rel08.DEC`. "Yield" means the PID-weighted comb + hadB
 yield of the 12 sample tables `csv_output/bbbar_modes_*.csv` (e and μ, run1 and run2 summed), per region
@@ -18,12 +18,12 @@ yield of the 12 sample tables `csv_output/bbbar_modes_*.csv` (e and μ, run1 and
 | # | Point | Status | Decision and current values |
 |---|---|---|---|
 | – | Order and code layout | AGREED (2026-11-28), section 3.0 | order M1 → M2 → M3 (decision, probably deferred) → B1 on the mode tables → M4 → M5 → M6; modules `scripts/tools/bbbar_model.py` (M1, M2, M3 hook, B1 composition) and `scripts/tools/bbbar_toys.py` (M4, M5); inputs and outputs in section 2; tests `scripts/tests/test_bbbar_model.py`, `test_bbbar_toys.py`; merged into `utilities.py` once B0 is complete (piece 5) |
-| M1 | Line lookup and model class per B decay | AGREED (2026-11-30), section 3.1 | **(a)** key = (signed flavor, `mode_key` of the stored order without trailing photons) into `b_mode_pdg_table.csv`, c from the decay's **own** row (anti-B rows included; not from the partner, not `dmID`); precedence veto → semileptonic → inclusive → measured (by `how`) → θ family → N₂ D_s class → N₂ → N₁ → charmless; flavor-unknown exclusive decays use the B⁰ row (test that both rows agree); truncated 7-slot lists classified by stored content and flagged; ψ(3770) lines in N₂ (593/594 stay measured, isospin); b → u W(→ cs̄) lines in N₁ by content; B⁰ → D_sD_s in the D_s class; D_s(\*)Kℓν fixed PDG c, no parameter; X_uℓν, charmless τ and X_s weight 1, no parameter, not under the slope a. **(b)** the toys draw by class: measured hadronic (exact, product, nonres, isospin, external; node lines through their inputs), the r_SL lines (D, D\*, D₁, D₂\* ℓν), τ lines (R and partner as separate sources), charmless lines (1 ± 1 or limit/2 ± limit/2, truncated at 0); not drawn: N₁/N₂ lines (half_limit and limit ones included; nominal weight N × c), broad D\*\* and all gap lines (the PDG π⁺π⁻ lines included), X_uℓν; N₁/N₂ lines feeding a remainder keep the remainder at its nominal value (0.012 % of the yield); r_SL prior vs drawn σ_c overlap revisited at B3. **(c)** charmonium-only decays stay in N₂; the N₂ prior was fitted to ≥ 2 open charm only (mismatch 0.71 % of B decays, 0.027 % of the yield; recorded). **(d)** weights act on comb (product over its two B decays) and hadB (its B) only; subject to change: applying them to every component in the tuning regions (user's point, 2026-11-30), provided the same weights enter the SR templates (B9); the component scope is a parameter of the code |
+| M1 | Line lookup and model class per B decay | AGREED (2026-11-30); DONE (2026-11-30, `scripts/tools/bbbar_model.py`, 9 tests), section 3.1 | **(a)** key = (signed flavor, `mode_key` of the stored order without trailing photons) into `b_mode_pdg_table.csv`, c from the decay's **own** row (anti-B rows included; not from the partner, not `dmID`); precedence veto → semileptonic → inclusive → measured (by `how`) → θ family → N₂ D_s class → N₂ → N₁ → charmless; flavor-unknown exclusive decays use the B⁰ row (test that both rows agree); truncated 7-slot lists classified by stored content and flagged; ψ(3770) lines in N₂ (593/594 stay measured, isospin); b → u W(→ cs̄) lines in N₁ by content; B⁰ → D_sD_s in the D_s class; D_s(\*)Kℓν fixed PDG c, no parameter; X_uℓν, charmless τ and X_s weight 1, no parameter, not under the slope a. **(b)** the toys draw by class: measured hadronic (exact, product, nonres, isospin, external; node lines through their inputs), the r_SL lines (D, D\*, D₁, D₂\* ℓν), τ lines (R and partner as separate sources), charmless lines (1 ± 1 or limit/2 ± limit/2, truncated at 0); not drawn: N₁/N₂ lines (half_limit and limit ones included; nominal weight N × c), broad D\*\* and all gap lines (the PDG π⁺π⁻ lines included), X_uℓν; N₁/N₂ lines feeding a remainder keep the remainder at its nominal value (0.012 % of the yield); r_SL prior vs drawn σ_c overlap revisited at B3. **(c)** charmonium-only decays stay in N₂; the N₂ prior was fitted to ≥ 2 open charm only (mismatch 0.71 % of B decays, 0.027 % of the yield; recorded). **(d)** weights act on comb (product over its two B decays) and hadB (its B) only; subject to change: applying them to every component in the tuning regions (user's point, 2026-11-30), provided the same weights enter the SR templates (B9); the component scope is a parameter of the code |
 | M2 | Parameterized weights: r_SL, r_broad+gap, 4.7 composition nuisances, ε (R from truth with the M1 rule), θ, D₁ table | OPEN | – |
 | M3 | Gap-shape proxy (4.7 d) | OPEN | – |
 | M4 | Source model of the c and toy generator (4.2) | OPEN | – |
 | M5 | Propagation through the linearized tuning; eigen-NPs | OPEN | – |
-| M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – |
+| M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0, user 2026-11-30) |
 
 ## 2. Input and output files
 
@@ -145,6 +145,58 @@ better. Kept as a possible change; the condition (agreed in the discussion) is t
 SR templates at B9, so that CR, WC and SR MC are treated alike; only the candidate's own B can be weighted
 for the non-comb components (their other B is not stored); fakeD, fakeL, fakeTracks and continuum have no
 reliable B truth. The code takes the component scope as a parameter.
+
+*User's comments on the scope (2026-11-30, after the decision).*
+1. The same weights must reach the SR templates: agreed.
+2. Truth of the other B outside comb: the reconstruction stores truth only for explicitly reconstructed
+   particles; for comb the D and the lepton come from different B, so both daughter lists exist; for the
+   other components the second B is fully inclusive and its truth is not stored. More variables can be added
+   at the next reprocessing if needed. Question: does the inclusive second B need reweighting? *View given
+   (not a decision):* (a) its decays are not selected (unlike the two B of comb, which must make the D and the
+   lepton), so a weight there must change only the composition, not the rate: per B flavor the weights must
+   average to 1 over all decays (Σ BF·w = 1 at generator level), otherwise a template's normalization moves for
+   no physical reason; our model is not rate-conserving by construction (N₁ free, no unitarity rescaling, 4.1
+   c1), so a normalized version would be needed; (b) what it changes is everything built from the rest of the
+   event: the ROE variables (nROE in the tuning, `kinematic-2d-plus-roe`), the event-shape inputs of the BDTs
+   (continuum suppression variables) and so the efficiency per tag-decay class; (c) the size can be estimated
+   with comb, where the ℓ-side B plays the role of the inclusive B; a shape change of the ROE variables there
+   is the expected effect for the other components; (d) if it matters, the daughter list of the second B for
+   all components goes into `docs/NEXT_REPROCESSING.md`, and the normalized weights become part of the global
+   weight set of B9 (like the 4.8 HAMMER weights, which also act on both B).
+3. Ultimately one model for BBbar events and possibly a simpler one for continuum; generator truth for
+   fakeD, fakeL and fakeTracks can be added if needed.
+4. The fakeD scale factors 0.87 (run1) and 1.0 (run2) are obsolete (old, inconsistent between the runs; one
+   reason for Part A): not used any more; the fakeD normalization is to be re-measured with the tuned SR cut.
+   Plan B.3 updated; the factors are still hard-coded in `5_BBbkg_weights_optuna_minuit.py` (to remove in M6).
+
+*Implemented (2026-11-30).* `scripts/tools/bbbar_model.py`:
+- `ModelTable`: reads `b_mode_pdg_table.csv` and gives every row its model class (`classify_table_rows`,
+  precedence of the decision), the parameters that scale it (`m_param`) and the toy rule (`m_draw`: yes,
+  inputs for node remainders, ratio for τ lines, no); lookup by (signed flavor, `mode_key`).
+- `classify_lists(d, b_abs)`: exclusive or PYTHIA from `decay_table.classify_decays`; exclusive decays get
+  their own row (key without trailing PHOTOS photons; flavor-unknown: the B⁰ row, with a warning if the
+  B̄⁰ row has another c); PYTHIA decays get N₂ (≥ 2 open charm or a charmonium; D_s class if a D_s(\*)), N₁
+  same / other (exactly one open-charm hadron and it is a D or D\*: charged D for a neutral B, neutral D for
+  a charged B = same) / rest, or charmless.
+- `classify_side` (ntuple columns), `classify_samples` (scope parameter, default comb both B and hadB its B),
+  `classify_mode_tables`, `class_shares` (the share table, raw or with c).
+- `scripts/tests/test_bbbar_model.py`, 9 tests: class counts of fact 6, the θ family and its direct/rest
+  split against the line list of 4.4 (and the 24 conjugate rows), single lines of every class, the toy rules
+  (N₁/N₂ rows carry σ but are not drawn; 4319 is N₁ × 0.188; gap π⁺π⁻ lines not drawn), the own-row c of
+  5892, flavor-ambiguous decays, the ε rule on synthetic PYTHIA lists, the ntuple wrapper and the scope
+  against the table path, and the share table (all 16 × 9 cells of fact 6, raw and with c, reproduced to the
+  0.05 rounding; 10 cells in the test). 38 + 15 older tests pass.
+- While implementing: the θ "direct" share first used D± or D\*±; 4.4 says D± (411) only (10 direct, 14
+  rest rows), corrected before any result was recorded.
+
+*Finding (2026-11-30): flavor-ambiguous final states with different c.* 515 neutral final states are listed
+in the same daughter order in both blocks (truly flavor-ambiguous for the classifier); for 509 the two rows
+have the same c, for 6 they differ: ρ⁻b₁⁺ / ρ⁺b₁⁻ (1810, 1811 and 3620, 3621: c 1 against 0.234, half_limit),
+π∓K±K̄⁰ (1075, 1076 / 2885, 2886: node 3.11 against 1), K∓K\*⁰π± (1215, 1217 / 3025, 3027: node 0.641 against
+1). All charmless, BF ~ 10⁻⁶, none in the 12 sample tables (the 57 ambiguous modes there have equal c, fact
+4). The code follows the decision (B⁰ row, warning). The exact rule would be the BF-weighted mean
+(BF_B·c_B + BF_B̄·c_B̄)/(BF_B + BF_B̄), the decay coming from either flavor in proportion to its BF; to decide
+whether to switch (no effect on the present samples).
 
 *Side findings for later points (2026-11-30).*
 - ε (M2): the agreed charge rule, which includes the upper-vertex D of b̄ → ūcs̄ (2150, 5515), gives
