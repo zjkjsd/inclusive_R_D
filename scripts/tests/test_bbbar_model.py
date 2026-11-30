@@ -129,7 +129,8 @@ def test_own_row_c_for_anti_b():
 
 
 def test_flavor_ambiguous_same_c():
-    """Neutral exclusive decays listed in both blocks: both rows have the same c (M1-a)."""
+    """Neutral exclusive decays listed in the same order in both blocks: the c of the two rows agree
+    except for six charmless modes, where the BF-weighted mean is used (M1 follow-up, 2026-11-30)."""
     m = model()
     t = m.table
     modes = m.modes.modes
@@ -150,6 +151,13 @@ def test_flavor_ambiguous_same_c():
     assert n_amb == 515 and n_diff == 6, (n_amb, n_diff)   # 57 of the 515 occur in the sample tables
     res = bm.classify_lists(lst(-411, 411), 511, m)          # D- D+ (order of lines 611 / 2421)
     assert res['flavor_ambiguous'].iat[0] and res['m_row'].iat[0] >= 0
+    # rows with different c: the BF-weighted mean (rho- b1+: line 1810, c 1, and the anti-B0 row 3620,
+    # the conjugate of the half_limit line 1811, c 0.234; equal BFs 3e-6)
+    res = bm.classify_lists(lst(-213, 10213), 511, m)
+    key = dt.mode_key([-213, 10213])
+    cp, cq = t['c'].iat[m.row(511, key)], t['c'].iat[m.row(-511, key)]
+    assert res['flavor_ambiguous'].iat[0] and abs(cp - cq) > 0.5
+    assert abs(res['m_c'].iat[0] - 0.5 * (cp + cq)) < 1e-9, (res['m_c'].iat[0], cp, cq)
 
 
 def test_pythia_eps_rule():

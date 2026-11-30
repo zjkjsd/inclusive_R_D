@@ -24,7 +24,6 @@ classify_mode_tables(...)  the same on the tables of `decay_table.load_mode_tabl
 class_shares(...)          yield share per class group, per region and table (the M1 share table).
 """
 import os
-import warnings
 
 import numpy as np
 import pandas as pd
@@ -242,6 +241,25 @@ def _pythia_class(daughters, b_abs, n_charm, n_cc, is_sl, pdl):
     return 'charmless_py'
 
 
+def _flavor_mean(model, b_abs, key, pos_p, pos_m):
+    """(c, sigma_c) of a flavor-ambiguous decay (same daughter order listed in both blocks): the
+    BF-weighted mean of the B and anti-B rows, the decay coming from either flavor in proportion to its
+    decay-file BF (M1 follow-up, 2026-11-30). Equal to either row when their c agree (509 of the 515
+    ambiguous final states; all 57 in the sample tables). Class and toy rule stay those of the B row."""
+    t = model.table
+    bp = model.modes.get(b_abs, key)
+    bm_ = model.modes.get(-b_abs, key)
+    wp = float(bp['bf_mc']) if bp is not None else float(t['bf_mc'].iat[pos_p])
+    wm = float(bm_['bf_mc']) if bm_ is not None else float(t['bf_mc'].iat[pos_m])
+    cp, cm = float(t['c'].iat[pos_p]), float(t['c'].iat[pos_m])
+    sp, sm = float(t['sigma_c'].iat[pos_p]), float(t['sigma_c'].iat[pos_m])
+    if wp + wm <= 0 or np.isnan(cp) or np.isnan(cm):
+        return cp, sp
+    c = (wp * cp + wm * cm) / (wp + wm)
+    s = (wp * sp + wm * sm) / (wp + wm) if np.isfinite(sp) and np.isfinite(sm) else sp
+    return c, s
+
+
 def classify_lists(d, b_abs, model=None):
     """Model class of B decays given by their stored daughter lists.
 
@@ -257,7 +275,8 @@ def classify_lists(d, b_abs, model=None):
       m_class   : model class (`CLASSES`).
       m_row     : row position in `model.table` (exclusive decays), -1 for PYTHIA.
       m_c, m_sigma_c : nominal c and sigma_c of that row (1 and NaN for PYTHIA; 1 for classes with
-                  parameter 'one', 0 for 'zero').
+                  parameter 'one', 0 for 'zero'); for a flavor-ambiguous decay the BF-weighted mean of
+                  the B and anti-B rows (`_flavor_mean`).
       m_param, m_draw : parameters that scale the decay and the toy rule for sigma_c (`CLASSES`).
       gen_class, list_state, b_flavor, n_charm, n_charmonium, flavor_ambiguous : from
                   `decay_table.classify_decays` (charm counts are lower bounds if list_state > 0).
@@ -282,21 +301,21 @@ def classify_lists(d, b_abs, model=None):
             n_fsr = int(r.at[i, 'n_fsr'])
             key = dt.mode_key(raw[:len(raw) - n_fsr] if n_fsr else raw)
             flavor = int(r.at[i, 'b_flavor'])
+            mix = None
             if flavor != 0:
                 pos = model.row(flavor, key)
             else:
                 pos_p, pos_m = model.row(b_abs, key), model.row(-b_abs, key)
                 pos = pos_p if pos_p >= 0 else pos_m
                 if pos_p >= 0 and pos_m >= 0:
-                    cp, cm = t['c'].iat[pos_p], t['c'].iat[pos_m]
-                    if not (np.isclose(cp, cm) or (np.isnan(cp) and np.isnan(cm))):
-                        warnings.warn(f'flavor-ambiguous decay {key}: c {cp} (B) vs {cm} (anti-B); '
-                                      f'the B row is used', stacklevel=2)
+                    mix = _flavor_mean(model, b_abs, key, pos_p, pos_m)
             if pos < 0:
                 raise LookupError(f'exclusive decay {key} (b_abs {b_abs}, flavor {flavor}) has no row '
                                   f'in {model.path}')
             cls_ = t['m_class'].iat[pos]
             c, s = float(t['c'].iat[pos]), float(t['sigma_c'].iat[pos])
+            if mix is not None:
+                c, s = mix
             draw = t['m_draw'].iat[pos]
         else:
             pos = -1
