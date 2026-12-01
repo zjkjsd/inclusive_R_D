@@ -183,7 +183,7 @@ def test_pythia_eps_rule():
 def test_classify_side_and_samples():
     """The ntuple wrapper gives the same classes as the table path, and respects the scope."""
     m = model()
-    tabs = dt.load_mode_tables(os.path.join(CSV_DIR, 'bbbar_modes_run1_e_combCR.csv'))
+    tabs = dt.load_mode_tables(os.path.join(CSV_DIR, 'bbbar_modes_run1_e_CC-comb.csv'))
     parts, want = [], []
     for (comp, side, b), t in tabs.items():
         if comp != 'comb':
@@ -222,11 +222,11 @@ def test_share_table():
     assert len(paths) == 12
     s = bm.class_shares(paths, model())
     assert np.allclose(s.sum(), 100)
-    ref = {('measured hadronic', 'combCR', 'comb D'): 23.8, ('N1 PYTHIA same', 'combCR', 'comb D'): 39.7,
-           ('N1 PYTHIA other', 'WC', 'comb D'): 7.3, ('N2 exclusive theta', 'combCR', 'hadB'): 14.1,
-           ('N2 PYTHIA', 'SR', 'comb D'): 17.1, ('r_SL', 'WC', 'comb ell'): 60.3,
-           ('gap eta', 'WC', 'comb ell'): 2.8, ('measured hadronic', 'SR', 'hadB'): 60.4,
-           ('N2 exclusive D_s', 'WC', 'hadB'): 4.3, ('broad D** and tau', 'WC', 'comb ell'): 5.4}
+    ref = {('measured hadronic', 'CC-comb', 'comb D'): 23.8, ('N1 PYTHIA same', 'CC-comb', 'comb D'): 39.7,
+           ('N1 PYTHIA other', 'WC-comb', 'comb D'): 7.3, ('N2 exclusive theta', 'CC-comb', 'hadB'): 14.1,
+           ('N2 PYTHIA', 'SR', 'comb D'): 17.1, ('r_SL', 'WC-comb', 'comb ell'): 60.3,
+           ('gap eta', 'WC-comb', 'comb ell'): 2.8, ('measured hadronic', 'SR', 'hadB'): 60.4,
+           ('N2 exclusive D_s', 'WC-comb', 'hadB'): 4.3, ('broad D** and tau', 'WC-comb', 'comb ell'): 5.4}
     for (g, r, tb), v in ref.items():
         assert abs(s.loc[g, (r, tb)] - v) < 0.051, (g, r, tb, s.loc[g, (r, tb)], v)
     assert s.loc['no ancestor B'].abs().max() == 0
@@ -340,9 +340,9 @@ def test_first_order_effects():
     """eps and theta reproduce the M2 facts (raw MC, comb both sides, docs/B1_MODEL_CODE_REVIEW.md M2)."""
     W = weights()
     e = bm.first_order_change(classified(), W, bm.neutral_params(eps=0.2))
-    assert abs(e['combCR'] + 4.409) < 0.01 and abs(e['SR'] + 2.863) < 0.01 and abs(e['WC'] - 1.455) < 0.01, e
+    assert abs(e['CC-comb'] + 4.409) < 0.01 and abs(e['SR'] + 2.863) < 0.01 and abs(e['WC-comb'] - 1.455) < 0.01, e
     e = bm.first_order_change(classified(), W, bm.neutral_params(theta=-0.35))
-    assert abs(e['combCR'] + 2.075) < 0.01 and abs(e['SR'] + 2.247) < 0.01 and abs(e['WC'] + 1.069) < 0.01, e
+    assert abs(e['CC-comb'] + 2.075) < 0.01 and abs(e['SR'] + 2.247) < 0.01 and abs(e['WC-comb'] + 1.069) < 0.01, e
     e = bm.first_order_change(classified(), W, bm.neutral_params(a=0.1))   # slope: changes shapes and selection only
     assert all(abs(v) < 3 for v in e.values()), e
 
@@ -377,11 +377,32 @@ def test_gap_shape():
     assert abs(w1[0] / w0[0] - r15) < 1e-12 and w1[1] == w0[1]
 
 
+def test_b2_composition():
+    """Step B2: shares add to 1 per column and agree with class_shares; distances are symmetric, zero on
+    the diagonal, and shrink as the class set loses the parameterized classes."""
+    comp = bm.composition(classified(), with_c=False, level='group')
+    tot = comp.groupby(['region', 'channel', 'view'])['share'].sum()
+    assert np.allclose(tot, 1)
+    assert set(comp['region']) == {'SR', 'CC-comb', 'WC-comb'}
+    # the 'D' view of the old M1 table: comb D side + hadB is not one of its columns; check 'both' against
+    # the per-table class_shares by recombining yields
+    s = bm.class_shares(sorted(glob.glob(os.path.join(CSV_DIR, 'bbbar_modes_*.csv'))), model())
+    assert abs(s.loc['N1 PYTHIA same', ('CC-comb', 'comb D')] - 39.66) < 0.05
+    cc = bm.composition(classified(), with_c=True, level='class')
+    for cs in bm.CLASS_SETS:
+        assert bm.distance(cc, 'SR', 'SR', cs) == 0
+        assert abs(bm.distance(cc, 'SR', 'CC-comb', cs) - bm.distance(cc, 'CC-comb', 'SR', cs)) < 1e-15
+    d = [bm.distance(cc, 'SR', 'CC-comb', cs) for cs in ('all', 'no_N1N2', 'no_model')]
+    assert d[0] > d[1] > d[2] > 0
+    assert abs(d[0] - 0.0712) < 0.001 and abs(d[2] - 0.0167) < 0.001     # docs/B2_COMPOSITION_REVIEW.md
+    assert set(bm.CLASS_SETS['no_model']) < set(bm.CLASS_SETS['no_N1N2']) < set(bm.CLASS_SETS['all'])
+
+
 TESTS = [test_every_row_has_a_class, test_theta_family, test_class_rules_on_lines, test_draw_rules,
          test_own_row_c_for_anti_b, test_flavor_ambiguous_same_c, test_pythia_eps_rule,
          test_classify_side_and_samples, test_share_table, test_d1_weights, test_norms_and_eps_rate,
          test_rate_conservation_table, test_side_weight_rules, test_first_order_effects,
-         test_gap_shape]
+         test_gap_shape, test_b2_composition]
 
 
 def main():

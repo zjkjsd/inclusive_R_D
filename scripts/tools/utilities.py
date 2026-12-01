@@ -1879,8 +1879,9 @@ def decay_mode_table(df, side, b_code, out_csv=None, verbose=True, weight_col=No
     out_csv : optional path; the table is written there.
     weight_col : optional column of candidate weights; its sum per row is written to 'sum_w'.
         Without it, 'sum_w' equals 'n_candidates'.
-    group_col : optional column of df (e.g. 'dm_region'); the table is then made per value of it, and
-        the column is the first one of the output (mode_total and n_orders are per value).
+    group_col : optional column of df, or list of columns (e.g. ['dm_region', 'sig_bin']); the table
+        is then made per value of them, and they are the first columns of the output (mode_total and
+        n_orders are per value).
 
     Returns
     -------
@@ -1918,10 +1919,9 @@ def decay_mode_table(df, side, b_code, out_csv=None, verbose=True, weight_col=No
     out['n_daughters'] = (d != -1).sum(axis=1)
     out['truncated'] = d[:, -1] != -1
     out['_w'] = w
-    gcols = []
-    if group_col is not None:
-        out.insert(0, group_col, df[group_col].to_numpy()[filled])
-        gcols = [group_col]
+    gcols = [] if group_col is None else ([group_col] if isinstance(group_col, str) else list(group_col))
+    for i, g in enumerate(gcols):
+        out.insert(i, g, df[g].to_numpy()[filled])
 
     by = gcols + mode_cols + raw_cols + ['n_daughters', 'truncated']
     counts = (out.groupby(by, sort=False)['_w'].agg(n_candidates='size', sum_w='sum').reset_index())
@@ -1974,8 +1974,19 @@ def dm_region(d_m):
                     np.where((d_m < D_MASS_SIDEBANDS[0]) | (d_m > D_MASS_SIDEBANDS[1]), 'sideband', 'gap'))
 
 
+SIG_PROB_EDGES = (0.1, 0.3)        # coarse sig_prob bins of the sample tables (band studies, step B2)
+
+
+def sig_bin(sig_prob, edges=SIG_PROB_EDGES):
+    """Coarse sig_prob bin of candidates: '<0.1', '0.1-0.3', '>=0.3' for the default edges."""
+    x = np.asarray(sig_prob, dtype=float)
+    labels = [f'<{edges[0]:g}'] + [f'{a:g}-{b:g}' for a, b in zip(edges[:-1], edges[1:])] + [f'>={edges[-1]:g}']
+    return np.asarray(labels, dtype=object)[np.searchsorted(np.asarray(edges, dtype=float), x, side='right')]
+
+
 def export_bbbar_decay_mode_tables(samples, tag, out_dir=CSV_DIR, selection='',
-                                   weight_col=None, overwrite=False, d_mass_col='D_M'):
+                                   weight_col=None, overwrite=False, d_mass_col='D_M',
+                                   sig_prob_col='sig_prob', sig_prob_edges=SIG_PROB_EDGES):
     """Write the decay-mode table of the BBbar background of one sample and run the sanity checks.
 
     One file per sample: '<out_dir>/bbbar_modes_<tag>.csv'. It holds up to six tables, told apart
@@ -1988,8 +1999,8 @@ def export_bbbar_decay_mode_tables(samples, tag, out_dir=CSV_DIR, selection='',
     samples : dict from classify_mc_dict(..., template=False), with 'bkg_combinatorial' and,
         if present, 'bkg_hadronicB_secondaryL' (the wrong-charge sample has almost none).
     tag : short name of the sample, used in the file name and written to the `tag` column.
-        Suggested form: '<run>_<channel>_<region>', e.g. 'run1_e_combCR', 'run2_mu_wc_combCR',
-        'run2_e_SR'. Letters, digits, '_', '-', '+' and '.' only.
+        Form: '<run>_<channel>_<region>' with the region names SR, CC-comb, WC-tight, WC-comb (agreed
+        2026-12-01), e.g. 'run1_e_CC-comb', 'run2_mu_WC-tight'. Letters, digits, '_', '-', '+' and '.' only.
     out_dir : output directory; default `CSV_DIR` (`csv_output/` at the repository root).
     selection : the cut that defines the sample (free text, written to the `selection` column), so
         that the file documents itself.
@@ -2001,10 +2012,14 @@ def export_bbbar_decay_mode_tables(samples, tag, out_dir=CSV_DIR, selection='',
         candidates (`dm_region`: 'window', 'sideband', 'gap'), written to the column `dm_region`, so
         that the signal window and the sidebands can be studied separately later (2026-12-01). If the
         column is missing, `dm_region` is 'all'.
+    sig_prob_col, sig_prob_edges : the tables are also split by a coarse bin of the BDT signal
+        probability (`sig_bin`, default '<0.1', '0.1-0.3', '>=0.3'), so that a band next to the signal
+        region can be chosen later by merging bins instead of re-exporting (2026-12-01). If the column
+        is missing, `sig_bin` is 'all'.
 
     Columns of the file: tag, selection, component ('comb' or 'hadB'), side ('D' or 'ell'),
-    b_abs (511 or 521), dm_region ('window', 'sideband', 'gap'; 'all' without a D_M column), then the
-    columns of `decay_mode_table`. Files written before 2026-12-01 have no dm_region column (all
+    b_abs (511 or 521), dm_region ('window', 'sideband', 'gap'; 'all' without a D_M column), sig_bin
+    (coarse sig_prob bin; 'all' without a sig_prob column), then the columns of `decay_mode_table`. Files written before 2026-12-01 have no dm_region column (all
     candidates, window and sidebands together).
 
     Returns {name: table} with the names comb_{charged,neutral}_{Dside,ellside} and
@@ -2046,7 +2061,8 @@ def export_bbbar_decay_mode_tables(samples, tag, out_dir=CSV_DIR, selection='',
         else:
             print(f'    no {d_mass_col!r} column: dm_region = all')
             df['dm_region'] = 'all'
-        t = decay_mode_table(df, side, b, weight_col=weight_col, group_col='dm_region')
+        df['sig_bin'] = sig_bin(df[sig_prob_col], sig_prob_edges) if sig_prob_col in df else 'all'
+        t = decay_mode_table(df, side, b, weight_col=weight_col, group_col=['dm_region', 'sig_bin'])
         tables[name] = t
         head = pd.DataFrame(dict(tag=tag, selection=selection, component=component, side=side, b_abs=b),
                             index=t.index)

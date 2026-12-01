@@ -1712,13 +1712,24 @@ def read_table(path):
 # --------------------------------------------------------------------------------------------
 # Review report
 # --------------------------------------------------------------------------------------------
+# The four regions (names agreed 2026-12-01): charge of the reconstruction x BDT cut.
+#   SR        correct charge, lgb_tight (the signal region)
+#   CC-comb   correct charge, lgb_comb (later the tuned comb cut): the tuning region
+#   WC-tight  wrong charge, lgb_tight (MC composition in step B2; data blind until step B9)
+#   WC-comb   wrong charge, lgb_comb
+REGIONS = ('SR', 'CC-comb', 'WC-tight', 'WC-comb')
+
+
 def _region(tag):
+    """Region of a sample-table tag '<run>_<channel>_<region>' (old tags '_combCR', '_wc_combCR' are
+    read as CC-comb, WC-comb)."""
+    for r in REGIONS:
+        if tag.endswith('_' + r):
+            return r
     if '_wc_' in tag or tag.endswith('_wc'):
-        return 'WC'
-    if tag.endswith('_SR'):
-        return 'SR'
+        return 'WC-comb'
     if tag.endswith('_combCR'):
-        return 'combCR'
+        return 'CC-comb'
     return tag
 
 
@@ -1840,7 +1851,7 @@ def review_report(table, sample_csvs=None, mode_table=None):
         tot = sum(acc.values())
         srows.append(dict(region=region, component=comp, side=side, sum_w=tot,
                           **{c: 100.0 * acc[c] / tot if tot > 0 else np.nan for c in SUMMARY_CLASSES}))
-    order = {'SR': 0, 'combCR': 1, 'WC': 2}
+    order = {r: i for i, r in enumerate(REGIONS)}
     summary = pd.DataFrame(srows)
     if len(summary):
         summary = summary.sort_values(by=['region', 'component', 'side'],

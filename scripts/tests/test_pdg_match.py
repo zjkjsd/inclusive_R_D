@@ -1213,13 +1213,13 @@ def test_review_report():
     files = [f for f in os.listdir(pm.CSV_DIR) if f.startswith('bbbar_modes_')]
     assert len(files) == 12
     # summary: percent of the yield per region, component and side
-    assert set(summary['region']) == {'SR', 'combCR', 'WC'}
+    assert set(summary['region']) == {'SR', 'CC-comb', 'WC-comb'}
     assert np.allclose(summary[pm.SUMMARY_CLASSES].sum(axis=1), 100.0)
     s = summary.set_index(['region', 'component', 'side'])
-    assert s.loc[('WC', 'comb', 'ell'), 'excl_sl'] > 70 and s.loc[('SR', 'hadB', 'D'), 'excl_sl'] < 2
+    assert s.loc[('WC-comb', 'comb', 'ell'), 'excl_sl'] > 70 and s.loc[('SR', 'hadB', 'D'), 'excl_sl'] < 2
     # the same split as the first look of step B1 (docs/B1_PIECE1_REVIEW.md, table 2; PYTHIA columns are independent of the PDG match)
     assert abs(s.loc[('SR', 'comb', 'D'), 'pythia_1c'] - 38.6) < 0.1
-    assert abs(s.loc[('combCR', 'hadB', 'D'), 'pythia_2c'] - 24.8) < 0.1
+    assert abs(s.loc[('CC-comb', 'hadB', 'D'), 'pythia_2c'] - 24.8) < 0.1
     assert abs(s.loc[('SR', 'comb', 'D'), 'excl_sl'] - 13.4) < 0.1
     # review: B0 / B+ rows, sorted by the largest yield share
     assert (review['max_share'].diff().dropna() <= 1e-12).all()
@@ -1240,8 +1240,8 @@ def test_review_report():
     r = review[(review['mother_pdg'] == 511) & (review['names'] == 'D_s0*+ D-')].iloc[0]
     assert r['how'] == 'product' and r['max_share'] > 0.02 and r['n_top95'] > 10
     # one file is enough to run it
-    rev1, sum1 = pm.review_report(TABLE, [os.path.join(pm.CSV_DIR, 'bbbar_modes_run1_e_combCR.csv')], MODES)
-    assert set(sum1['region']) == {'combCR'} and len(sum1) == 3
+    rev1, sum1 = pm.review_report(TABLE, [os.path.join(pm.CSV_DIR, 'bbbar_modes_run1_e_CC-comb.csv')], MODES)
+    assert set(sum1['region']) == {'CC-comb'} and len(sum1) == 3
 
 
 

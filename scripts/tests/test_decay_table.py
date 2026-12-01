@@ -3,7 +3,7 @@
 Run from the repository root:  python3 scripts/tests/test_decay_table.py
 
 The tests need only the files in the repository: the decay file, evt.pdl and the decay-mode
-tables in csv_output. The reference sample is bbbar_modes_run1_e_combCR.csv
+tables in csv_output. The reference sample is bbbar_modes_run1_e_CC-comb.csv
 (run1 e, MC_e_comb); the other bbbar_modes_*.csv files are checked with validation_report.
 """
 import os
@@ -19,7 +19,7 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
 import decay_table as dt  # noqa: E402
 
 CSV_DIR = os.path.join(ROOT, 'csv_output')
-REFERENCE = os.path.join(CSV_DIR, 'bbbar_modes_run1_e_combCR.csv')
+REFERENCE = os.path.join(CSV_DIR, 'bbbar_modes_run1_e_CC-comb.csv')
 # table name -> (component, side, B type) in the per-sample files
 TABLE_KEYS = {'comb_charged_Dside': ('comb', 'D', 521), 'comb_charged_ellside': ('comb', 'ell', 521),
               'comb_neutral_Dside': ('comb', 'D', 511), 'comb_neutral_ellside': ('comb', 'ell', 511),
@@ -416,7 +416,7 @@ def _utilities_functions():
     import re
     src = open(os.path.join(ROOT, 'scripts', 'tools', 'utilities.py')).read()
     ns = {'np': np, 'pd': pd, 'CSV_DIR': CSV_DIR}
-    for start in ('QUARK_LIKE_PDG = ', 'D_MASS_WINDOW = ', 'def dm_region', 'def decay_mode_table', 'def b_ancestry_check',
+    for start in ('QUARK_LIKE_PDG = ', 'D_MASS_WINDOW = ', 'def dm_region', 'SIG_PROB_EDGES = ', 'def sig_bin', 'def decay_mode_table', 'def b_ancestry_check',
                   'def export_bbbar_decay_mode_tables'):
         a = src.index(start)
         exec(src[a:a + re.search(r'\n\n\n', src[a:]).start()], ns)
@@ -536,6 +536,17 @@ def test_export_and_long_format():
         assert tm['n_candidates'].sum() == t['n_candidates'].sum()
         assert np.isclose(tm['sum_w'].sum(), t['sum_w'].sum())
         assert ns['dm_region']([1.86, 1.80, 1.852, 1.95]).tolist() == ['window', 'sideband', 'gap', 'sideband']
+        assert set(t['sig_bin']) == {'all'} and set(tm['sig_bin']) == {'all'}
+        assert ns['sig_bin']([0.05, 0.1, 0.25, 0.3, 0.9]).tolist() == ['<0.1', '0.1-0.3', '0.1-0.3', '>=0.3', '>=0.3']
+        comb_s = comb_m.copy()
+        comb_s['sig_prob'] = rng.uniform(0, 0.5, len(comb_s))
+        with quiet:
+            export({'bkg_combinatorial': comb_s}, 'unit_sig', out_dir=out_dir, weight_col='w')
+        ts = dt.load_mode_tables(os.path.join(out_dir, 'bbbar_modes_unit_sig.csv'))[('comb', 'D', 511)]
+        assert set(ts['sig_bin']) == {'<0.1', '0.1-0.3', '>=0.3'}
+        assert ts['n_candidates'].sum() == t['n_candidates'].sum()
+        sp = comb_s.loc[comb_s['D_511_0_daughterPDG'] != -1, 'sig_prob']
+        assert ts.loc[ts['sig_bin'] == '>=0.3', 'n_candidates'].sum() == (sp >= 0.3).sum()
 
 
 def test_classify_b_decays_ntuple():

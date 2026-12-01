@@ -427,7 +427,7 @@ TABLE_LABELS = {('comb', 'D'): 'comb D', ('comb', 'ell'): 'comb ell', ('hadB', '
 def class_shares(paths, model=None, weight='sum_w', with_c=False, dm_region=None):
     """Yield share per class group (%), per region and table, summed over the given sample files.
 
-    paths : list of `bbbar_modes_<tag>.csv` files (region from the tag: combCR, SR, WC).
+    paths : list of `bbbar_modes_<tag>.csv` files (region from the tag: SR, CC-comb, WC-tight, WC-comb).
     with_c : weight every decay with the nominal c of its own B (the comb product weight needs the
              ntuples). dm_region : keep only rows of this D_M region ('window', 'sideband', 'gap'; a
              list is allowed); files without the dm_region column are kept whole. Returns a DataFrame:
@@ -447,7 +447,7 @@ def class_shares(paths, model=None, weight='sum_w', with_c=False, dm_region=None
             acc[col] = part if col not in acc else acc[col].add(part, fill_value=0.0)
     df = pd.DataFrame(acc).reindex(GROUPS).fillna(0.0)
     df = 100 * df / df.sum()
-    order = [(r, tb) for r in ('combCR', 'SR', 'WC') for tb in ('comb D', 'comb ell', 'hadB')]
+    order = [(r, tb) for r in pm.REGIONS for tb in ('comb D', 'comb ell', 'hadB')]
     return df[[c for c in order if c in df.columns]]
 
 
@@ -816,3 +816,133 @@ def first_order_change(classified, weights, params, ref=None, use_c=False):
             base += float((y * w0).sum())
         acc[region] = (d, base)
     return {r: 100 * d / base for r, (d, base) in acc.items()}
+
+
+# --------------------------------------------------------------------------------------------
+# Step B2: composition study (decisions of 2026-12-01, docs/B2_COMPOSITION_REVIEW.md)
+# --------------------------------------------------------------------------------------------
+# Counting views: 'both' = every B decay of the target sample (comb: two, hadB: one); 'D' = the B of
+# the D (comb D side + hadB); 'ell' = the B of the lepton (comb ell side + hadB).
+VIEWS = {'both': (('comb', 'D'), ('comb', 'ell'), ('hadB', 'D')),
+         'D': (('comb', 'D'), ('hadB', 'D')),
+         'ell': (('comb', 'ell'), ('hadB', 'D'))}
+
+# Class sets of the distance D(X, Y): the classes counted as "not followed by the model".
+#   all       every class
+#   no_N1N2   the classes not scaled by N1 or N2 (a minimal model with N1, N2 free)
+#   no_model  the classes that carry no model parameter (m_param c, one or zero): what the full model
+#             of step B1 leaves; mostly measured lines, whose sigma_c the toys cover
+CLASS_SETS = {
+    'all': tuple(CLASSES),
+    'no_N1N2': tuple(c for c, v in CLASSES.items() if not ({'N1', 'N2'} & set(v[0].split(',')))),
+    'no_model': tuple(c for c, v in CLASSES.items() if v[0] in ('c', 'one', 'zero')),
+}
+
+
+def _tag_parts(tag):
+    """(run, channel) of a sample-table tag '<run>_<channel>_<region>'."""
+    p = tag.split('_')
+    return p[0], p[1]
+
+
+def composition(classified, with_c=True, level='class'):
+    """Composition of comb + hadB by model class, per (region, channel, view).
+
+    classified : output of `load_classified` (optionally restricted to one dm_region there).
+    with_c : weight every B decay by the nominal c of its own row; level : 'class' (`CLASSES`) or
+    'group' (`GROUPS`). Returns a long DataFrame: region, channel ('e', 'mu', 'all'), view, cls,
+    sum_w, share (fraction of the column).
+    """
+    rows = []
+    for (region, comp, side, b_abs, tag), t in classified.items():
+        _, ch = _tag_parts(tag)
+        w = t['sum_w'] * (t['m_c'] if with_c else 1.0)
+        key = t['m_class'] if level == 'class' else t['m_class'].map(lambda c: CLASSES[c][2])
+        part = w.groupby(key).sum()
+        for view, members in VIEWS.items():
+            if (comp, side) in members:
+                for ch_ in (ch, 'all'):
+                    rows += [dict(region=region, channel=ch_, view=view, cls=c, sum_w=v) for c, v in part.items()]
+    df = pd.DataFrame(rows).groupby(['region', 'channel', 'view', 'cls'], as_index=False)['sum_w'].sum()
+    df['share'] = df['sum_w'] / df.groupby(['region', 'channel', 'view'])['sum_w'].transform('sum')
+    return df
+
+
+def distance(comp, x, y, class_set='all', channel='all', view='both'):
+    """Composition distance D(X, Y) = sqrt(sum over the classes of the set (f_X - f_Y)^2), with f the
+    fractions of the whole comb + hadB yield of each region (not renormalized inside the set)."""
+    sel = comp[(comp['channel'] == channel) & (comp['view'] == view)]
+    classes = set(CLASS_SETS[class_set])
+    f = sel[sel['cls'].isin(classes)].pivot_table(index='cls', columns='region', values='share', fill_value=0.0)
+    if x not in f or y not in f:
+        return np.nan
+    return float(np.sqrt(((f[x] - f[y]) ** 2).sum()))
+
+
+LEVERAGE_STEPS = {'N1': ('rel', 0.10), 'N2': ('abs', 0.13), 'r_s': ('abs', 0.25), 'eps': ('abs', 0.2),
+                  'theta': ('abs', 0.35), 'a': ('abs', 0.1), 'r_SL': ('abs', 0.05), 'r_bg': ('mul', 1.86),
+                  'k_dds': ('abs', 1.0), 'nu_nonres': ('abs', 1.0), 'k_etapipi': ('abs', 1.0)}
+
+
+def leverage(classified, weights, base='SR', ref=None):
+    """First-order change (%) of every region's comb + hadB yield, and of its ratio to the yield of the
+    region `base` (d_ratio_to_base = dY - dY_base), per parameter step (`LEVERAGE_STEPS`: about one prior width; N1 +10 %, a +0.1), per lepton
+    channel. Uses `first_order_change` (comb product linearized; k_d1 and s_gap need the ntuples)."""
+    ref = start_params() if ref is None else ref
+    rows = []
+    for ch in ('e', 'mu', 'all'):
+        cl = {k: v for k, v in classified.items() if ch == 'all' or _tag_parts(k[4])[1] == ch}
+        for name, (kind, step) in LEVERAGE_STEPS.items():
+            p = dict(ref)
+            p[name] = ref[name] * (1 + step) if kind == 'rel' else (ref[name] * step if kind == 'mul' else ref[name] + step)
+            dy = first_order_change(cl, weights, p, ref=ref, use_c=True)
+            for r, v in dy.items():
+                rows.append(dict(channel=ch, parameter=name, step=f'{kind} {step:g}', region=r, dY=v,
+                                 d_ratio_to_base=(v - dy[base]) if base in dy else np.nan))
+    return pd.DataFrame(rows)
+
+
+def write_composition_tables(paths=None, out_dir=None, model=None, weights=None):
+    """Step B2 outputs, written to csv_output: bbbar_composition_shares.csv (all dm_region values present
+    in the tables, kept apart), bbbar_composition_distances.csv, bbbar_composition_leverage.csv.
+    The D_M window is used for distances and leverage when the tables carry dm_region."""
+    import glob
+    out_dir = out_dir or pm.CSV_DIR
+    paths = paths or sorted(glob.glob(os.path.join(pm.CSV_DIR, 'bbbar_modes_*.csv')))
+    model = model or ModelTable()
+    weights = weights or ModelWeights(model)
+    full = load_classified(paths, model)
+    has_dm = any('dm_region' in t for t in full.values())
+    shares = []
+    for dm in (sorted({v for t in full.values() if 'dm_region' in t for v in t['dm_region']}) if has_dm else ['all']):
+        cl = {k: _select_dm(t, dm) for k, t in full.items()} if has_dm else full
+        for with_c in (False, True):
+            for level in ('class', 'group'):
+                c = composition(cl, with_c=with_c, level=level)
+                c.insert(0, 'dm_region', dm)
+                c.insert(1, 'weights', 'c' if with_c else 'raw')
+                c.insert(2, 'level', level)
+                shares.append(c)
+    shares = pd.concat(shares, ignore_index=True)
+    win = {k: _select_dm(t, 'window') for k, t in full.items()} if has_dm else full
+    comp = composition(win, with_c=True, level='class')
+    regions = [r for r in pm.REGIONS if r in set(comp['region'])]
+    drows = []
+    for ch in ('e', 'mu', 'all'):
+        for view in VIEWS:
+            for cs in CLASS_SETS:
+                for i, x in enumerate(regions):
+                    for y in regions[i + 1:]:
+                        drows.append(dict(dm_region='window' if has_dm else 'all', channel=ch, view=view,
+                                          class_set=cs, x=x, y=y, D=distance(comp, x, y, cs, ch, view)))
+    dist = pd.DataFrame(drows)
+    lev = leverage(win, weights)
+    lev.insert(0, 'dm_region', 'window' if has_dm else 'all')
+    for name, df in (('shares', shares), ('distances', dist), ('leverage', lev)):
+        df.to_csv(os.path.join(out_dir, f'bbbar_composition_{name}.csv'), index=False, float_format='%.6g')
+    return shares, dist, lev
+
+
+if __name__ == '__main__':
+    s, d, l = write_composition_tables()
+    print(d[(d['channel'] == 'all') & (d['view'] == 'both')].to_string(index=False))
