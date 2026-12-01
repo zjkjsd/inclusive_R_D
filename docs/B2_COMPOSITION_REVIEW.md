@@ -33,8 +33,11 @@ run2 summed unless stated).
   ([B2.7](#b27-band-next-to-the-sr))
 - **Code DONE:** `bbbar_model.composition`, `distance`, `leverage`, `write_composition_tables` →
   `csv_output/bbbar_composition_{shares,distances,leverage}.csv`; 16 tests.
+- **All trees are without BCS** (user, 2026-12-01, including the `MC_*_comb` trees): BCS is applied in the
+  notebooks (CC-comb export cells now do cut → BCS) and must be added to the tuning script (M6).
+  ([B2.3](#b23-tuning-region-and-the-selection-chain))
 - **Waiting for the user:** the re-export of the sample tables (16 files with `dm_region` and `sig_bin`,
-  WC-tight added). **Open question:** do the `MC_*_comb` trees contain BCS? ([B2.3](#b23-tuning-region-and-the-selection-chain))
+  WC-tight added, BCS everywhere).
 
 ## Big-picture tables
 
@@ -78,7 +81,7 @@ channels together); per channel and D_M region: `csv_output/bbbar_composition_sh
 |---|---|---|---|---|
 | B2.1 | Region names | AGREED, DONE (2026-12-01) | SR, CC-comb, WC-tight, WC-comb | [B2.1](#b21-region-names) |
 | B2.2 | Columns instead of cuts | AGREED, DONE (2026-12-01) | `dm_region`, `sig_bin` in the sample tables; the rule holds for later steps | [B2.2](#b22-columns-instead-of-cuts) |
-| B2.3 | Tuning region and selection chain | DECIDED (user, 2026-12-01) | `lgb_comb` → BCS, no `common_cut`; SR `lgb_tight` → BCS; open: BCS in the `MC_*_comb` trees | [B2.3](#b23-tuning-region-and-the-selection-chain) |
+| B2.3 | Tuning region and selection chain | DECIDED (user, 2026-12-01); notebooks DONE | `lgb_comb` → BCS, no `common_cut`; SR `lgb_tight` → BCS; all trees without BCS, BCS applied after the cut in the notebooks; tuning script: M6 | [B2.3](#b23-tuning-region-and-the-selection-chain) |
 | B2.4 | WC-tight | AGREED (2026-12-01) | MC exported and used; data blind until B9 | [B2.4](#b24-wc-tight) |
 | B2.5 | e and μ | AGREED (2026-12-01) | all outputs per lepton channel | [B2.5](#b25-e-and-μ) |
 | B2.6 | Definition of D | AGREED (2026-12-01) | fine classes, both B, with c, D_M window; three class sets now, fixed at B6 | [B2.6](#b26-the-distance-d) |
@@ -115,10 +118,15 @@ all docs.
 follow cut → BCS; the `MC_*_loose` trees of `Samples/4S_{run}_deimos_BDT_{ch}_3.root` were regenerated
 without BCS (user, 2026-12-01; PLAN_A corrected), so the SR tables are `lgb_tight` → BCS.
 
-*Open question (2026-12-01).* The CC-comb export (`Notebooks/Plotting/6_Plot_BBbkg_*`, cell 2–3) reads the
-`MC_*_comb` tree and applies no BCS itself; the tuning script reads the same trees. The records say these
-trees are "`lgb_comb`, then BCS". If they were also regenerated without BCS, the CC-comb tables and the
-tuning need a BCS step (`util.apply_mva_bcs(..., lgb_comb, ...)` as in the WC notebooks).
+*Question and answer (2026-12-01).* The CC-comb export (`Notebooks/Plotting/6_Plot_BBbkg_*`, cell 2–3) read
+the `MC_*_comb` tree and applied no BCS itself, and the tuning script reads the same trees; the records said
+these trees were "`lgb_comb`, then BCS". The user: **all trees were regenerated without BCS, the comb trees
+included.** *Implemented (2026-12-01):* the CC-comb loading cell of the four `6_Plot_BBbkg_*` notebooks now
+computes the derived variables and applies `util.apply_mva_bcs(..., lgb_comb, library=None)` (the cut on
+the stored probabilities, then BCS on the minimum `B_D_ReChi2`) to MC and data. The existing CC-comb tables
+may predate or postdate the regeneration; the re-export settles it. To do in M6: the same BCS step in
+`scripts/5_BBbkg_weights_optuna_minuit.py` (together with dropping `common_cut` and the old fakeD
+factors).
 
 ### B2.4 WC-tight
 
