@@ -57,11 +57,11 @@ Columns of the line table:
 | BF | branching fraction of the line in the decay file |
 | P | fraction of the line that ends in the final state of this case (1 for the direct line) |
 | class | `measured`, `limit` (PDG has only an upper limit) or `none` (no PDG entry, `unmeasured`, or vetoed) |
-| how | where the c of the line comes from: `exact` = a PDG entry for exactly this line; `product` = a PDG entry B(B → X Y) × B(X → …); `node` = the line is the direct (phase-space) line of a multi-body PDG entry and takes its remainder; `isospin`, `half_limit`, `veto` = by exception (register in section 3 of the review file); empty = no c (c = 1; ± 1 for `unmeasured` lines, no σ for limit and `none` lines) |
+| how | where the c of the line comes from: `exact` = a PDG entry for exactly this line; `product` = a PDG entry B(B → X Y) × B(X → …); `node` = the line is the direct (phase-space) line of a multi-body PDG entry and takes its remainder; `isospin`, `half_limit`, `veto` = by exception (register in section 8 of the review file); empty = no c (c = 1; ± 1 for `unmeasured` lines, no σ for limit and `none` lines) |
 | PDG id | the PDG entry or entries used for the c |
 | c, ± | c = BF_PDG / BF_MC and its uncertainty |
 | this entry | "yes" if the c of the line comes from the entry of this case |
-| flags | warnings; explained in section 0 of the review file |
+| flags | warnings; explained in section 4 of the review file |
 | share % | largest share of the line in the exclusive yield of any sample table |
 
 ## Case 1: S041.649, B+ --> Dbar0 pi+ pi- lepton+ nu_lepton (same for the muon)
