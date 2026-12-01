@@ -525,6 +525,16 @@ the session scratchpad `m3/`).*
   With no p\* selection in the regions: CR +0.81 %, SR +0.53 %, WC +1.57 % at s_gap = 1; after r_broad+gap is
   refitted in the CR: SR −0.07 %, WC +0.17 %. If CR and SR select differently in p\*_ℓ, CR → SR moves by about
   0.85–1.3 % × the difference of their efficiency slopes per GeV (needs the ntuples).
+- Mixing of the gap samples (user's request, 2026-12-01; re-read from BELLE2-NOTE-PH-2025-031 v4.2, the
+  R(D\*) note, section 3.2.3, Table 5, light leptons): Dππ = D₁′(Dππ) 1196700001 f = 0.5 + D₀\*(Dππ) 1196700003
+  f = 0.5; D\*ππ = D₁′(D\*ππ) 1196700002 0.5 + D₀\*(D\*ππ) 1196700004 0.5; D\*η = D₁′(D\*η) 1196708000 f = 1;
+  Dη = D₀\*(Dη) 1196708001 f = 1 (B⁺ the same with 12967xxxxx). The maps use exactly this mixing. Table 6 of
+  the same note labels the light modes "Dππ (via D₁′)", "D\*ππ (via D₀\*)", and the text (lines 372–380)
+  says the τ gap merges D(\*)ππ into a single resonance because "the 50-50 split assumed for the light modes
+  was arbitrary" (Table 7: τ cocktail 1/8 D₁′(Dππ), 3/8 D₀\*(D\*ππ), 3/8 D₁′(D\*η), 1/8 D₀\*(Dη)); the τ gap is
+  not in our model (decision 4.7 c). The note's section 5.7 (gap replacement, Table 30) reports that
+  replacing the phase-space gap by these samples raised its expected D\*\*ℓν yields by +28 / +44 / +77 % in
+  its three B⁰ modes (a selection with a lower bound on the lepton momentum).
 - Two 4.7 statements (M_X peak 2.1–2.2 against 2.6 GeV, q² > 4 GeV² 3 against 15 %) are not true-level
   kinematics; corrected in `docs/B1_PIECE4_REVIEW.md`, point 4.7 (correction note of 2026-12-01).
 
