@@ -1,5 +1,7 @@
 # Analysis Context: Inclusive R(D±) Measurement
 
+*Naming: Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
+
 This file summarizes the analysis strategy, event categorization, fit model,
 and validation plan for the inclusive-tagging R(D±) measurement at Belle II
 (Proc16 + Prompt16 data, MC16rd, `light-2505-deimos`, Run 1 + Run 2,
@@ -133,8 +135,8 @@ yield via an `(N_old + N_new)/N_new` rescaling of the surviving mode.
 | `q² < 3` (inverse D* veto excluded) | `B -> D ℓν` dominant — checks core fit variables |
 | D* veto region (`0.135 < ΔM_D* < 0.145`) | `B -> D* ℓν` dominant |
 | Υ(4S) off-resonance sample | Continuum background modeling |
-| BDT combinatorial-enhanced sideband (`combinatorial_prob>0.6, sig_prob<0.1, fakeD_prob<0.1, continuum_prob<0.4`) | BBbar background modeling |
-| Wrong-charge (WC) lepton/D reconstruction sample | Independent cross-check of BBbar background weights derived from the BDT sideband |
+| BDT combinatorial-enhanced sideband (`combinatorial_prob>0.6, sig_prob<0.1, fakeD_prob<0.1, continuum_prob<0.4`) | BBbar background modeling (its successor in Part B is the region CC-comb, correct charge with the cut `lgb_comb`; `docs/PLAN_B_BBBAR_MODEL.md`) |
+| Wrong-charge (WC) lepton/D reconstruction sample | Independent cross-check of BBbar background weights derived from the BDT sideband (in Part B: WC-comb, wrong charge with `lgb_comb`; WC-tight, wrong charge with the SR cut `lgb_tight`, data blind until step B9) |
 | D-mass (`m(Kππ)`) sidebands | FakeD modeling / normalization |
 
 Known open issues surfaced during validation (see slides for details):

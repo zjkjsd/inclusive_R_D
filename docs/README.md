@@ -1,6 +1,6 @@
 # Documentation index
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 
 This folder documents the inclusive tagged R(D+) analysis of Belle II (signal B⁰ → D⁻τν with
 D⁺ → K⁻π⁺π⁺, not FEI-tagged, MC16rd). Created 2026-12-01, when the former working document
@@ -26,8 +26,8 @@ details last. Read a plan first and open a review only for the point you need.
 |---|---|
 | `ANALYSIS_CONTEXT.md` | Physics context: MC categories, fit model and variables, control regions, open issues, editing guardrails |
 | `PLAN_A_SR_BDT_CUT.md` | Part A (DONE): the signal-region BDT cut optimization in one self-contained file: method, results, decisions, leftovers |
-| `PLAN_B_BBBAR_MODEL.md` | Part B plan: the combinatorial control region and the BBbar background model: goal, samples, composition, the model in one page, steps B1–B10 with status, open issues |
-| `B_DESIGN_REVIEW.md` | Part B design: CR target, inputs, WC sample, the reweighting model, workflow, validation (design topics 1–7), variables that may be needed later, key cuts |
+| `PLAN_B_BBBAR_MODEL.md` | Part B plan: the regions (SR, CC-comb, WC-comb, WC-tight) and the BBbar background model: goal, samples, composition, the model in one page, steps B1–B10 with status, open issues |
+| `B_DESIGN_REVIEW.md` | Part B design: target of the CC-comb cut, inputs, wrong-charge sample, the reweighting model, workflow, validation (design topics 1–7), variables that may be needed later, key cuts |
 | `B1_PIECE1_REVIEW.md` | Step B1, piece 1: decay-file parser and generator classification (exclusive vs PYTHIA), scouting of 2026-11-12 |
 | `B1_PIECE2_REVIEW.md` | Step B1, piece 2: comparison of the decay file with PDG; the per-line correction c ± σ_c; decisions and rules |
 | `B1_PIECE2_RECORD.md` | Step B1, piece 2: dated record of the facts, options and reasons behind each piece-2 decision |
@@ -35,6 +35,7 @@ details last. Read a plan first and open a review only for the point you need.
 | `B1_PIECE3_REVIEW.md` | Step B1, piece 3: B decays without a measurement (classes N₁, N₂, r_s; generator truth) |
 | `B1_PIECE4_REVIEW.md` | Step B1, piece 4: priors and how the corrections enter the model (points 4.1–4.8) |
 | `B1_MODEL_CODE_REVIEW.md` | Step B1 model code (points M1–M6) and piece 5 (code layout): coding the model of piece 4 |
+| `B2_COMPOSITION_REVIEW.md` | Step B2: composition study (region names, columns instead of cuts, distance D, the band next to the SR; decisions of 2026-12-01) |
 | `PLAN_C_KL_CHECK.md` | Part C plan: the global K_L check (steps C1–C3), brief |
 | `C_KL_CHECK_REVIEW.md` | Part C details: sources, why q² < 3 alone is not enough, steps, limitations |
 | `REFERENCES.md` | Register of the critical references behind the Part B decisions (Belle II notes, papers, PDG) |
@@ -47,11 +48,14 @@ details last. Read a plan first and open a review only for the point you need.
 
 | Term | Meaning |
 |---|---|
-| SR | signal region (`lgb_tight`, defined in Part A) |
-| CR | control region; the *comb CR* is the BDT region rich in comb + hadB (today `lgb_comb`) |
+| SR | signal region: correct charge, `lgb_tight` (defined in Part A) |
+| CR | control region (generic) |
+| CC / WC | correct-charge reconstruction (the regular one: D and ℓ of opposite charge, as for signal; formerly "RS", right sign) / wrong-charge (same-sign) reconstruction |
+| CC-comb | correct charge, `lgb_comb` (later the tuned comb cut of step B7): the tuning region, rich in comb + hadB (former "comb CR") |
+| WC-comb | wrong charge, `lgb_comb` (former "WC", "WC with the comb cut") |
+| WC-tight | wrong charge, `lgb_tight` (former "WC with the SR cut"); data blind until step B9 |
 | comb | `bkg_combinatorial`: true D and true ℓ from different B mesons of the same BB̄ event |
 | hadB | `bkg_hadronicB_secondaryL`: true D and true ℓ from one hadronic B decay, the ℓ from a secondary charm decay |
-| RS / WC | right-sign sample (D and ℓ of opposite charge, as for signal) / wrong-charge (same-sign) sample |
 | exclusive / PYTHIA | a B decay generated from an explicit decay-file line / by PYTHIA |
 | c | correction of one exclusive decay-file line, c = BF_PDG / BF_MC, with uncertainty σ_c |
 | N₁, N₂ | scale factors of the unmeasured hadronic B decays with one charm quark / with a cc̄ pair |

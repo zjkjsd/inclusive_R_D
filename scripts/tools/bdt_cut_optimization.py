@@ -689,7 +689,10 @@ def select(data, name, theta, half='A', bcs_order='cut_then_bcs', bcs_base=None,
     bcs_order:
       'cut_then_bcs' : MVA cut, then BCS among the survivors (nominal).
       'bcs_then_cut' : BCS after the fixed cut bcs_base (None = no MVA cut,
-                       util.lgb_loose = the current ntuple chain), then theta.
+                       util.lgb_loose = the old chain lgb_loose -> BCS, once
+                       thought to be that of the MC_*_loose trees; corrected
+                       2026-12-01: the trees were regenerated without BCS),
+                       then theta.
     mask: optional precomputed cut_mask(ch, theta) to save time in scans.
     """
     ch = data.channels[name]

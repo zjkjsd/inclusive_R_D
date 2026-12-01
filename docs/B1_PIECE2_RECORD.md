@@ -1,6 +1,6 @@
 # Step B1, piece 2: dated record of the PDG-comparison review
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 
 **Main goal of this file:** keep, with dates, the facts, options, sources and decisions behind every
 rule and value of piece 2 (the comparison of the decay file with PDG that gives each exclusive line its
@@ -267,7 +267,7 @@ D_s0\* lines (D2), D₀\*⁻π⁺ (E2), D̄⁰π⁺π⁻ (C12) and a few lines b
    instead of absorbed into the non-resonant line. Input for the gap-mode discussion.
 
 *Sample composition.* The class "c from a multi-body total" shrinks, "no c" grows by the same
-amount; at most 0.8 % of the yield moves (hadB, comb CR: 9.3 % → 8.5 %; hadB, SR: 10.1 % → 9.6 % for the node class).
+amount; at most 0.8 % of the yield moves (hadB, CC-comb: 9.3 % → 8.5 %; hadB, SR: 10.1 % → 9.6 % for the node class).
 
 *Tests.* `scripts/tests/test_pdg_match.py`: 30 tests pass (one new, for the isospin action and
 check; the tests of the old rule were rewritten to the new one). `test_decay_table.py`: 15 pass.
@@ -1195,7 +1195,7 @@ Every B⁰/B⁺ line whose c or σ_c moved (anti-B conjugates follow):
   (c = 1); 4318 (0.783 ± 0.328, c_prod 0.985 → 0.946).
 - BF by class: B⁰ node 3.42 → 3.31 %, none 10.61 → 10.58 %, new nonres 0.11 %, external 0.03 %; B⁺
   node 3.38 → 3.35 %, none 10.45 → 10.43 %, nonres 0.006 %, external 0.04 %. Yield by class: at most
-  0.06 points move from had_none to had_exact (WC hadB), ≤ 0.03 elsewhere (`nonres` and `external`
+  0.06 points move from had_none to had_exact (WC-comb hadB), ≤ 0.03 elsewhere (`nonres` and `external`
   count as had_exact).
 
 To note:

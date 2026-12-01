@@ -1,6 +1,6 @@
 # Step B1 model code: coding the BBbar background model (review, M1–M6)
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 
 **Main goal:** turn the model decided in step B1 piece 4 (`docs/B1_PIECE4_REVIEW.md`) into tested code,
 in six coding points M1–M6: the line lookup and model classes (M1), the parameterized weights (M2), the
@@ -38,9 +38,9 @@ piece-3 and piece-4 records).
 | comb | combinatorial background (`bkg_combinatorial`): true D and true ℓ from *different* B mesons of the same BB̄ event; two B decays to weight, the "D side" and the "ℓ side" |
 | hadB | `bkg_hadronicB_secondaryL`: true D and true ℓ from *one* hadronic B decay, the ℓ from a secondary charm decay; one B decay to weight |
 | SR | signal region, the BDT cut `lgb_tight` (Part A, `docs/PLAN_A_SR_BDT_CUT.md`) |
-| comb CR | combinatorial control region: the BDT cut that selects comb + hadB (today `lgb_comb`) |
-| WC | wrong-charge (same-sign D and ℓ) sample, here with the comb cut |
-| yield | the PID-weighted comb + hadB yield of the 12 sample tables `csv_output/bbbar_modes_*.csv` (e and μ, run1 and run2 summed), per region (comb CR, SR, WC) and table (comb D side, comb ℓ side, hadB) |
+| CC-comb | correct-charge combinatorial control region (former "comb CR"): the BDT cut that selects comb + hadB (today `lgb_comb`) |
+| WC-comb / WC-tight | wrong-charge (same-sign D and ℓ) sample with the CC-comb cut `lgb_comb` (former "WC") / with the SR cut `lgb_tight` (data blind until step B9) |
+| yield | the PID-weighted comb + hadB yield of the 12 sample tables `csv_output/bbbar_modes_*.csv` (e and μ, run1 and run2 summed), per region (CC-comb, SR, WC-comb) and table (comb D side, comb ℓ side, hadB) |
 | exclusive / PYTHIA | a B decay generated from an explicit line of the decay file / by PYTHIA (the inclusive "rest") |
 | c, σ_c | correction of one exclusive decay line, c = BF_PDG / BF_MC (1 if not measured), and its uncertainty; table `csv_output/b_mode_pdg_table.csv` |
 | N₁ | scale factor of the unmeasured hadronic B decays with one charm quark (b → c + light quarks), exclusive and PYTHIA |
@@ -87,7 +87,7 @@ piece-3 and piece-4 records).
   1 = recommended model; Gaussian 0 ± 1) reweights the gap B by generator-level ratio maps in the
   reconstructed p\*_ℓ (primary lepton) or p\*_D, normalized so the gap rate stays with r_broad+gap. Maps from
   a toy (`scripts/mc_truth/gap_shape_toy.py` → `Samples/dec/bbbar_gap_shape_maps.json`), to be replaced by
-  maps from the recommended gap MC that the analyst will provide. Expected effect after the CR refit ≈ 0.1–0.2 %
+  maps from the recommended gap MC that the analyst will provide. Expected effect after the CC-comb refit ≈ 0.1–0.2 %
   (up to ≈ 0.5 % if the regions select differently in p\*_ℓ). 15 tests.
   ([3.3](#33-m3-gap-shape-proxy-opened-2026-12-01))
 - **Next:** B2 on the mode tables → M4 (source model and toys) → M5 (propagation, eigen-NPs) → M6 (loader
@@ -103,7 +103,7 @@ decays from generator truth. The other columns are the yield per region and tabl
 comb D side, the comb ℓ side and hadB are counted separately (the comb product weight of both B needs the
 ntuples). The same classes summed over tables are in `docs/PLAN_B_BBBAR_MODEL.md`, section 3.
 
-| Class | B⁰ decays, % (raw / c) | B⁺ decays, % (raw / c) | CR comb D | CR comb ℓ | CR hadB | SR comb D | SR comb ℓ | SR hadB | WC comb D | WC comb ℓ | WC hadB |
+| Class | B⁰ decays, % (raw / c) | B⁺ decays, % (raw / c) | CC-comb comb D | CC-comb comb ℓ | CC-comb hadB | SR comb D | SR comb ℓ | SR hadB | WC-comb comb D | WC-comb comb ℓ | WC-comb hadB |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | measured hadronic (exact, product, node, nonres, isospin, external) | 22.25 / 18.08 | 25.59 / 20.62 | 23.8 / 20.4 | 16.3 / 13.3 | 46.7 / 39.2 | 18.4 / 15.9 | 12.7 / 10.3 | 60.4 / 54.2 | 22.2 / 17.7 | 8.7 / 6.7 | 24.8 / 19.6 |
 | N₁ exclusive | 0.80 / 0.80 | 0.90 / 0.61 | 0.5 / 0.4 | 0.4 / 0.4 | 0.1 / 0.1 | 0.1 / 0.1 | 0.2 / 0.2 | 0.1 / 0.1 | 0.8 / 0.7 | 0.1 / 0.1 | 0.8 / 0.7 |
@@ -124,7 +124,7 @@ ntuples). The same classes summed over tables are in `docs/PLAN_B_BBBAR_MODEL.md
 | sum | | | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 | 100.0 / 100.0 |
 
 What to take from it: the B of the D (comb D side and hadB) is mostly hadronic, with PYTHIA single charm
-(N₁) and N₂ as the large classes; the comb ℓ side is mostly semileptonic (r_SL), most of all in WC. With the
+(N₁) and N₂ as the large classes; the comb ℓ side is mostly semileptonic (r_SL), most of all in WC-comb. With the
 M2-a D-side rule about 0.1 % of the comb D yield moves from "other" to "N₁ PYTHIA rest" (note under fact 6).
 
 ### The parameters and their values (from M2)
@@ -150,12 +150,12 @@ wired in at M6) fits the parameters; the Fisher run of step B4 tests which of th
 | s_gap (M3) | D(\*)η and D(\*)ππ gap B decays: × (1 + s_gap (w(p\*) − 1)), p\* = `ell_CMS_p` (primary lepton) on the ℓ side, `D_CMS_p` on the D side | nominal 0 (release-08 shape), Gaussian 0 ± 1 (1 = recommended resonant shape) | ratio maps per (D/D\*, η/ππ, e/μ) in `Samples/dec/bbbar_gap_shape_maps.json` | yes (generator level, by construction) |
 | weight 1, no parameter | X_uℓν, charmless τ, X_s; D_s(\*)Kℓν (fixed PDG c) | – | not under the slope a | – |
 
-First-order yield changes (comb + hadB, % of the region yield, CR / SR / WC; from the M2 facts):
+First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC-comb; from the M2 facts):
 
-| Change | CR | SR | WC |
+| Change | CC-comb | SR | WC-comb |
 |---|---|---|---|
 | ε = 0.2 (raw MC, R of the code) | −4.41 | −2.86 | +1.46 |
-| ε = 0.2, after an N₁ refit in the CR | – | +0.26 | +5.72 |
+| ε = 0.2, after an N₁ refit in CC-comb | – | +0.26 | +5.72 |
 | θ = −0.35 (raw MC) | −2.08 | −2.25 | −1.07 |
 | r_SL + 0.05 (with c) | +1.83 | +1.80 | +3.40 |
 | r_broad+gap at +1σ (1.86) | +9.2 | +6.8 | +16.1 |
@@ -206,13 +206,13 @@ The decision table of the record, with the full text of each decision and its cu
 | `Samples/dec/pdg_bf_B_2026.json`, `pdg_exceptions.json` | yes | cached PDG values and the 166 hand corrections; `pdg_match.py` turns them into the c |
 | `csv_output/b_mode_pdg_table.csv` | yes | one row per (B flavor, final state): c, σ_c, class, PDG ids, decay-file lines; M1 looks every exclusive B decay up here |
 | `csv_output/b_mode_pdg_nodes.csv`, `b_mode_isospin_check.csv`, `b_mode_pdg_review.csv` | yes | node totals and feeders (M4 remainders), isospin pairs, review list |
-| `csv_output/bbbar_modes_*.csv` (12) | yes | yields per decay mode and side (comb CR, WC, SR); test data of M1–M5 and input of B2 |
+| `csv_output/bbbar_modes_*.csv` (12) | yes | yields per decay mode and side (CC-comb, WC-comb, SR; 16 files with WC-tight once the analyst re-exports, then with the `dm_region` and `sig_bin` columns); test data of M1–M5 and input of B2 |
 | `Samples/mc_truth/truth_{mixed,charged}.root` | yes | generator truth of B decays (12 slots, no kinematics): R for ε, class tests |
 | `Samples/dec/bbbar_model_norms.json` | yes (M2, 2026-11-30) | generator constants written by `scripts/mc_truth/model_norms.py`: R, n_body counts per PYTHIA cell, class rates |
 | `Samples/dec/bbbar_gap_shape_maps.json` | yes (M3, 2026-12-01) | gap-shape ratio maps written by `scripts/mc_truth/gap_shape_toy.py` |
 | `Samples/dec/c_common_sources.json` | to create (M4) | hand-written common components of 4.2 (BaBar ≈ 6 %, φπ rescaling, D-species BFs, f₀₀/f₊₋, B⁰/B⁺ semileptonic correlation, D_s0\* 20 %, r_s with the externals), each with rows, size and source |
 | `csv_output/b_mode_c_sources.csv` | to create (M4), written by `pdg_match.py` | each c as a sum of named sources (row, source, coefficient): e/μ, conjugates, shared PDG entries, isospin copies, node remainders, LHCb externals |
-| `csv_output/bbbar_composition_*.csv` | to create (B2) | model-class fractions per region and the distances D(X, Y) |
+| `csv_output/bbbar_composition_{shares,distances,leverage}.csv` | yes (B2, 2026-12-01), written by `bbbar_model.py` | model-class fractions per region, the distances D(X, Y) and the leverages |
 | toy and eigen-NP output | to create (M5) | name and place fixed in M5 |
 
 ## 3. Discussion record
@@ -226,7 +226,7 @@ lives.
 Facts that decided it: no lookup from an event to its decay-file row existed (the tuning keys on `dmID`), so
 the class function comes first; the scratch source model of 4.2 (session scratchpad of 2026-11-24, `p42/`)
 is gone and must be rebuilt as a committed file (targets in the piece-4 facts for 4.2, `docs/B1_PIECE4_REVIEW.md`:
-every σ_c within 3 %, transfers CR → SR 0.38 %, CR → WC 0.81 %, yield 1.26 / 1.34 / 1.66 %); the mode tables
+every σ_c within 3 %, transfers CC-comb → SR 0.38 %, CC-comb → WC-comb 0.81 %, yield 1.26 / 1.34 / 1.66 %); the mode tables
 hold per-side marginals only (the comb product weight is exact only on the ntuples); the truth files have no
 kinematics and no D₁ decays; propagating the toys needs the B5 tuning code, while drawing them does not.
 
@@ -271,7 +271,7 @@ to 0.1 point; scripts in the session scratchpad `m1/`).*
 
    *Note (2026-11-30, M2-a):* with the D-side rule (a D-side PYTHIA list with 7 filled slots and no stored
    charm is N₁ "rest") about 0.1 % of the comb D yield moves from "other" to "N₁ PYTHIA rest" in every
-   region (CR, SR, WC: 0.0 → 0.1 and 0.1 → 0.0 in the table above); no other cell changes by more than 0.05.
+   region (CC-comb, SR, WC-comb: 0.0 → 0.1 and 0.1 → 0.0 in the table above); no other cell changes by more than 0.05.
 
 7. Points where the records were silent or contradicted each other: every unmeasured hadronic line has
    c = 1 ± 1 in the table (piece-3 point 3.3, the old piece-3 record's section 3.6), while 4.1 does not draw the N₁/N₂ lines (they carry σ on 8.2 %
@@ -289,7 +289,7 @@ to 0.1 point; scripts in the session scratchpad `m1/`).*
 *Options (presented 2026-11-30).* (M1-a) the lookup and class map as in the decision (no alternative
 recommended); (M1-b) (i) draw by class as in the decision; (ii) also draw broad D\*\* σ_c (double counting
 with r_broad+gap); (iii) do not draw the r_SL-class σ_c (loses the D/D\*/D\*\* composition in the
-transfers, which matters for CR → WC); (M1-c) (i) keep charmonium-only decays in N₂ and record the
+transfers, which matters for CC-comb → WC-comb); (M1-c) (i) keep charmonium-only decays in N₂ and record the
 mismatch; (ii) move them to N₁ or to weight 1; (M1-d) (i) weights on comb and hadB only; (ii) the c on every
 component now (double counting with the SR template normalizations before B10).
 
@@ -303,7 +303,7 @@ whose B decays the current tuning already weights.
 *User's note on M1-d (2026-11-30).* The tuning uses only control-region data and MC, so if the model is
 right it should apply to every event there, not to some components, and the MC should then describe the data
 better. Kept as a possible change; the condition (agreed in the discussion) is that the same weights enter the
-SR templates at B10, so that CR, WC and SR MC are treated alike; only the candidate's own B can be weighted
+SR templates at B10, so that CC-comb, WC-comb and SR MC are treated alike; only the candidate's own B can be weighted
 for the non-comb components (their other B is not stored); fakeD, fakeL, fakeTracks and continuum have no
 reliable B truth. The code takes the component scope as a parameter.
 
@@ -331,7 +331,7 @@ reliable B truth. The code takes the component scope as a parameter.
    background; continuum and the other components get a simple model or are taken as described by the MC.
 4. The fakeD scale factors 0.87 (run1) and 1.0 (run2) are obsolete (old, inconsistent between the runs; one
    reason for Part A): not used any more; the fakeD normalization is to be re-measured with the tuned SR cut.
-   The old plan's B.3 was updated accordingly (now `docs/B_DESIGN_REVIEW.md`, section 3 "Target of the CR
+   The old plan's B.3 was updated accordingly (now `docs/B_DESIGN_REVIEW.md`, section 3 "Target of the CC-comb
    cut optimization"); the factors are still hard-coded in `5_BBbkg_weights_optuna_minuit.py` (to remove in
    M6).
 
@@ -371,7 +371,7 @@ flavor in proportion to its BF. **Decision (2026-11-30, user): switch to the BF-
   rises by 0.19 / 0.25 % of B decays instead of being kept. Proposal for M2: compute R in the code from truth
   with the same rule.
 - The ε sample shares of piece-4 point 4.3 (the piece-4 record's section 3.3; B⁰ "same" 52 / 37 / 49 % of
-  CR / SR / WC) are not reproduced (now 29 / 23 / 25 % of the region yield, 40 / 36 / 43 % of the comb D
+  CC-comb / SR / WC-comb) are not reproduced (now 29 / 23 / 25 % of the region yield, 40 / 36 / 43 % of the comb D
   side); to be redone in M2 with the refreshed lower-vertex rates. *Correction (2026-11-30, M2 facts):* this
   was a normalization mismatch, not a discrepancy: the 4.3 numbers reproduce exactly (52.11 / 36.97 /
   48.76 %) with comb counted on both sides in the numerator and once in the denominator, i.e. a first-order
@@ -397,14 +397,14 @@ scratchpad `m2/`).*
   7.1897 with 12 slots). Only the R of the same rule keeps the rate; 6.0 / 7.5 adds +0.156 / +0.246 % of B
   decays at ε = 0.2. Lower-vertex D± X / D⁰ X with the current c (truth): B⁰ 46.64 / 38.39 %, B⁺ 6.67 /
   77.64 %; BaBar-matching ε (4.3 method, slopes recomputed): B⁰ 0.465 ± 0.158 (D±), 0.45 ± 0.14 (D⁰); B⁺
-  0.172 ± 0.064 (D±), −0.07 ± 0.20 (D⁰). First order, ε = 0.2 (raw, R of the code): CR −4.41 %, SR −2.86 %, WC
-  +1.46 %; after an N₁ refit in the CR: SR +0.26 %, WC +5.72 %. The 4.3 table is reproduced with R = 6.0 / 7.5
+  0.172 ± 0.064 (D±), −0.07 ± 0.20 (D⁰). First order, ε = 0.2 (raw, R of the code): CC-comb −4.41 %, SR −2.86 %, WC-comb
+  +1.46 %; after an N₁ refit in CC-comb: SR +0.26 %, WC-comb +5.72 %. The 4.3 table is reproduced with R = 6.0 / 7.5
   (its after-refit column scales the PYTHIA N₁ cells only). Truncated lists: 669 B⁰ (0.129 %) and 221 B⁺
   truth decays have their only charm beyond slot 7 and fall to charmless PYTHIA in the 7-slot code; on the
   comb D side this is 0.11–0.12 % of the yield.
 - θ: S_direct/S_rest = 12.5/15.0 (B⁰), 6.5/21.0 (B⁺) ·10⁻³; all 24 family rows have c = 1 ± 1, not drawn;
-  rate kept exactly. No starting value in the records. θ = −0.35, first order (raw): CR −2.08 %, SR −2.25 %,
-  WC −1.07 %; transfers with a common normalization free −0.17 / +1.0 %, with N₂ free −0.09 / +0.36 %. The
+  rate kept exactly. No starting value in the records. θ = −0.35, first order (raw): CC-comb −2.08 %, SR −2.25 %,
+  WC-comb −1.07 %; transfers with a common normalization free −0.17 / +1.0 %, with N₂ free −0.09 / +0.36 %. The
   4.4 row (−0.12 / +0.72 % for "30 % moved") is not reproduced (−0.15 / +0.86 % at θ = −0.30). Line 674 is
   a "rest" line: the prior centre raises the S042.609 closure from 2.95 to about 3.2 (estimate).
 - D₁: decay-file lines 9621–9627 (D₁⁺), 9632–9638 (D₁⁰), D\*⁺ 8113–8117 (B(D\*⁺ → D⁺X) = 0.323), D\*⁰ → D⁰
@@ -413,11 +413,11 @@ scratchpad `m2/`).*
   yield; effect −0.06 to −0.08 %, transfers ≈ 0.01 % (exact value needs the ntuple columns). The product c
   of the D₁ lines use the corrected table (checked: 368, 4000, 736); the HFLAV override of D₁ℓν and the D₁D_s
   externals use 0.4286 / 0.429 hard-coded.
-- r_SL +0.05 (with c): CR +1.83 %, SR +1.80 %, WC +3.40 %. r_broad+gap: 0.86 = 100 % × gap/(broad + gap)
+- r_SL +0.05 (with c): CC-comb +1.83 %, SR +1.80 %, WC-comb +3.40 %. r_broad+gap: 0.86 = 100 % × gap/(broad + gap)
   (0.857); median-1 lognormal +1σ (1.86): +9.2 / +6.8 / +16.1 %; a mean-1 reading would move the central
   value to 0.76.
 - Gap nuisances (with c, first order, implemented forms): D/D\* κ = 1: +0.58 / +0.61 / +0.40 %; non-resonant
-  ν = 1: −0.03 / +0.15 / +0.46 %; η/ππ κ = 1: −0.86 / −0.86 / −1.16 % (CR / SR / WC). Node remainders (PDG −
+  ν = 1: −0.03 / +0.15 / +0.46 %; η/ππ κ = 1: −0.86 / −0.86 / −1.16 % (CC-comb / SR / WC-comb). Node remainders (PDG −
   MC after c, per light lepton): S042.311 0.1924 %, S042.312 0.0422 %, S041.418 0.2012 %, S041.419 0.0016 %.
 - a: the reweighting model of the old plan (B.6; now `docs/B_DESIGN_REVIEW.md`, section 6 "The reweighting
   model") defines neither n nor n̄. Truth mean n of PYTHIA: 4.75 (exact), 4.68 (7 slots); n > 7 for 4.7 /
@@ -521,9 +521,9 @@ the session scratchpad `m3/`).*
   against the resonant gap 1.06 / 1.06 GeV at 2.54 / 2.76 GeV and the phase-space gap 0.89 / 0.85 GeV. The
   resonant gap sits just below broad D\*\*ℓν (heavier D\*\* by 0.18–0.28 GeV, lepton softer by 0.09–0.15 GeV),
   as expected.
-- Size: the gap is about 9 / 7 / 16 % of the CR / SR / WC yield with c, 99 % of the effect on the comb ℓ side.
-  With no p\* selection in the regions: CR +0.81 %, SR +0.53 %, WC +1.57 % at s_gap = 1; after r_broad+gap is
-  refitted in the CR: SR −0.07 %, WC +0.17 %. If CR and SR select differently in p\*_ℓ, CR → SR moves by about
+- Size: the gap is about 9 / 7 / 16 % of the CC-comb / SR / WC-comb yield with c, 99 % of the effect on the comb ℓ side.
+  With no p\* selection in the regions: CC-comb +0.81 %, SR +0.53 %, WC-comb +1.57 % at s_gap = 1; after r_broad+gap is
+  refitted in CC-comb: SR −0.07 %, WC-comb +0.17 %. If CC-comb and SR select differently in p\*_ℓ, CC-comb → SR moves by about
   0.85–1.3 % × the difference of their efficiency slopes per GeV (needs the ntuples).
 - Mixing of the gap samples (user's request, 2026-12-01; re-read from BELLE2-NOTE-PH-2025-031 v4.2, the
   R(D\*) note, section 3.2.3, Table 5, light leptons): Dππ = D₁′(Dππ) 1196700001 f = 0.5 + D₀\*(Dππ) 1196700003

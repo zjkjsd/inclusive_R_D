@@ -1,6 +1,6 @@
 # Step B1, piece 1: decay-file parser and generator classification (review)
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 
 **Main goal of piece 1:** read the MC16rd decay file and tell, for every B decay stored in our samples,
 whether EvtGen generated it from an explicit line of the decay file ("exclusive") or PYTHIA generated it
@@ -32,8 +32,9 @@ facts, the reasons and the dated findings. The big picture of Part B is in
 | comb | `bkg_combinatorial`: true D and true ℓ from *different* B mesons of the same BB̄ event. Two B decays per candidate: the "D side" (the B that made the D) and the "ℓ side" (the B that made the lepton) |
 | hadB | `bkg_hadronicB_secondaryL`: true D and true ℓ from *one* hadronic B decay, the ℓ from a secondary charm decay. One B decay per candidate (D side only, since D and lepton share one B) |
 | SR | signal region, `lgb_tight` = `sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11` ([`docs/PLAN_A_SR_BDT_CUT.md`](PLAN_A_SR_BDT_CUT.md)) |
-| comb CR | combinatorial control region; today `lgb_comb` (`fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5`), then BCS |
-| RS / WC | right-sign sample (D and ℓ of opposite charge, as for signal) / wrong-charge (same-sign) sample |
+| CC-comb | correct-charge combinatorial control region (the tuning region, former "comb CR"); today `lgb_comb` (`fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5`), then BCS |
+| WC-tight / WC-comb | wrong-charge control regions with the SR cut `lgb_tight` (data blind until step B9) / with the comb cut `lgb_comb` |
+| CC / WC | correct-charge reconstruction (D and ℓ of opposite charge, as for signal; former "RS") / wrong-charge (same-sign) reconstruction |
 | BCS | best-candidate selection (one candidate per event) |
 | decay file | `Samples/dec/DECAY_BELLE2_rel08.DEC`, the EvtGen master decay file of the MC16rd generic production |
 | line | one decay of a B in the decay file (B → daughters, with a BF and a decay model) |
@@ -69,7 +70,7 @@ What piece 1 found and decided, in the order it happened:
 - **Parser and classifier DONE** in `scripts/tools/decay_table.py`, with a `validation_report` that
   tests the mechanism on every sample, a test file, and an independent second implementation that
   agreed on every row (sections 6 and 7).
-- **Twelve sample tables (DONE, 2026-11-13):** {run1, run2} × {e, μ} × {comb CR, WC with the comb cut,
+- **Twelve sample tables (DONE, 2026-11-13):** {run1, run2} × {e, μ} × {CC-comb, WC-comb,
   SR}; all 72 tables pass `validation_report` (section 8).
 - **First look at the composition:** in the SR, PYTHIA makes 56 % of the comb D side and 22 % of hadB;
   the exclusive hadronic modes with no PDG entry make 14–32 % of the comb D side and of hadB. These two groups are what the later
@@ -94,7 +95,7 @@ was split into five pieces:
 N₁ and N₂ are the scale factors of the unmeasured hadronic B decays with one charm quark (b → c + light
 quarks) and with a cc̄ pair (b → cc̄s(d)); they are defined in piece 3.
 
-**Table 1: generator share per table** (run1 e comb CR sample `MC_e_comb`, `lgb_comb` + BCS, no
+**Table 1: generator share per table** (run1 e CC-comb sample `MC_e_comb`, `lgb_comb` + BCS, no
 `common_cut`; percent of candidates; scouting of 2026-11-12)
 
 | Table | Exclusive | PYTHIA |
@@ -116,17 +117,17 @@ the scouting prototype (indicative only; known false negatives, e.g. J/ψ K₁).
 | SR | comb, D side | 13.4 | 3.9 | 10.7 | 1.7 | 14.4 | 38.6 | 17.1 |
 | SR | comb, ℓ side | 51.0 | 5.2 | 3.9 | 1.9 | 5.9 | 26.8 | 5.0 |
 | SR | hadB | 0.8 | 25.4 | 16.4 | 9.1 | 25.9 | 2.2 | 19.8 |
-| comb CR | comb, D side | 7.6 | 8.1 | 9.9 | 2.9 | 14.5 | 42.8 | 13.8 |
-| comb CR | comb, ℓ side | 45.9 | 7.5 | 4.3 | 2.5 | 6.5 | 28.2 | 4.8 |
-| comb CR | hadB | 0.6 | 14.4 | 16.2 | 6.7 | 31.8 | 5.1 | 24.8 |
-| WC | comb, D side | 7.0 | 7.3 | 7.2 | 3.0 | 14.6 | 50.5 | 10.1 |
-| WC | comb, ℓ side | 77.4 | 3.6 | 2.3 | 1.5 | 3.9 | 7.8 | 3.2 |
-| WC | hadB | *6.0* | *16.4 (2- and ≥ 3-body together)* | | *3.3* | *14.3* | *51.8* | *7.8* |
+| CC-comb | comb, D side | 7.6 | 8.1 | 9.9 | 2.9 | 14.5 | 42.8 | 13.8 |
+| CC-comb | comb, ℓ side | 45.9 | 7.5 | 4.3 | 2.5 | 6.5 | 28.2 | 4.8 |
+| CC-comb | hadB | 0.6 | 14.4 | 16.2 | 6.7 | 31.8 | 5.1 | 24.8 |
+| WC-comb | comb, D side | 7.0 | 7.3 | 7.2 | 3.0 | 14.6 | 50.5 | 10.1 |
+| WC-comb | comb, ℓ side | 77.4 | 3.6 | 2.3 | 1.5 | 3.9 | 7.8 | 3.2 |
+| WC-comb | hadB | *6.0* | *16.4 (2- and ≥ 3-body together)* | | *3.3* | *14.3* | *51.8* | *7.8* |
 
-- The WC hadB row was not part of the first look. Its values (in italics) are taken from the piece-2 table "yield by class"
+- The WC-comb hadB row was not part of the first look. Its values (in italics) are taken from the piece-2 table "yield by class"
   ([`docs/B1_PIECE2_REVIEW.md`](B1_PIECE2_REVIEW.md)): "measured" = exact 12.9 + node 3.5 + isospin 0.0, "no PDG entry" =
   "had. none"; the piece-2 classes differ slightly from the first-look classes (e.g. SR comb ℓ side
-  excl. SL 50.5 there vs 51.0 here). Piece 2 also gives WC hadB "had. limit" 0.3.
+  excl. SL 50.5 there vs 51.0 here). Piece 2 also gives WC-comb hadB "had. limit" 0.3.
 - PYTHIA without charm and exclusive modes with only an upper limit are below 0.5 % everywhere.
 - The "measured, ≥ 3 bodies" column is where line-by-line matching fails (resonances, section 5.3):
   4–16 % of the yield. Piece 2 must treat it per PDG final state.
@@ -150,7 +151,7 @@ the scouting prototype (indicative only; known false negatives, e.g. J/ψ K₁).
 | 1.2 | Signed or absolute PDG codes | DONE | signed: `abs()` merges different decays and loses the B flavor | 4.2 |
 | 1.3 | Which daughter order identifies a mode | DONE | canonical order identifies the mode; raw order kept (generator information) | 4.2 |
 | 1.4 | Daughter order as a PYTHIA tag | STATED, superseded | superseded: the mode itself identifies the generator (1.9); order only a cross-check | 4.2, 5.2 |
-| 1.5 | First findings in the run1 e comb CR tables | DONE | top 150 modes cover 45–66 % only: automate the classification; PYTHIA contributes widely | 4.3 |
+| 1.5 | First findings in the run1 e CC-comb tables | DONE | top 150 modes cover 45–66 % only: automate the classification; PYTHIA contributes widely | 4.3 |
 | 1.6 | Is the decay file the one of the production? | STATED | byte-identical to release-08-00-10 and -08-03-00; release differences negligible; externals not traced | 4.4 |
 | 1.7 | Structure of the decay file (blocks, asymmetries, aliases) | DONE | parse all four B blocks as written; alias lines share a final state, BFs summed | 5.1 |
 | 1.8 | Name → PDG map | DONE | from basf2's `evt.pdl` (`evt_rel08.pdl`), not the `particle` package | 5.1 |
@@ -168,7 +169,7 @@ the scouting prototype (indicative only; known false negatives, e.g. J/ψ K₁).
 | 1.20 | One tagged table per sample; the twelve tables | DONE (2026-11-13) | `bbbar_modes_<tag>.csv`; all 72 tables pass `validation_report` | 8.1, 8.2 |
 | 1.21 | Composition by generator and PDG class | DONE (first look) | PYTHIA and "no PDG entry" dominate the unknowns; 147 modes carry 95 % of the measured hadronic yield | section 2, table 2 |
 | 1.22 | Committed inputs (piece 5) | AGREED | `evt_rel08.pdl` committed next to the decay file; the cached PDG table belongs to piece 2 | 8.3 |
-| 1.23 | Still missing sample tables | OPEN | RS band next to the SR (for step B2); WC with the SR cut later, at step B9 | 8.2 |
+| 1.23 | Still missing sample tables | OPEN | CC-comb band next to the SR (for step B2; one `sig_prob` band, chosen later from the `sig_bin` column); WC-tight (MC composition exported like the others from now on; data blind until step B9) | 8.2 |
 
 ---
 
@@ -200,9 +201,10 @@ section 4.3); since 2026-11-12 it writes one tagged file per sample (section 8.1
   **Superseded by the scouting (section 5.2):** exclusive and PYTHIA final states turn out to be
   disjoint, so the mode itself identifies the generator and the order is only a cross-check.
 
-### 4.3 Findings from the run1 e comb CR sample
+### 4.3 Findings from the run1 e CC-comb sample
 
-Sample: `MC_e_comb`, `lgb_comb` + BCS, no `common_cut`.
+Sample: `MC_e_comb`, `lgb_comb` + BCS, no `common_cut` (the BCS as the tree was then described; the trees were
+regenerated without BCS, user 2026-12-01, and the re-exported tables apply cut → BCS in the notebooks).
 
 | Table | Candidates | Distinct modes | Top 150 modes cover | Candidates in modes seen in > 1 order |
 |---|---|---|---|---|
@@ -364,7 +366,7 @@ Needs numpy and pandas only. To be merged into `utilities.py` once step B1 is co
 - **Tests** (`scripts/tests/test_decay_table.py`; 15 tests on 2026-12-01): block sizes and sums, single
   lines, alias groups and the B⁰/B̄⁰ asymmetry, CDecay, the quark-content rules against every particle
   of the list, the photon rules, the six CSVs (reference yields of the scouting, section 5, to the
-  candidate; today read from `bbbar_modes_run1_e_combCR.csv`, which reproduces them), the warnings of `validation_report` on doctored samples, EvtGen's rules for repeated
+  candidate; today read from `bbbar_modes_run1_e_CC-comb.csv`, which reproduces them), the warnings of `validation_report` on doctored samples, EvtGen's rules for repeated
   blocks, and the export function with its long format.
 - **Independent review (2026-11-12):** a second implementation written from the decay-file text agreed
   on every row of the six tables (88,605 rows) and on all 363 blocks of the decay file. It found no
@@ -378,20 +380,23 @@ Needs numpy and pandas only. To be merged into `utilities.py` once step B1 is co
 with the columns `tag`, `selection`, `component`, `side`, `b_abs`, the mode columns, `n_candidates` and
 `sum_w` (optional weights). It refuses to overwrite an existing file and accepts samples without
 hadronicB_secondaryL (wrong-charge). The six older files (run1 e) stay as test inputs. (Note 2026-12-01:
-the six older files are no longer in `csv_output`; the tests now use `bbbar_modes_run1_e_combCR.csv`,
+the six older files are no longer in `csv_output`; the tests now use `bbbar_modes_run1_e_CC-comb.csv`,
 which reproduces them exactly, see section 8.2.)
 
 ### 8.2 The twelve tables (DONE, 2026-11-13)
 
-- Twelve files in `csv_output/`: {run1, run2} × {e, μ} × {comb CR, wrong-charge with the comb cut, SR
+- Twelve files in `csv_output/`: {run1, run2} × {e, μ} × {CC-comb, WC-comb, SR
   (`lgb_tight`)}, with the PID weight in `sum_w`.
 - All 72 tables pass `validation_report`.
-- `bbbar_modes_run1_e_combCR.csv` reproduces the six older run1 e files exactly and is the test
+- `bbbar_modes_run1_e_CC-comb.csv` reproduces the six older run1 e files exactly and is the test
   reference.
 - They are the input of the composition (section 2, table 2), of the PDG yield tables of piece 2 and of
   the model code ([`docs/B1_MODEL_CODE_REVIEW.md`](B1_MODEL_CODE_REVIEW.md)).
-- **Still missing (OPEN)** for step B2 (composition study): the RS band next to the SR. The wrong-charge
-  sample with the SR cut comes later, at step B9 (blind check).
+- **Still missing (OPEN)** for step B2 (composition study): the CC-comb band next to the SR (one `sig_prob` band only, few slices for statistics; chosen later from the coarse
+  `sig_bin` column of the sample tables). WC-tight (wrong charge with the SR cut): its data stay blind until
+  step B9, its MC composition is now exported like the others. (Note 2026-12-01: the sample tables now carry the
+  columns `dm_region` and `sig_bin` instead of cutting on them; the twelve existing files predate this and read as
+  'all' until the re-export, which with WC-tight gives 16 files.)
 
 ### 8.3 Committed inputs (piece 5, AGREED)
 
@@ -409,6 +414,6 @@ which reproduces them exactly, see section 8.2.)
 | `scripts/tools/decay_table.py` | decay-file parser, final-state table, generator classification | DONE |
 | `scripts/tests/test_decay_table.py` | tests of the module | DONE (pass) |
 | `utilities.decay_mode_table`, `utilities.export_bbbar_decay_mode_tables` | decay-mode tables (CSV) of the BBbar background; one tagged file per sample since 2026-11-12 | DONE |
-| `csv_output/bbbar_modes_*.csv` | the twelve sample tables; `bbbar_modes_run1_e_combCR.csv` is the test reference (it reproduces the six older run1 e files, which are no longer in `csv_output` on 2026-12-01) | DONE |
+| `csv_output/bbbar_modes_*.csv` | the twelve sample tables; `bbbar_modes_run1_e_CC-comb.csv` is the test reference (it reproduces the six older run1 e files, which are no longer in `csv_output` on 2026-12-01) | DONE |
 | `Samples/dec/DECAY_BELLE2_rel08.DEC` | decay file of MC16rd (release 08) | STATED |
 | `Samples/dec/evt_rel08.pdl` | EvtGen particle list of release 08 | STATED |

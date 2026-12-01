@@ -1,6 +1,6 @@
 # Step B1, piece 3: exclusive modes without a measurement (review)
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 
 **Main goal of piece 3:** decide how the B decays that have no PDG measurement (the exclusive decay-file
 lines without one, and the PYTHIA decays) enter the BBbar background model: which classes they form,
@@ -40,8 +40,9 @@ recommendation and a decision; a decision is entered only after it was discussed
 | comb | `bkg_combinatorial`: true D and true ℓ from *different* B mesons of the same BB̄ event. Two B decays per candidate: the "D side" (the B that made the D) and the "ℓ side" (the B that made the lepton) |
 | hadB | `bkg_hadronicB_secondaryL`: true D and true ℓ from *one* hadronic B decay, the ℓ from a secondary charm decay (one B decay per candidate) |
 | SR | signal region, `lgb_tight` (`docs/PLAN_A_SR_BDT_CUT.md`) |
-| comb CR | combinatorial control region; today `lgb_comb` |
-| RS / WC | right-sign sample (D and ℓ of opposite charge, as for signal) / wrong-charge (same-sign) sample; "WC" below means the wrong-charge sample with the comb CR cut |
+| CC-comb | correct-charge combinatorial control region (former "comb CR"); today `lgb_comb` |
+| WC-comb / WC-tight | wrong-charge sample with the CC-comb cut `lgb_comb` (former "WC") / with the SR cut `lgb_tight` |
+| CC / WC | correct-charge reconstruction (D and ℓ of opposite charge, as for signal; former "RS") / wrong-charge (same-sign) reconstruction |
 | exclusive / PYTHIA | a B decay generated from an explicit line of the decay file / by PYTHIA (the inclusive "rest", given in the decay file only at quark level) |
 | measured / unmeasured line | an exclusive line with / without a PDG measurement of its final state; "unmeasured" means class `none` or `limit` in `b_mode_pdg_table.csv` (after piece 2, P2–P6) |
 | c, σ_c | correction of one exclusive line, c = BF_PDG / BF_MC (piece 2), and its uncertainty |
@@ -51,7 +52,7 @@ recommendation and a decision; a decision is entered only after it was discussed
 | N₁ | scale factor of the unmeasured decays with a single charm quark (b → c + light quarks), exclusive and PYTHIA alike |
 | ε | isospin parameter of PYTHIA single-charm decays (defined in piece 4, point 4.3) |
 | a | common multiplicity slope of the model for all PYTHIA decays, weight ∝ exp(a·n) in the number of daughters n (`docs/PLAN_B_BBBAR_MODEL.md`, section 4 "The model in one page") |
-| transfer term | uncertainty of carrying the background model from the comb CR to the SR, part of the CR cut target (`docs/B_DESIGN_REVIEW.md`, section 3) |
+| transfer term | uncertainty of carrying the background model from CC-comb to the SR, part of the CC-comb cut target (`docs/B_DESIGN_REVIEW.md`, section 3) |
 | upper / lower vertex | in b → c W⁻, the "lower-vertex" charm is the c from b → c; the "upper-vertex" charm comes from the W (W⁻ → c̄s). Upper-vertex D are "wrong-sign" D |
 | multiplicity | inclusive rates such as D_s X are mean numbers per B decay, as in the measurements |
 | yield share | percent of the PID-weighted comb + hadB yield in one of the 72 sample tables (12 files `bbbar_modes_*.csv`; see `docs/B1_PIECE1_REVIEW.md`) |
@@ -192,7 +193,7 @@ numbers of this proposal were re-checked on 2026-11-19 (section 4.3.1: confirmed
 - In the samples they are 14–32 % of the yield (the "had. none" column of the piece-2 yield-by-class
   table, `docs/B1_PIECE2_REVIEW.md`) and almost all double charm. The largest lines are among the modes
   that make 95 % of the exclusive hadronic yield in 34–36 of the 72 tables: B⁺ → D̄⁰D⁺K\*⁰ (line 4221, up
-  to 49 % in a small WC table), D_s⁺D⁻π⁺ (4189, 19 %), D̄\*⁰D⁺K\*⁰ (4222, 12 %), D_s\*⁺D⁻π⁺(π⁰) (4191, 4196,
+  to 49 % in a small WC-comb table), D_s⁺D⁻π⁺ (4189, 19 %), D̄\*⁰D⁺K\*⁰ (4222, 12 %), D_s\*⁺D⁻π⁺(π⁰) (4191, 4196,
   11 %), D̄₂\*⁰D_s⁺ (4186, 10 %), B⁰ → D⁻D⁺K\*⁰ (669, 8 %).
 - The decay file gives no source for almost all of them (no comment on 1716 of 1729 lines; a few say
   isospin, "assumed" or "set at the limit"). Many sit at round values (2.5·10⁻³, 5·10⁻³).
@@ -370,7 +371,7 @@ topic 5.
 *Record (2026-11-19).*
 
 *Options presented.* (a) one class, one free N₂, composition from MC (its error in the transfer term of
-the CR cut target, `docs/B_DESIGN_REVIEW.md`, section 3 "Target of the CR cut optimization"); (b) two
+the CC-comb cut target, `docs/B_DESIGN_REVIEW.md`, section 3, target of the CC-comb cut optimization); (b) two
 content classes across generators, "unmeasured b → cc̄s with a D_s(\*) among the B daughters" and "with
 D D̄, no D_s", each with a free normalization; (c) keep the generator split (unmeasured exclusive lines
 at c = 1 ± 1, N₂ for PYTHIA only); (d) as (b) with D(\*)D̄(\*)K\* split off.
@@ -381,28 +382,28 @@ unmeasured exclusive lines and PYTHIA ≥ 2-charm decays with a D_s(\*) among th
 
 | Region | Table | D_s class | D D̄ class | D_s / D D̄ |
 |---|---|---|---|---|
-| comb CR | comb, D side | 6.6 % | 20.9 % | 0.32 |
+| CC-comb | comb, D side | 6.6 % | 20.9 % | 0.32 |
 | SR | comb, D side | 5.5 % | 25.3 % | 0.22 |
-| WC | comb, D side | 10.0 % | 13.6 % | 0.73 |
-| comb CR / SR / WC | comb, ℓ side | 4.7 / 4.3 / 2.9 % | 6.1 / 6.3 / 4.0 % | 0.76 / 0.68 / 0.73 |
-| comb CR / SR | hadB | 18.2 / 15.9 % | 36.6 / 28.4 % | 0.50 / 0.56 |
-| WC | hadB | not in the 2026-11-19 check | not in the check | – |
+| WC-comb | comb, D side | 10.0 % | 13.6 % | 0.73 |
+| CC-comb / SR / WC-comb | comb, ℓ side | 4.7 / 4.3 / 2.9 % | 6.1 / 6.3 / 4.0 % | 0.76 / 0.68 / 0.73 |
+| CC-comb / SR | hadB | 18.2 / 15.9 % | 36.6 / 28.4 % | 0.50 / 0.56 |
+| WC-comb | hadB | not in the 2026-11-19 check | not in the check | – |
 
 - PYTHIA ≥ 2-charm decays seldom have a D_s among the B daughters (1–2 % of the yield, against 3–23 %
   without).
 - The D side, ℓ side and hadB tables are not separate data samples (a comb event carries both B's; hadB
-  and comb look alike in data). Separate data samples are the RS comb CR and WC: on the D side the ratio
+  and comb look alike in data). Separate data samples are CC-comb and WC-comb: on the D side the ratio
   is 0.32 and 0.73. Reason: the D D̄ class gives upper-vertex D⁺ that pair with the primary lepton of the
-  other B into RS; in the D_s class the upper-vertex charm is the D_s, so its D⁺ is a lower-vertex one,
-  like single charm. This leverage exists only in a joint RS + WC fit.
+  other B into CC; in the D_s class the upper-vertex charm is the D_s, so its D⁺ is a lower-vertex one,
+  like single charm. This leverage exists only in a joint CC-comb + WC-comb fit.
 - Kinematic separation in the fit variables (p\*_D, p\*_ℓ, ROE) is unknown (no kinematics in the mode
   tables); the Fisher matrix (design topic 5) answers it. The baseline tuning (`docs/B_DESIGN_REVIEW.md`,
   section 4 "Inputs and baseline") shows that free class weights without separation trade off and end at
   their limits.
 - Cost of not separating: if the truth were D_s class × 0.8 and D D̄ class × 1.2 (roughly what the
-  inclusive data suggest) and one factor were fitted in the CR, the SR prediction would miss by about
-  −0.8 % of the comb D-side yield and +0.5 % of the hadB yield (the D_s / D D̄ ratio differs between CR
-  and SR). Small, not zero: the transfer term of the CR cut target (`docs/B_DESIGN_REVIEW.md`, section 3).
+  inclusive data suggest) and one factor were fitted in CC-comb, the SR prediction would miss by about
+  −0.8 % of the comb D-side yield and +0.5 % of the hadB yield (the D_s / D D̄ ratio differs between CC-comb
+  and SR). Small, not zero: the transfer term of the CC-comb cut target (`docs/B_DESIGN_REVIEW.md`, section 3).
 
 *Revised options.* (a) and (b) as above (no longer recommended: (b) needs separation power not shown);
 (e) one free N₂ for all unmeasured b → cc̄s plus a constrained composition parameter, the D_s-class
@@ -430,21 +431,21 @@ b̄ → ū W⁺(→ cs̄) lines (all ≤ 10⁻⁴) and cases already handled (79
 matched exact to S042.457, whose source is BaBar 2014, "Evidence for the baryonic decay B̄⁰ → D⁰ΛΛ̄"
 (arXiv:1401.5990). PDG's texts lack the bar (like E1, E2), and the decay file copied them. The
 right-flavor final states are not in the B⁰ block. For us: the D\*⁰ → D⁰ is not our D⁺; the effect is the
-charge of cascade leptons from the D⁰ (RS/WC on the ℓ side); 0.27 % of B⁰ decays, max share 0.07 %.
+charge of cascade leptons from the D⁰ (CC/WC on the ℓ side); 0.27 % of B⁰ decays, max share 0.07 %.
 
 *Options.* (a) veto 806 and 1002 (c = 0; conjugates inherit), rewrite S042.195 and S042.457 to the
 anti-charm form; (b) keep c = 1, flag and record; (c) as (a) and report to the Belle II decay-file
 maintainers.
 
 **Decision (2026-11-19): option (c), AGREED, not yet implemented** (implemented the same day, below).
-Reason: wrong-sign charm is the composition piece 3 is about; the veto keeps it out of the RS/WC
+Reason: wrong-sign charm is the composition piece 3 is about; the veto keeps it out of the CC/WC
 comparison; the cost is negligible. The report to Belle II, `docs/DECAY_FILE_ISSUES_FOR_BELLE2.md`
 (created 2026-11-19), collects every decay-file problem found in pieces 2 and 3.
 
 *Implemented (2026-11-19).* Exceptions 75 → 79 (E23 in the piece-2 register): two `rewrite` (S042.195,
 S042.457 to the anti-charm form) and two `veto` (B⁰ lines 806, 1002). Changed lines: 806 and 1002 (B⁰),
 2616 and 2812 (B̄⁰): exact c = 1.00 ± 0.18 / 1.00 ± 0.28 → veto, c = 0; no other line moved. B⁰ BF by
-class: exact 28.31 → 28.04 %, none 10.58 → 10.86 %. Yield by class: only WC comb ℓ side, had. exact 4.0 →
+class: exact 28.31 → 28.04 %, none 10.58 → 10.86 %. Yield by class: only WC-comb comb ℓ side, had. exact 4.0 →
 3.9 %. New test `test_wrong_flavor_p7`; the veto count of `test_real_coverage` is now 6. Tests: 35 and 15
 pass.
 
@@ -599,8 +600,8 @@ sample tables, summed per region and table):
 
 | Hadronic unmeasured lines outside the N₂ class | B⁰ BF | B⁺ BF | lines | largest yield share |
 |---|---|---|---|---|
-| single charm (D\*\*ρ, D⁽\*⁾ηπ, D(\*)X …) | 0.81 | 0.90 | 45 / 75 | 0.80 % (WC comb D side) |
-| charmonium | 0.57 | 0.62 | 44 / 38 | 1.56 % (comb CR hadB) |
+| single charm (D\*\*ρ, D⁽\*⁾ηπ, D(\*)X …) | 0.81 | 0.90 | 45 / 75 | 0.80 % (WC-comb comb D side) |
+| charmonium | 0.57 | 0.62 | 44 / 38 | 1.56 % (CC-comb hadB) |
 | – of which ψ(3770) K(\*)(π) lines (597–607; 4163–4169) | 0.13 | 0.17 | 7 / 7 | most of the charmonium yield |
 | charmless (mesons and baryons) | 0.29 | 0.25 | 902 / 743 | 0.01 % |
 
@@ -609,7 +610,7 @@ sample tables, summed per region and table):
   lost their 1 ± 1 when P3/P4 excluded their totals.
 - The ψ(3770) lines are double open charm in practice: ψ(3770) → DD̄ in 93 % of its decays in the decay
   file (D⁰D̄⁰ 0.52, D⁺D⁻ 0.41). They are the largest individually kept lines in the samples (up to 0.31 %
-  each, comb CR hadB) and are unmeasured b → cc̄s, like the N₂ class, which counts open-charm hadrons
+  each, CC-comb hadB) and are unmeasured b → cc̄s, like the N₂ class, which counts open-charm hadrons
   among the B daughters only.
 - Largest single-charm lines: B⁺ → D̄₀\*⁰ρ⁺ (4317, 1.66·10⁻³, 0.19 %), D̄₁⁰ρ⁺ (4319, half_limit c = 0.19,
   0.17 %), D̄₂\*⁰ρ⁺ (4315, limit, 0.15 %), B⁰ → D₁⁻ρ⁺ (740, 0.12 %); the D\*\*ρ lines are the "2 × D\*\*π"
@@ -838,14 +839,14 @@ BaBar per-flavor values only as a validation cross-check.
 - Inclusive D\* (average of B⁰ and B⁺, MC against PDG S049.111 / S049.35, old CLEO/ARGUS): D\*± X 25.7 %
   against 22.5 ± 1.5; D\*⁰ X 27.3 % against 26.0 ± 2.7.
 - Effect in our samples: PYTHIA single-charm decays with a first-generation D± are 30–40 % of the comb
-  D-side yield (SR 30.2 %, comb CR 33.5 %, WC 39.6 %), 14–15 % of the comb ℓ side (RS), 1.7–4.1 % of hadB
-  (RS) and 41 % of the WC hadB table. Per region and table:
+  D-side yield (SR 30.2 %, CC-comb 33.5 %, WC-comb 39.6 %), 14–15 % of the comb ℓ side (CC), 1.7–4.1 % of hadB
+  (CC) and 41 % of the WC-comb hadB table. Per region and table:
 
   | Region | comb, D side | comb, ℓ side | hadB |
   |---|---|---|---|
-  | SR | 30.2 % | 14–15 % (range over SR and comb CR) | 1.7–4.1 % (range over SR and comb CR) |
-  | comb CR | 33.5 % | 14–15 % (range over SR and comb CR) | 1.7–4.1 % (range over SR and comb CR) |
-  | WC | 39.6 % | not given | 41 % |
+  | SR | 30.2 % | 14–15 % (range over SR and CC-comb) | 1.7–4.1 % (range over SR and CC-comb) |
+  | CC-comb | 33.5 % | 14–15 % (range over SR and CC-comb) | 1.7–4.1 % (range over SR and CC-comb) |
+  | WC-comb | 39.6 % | not given | 41 % |
 
 - With a simple charge-exchange fraction ε of PYTHIA single-charm decays (moving D⁽\*⁾ of the spectator's
   isospin to the other one, as D\*\* would), BaBar's B⁰ split needs ε = 0.38 ± 0.14 and the B⁺ split ε =
@@ -886,7 +887,7 @@ arXiv:2411.14032.
 **Decision in full (AGREED 2026-11-20).** Option (a): no new parameter; known MC deficiencies, their
 effect on the D rates is inside N₂ (prior from the D and D_s rates) and the transfer term; reported to
 Belle II. Yields: charmonium among the B daughters ≤ 0.24 % (ℓ side only), charmed baryons ≤ 1.3 % (ℓ
-side, mostly lower-vertex Λ̄_c). (The record below gives 1.2 % of the RS ℓ side.)
+side, mostly lower-vertex Λ̄_c). (The record below gives 1.2 % of the CC ℓ side.)
 
 *Record (2026-11-20).*
 
@@ -898,7 +899,7 @@ measured exclusive modes with an upper-vertex Λ_c⁺ (PDG 2026: B⁺ → Λ_c�
 Λ_c⁺Ξ̄_c(2790)⁰ 1.1·10⁻³ (S041.734), Ξ_c(2930)Λ_c⁺ 1.7·10⁻⁴ (S041.715)) add up to about 0.2 %, far below
 BaBar's inclusive 2.1 %. Charmonium: J/ψ X right (1.08 % against 1.094 ± 0.032), ψ(2S) −3.2σ, χ_c1 −4.6σ,
 χ_c2 −2.5σ, direct J/ψ +1.9σ. B decays with charmonium among the daughters: 0.20–0.24 % of the ℓ-side
-yield, 0 on the D side; with a charmed baryon: 1.2 % of the RS ℓ side (mostly lower-vertex Λ̄_c from
+yield, 0 on the D side; with a charmed baryon: 1.2 % of the CC ℓ side (mostly lower-vertex Λ̄_c from
 PYTHIA), ≤ 0.07 % on the D side.
 
 *Correction (2026-11-20).* In the presentation of 3.6 I wrote that "the data suggest about 25 %" of

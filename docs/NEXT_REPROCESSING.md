@@ -1,6 +1,6 @@
 # Variables to add at the next ntuple reprocessing
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 
 **Read this before submitting the next reconstruction** (the move to `light-2607-kasei`, or any
 earlier rerun of `Recon_scripts/2_Reconstruction.py`). Reprocessing is the expensive step, so all
@@ -15,9 +15,9 @@ Last updated: 2026-11-27.
 
 | Variable | For which particles | Suggested basf2 expression (check the name in the release used) | Why |
 |---|---|---|---|
-| signed PDG code of the ancestor B | D and lepton, RS and WC lists | `varForFirstMCAncestorOfType(511, PDG)` and the same with `521` | The B flavor is not stored. For a neutral B it can't be recovered from the daughters for 0.3–1.9 % of the candidates, and 34 final states have different BFs in the B⁰ and B̄⁰ blocks of the decay file. It also tells directly whether the stored B is the one after mixing. |
-| number of daughters of the ancestor B | D and lepton, RS and WC lists | `varForFirstMCAncestorOfType(511, nMCDaughters)` and the same with `521` | Only 7 daughters are stored. Lists with 7 non-photon daughters are 3.5–6.5 % of the combinatorial candidates; their true multiplicity is unknown, and a hidden 8th daughter could be a second charm hadron (it decides between the single- and double-charm classes). |
-| more daughter slots: 10 instead of 7 | D and lepton, RS and WC lists | `range(7)` → `range(10)` in the `Ancestor_info` loop | Same reason; with the number of daughters stored, 10 slots cover nearly all decays. |
+| signed PDG code of the ancestor B | D and lepton, CC and WC lists | `varForFirstMCAncestorOfType(511, PDG)` and the same with `521` | The B flavor is not stored. For a neutral B it can't be recovered from the daughters for 0.3–1.9 % of the candidates, and 34 final states have different BFs in the B⁰ and B̄⁰ blocks of the decay file. It also tells directly whether the stored B is the one after mixing. |
+| number of daughters of the ancestor B | D and lepton, CC and WC lists | `varForFirstMCAncestorOfType(511, nMCDaughters)` and the same with `521` | Only 7 daughters are stored. Lists with 7 non-photon daughters are 3.5–6.5 % of the combinatorial candidates; their true multiplicity is unknown, and a hidden 8th daughter could be a second charm hadron (it decides between the single- and double-charm classes). |
+| more daughter slots: 10 instead of 7 | D and lepton, CC and WC lists | `range(7)` → `range(10)` in the `Ancestor_info` loop | Same reason; with the number of daughters stored, 10 slots cover nearly all decays. |
 
 ## To add only if a study asks for it
 

@@ -1,6 +1,6 @@
 # Step B1, piece 4: priors and how the corrections enter the model (review)
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 
 **Main goal of piece 4:** decide how the corrections of pieces 2 and 3 (the per-line c, the classes N₁, N₂,
 r_s, and the semileptonic parameters) enter the BBbar background model: as event weights or as prior
@@ -49,10 +49,10 @@ where it sits in the model (rule agreed 2026-11-25).
 | comb | `bkg_combinatorial`: true D and true ℓ from *different* B mesons of the same BB̄ event. Two B decays per candidate: the "D side" (the B that made the D) and the "ℓ side" (the B that made the lepton) |
 | hadB | `bkg_hadronicB_secondaryL`: true D and true ℓ from *one* hadronic B decay, the ℓ from a secondary charm decay (one B decay per candidate) |
 | SR | signal region, `lgb_tight` (`docs/PLAN_A_SR_BDT_CUT.md`) |
-| CR, comb CR | combinatorial control region, where the model is tuned; today `lgb_comb` |
-| WC | the wrong-charge (same-sign: D and ℓ of the same charge) sample with the comb CR cut |
+| CC-comb | correct-charge combinatorial control region (former "CR", "comb CR"), where the model is tuned; today `lgb_comb` |
+| WC-comb | the wrong-charge (same-sign: D and ℓ of the same charge) sample with the CC-comb cut (former "WC"); WC-tight is the wrong-charge sample with the SR cut `lgb_tight` (not used in this record) |
 | yield, share | PID-weighted comb + hadB yield, e + μ, run1 + run2, from the mode tables `bbbar_modes_*.csv`; a comb candidate counts on both sides; "first order" = linear in (c − 1) |
-| transfer | the ratio of two samples (CR → SR, CR → WC) once a common normalization is free; what the tuning in the CR passes to the SR |
+| transfer | the ratio of two samples (CC-comb → SR, CC-comb → WC-comb) once a common normalization is free; what the tuning in CC-comb passes to the SR |
 | c, σ_c | correction of one exclusive decay-file line, c = BF_PDG / BF_MC (piece 2), and its uncertainty |
 | N₁ | scale factor of the unmeasured decays with a single charm quark (b → c + light quarks), exclusive and PYTHIA (piece 3) |
 | N₂, r_s | scale factor of the unmeasured decays with a cc̄ pair (b → cc̄s(d)); r_s is the extra factor of its D_s class (weight N₂·r_s) (piece 3) |
@@ -78,14 +78,14 @@ the decays of that B flavor.
 What piece 4 decided (2026-11-24 to 2026-11-27; the parameters enter `docs/PLAN_B_BBBAR_MODEL.md`,
 section 4 "The model in one page"):
 
-- **How corrections enter (4.1).** Every c is a nominal event weight in all samples (CR, WC, SR). The σ_c
+- **How corrections enter (4.1).** Every c is a nominal event weight in all samples (CC-comb, WC-comb, SR). The σ_c
   are not free parameters: toys of all c go through the linearized tuning into the SR prediction and enter
   the SR prior as a few eigen-NPs (shared with the SR templates at B10). **No unitarity rescaling:** N₁ is
   free and compared with k = 1.10 (B⁰) / 1.13 (B⁺) (exclusive-line loss 4.75 / 5.59 % of B decays).
   N₂ = 0.93 ± 0.13 and r_s = 1.00 ± 0.25 (ρ = −0.6) start at their prior centers.
 - **Correlations (4.2).** Each c is a sum of named sources (construction correlations plus documented
-  common components), drawn together in the toys. Transfers move by about 0.4 % (CR → SR) and 0.8–1.0 %
-  (CR → WC). Two checks: the three-body D_s Dπ externals were 8 % too low and are corrected (DONE
+  common components), drawn together in the toys. Transfers move by about 0.4 % (CC-comb → SR) and 0.8–1.0 %
+  (CC-comb → WC-comb). Two checks: the three-body D_s Dπ externals were 8 % too low and are corrected (DONE
   2026-11-25); the BaBar 2011 normalization to PDG 2008 D branching fractions is recorded, not corrected.
 - **PYTHIA isospin (4.3).** One common ε = 0.2 ± 0.2: w_same = 1 − ε, w_other = 1 + εR, R = 6.0 (B⁰) /
   7.5 (B⁺), rate kept.
@@ -130,7 +130,7 @@ What passes on:
 
 | Parameter or weight | Acts on | Value / prior | Point | Status |
 |---|---|---|---|---|
-| c (per line) | every exclusive line with a c (piece 2, piece 3) | nominal event weight in CR, WC, SR; σ_c only through toys → SR eigen-NPs | 4.1, 4.2 | AGREED; rates DONE; toys M4/M5 OPEN |
+| c (per line) | every exclusive line with a c (piece 2, piece 3) | nominal event weight in CC-comb, WC-comb, SR; σ_c only through toys → SR eigen-NPs | 4.1, 4.2 | AGREED; rates DONE; toys M4/M5 OPEN |
 | N₁ | unmeasured b → c + light quarks | free, start 1; compare with k = 1.10 / 1.13 | 4.1 | AGREED |
 | N₂, r_s | unmeasured b → cc̄s(d); D_s class | start at prior centers 0.93 ± 0.13, 1.00 ± 0.25, ρ = −0.6 | 4.1 | AGREED |
 | ε | PYTHIA hadronic single-charm decays (D or D\* among the B daughters) | 0.2 ± 0.2, common to B⁰ and B⁺ | 4.3 | AGREED |
@@ -185,7 +185,7 @@ PDG 2026 inclusive B → X_c eν: 10.08 ± 0.37 % (B⁰), 10.79 ± 0.37 % (B⁺)
 Share of the comb + hadB yield (comb counted on both sides, c of 2026-11-26 before the 4.6/4.7
 corrections; [section 10](#10-point-46-semileptonic-parameters-tau-modes-and-targets)):
 
-| Share of the comb + hadB yield | CR | SR | WC |
+| Share of the comb + hadB yield | CC-comb | SR | WC-comb |
 |---|---|---|---|
 | all semileptonic | 44.6 % | 42.6 % | 82.4 % |
 | of which on the comb ℓ side | 38.3 % | 33.6 % | 75.9 % |
@@ -197,7 +197,7 @@ corrections; [section 10](#10-point-46-semileptonic-parameters-tau-modes-and-tar
 | D τν + D\* τν (about half on the D side) | 4.4 % | 5.9 % | 4.9 % |
 | D\*\*τν: decay file / corrected with R(D\*\*) | 1.45 / 0.27 % | 1.63 / 0.30 % | 2.0 / 0.36 % |
 
-The WC sample is the most semileptonic one (its ℓ side is 70 % semileptonic, mostly B⁰ D\*ℓν; facts of
+The WC-comb sample is the most semileptonic one (its ℓ side is 70 % semileptonic, mostly B⁰ D\*ℓν; facts of
 4.2). It is also what constrains ε (4.3).
 
 ### 2.4 How much each decision moves the samples
@@ -205,14 +205,14 @@ The WC sample is the most semileptonic one (its ℓ side is 70 % semileptonic, m
 Comb + hadB yield, first order. A yield change is absorbed by the free normalizations of the tuning; what
 reaches the SR is mostly the transfer.
 
-| Item | Yield (comb + hadB) CR / SR / WC | Transfer (comb + hadB) CR → SR / CR → WC | Point |
+| Item | Yield (comb + hadB) CC-comb / SR / WC-comb | Transfer (comb + hadB) CC-comb → SR / CC-comb → WC-comb | Point |
 |---|---|---|---|
 | all c of pieces 2–3 applied (2026-11-24) | −10.3 / −9.6 / −11.5 % | +0.7 / −1.2 % | 4.1 |
 | uncertainty from all σ_c, independent | ± 1.3 / 1.3 / 1.7 % | ± 0.4 / 0.8 % | 4.1 |
 | same, with the correlations of the 4.2 source model | up to about ± 1.9 % | ± 0.38–0.40 / 0.81–0.98 % | 4.2 |
 | N₂ prior alone (± 13 % on about a third of the yield) | about ± 4–5 % | – | 4.1 |
 | three-body D_s Dπ externals × 1.081 (DONE) | +0.049 / +0.047 / +0.056 % | – | 4.2 |
-| ε = 0.2 (both flavors) | −4.2 / −2.7 / +1.9 % | after N₁ refit in the CR: SR +0.29 %, WC +5.9 % | 4.3 |
+| ε = 0.2 (both flavors) | −4.2 / −2.7 / +1.9 % | after N₁ refit in CC-comb: SR +0.29 %, WC-comb +5.9 % | 4.3 |
 | θ: 30 % of the direct-D± lines' rate moved | – | −0.12 / +0.72 % | 4.4 |
 | D₁(2420) event weight | about −0.07 % in every region | – | 4.5 |
 | semileptonic and τ corrections of 4.6 (DONE) | −2.70 / −2.91 / −4.06 % | −0.21 / −1.36 % | 4.6 |
@@ -313,7 +313,7 @@ The semileptonic recipe the notes follow is one page, "Correction of BF(B → Xc
 
 ### Facts for 4.1 (2026-11-24)
 
-How the model is used (old plan B.1, B.3, B.7; now `docs/B_DESIGN_REVIEW.md`, sections 1 'Goal and use', 3 'Target of the CR cut optimization' and 7 'Workflow'): the model is tuned in the comb CR (and WC) by a Poisson
+How the model is used (old plan B.1, B.3, B.7; now `docs/B_DESIGN_REVIEW.md`, sections 1 'Goal and use', 3 'Target of the CC-comb cut optimization' and 7 'Workflow'): the model is tuned in CC-comb (and WC-comb) by a Poisson
 deviance fit (Minuit; priors as normsys-like penalties; Barlow–Beeston-lite), and the HESSE covariance
 of its parameters becomes the SR prior (one normsys per eigenvector in pyhf). So a correction can
 enter at two places: in the tuning (fixed weight, or a constrained parameter) and in the SR prior.
@@ -322,7 +322,7 @@ Sizes, from the 36 mode tables (`bbbar_modes_*.csv`, e + μ, run1 + run2, comb +
 first order in (c − 1); comb modes count on both sides (fractions of the comb + hadB yield).
 Script in the session scratchpad (`p41_facts.py`, `p41_group.py`).
 
-| | comb CR | SR | WC |
+| | CC-comb | SR | WC-comb |
 |---|---|---|---|
 | yield change when all c are applied | −10.3 % | −9.6 % | −11.5 % |
 | of which hadronic measured / external / semileptonic | −5.2 / −3.3 / −1.7 % | −5.2 / −3.3 / −1.0 % | −3.9 / −3.7 / −3.7 % |
@@ -331,15 +331,15 @@ Script in the session scratchpad (`p41_facts.py`, `p41_group.py`).
 
 Transfer (the ratio of two samples, once a common normalization is free):
 
-| | CR → SR | CR → WC | SR → WC |
+| | CC-comb → SR | CC-comb → WC-comb | SR → WC-comb |
 |---|---|---|---|
 | change of the ratio from the nominal c | +0.7 % | −1.2 % | −1.9 % |
 | uncertainty of the ratio from σ_c (independent physical BFs) | 0.4 % | 0.8 % | 1.0 % |
 | physical BFs with a σ_c in the samples | 326 | 359 | 316 |
 | BFs carrying 90 % / 99 % of that variance | 18 / 51 | 16 / 45 | 17 / 40 |
 
-- Largest contributions CR → SR: B⁰ → D⁻τ⁺ν (c 1.13 ± 0.23), D_s\*⁺D⁻ (1.00 ± 0.21), D̄\*⁰π⁻ℓν (1 ± 1),
-  D\*⁻a₁⁺, D⁺D⁻K⁰, D⁻a₁⁺. CR → WC: B⁰ → D\*⁻ℓν (0.959 ± 0.023, 17 % more of the WC yield), the
+- Largest contributions CC-comb → SR: B⁰ → D⁻τ⁺ν (c 1.13 ± 0.23), D_s\*⁺D⁻ (1.00 ± 0.21), D̄\*⁰π⁻ℓν (1 ± 1),
+  D\*⁻a₁⁺, D⁺D⁻K⁰, D⁻a₁⁺. CC-comb → WC-comb: B⁰ → D\*⁻ℓν (0.959 ± 0.023, 17 % more of the WC-comb yield), the
   non-resonant D(\*)πℓν lines (1 ± 1), D₁′ℓν, D₀\*ℓν.
 - Classes with a model parameter (N₁, N₂ with r_s, PYTHIA) carry 60–80 % of the yield: PYTHIA single
   charm 43–60 %, unmeasured b → cc̄s (exclusive + PYTHIA) 25–38 %. The N₂ prior alone (± 13 % on about
@@ -369,7 +369,7 @@ Facts: the subsection above.
   the priors.
 - (B) The σ_c: (b1) not propagated, left to the data-calibrated transfer term u; (b2) the ~20–50
   leading BFs as Gaussian-constrained NPs in the tuning, the rest lumped; (b3) c fixed in the tuning,
-  toys of all c propagated through the linearized tuning (the Fisher gradients of `docs/B_DESIGN_REVIEW.md`, section 3 'Target of the CR cut optimization'; old plan B.3) into the SR
+  toys of all c propagated through the linearized tuning (the Fisher gradients of `docs/B_DESIGN_REVIEW.md`, section 3 'Target of the CC-comb cut optimization'; old plan B.3) into the SR
   prediction, covariance added to the SR prior as eigen-NPs.
 - (C) Unitarity (the exclusive lines lose 5.5 / 6.0 % of B decays when all c are applied): (c1) no
   rescaling, N₁ free absorbs the rate; (c2) rescale PYTHIA by k = 1.114 / 1.138 before the fit (as
@@ -388,7 +388,7 @@ lines (exact, product, node, isospin, external, and the 1 ± 1 / limit conventio
 included; not the N₁/N₂ lines, PYTHIA, X_u ℓν, D decays or resonance sub-decays.
 
 **Decision (2026-11-24): a1, b3, c1 and D, AGREED.** Reasons: the nominal c move the yield by about
-10 % and the CR → SR / CR → WC composition by about 1 %, so they must be applied (all four Belle II
+10 % and the CC-comb → SR / CC-comb → WC-comb composition by about 1 %, so they must be applied (all four Belle II
 notes do); their σ add only 0.4–0.8 % to a transfer, and keeping them out of the tuning stops measured
 BFs from acting as shape knobs (`docs/B_DESIGN_REVIEW.md`, 'The reweighting model'; old plan B.6) while toys carry the correlations of 4.2 and give eigen-NPs that
 can be shared with the SR physics templates; the N₂ prior was derived without a unitarity rescaling,
@@ -404,15 +404,15 @@ Collected by four independent readers, each checked by a second one: (i) an inve
 shared by construction in our c table, (ii) BaBar 2011 D(\*)D̄(\*)K (arXiv:1011.3929), (iii) PDG-level
 correlations and common sub-decay normalizations (PDG 2026 printed listings, pdg 2026.0 SQLite),
 (iv) the 20 LHCb externals of piece 3 (point 3.4). Scripts and outputs in the session scratchpad (`p42/`). Numbers are
-first order, from the 4.1 leverages; "transfer" = the CR → SR and CR → WC ratios with a common
+first order, from the 4.1 leverages; "transfer" = the CC-comb → SR and CC-comb → WC-comb ratios with a common
 normalization free; baseline = e/μ and conjugates merged, every physical BF independent:
-**CR → SR 0.38 %, CR → WC 0.81 %, yield 1.26 / 1.34 / 1.66 % (CR / SR / WC).**
+**CC-comb → SR 0.38 %, CC-comb → WC-comb 0.81 %, yield 1.26 / 1.34 / 1.66 % (CC-comb / SR / WC-comb).**
 
-| Source | Members | Kind | Transfer CR → SR / CR → WC | Yield σ CR / SR / WC |
+| Source | Members | Kind | Transfer CC-comb → SR / CC-comb → WC-comb | Yield σ CC-comb / SR / WC-comb |
 |---|---|---|---|---|
 | e and μ of one PDG lepton entry | 118 rows (B⁰ 366/390 … 383/407, 830/831, 835/836; B⁺ 3998/4025 … 4377/4378) | full (same entry) | 0.36 / 0.63 if independent → 0.38 / 0.81 | 36 / 33 / 71 % of the yield |
 | charge conjugates | all anti-B rows (cp_transfer: 5888, 5892) | full | 0.27 / 0.57 if independent → 0.38 / 0.81 | 0.89 / 0.95 / 1.17 → 1.26 / 1.34 / 1.66 |
-| isospin copies (B⁰ D₀\*ℓν 369/393 from 4001/4028; ψ(3770)K⁰ 592–594 from 4162) | 2 groups | full | CR → WC +0.013 | small |
+| isospin copies (B⁰ D₀\*ℓν 369/393 from 4001/4028; ψ(3770)K⁰ 592–594 from 4162) | 2 groups | full | CC-comb → WC-comb +0.013 | small |
 | one PDG entry for several final states (K⁰/K_S/K_L splits, flavor twins: 46 shared entries) | e.g. 428–430 S042.23 | full | < 0.001 | < 0.01 |
 | node remainders (direct line = total − fed lines) | 89 nodes, 58 with fed lines in the toys; ρ e.g. −0.37 (652), −0.61 (658), −0.70 (4216), −0.27 (4210) | anti-correlated with the fed lines; positive between remainders sharing a feeder | −0.003 / −0.005 | small |
 | D_s0\*(2317) products, common 20 % (B(D_s0\* → D_sπ⁰) = 100 +0 −20 %) | 790, 791, 4339, 4340 | full on the 20 % | +0.0 / +0.005 | 0.12 → 0.15 % (group) |
@@ -423,13 +423,13 @@ normalization free; baseline = e/μ and conjugates merged, every physical BF ind
 | B(D_s → φπ) rescaling (8.9 %) inside PDG D(\*)D_s(\*) averages (common fraction e.g. 4.5 % S042.50, 5.5 % S042.49) | 11–13 % of the yield | full on that part | 0.39 / 0.82 | 1.36 / 1.47 / 1.70 |
 | D⁰, D⁺, D\*, D_s sub-decay normalizations (0.4–1.7 % each) | every D-based c | full per species | unchanged | 1.47 / 1.55 / 1.86 |
 | Υ(4S) f₀₀ / f₊₋ (measurements assuming equal production; +2.9 % / −2.2 %, B⁰ against B⁺) | all c | anti-correlated B⁰ / B⁺ (upper estimate: modern ones already rescaled) | 0.38 / 0.85 | +0.6–0.85 |
-| B⁰ / B⁺ D(\*)ℓν share inputs (HFLAV B⁰ D\*ℓν 4.90 % assumes isospin; same analyses in both) | 366/390, 367/391, 3998/4025, 3999/4026 | ρ 0.5–1 | 0.38 / 0.85–0.98 | WC 1.74 → 1.8–2.1 |
-| D\*\*ℓν B⁰ / B⁺ (same analyses: Meier 2023, BaBar 2009Y simultaneous fit, …) | 368–371, 4000–4003 (+ μ) | partial positive | not computed; expected a few 0.01 on CR → WC | – |
+| B⁰ / B⁺ D(\*)ℓν share inputs (HFLAV B⁰ D\*ℓν 4.90 % assumes isospin; same analyses in both) | 366/390, 367/391, 3998/4025, 3999/4026 | ρ 0.5–1 | 0.38 / 0.85–0.98 | WC-comb 1.74 → 1.8–2.1 |
+| D\*\*ℓν B⁰ / B⁺ (same analyses: Meier 2023, BaBar 2009Y simultaneous fit, …) | 368–371, 4000–4003 (+ μ) | partial positive | not computed; expected a few 0.01 on CC-comb → WC-comb | – |
 
 Reading: correlations change the **absolute** yield uncertainty (1.3 → up to about 1.9 %) but hardly
-the **transfers** (CR → SR stays 0.38–0.40 %; CR → WC 0.81 → at most about 0.98 %), because a common
+the **transfers** (CC-comb → SR stays 0.38–0.40 %; CC-comb → WC-comb 0.81 → at most about 0.98 %), because a common
 component cancels between samples with a similar composition. The B⁰/B⁺ D(\*)ℓν, f₀₀/f₊₋ and BaBar
-common terms matter for CR → WC (the WC ℓ side is 70 % semileptonic, mostly B⁰ D\*ℓν).
+common terms matter for CC-comb → WC-comb (the WC-comb ℓ side is 70 % semileptonic, mostly B⁰ D\*ℓν).
 
 Abnormal findings (2026-11-24, to decide):
 - **The 0.72 "non-D₂\* part" of the three-body D_s Dπ externals** (exception of line 4189 and its
@@ -458,7 +458,7 @@ the μ line; 20 LHCb-based lines built on one measured BF; 22 BaBar modes with a
 move oppositely (a remainder line computed as total − other lines). Independent draws get the
 uncertainty wrong: too small on an absolute yield (correlated errors add linearly), and possibly wrong
 in either direction on a ratio between two samples (a common shift cancels there). The tuning fits free
-normalizations in the comb CR, so what reaches the SR is mostly the CR → SR ratio ("transfer").
+normalizations in CC-comb, so what reaches the SR is mostly the CC-comb → SR ratio ("transfer").
 
 Facts: the subsection above.
 
@@ -508,7 +508,7 @@ these 16 rows of `b_mode_pdg_table.csv` changed (16 lines of `b_mode_pdg_review.
 | 632 (2442) | B⁰ → D_s\*⁺D̄⁰π⁻ | 0.181 ± 0.107 | 0.196 ± 0.116 |
 | 631 (2441) | B⁰ → D_s\*⁺D⁻π⁰ | 0.183 ± 0.109 | 0.202 ± 0.120 |
 
-Yield of comb + hadB (first order): CR +0.049 %, SR +0.047 %, WC +0.056 %. Class shares of the samples
+Yield of comb + hadB (first order): CC-comb +0.049 %, SR +0.047 %, WC-comb +0.056 %. Class shares of the samples
 are unchanged (the class of these lines did not change). Tests: `test_lhcb_ds_lines_34` expected values
 updated (D_s⁺D⁻π⁺ 0.222 → 0.241, D_s\*⁺D⁻π⁰ 0.183 → 0.202); 37 and 15 tests pass.
 
@@ -557,10 +557,10 @@ part of the B⁰ value may be BaBar's. Expectation if the missing D\*\* are the 
 share of the lower-vertex charm (about 15–25 % by analogy with semileptonic decays), i.e. 0.1–0.17.
 
 In our samples (mode tables, comb counted on both sides as in 4.1): PYTHIA single-charm B⁰ "same"
-decays are 52 / 37 / 49 % of the CR / SR / WC yield, B⁰ "other" 1.5 / 1.1 / 0.5 %, B⁺ "same" 2.0 / 1.3 /
+decays are 52 / 37 / 49 % of the CC-comb / SR / WC-comb yield, B⁰ "other" 1.5 / 1.1 / 0.5 %, B⁺ "same" 2.0 / 1.3 /
 0.9 %, B⁺ "other" (B⁺ → D⁻X) 3.3 / 2.4 / **7.5 %**. Effect of ε (first order):
 
-| ε (B⁰, B⁺) | CR | SR | WC | after N₁ refit in the CR: SR | WC |
+| ε (B⁰, B⁺) | CC-comb | SR | WC-comb | after N₁ refit in CC-comb: SR | WC-comb |
 |---|---|---|---|---|---|
 | 0.2, 0.2 | −4.2 % | −2.7 % | +1.9 % | +0.29 % | +5.9 % |
 | 0.4, 0.1 | −15.1 % | −10.5 % | −12.7 % | +0.27 % | +1.8 % |
@@ -569,7 +569,7 @@ decays are 52 / 37 / 49 % of the CR / SR / WC yield, B⁰ "other" 1.5 / 1.1 / 0.
 
 - ε_B⁰ is almost degenerate with the free N₁ (B⁰ "same" is most of the PYTHIA single-charm yield in a
   D⁺ sample): after N₁ absorbs it, the SR moves by at most 0.3 %.
-- ε_B⁺ acts through B⁺ → D⁻X, 7.5 % of WC: about +3 % of the WC yield per 0.1 after N₁. The WC sample
+- ε_B⁺ acts through B⁺ → D⁻X, 7.5 % of WC-comb: about +3 % of the WC-comb yield per 0.1 after N₁. The WC-comb sample
   is what constrains this parameter.
 
 *Options (presented 2026-11-25).* (a) one common ε for both flavors, prior 0.2 ± 0.2; (b) ε_B⁰ and ε_B⁺
@@ -586,8 +586,8 @@ that kinematic difference is left to the slope a and the transfer term. The few 
 
 **Decision (2026-11-25): option (a) and the definition, AGREED.** Reasons: the missing-D\*\* mechanism
 is isospin symmetric (the same 2/3 swap for D\*\*⁻ and D\*\*⁰); a separate ε_B⁰ would be fixed by its
-prior alone, because the free N₁ absorbs it in a D⁺ sample, while a common ε is constrained by the WC
-sample (B⁺ → D⁻X, 7.5 % of WC) and applied consistently to both flavors; BaBar's 2σ flavor difference,
+prior alone, because the free N₁ absorbs it in a D⁺ sample, while a common ε is constrained by the WC-comb
+sample (B⁺ → D⁻X, 7.5 % of WC-comb) and applied consistently to both flavors; BaBar's 2σ flavor difference,
 partly BaBar's own (its D⁰ total is 1.6σ above Belle 2023), is not imposed as a prior. Implementation:
 with the tuning code (B5); the per-flavor fit is a validation cross-check (design topic 7).
 
@@ -630,24 +630,24 @@ Symmetry estimate per line: B(K\* line) = R × B(measured D(\*)D̄(\*)K mode wit
 - Piece 3's per-line values (point 3.4; `docs/B1_PIECE3_REVIEW.md`, section 4.8) (669: 0.28, 4221: 0.40) correspond to no phase-space factor; its family total of
   2.1 / 2.3 % was not reproduced by either reading (2.9 % without, 0.9 % with the factor). Piece 3's
   per-table maxima (4221 49 %, 11.5 %) are shares of the exclusive part of a table (as in
-  `review_report`); of the full table they are at most about 6 % in large tables (29.5 % in a tiny WC
+  `review_report`); of the full table they are at most about 6 % in large tables (29.5 % in a tiny WC-comb
   hadB table).
 
 In our samples (comb + hadB, comb counted on both sides, first order):
 
-| | CR | SR | WC |
+| | CC-comb | SR | WC-comb |
 |---|---|---|---|
 | the 24 lines (+ conjugates) | 11.3 % | 11.6 % | 6.5 % |
 | of which lines with a direct D± | 8.0 % | 8.4 % | 4.5 % |
 | lines with a D\*± only / neutral only | 3.1 / 0.2 % | 3.0 / 0.2 % | 1.9 / 0.2 % |
 
 Per unit branching fraction a direct-D± line gives about 3 times the yield of a D\*±-only line and 28
-times that of a neutral-only line. Largest lines: 669 (D⁻D⁺K\*⁰, 1.8 % of the CR), 670, 672, 671, 4222,
+times that of a neutral-only line. Largest lines: 669 (D⁻D⁺K\*⁰, 1.8 % of the CC-comb), 670, 672, 671, 4222,
 4221 (about 1 % each).
 
-Effect on the transfers (N₂ class total held at its prior, N₁ refitted in the CR):
+Effect on the transfers (N₂ class total held at its prior, N₁ refitted in CC-comb):
 
-| change | CR → SR | CR → WC |
+| change | CC-comb → SR | CC-comb → WC-comb |
 |---|---|---|
 | family × 0.8 (normalization only) | +0.02 % | +0.31 % |
 | per-line symmetry composition (variants) | −0.3 to −0.4 % | +1.1 to +1.5 % |
@@ -655,7 +655,7 @@ Effect on the transfers (N₂ class total held at its prior, N₁ refitted in th
 | 30 % of the direct-D± lines' rate moved to the other lines of the family | −0.12 % | +0.72 % |
 | for comparison: all σ_c of 4.2 | 0.38 % | 0.82 % |
 
-- The family normalization is nearly degenerate with N₂ (4.2 % of the CR yield per % of B decays against
+- The family normalization is nearly degenerate with N₂ (4.2 % of the CC-comb yield per % of B decays against
   3.8 for the N₂ class on average): no separate normalization is needed.
 - The one composition axis that matters for a D⁺ sample is the fraction of the family's rate in lines
   with a direct D± (DD vs D\*D\* in the D⁻D⁺K\*⁰ block; which meson is the D\* in the blocks with one
@@ -688,7 +688,7 @@ PYTHIA-composition parameter.
 **Decision (2026-11-25): (b) and (i), AGREED.** Reasons: the direction of the composition (DD lines
 over-produced relative to D\*D\* in the file) follows from the measured D(\*)D̄(\*)K modes in every
 variant, while the absolute level is uncertain by a factor 3 and stays with N₂; θ acts on the only axis
-that moves our transfers (CR → WC up to about 1.5 %). The four closure channels contain no D⁺ and pull in
+that moves our transfers (CC-comb → WC-comb up to about 1.5 %). The four closure channels contain no D⁺ and pull in
 opposite directions (PYTHIA's b → cc̄s composition off by factors 2–3), so they are reported, not fitted;
 the unmeasured B⁰ ψ(3770)K\* lines (593–607) keep c = 1 ± 1 with a note. Implementation: with the tuning
 code (B5); the closure table in design topic 7. *Note (2026-11-30, M1 of `docs/B1_MODEL_CODE_REVIEW.md`):* the
@@ -819,7 +819,7 @@ modes are point 4.7; (a) and (c) set how much room is left for them.
 
 Sizes (share of the comb + hadB yield, comb counted on both sides, current c):
 
-| | CR | SR | WC |
+| | CC-comb | SR | WC-comb |
 |---|---|---|---|
 | all semileptonic | 44.6 % | 42.6 % | 82.4 % |
 | of which on the comb ℓ side | 38.3 % | 33.6 % | 75.9 % |
@@ -831,14 +831,14 @@ Sizes (share of the comb + hadB yield, comb counted on both sides, current c):
 | D τν + D\* τν (about half on the D side) | 4.4 % | 5.9 % | 4.9 % |
 | D\*\*τν: decay file / corrected with R(D\*\*) | 1.45 / 0.27 % | 1.63 / 0.30 % | 2.0 / 0.36 % |
 
-Transfer ratios (SR/CR, WC/CR per unit of each component): light-lepton b → c 0.90 (1.95); within it
-B⁰ narrow D\*\* 0.70, broad 0.63, gap 0.71 (WC 2.06, 2.06, 1.85); τ modes the other way: Dτν 1.40,
+Transfer ratios (SR/CC-comb, WC-comb/CC-comb per unit of each component): light-lepton b → c 0.90 (1.95); within it
+B⁰ narrow D\*\* 0.70, broad 0.63, gap 0.71 (WC-comb 2.06, 2.06, 1.85); τ modes the other way: Dτν 1.40,
 D\*τν 1.31, D\*\*τν about 1.13; N₁ (PYTHIA single charm) 0.72 (0.97).
 
-(a) With one common r_SL refitted in the CR, +1σ on each component leaves in the SR: B⁰ gap at 100 %
+(a) With one common r_SL refitted in CC-comb, +1σ on each component leaves in the SR: B⁰ gap at 100 %
 −0.80 %, B⁰ broad D\*\* at 50 % −0.22 %, Dτν and D\*τν at 10 % +0.10 % each, everything else ≤ 0.08 %
-(sum in quadrature 0.86 %, 0.27 % without the gap); CR → WC 0.39 % (largest Dτν −0.20, D\*τν −0.17,
-B⁰ D\*ℓν +0.16, B⁺ gap −0.15, B⁰ broad +0.14 %). With N₁ and one r_SL fitted to CR + WC together, the SR
+(sum in quadrature 0.86 %, 0.27 % without the gap); CC-comb → WC-comb 0.39 % (largest Dτν −0.20, D\*τν −0.17,
+B⁰ D\*ℓν +0.16, B⁺ gap −0.15, B⁰ broad +0.14 %). With N₁ and one r_SL fitted to CC-comb + WC-comb together, the SR
 keeps 0.89 %: that part no N₁/r_SL combination absorbs. Light-lepton D, D\* and narrow D\*\* move together;
 broad D\*\* and gap have nearly the same transfer as each other (0.63, 0.71), different from the rest.
 
@@ -849,7 +849,7 @@ broad D\*\* and gap have nearly the same transfer as each other (0.63, 0.71), di
   flavor; implied R 0.17–0.58), inherited unchanged from MC14; their own LLSW parameters (Bernlochner–
   Ligeti 2017 Approx. C) predict R ≈ 0.06–0.10. No τ gap lines.
 - Current table: PDG 2026 τ entries, c = 1.126 (B⁰ Dτν), 1.139 (B⁰ D\*τν), 1.115, 1.325 (B⁺); implied R
-  0.34/0.31/0.35/0.34. Line 418 is our own signal decay; in comb it is 1.7 % (CR) / 2.4 % (SR) of the
+  0.34/0.31/0.35/0.34. Line 418 is our own signal decay; in comb it is 1.7 % (CC-comb) / 2.4 % (SR) of the
   yield. Measured R in the background model = the R(D) excess put into the background, partly from
   overlapping Belle (II) data.
 - SM: HFLAV 2023 R(D) = 0.296 ± 0.004, R(D\*) = 0.254 ± 0.005; measured 0.342 ± 0.026, 0.286 ± 0.012
@@ -867,8 +867,8 @@ broad D\*\* and gap have nearly the same transfer as each other (0.63, 0.71), di
 - τ gap, top-down (R(X_c) = 0.223 ± 0.005 × inclusive − exclusive τ sum): B⁰ 0.26 ± 0.11 %, B⁺ 0.23 ± 0.12 %
   (0.30, 0.28 with HFLAV's inclusive); bottom-up (R ≈ 0.05–0.10 × light gap, as the published Belle II
   R(D\*)) 0.08–0.16 %. No lines to reweight: dedicated samples, or the D\*\*τν lines as carriers (4.7).
-- All τ changes together: comb + hadB yield −1.9 / −2.3 / −2.5 % (CR / SR / WC), transfers −0.38 % (CR →
-  SR), −0.58 % (CR → WC). Corrected B⁺ τ total 2.46 % with the gap, against PDG B⁺ → τνX 2.51 ± 0.44 %
+- All τ changes together: comb + hadB yield −1.9 / −2.3 / −2.5 % (CC-comb / SR / WC-comb), transfers −0.38 % (CC-comb →
+  SR), −0.58 % (CC-comb → WC-comb). Corrected B⁺ τ total 2.46 % with the gap, against PDG B⁺ → τνX 2.51 ± 0.44 %
   (the current table gives 3.4 %).
 
 (c) D\*\*ℓν targets (per light lepton, %):
@@ -890,7 +890,7 @@ for D₁′; expected 1.076), and the PDG B⁰ products give D₂\* Dπ/D\*π = 
 the B⁰ limit (Meier 2023, S042.418 < 4.4·10⁻⁴ → < 0.066 % for the full D₀\*) conflicts with B⁺ and older
 B⁰ measurements (HFLAV χ² 11/1, scale factor 3.3); SLME's 0.08 is not reproducible from one source
 (the same note uses 0.12–0.13 in its App. C). Yield effect of HFLAV instead of ours: −0.66 / −0.46 / −1.31 %
-(CR / SR / WC); SLME −0.79 / −0.57 / −1.53 %.
+(CC-comb / SR / WC-comb); SLME −0.79 / −0.57 / −1.53 %.
 
 (d) Normalization modes: PDG 2026 B⁰ D\*ℓν 4.90 ± 0.12 and Dℓν 2.12 ± 0.06 are HFLAV's; B⁺ D̄\*⁰ℓν
 5.53 ± 0.22 rests on CLEO and two BaBar results only (χ² 7.0/2, CL 3 %, no Belle or Belle II); D̄⁰ℓν 2.21 ±
@@ -956,9 +956,9 @@ D\*\*τν total per flavor: 0.66 % → 0.135 % (B⁰), 0.144 % (B⁺). Node clos
 entries now pull −3.1σ (S042.390 B⁰ D\*τν) and −2.6σ (S041.499 B⁺), −0.65σ and −0.39σ for Dτν (expected:
 SM against measured); B⁰ → D̄\*⁰π⁻ℓν (S042.312) +5.7 → +1.8σ, B⁺ → D\*⁻π⁺ℓν (S041.419) +4.3 → +3.5σ, B⁺ →
 D⁻π⁺ℓν (S041.418) −1.6 → −3.5σ, B⁰ → D̄⁰π⁻ℓν (S042.311) −3.5 → −3.7σ (the D(\*)πℓν totals, piece-2 point M2, for 4.7);
-S041.145 +1.0σ, S041.146 −1.2σ (PDG per flavor against isospin). Comb + hadB yield, first order: CR
-−2.70 % (τ −1.86, D\*\*ℓν −0.67, D(\*)ℓν −0.23, gap remainders +0.05), SR −2.91 %, WC −4.06 %; transfers
-CR → SR −0.21 %, CR → WC −1.36 %. Light-lepton b → c semileptonic sums now B⁰ 9.25 %, B⁺ 9.98 % (gap room
+S041.145 +1.0σ, S041.146 −1.2σ (PDG per flavor against isospin). Comb + hadB yield, first order: CC-comb
+−2.70 % (τ −1.86, D\*\*ℓν −0.67, D(\*)ℓν −0.23, gap remainders +0.05), SR −2.91 %, WC-comb −4.06 %; transfers
+CC-comb → SR −0.21 %, CC-comb → WC-comb −1.36 %. Light-lepton b → c semileptonic sums now B⁰ 9.25 %, B⁺ 9.98 % (gap room
 for 4.7). Tests: `test_real_semileptonic` rewritten for 4.6 (overrides, ratios, `bkg_model_only`);
 `test_real_coverage` (new `how` values and flags, class shares), `test_isospin`, `test_csv_round_trip`,
 `test_d1_sub_decay_45` and `test_real_review_fixes` updated; 38 and 15 tests pass.
@@ -973,7 +973,7 @@ are corrected in the BBbar model only; the signal component of the SR fit never 
 *Context.* The measured inclusive B → X_cℓν rate exceeds the sum of the measured exclusive modes (D, D\*,
 D\*\*) by about 2 % of B decays per flavor: the "gap". Generic MC fills it with unmeasured decays: in our
 decay file non-resonant D(\*)πℓν (Goity–Roberts), D(\*)ππℓν and D(\*)ηℓν (phase space). In our samples
-these lines are 4.5 % (CR), 3.3 % (SR), 8.1 % (WC) of the comb + hadB yield, 80 % of it on the comb ℓ side.
+these lines are 4.5 % (CC-comb), 3.3 % (SR), 8.1 % (WC-comb) of the comb + hadB yield, 80 % of it on the comb ℓ side.
 Belle II analyses fill the gap with D(\*)ππℓν and D(\*)ηℓν produced through a broad D\*\* (D₁′ or D₀\*),
 with dedicated MC samples. Until the Belle II xwiki page is available, the user takes the R(D\*) note
 (BELLE2-NOTE-PH-2025-031 v4.2, Sec. 3.2.3, Tables 5–7) as the recommendation (decided 2026-11-26). 4.6
@@ -1018,12 +1018,12 @@ about −1.1σ); the D\*πℓν totals become −1.5σ and −0.1σ. Closing the
 5.6 times the Belle B⁰ limit (S042.418); the missing Dπℓν (0.25 % over both charge modes) can only be
 non-resonant or broad Dπ, or part of the gap.
 
-Effect in our samples (first order, comb + hadB): the recommendation as c only: CR +4.9 %, SR +3.6 %, WC
-+8.1 % (D(\*)η × 4: +6.2 / +4.6 / +10.7 %; D(\*)π → 0: −1.2 / −1.0 / −2.5 %); transfers CR → SR −1.3 %, CR → WC
-+3.1 %. Gap leverage afterwards 8.9 / 6.6 / 14.9 %. With r_broad+gap refitted in the CR, a common change of
-the gap leaves 0 in the SR and ≤ 0.12 % in WC; left to its prior, each 25 % of gap uncertainty moves CR → SR
+Effect in our samples (first order, comb + hadB): the recommendation as c only: CC-comb +4.9 %, SR +3.6 %, WC-comb
++8.1 % (D(\*)η × 4: +6.2 / +4.6 / +10.7 %; D(\*)π → 0: −1.2 / −1.0 / −2.5 %); transfers CC-comb → SR −1.3 %, CC-comb → WC-comb
++3.1 %. Gap leverage afterwards 8.9 / 6.6 / 14.9 %. With r_broad+gap refitted in CC-comb, a common change of
+the gap leaves 0 in the SR and ≤ 0.12 % in WC-comb; left to its prior, each 25 % of gap uncertainty moves CC-comb → SR
 by 0.57 %. The prior implied by the gap width: 0.22 (Table 6 errors), 0.43 (50 %), 0.86 (100 %).
-Composition changes that a common r_broad+gap does not absorb (SR residual / WC residual after the CR refit):
+Composition changes that a common r_broad+gap does not absorb (SR residual / WC-comb residual after the CC-comb refit):
 D-type against D\*-type within the gap (50 %): −0.17 / +0.58 % (B⁰ Dη, D⁻ directly, against D\*η, D⁻ only
 through D\*⁻); D(\*)π non-resonant from 0 to the PDG remainder (about 0.3 %, rate-conserving): +0.14 / +0.41 %;
 η against ππ (50 % of η moved): −0.07 / +0.24 %. τ gap carried by the broad D\*\*τν lines (D₀\*τ 1/4, D₁′τ
@@ -1094,7 +1094,7 @@ no τ gap (the user: a minor effect, absorbed by the other parameters; the simpl
 recommendation; the one place where it conflicts with measurements (non-resonant D(\*)πℓν, see the new-inputs
 paragraph) is covered by a nuisance and raised with SLME by the user (note for the working group:
 `docs/SLME_NONRESONANT_DPILNU_NOTE.md`, added to the repository on 2026-11-26; a PDF copy is with the user); the r_broad+gap prior follows the 100 % the xwiki text assigns
-to the gap modes and costs nothing if the CR and WC constrain the parameter (to be checked by the Fisher
+to the gap modes and costs nothing if the CC-comb and WC-comb constrain the parameter (to be checked by the Fisher
 run of B4); the τ gap is small and broad.
 
 *Implemented (2026-11-26).* `scripts/tools/pdg_match.py`: `override` accepts value 0 (masking a line).
@@ -1118,8 +1118,8 @@ lines and anti-B rows the same):
 Semileptonic b → c sums per light lepton: B⁰ 10.26 %, B⁺ 11.04 % (xwiki 10.27, 11.05). Node closures: B⁰ →
 D̄⁰π⁻ℓν (S042.311) −3.7 → −9.4σ and B⁺ → D⁻π⁺ℓν (S041.418) −3.5 → −9.9σ (PDG errors only; the known tension of
 the recommendation), B⁰ → D̄\*⁰π⁻ℓν +1.8 → −1.5σ, B⁺ → D\*⁻π⁺ℓν +3.5 → −0.1σ. Comb + hadB yield, first order:
-CR +4.6 % (D(\*)η +6.0, non-resonant D(\*)π −1.2, D₀\* −0.2), SR +3.3 %, WC +7.5 %; transfers CR → SR −1.3 %,
-CR → WC +2.9 %. Tests: `test_real_semileptonic` (masked lines, D(\*)η, D(\*)ππ split, inclusive closure) and
+CC-comb +4.6 % (D(\*)η +6.0, non-resonant D(\*)π −1.2, D₀\* −0.2), SR +3.3 %, WC-comb +7.5 %; transfers CC-comb → SR −1.3 %,
+CC-comb → WC-comb +2.9 %. Tests: `test_real_semileptonic` (masked lines, D(\*)η, D(\*)ππ split, inclusive closure) and
 `test_real_coverage` (c = 0 from overrides, class shares) updated; 38 and 15 tests pass.
 
 Note for the toys (4.1, 4.2): the gap lines' rate uncertainty is carried by r_broad+gap and the composition
@@ -1135,7 +1135,7 @@ and therefore how much of the line falls into each BDT region and into the fit v
 analyses replace the generator FFs with fitted ones by per-event weights from HAMMER (BLPRXP for D(\*)ℓν and
 D(\*)τν, BLR for D\*\*), and carry the FF uncertainties as eigen-NPs. HAMMER weights keep each mode's total
 rate (shape only), so in our model an FF change acts through Δε/ε × share on the yields and through the
-difference between regions on the transfers CR → SR and CR → WC. The question of this point: is the FF
+difference between regions on the transfers CC-comb → SR and CC-comb → WC-comb. The question of this point: is the FF
 correction part of the BBbar model (a parameter or nominal weight here), a global correction applied to
 all semileptonic components, or deferred.
 
@@ -1185,7 +1185,7 @@ the same models and parameters; equal string for string to Table 4.6 of the D(\*
   decay-file BGL gives physical FFs, h_A1(1) = 0.86–0.91, R1(1) = 1.18–1.29): moving to data-driven CLN fits
   (proxy for BLPRXP, which needs HAMMER) changes the fraction of leptons above p\*_ℓ = 0.8–1.2 GeV by
   +0.5 to +1.4 % (HFLAV 2019) or +1 to +3 % (HFLAV 2016); D ℓν ≤ 0.25 %. With the shares of 4.6: yields
-  0.1–0.3 % (CR, SR), 0.2–0.6 % (WC); transfers CR → SR ≈ 0.1–0.3 %, CR → WC ≈ 0.2–0.6 % (up to ≈ 1 % if the
+  0.1–0.3 % (CC-comb, SR), 0.2–0.6 % (WC-comb); transfers CC-comb → SR ≈ 0.1–0.3 %, CC-comb → WC-comb ≈ 0.2–0.6 % (up to ≈ 1 % if the
   HFLAV 2023 BGL fits, whose convention could not be reproduced, are right: an uncertainty of a factor 2–3
   until HAMMER is run). Broad D\*\*, leading-order proxy: target central shift ≈ −1 % on the lepton fraction,
   ±1.5σ up to ≈ 10 %; × share 1.3–3.5 % → 0.05–0.2 %, mostly absorbed by r_broad+gap. D(\*)τν CLN → BLPRXP:
@@ -1247,7 +1247,7 @@ needed, now with the MCAmbulance inputs (`docs/NEXT_REPROCESSING.md`, 2026-11-27
 *To-do for the SR fit (B10; development items, not anomalies).*
 - HAMMER on the signal and own-B templates: D⁻τν (signal), D⁻ℓν (normalization), D\*τν, D\*ℓν → BLPRXP
   (9 eigen-NPs, one set for ℓ and τ); D\*\*ℓν/τν → BLR (narrow 4, broad 3 NPs); MCAmbulance on D₀\*/D₁′ℓν/τν. The
-  same weights on the own-B components in the CR and WC, and (decision below) on every semileptonic decay of the
+  same weights on the own-B components in CC-comb and WC-comb, and (decision below) on every semileptonic decay of the
   other B once its truth is stored: one global weight set, event weight = product over the two B.
 - Workspace: normfactor or prior for D\*\*ℓν and the gap (now staterror only in μ, absent in e), FF eigen-NPs
   as histosys, the BBbar eigen-NPs of 4.1, the `bkg_model_only` rule for Dτν.
@@ -1274,7 +1274,7 @@ practical reasons, not physics: with hadronic FEI the tag B is hadronic (no FF);
 appears only in misreconstructed background, where its kinematics are diluted by random pairing and
 selection and absorbed by free normalizations or empirical reweightings; and its truth decay tree is
 rarely stored. In our untagged analysis argument 2 does not hold and 3 only partly: the comb lepton comes
-from the other B's semileptonic decay in 38 / 34 / 76 % of comb (CR / SR / WC) and |p\*_ℓ| enters p_D_l.
+from the other B's semileptonic decay in 38 / 34 / 76 % of comb (CC-comb / SR / WC-comb) and |p\*_ℓ| enters p_D_l.
 What keeps the effect small now is its size (lepton fraction above 0.8–1.2 GeV moves by 0.5–1.4 % between
 realistic D\*ℓν FF sets). The consistent rule is therefore to weight every semileptonic decay of the event.
 
@@ -1291,8 +1291,8 @@ in piece 4. Follow-ups: the to-do list above (B10), the reprocessing items, the 
 
 | # | Point | Status | Decision and current values |
 |---|---|---|---|
-| 4.1 | How the corrections enter: event weights, prior widths, or both; the total B rate (unitarity); starting values of N₂, r_s (open from piece 3, point 3.2) | AGREED (2026-11-24), [section 5](#5-point-41-how-the-corrections-enter) | (a1) every c is applied as a nominal event weight in all samples (CR, WC, SR); (b3) the σ_c are not free in the tuning: toys of all c (with the 4.2 correlations) are propagated through the linearized tuning into the SR prediction, and the resulting covariance enters the SR prior as a few eigen-NPs (to be shared with the SR physics templates at B10); a Fisher run with the leading ~20–50 BFs as constrained NPs is a diagnostic in step B4; (c1) no unitarity rescaling: N₁, N₂ are absolute rate scales, N₁ free; the fitted N₁ is compared with k = 1.10 (B⁰) / 1.13 (B⁺) (exclusive-line loss 4.75 / 5.59 % of B decays after 4.5–4.7, 2026-11-27; 1.11 / 1.14 on 2026-11-24); (D) starting values = prior centers: N₂ = 0.93, r_s = 1.00, N₁ = 1, a = 0 |
-| 4.2 | Correlations between corrections (e/μ, isospin-derived c, BaBar 2011 D D̄ K, the LHCb D_s externals, shared sub-decay BFs, node remainders, D\* BFs) | AGREED (2026-11-25), [section 6](#6-point-42-correlations-between-the-corrections) | option (b): each c is written as a sum of named sources and the toys draw the sources: construction correlations (one variable per physical BF for e/μ, conjugates, shared PDG entries, isospin copies; node remainders and LHCb externals recomputed from their drawn inputs) plus the documented common components (BaBar 2011 common ≈ 6 % per mode, LHCb component model, D_s0\* 20 %, φπ rescaling fractions, PDG fit matrices, D-species sub-decay normalizations, one f₀₀/f₊₋ term, B⁰/B⁺ semileptonic correlation with its value set in 4.6); r_s drawn together with the externals; sources also present in the SR fit shared with it at B10. Effect: transfer CR → SR about 0.38–0.40 %, CR → WC about 0.8–1.0 %; yield 1.3 → up to about 1.9 % |
+| 4.1 | How the corrections enter: event weights, prior widths, or both; the total B rate (unitarity); starting values of N₂, r_s (open from piece 3, point 3.2) | AGREED (2026-11-24), [section 5](#5-point-41-how-the-corrections-enter) | (a1) every c is applied as a nominal event weight in all samples (CC-comb, WC-comb, SR); (b3) the σ_c are not free in the tuning: toys of all c (with the 4.2 correlations) are propagated through the linearized tuning into the SR prediction, and the resulting covariance enters the SR prior as a few eigen-NPs (to be shared with the SR physics templates at B10); a Fisher run with the leading ~20–50 BFs as constrained NPs is a diagnostic in step B4; (c1) no unitarity rescaling: N₁, N₂ are absolute rate scales, N₁ free; the fitted N₁ is compared with k = 1.10 (B⁰) / 1.13 (B⁺) (exclusive-line loss 4.75 / 5.59 % of B decays after 4.5–4.7, 2026-11-27; 1.11 / 1.14 on 2026-11-24); (D) starting values = prior centers: N₂ = 0.93, r_s = 1.00, N₁ = 1, a = 0 |
+| 4.2 | Correlations between corrections (e/μ, isospin-derived c, BaBar 2011 D D̄ K, the LHCb D_s externals, shared sub-decay BFs, node remainders, D\* BFs) | AGREED (2026-11-25), [section 6](#6-point-42-correlations-between-the-corrections) | option (b): each c is written as a sum of named sources and the toys draw the sources: construction correlations (one variable per physical BF for e/μ, conjugates, shared PDG entries, isospin copies; node remainders and LHCb externals recomputed from their drawn inputs) plus the documented common components (BaBar 2011 common ≈ 6 % per mode, LHCb component model, D_s0\* 20 %, φπ rescaling fractions, PDG fit matrices, D-species sub-decay normalizations, one f₀₀/f₊₋ term, B⁰/B⁺ semileptonic correlation with its value set in 4.6); r_s drawn together with the externals; sources also present in the SR fit shared with it at B10. Effect: transfer CC-comb → SR about 0.38–0.40 %, CC-comb → WC-comb about 0.8–1.0 %; yield 1.3 → up to about 1.9 % |
 | 4.3 | Isospin parameter for PYTHIA single-charm decays (piece 3, point 3.5) | AGREED (2026-11-25), [section 7](#7-point-43-isospin-parameter-for-pythia-single-charm-decays) | option (a): one common ε for B⁰ and B⁺, Gaussian prior **ε = 0.2 ± 0.2** (start at 0.2); applies to PYTHIA hadronic decays with one charm hadron that is a D or D\* among the B daughters; w_same = 1 − ε (charm meson of the spectator's isospin), w_other = 1 + ε·R with R = N_same/N_other from generator truth (B⁰ 6.0, B⁺ 7.5), so the PYTHIA single-charm rate per flavor is kept; two separate ε (BaBar priors 0.40 ± 0.15, 0.13 ± 0.06, or 0.2 ± 0.2 each) as a validation cross-check |
 | 4.4 | Composition nuisance for D(\*)D̄(\*)K\* (piece 3, point 3.4) and the S042.609 closure check | AGREED (2026-11-25), [section 8](#8-point-44-composition-of-the-ddk-star-lines-and-the-s042609-closure-check) | (b): one rate-conserving nuisance θ on the share of the D(\*)D̄(\*)K\* family (B⁰ 664–677, B⁺ 4221–4234, conjugates) in lines with a D± among the B daughters (664, 666, 669, 670, 671, 4221, 4222, 4231, 4232, 4233): w_direct = 1 + θ, w_rest = 1 − θ·BF_direct/BF_rest per flavor (family total stays with N₂); common to B⁰ and B⁺; Gaussian prior **θ = −0.35 ± 0.35** (centered on the measured D(\*)D̄(\*)K pattern, decay file at 1σ). (i): S042.609, Λ_cΛ̄_cK⁰, Λ_cΛ̄_cK⁺ and D_s⁺D_s⁻K⁺ are closure checks in the validation (design topic 7), not constraints; MC/measured now 2.95 ± 0.40, 0.61 ± 0.15, 0.44 ± 0.08, 3.3 ± 1.2 |
 | 4.5 | The D₁(2420) decay table (piece 3, point 3.7): event weight on `D_genMotherPDG` | AGREED (2026-11-25); line c DONE (2026-11-26), [section 9](#9-point-45-the-d12420-decay-table) | (a): every D₁(2420) decay is reweighted, D\*π × **1.073**, Dππ × **0.891** (one nuisance, ±0.046 / ±0.076 anti-correlated; total D₁ rate kept), from `D_genMotherPDG` = D₁ (D from Dππ) or `D_genMotherPDG` = D\* and `D_genGMPDG` = D₁ (D through D\*π), in all samples and, at B10, in the D\*\*ℓν template; the product c through D₁ use the corrected table (`sub_decay` exception): D₁ℓν B⁰ 0.959 → 0.946, B⁺ 0.909 → 0.881 (since 4.6 only the product c; the D₁ℓν line c is the HFLAV override 0.832), B⁰ D₁π 0.621 → 0.697 |

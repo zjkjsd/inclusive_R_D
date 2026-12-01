@@ -1,6 +1,6 @@
 # Part C review: global K_L check
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 
 **Main goal.** Decide whether the MC models K_L well enough for R(D), and if not, correct it globally
 (for all MC components) rather than inside the comb model of Part B.
@@ -166,7 +166,7 @@ expensive part.
 
 ### Reasoning behind the main choices
 
-- *K_L outside the comb model:* K_L affects every component through the ROE; fitting it in the comb CR would
+- *K_L outside the comb model:* K_L affects every component through the ROE; fitting it in CC-comb (the comb tuning region) would
   make the comb parameters absorb a global effect.
 - *Several samples for K_L:* in q² < 3 alone a K_L excess looks like D\*/D\*\* feed-down; samples with
   different mixtures separate them.

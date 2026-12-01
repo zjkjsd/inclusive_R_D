@@ -1,12 +1,14 @@
 # Part B: combinatorial control region and BBbar background model (plan)
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 
-Main goal: predict the comb + hadB background in the signal region (SR) from a control region (CR),
-with a physics-based correction of the generator and an uncertainty that the SR fit can use.
+Main goal: predict the comb + hadB background in the signal region (SR) from the control regions
+(the tuning region CC-comb and the wrong-charge regions WC-comb and WC-tight), with a physics-based
+correction of the generator and an uncertainty that the SR fit can use.
 
 Last updated: 2026-12-01 (split from the old plan, whose last update was 2026-11-27; status taken from
-`docs/B1_MODEL_CODE_REVIEW.md`: M1 and M2 DONE 2026-11-30; share tables of 2026-12-01 added).
+`docs/B1_MODEL_CODE_REVIEW.md`: M1 and M2 DONE 2026-11-30; share tables of 2026-12-01 added; regions renamed
+and B2 decisions of 2026-12-01 added).
 
 **How to read this file.** This is the big picture only. Each section ends with links; the reasons,
 facts, options and dated decisions are in the review files. Start with sections 1–3, then the model
@@ -32,14 +34,18 @@ one at a time. A point becomes AGREED only after explicit agreement; the next st
 | comb | `bkg_combinatorial`: true D and true ℓ from *different* B mesons of the same BB̄ event (two B decays to model: the "D side" and the "ℓ side") |
 | hadB | `bkg_hadronicB_secondaryL`: true D and true ℓ from *one* hadronic B decay, the ℓ from a secondary charm decay (one B decay to model) |
 | SR | signal region, `lgb_tight` (Part A, `docs/PLAN_A_SR_BDT_CUT.md`) |
-| comb CR | combinatorial control region: a BDT cut that selects comb + hadB; today `lgb_comb` |
-| RS / WC | right-sign sample (D and ℓ of opposite charge, as for signal) / wrong-charge (same-sign) sample |
+| CR | control region (generic) |
+| CC / WC | correct-charge reconstruction (the regular one: D and ℓ of opposite charge, as for signal; formerly "RS", right sign) / wrong-charge (same-sign) reconstruction |
+| CC-comb | the tuning region: correct charge, a BDT cut that selects comb + hadB; today `lgb_comb`, later the tuned cut of step B7 (former "comb CR") |
+| WC-comb | wrong charge with the CC-comb cut (former "WC", "WC with the comb cut") |
+| WC-tight | wrong charge with the SR cut `lgb_tight` (former "WC with the SR cut"); data blind until step B9 |
 | BCS | best-candidate selection (one candidate per event) |
 | exclusive / PYTHIA | a B decay generated from an explicit line of the decay file / by PYTHIA (inclusive, "the rest") |
 | c | correction of one exclusive decay line: c = BF_PDG / BF_MC (1 if no measurement), with uncertainty σ_c |
 | N₁, N₂ | scale factors of the unmeasured hadronic B decays with one charm quark (b → c + light quarks) and with a cc̄ pair (b → cc̄s(d)) |
 | NP | nuisance parameter of a fit |
 | u | transfer coefficient: non-closure per unit of composition distance D(X, Y) between two samples |
+| D(X, Y) | composition distance between samples X and Y: √Σ_c (f_X,c − f_Y,c)², f_X,c = share of the comb + hadB yield of X in model class c (`docs/B_DESIGN_REVIEW.md`, section 3) |
 
 ## 1. Goal and why
 
@@ -48,36 +54,47 @@ one at a time. A point becomes AGREED only after explicit agreement; the next st
 - **AGREED.** Replace `lgb_comb` with an optimized BDT cut that selects comb + hadB (the **target**) and
   suppresses everything else (the **contamination**: Dτν, D\*τν, D\*\*τν, Dℓν, D\*ℓν, D\*\*ℓν + gap,
   fakeD, continuum, fakeL, fakeTracks).
-- **AGREED.** The comb + hadB events in the CR must come from similar physics sources as in the SR:
-  similar decay composition and a similar 2D distribution of the fit variables.
-- **Use.** If the CR is pure enough it becomes a simultaneous fit channel; otherwise the data/MC
+- **AGREED.** The comb + hadB events in the tuning region (CC-comb) must come from similar physics sources
+  as in the SR: similar decay composition and a similar 2D distribution of the fit variables.
+- **Use.** If CC-comb is pure enough it becomes a simultaneous fit channel; otherwise the data/MC
   correction measured there is applied in the SR, and its uncertainty becomes the prior. PROPOSED: both
   uses are equivalent for the expected uncertainty if the prior keeps the correlations: in pyhf one
   normsys per eigenvector of the parameter covariance, on all affected templates.
-- **Target of the CR cut (AGREED in principle):** the expected uncertainty of the predicted SR comb + hadB
-  yield, σ_B/B = √(gᵀ C g) / B_SR (C from the Fisher matrix of the CR fit on MC, g = derivatives of the SR
-  yield), plus a transfer term σ_transfer = u × D(CR, SR). Only MC enters the target; the comb CR data are
+- **Target of the CC-comb cut (AGREED in principle):** the expected uncertainty of the predicted SR comb + hadB
+  yield, σ_B/B = √(gᵀ C g) / B_SR (C from the Fisher matrix of the CC-comb fit on MC, g = derivatives of the SR
+  yield), plus a transfer term σ_transfer = u × D(CC-comb, SR). Only MC enters the target; the CC-comb data are
   not looked at while choosing the cut. The result replaces the comb placeholder of Part A.
 
 Design status: topics 1 and 3–7 AGREED; topic 2 (why the current parameters misbehave, regularization)
 discussed, revisit if needed.
 
-Details: `docs/B_DESIGN_REVIEW.md`, sections 1–3 (goal and use, definitions, target of the CR cut
+Details: `docs/B_DESIGN_REVIEW.md`, sections 1–3 (goal and use, definitions, target of the CC-comb cut
 optimization with the contamination priors and MC statistics) and 4 (inputs and baseline, existing tuning
 result); design topics: its table "Design topics and other items".
 
 ## 2. Samples and regions
 
-| Region | Definition | Role |
-|---|---|---|
-| comb CR (RS, "pure corner") | `lgb_comb` → BCS (DECIDED by the user, 2026-12-01: `common_cut` is dropped; the tuning region is defined by `lgb_comb`, later by the tuned BDT cut of step B7, then BCS) | tuning sample |
-| RS band next to the SR | the comb CR cut plus an optional lower bound on `sig_prob`: a band just below the SR's `sig_prob>0.52` (PROPOSED cut direction) | more SR-like, more contaminated; cross-prediction with the corner |
-| WC with the comb cut | trees `B0_wc_e`, `B0_wc_mu`; same cut as the comb CR (PROPOSED), own BCS | AGREED: used in the tuning (different mix of the same physics) |
-| WC with the SR cut | `lgb_tight` on the WC trees | AGREED: blind check once the model is frozen (step B9) |
-| SR | `lgb_tight` → BCS → D_M window | where the prediction is needed |
+One signal region and three control regions, named by the charge of the reconstruction (correct charge
+CC = the regular reconstruction; wrong charge WC) and the BDT cut (user, 2026-12-01).
 
-Disjointness (AGREED): CR = CR cut and not SR cut, at candidate level; event-level overlap is accepted but
-measured. The SR has no `combinatorial_prob` cut, so the comb CR is in effect a `sig_prob` sideband.
+| Region | Charge | Definition | Role |
+|---|---|---|---|
+| SR | CC | `lgb_tight` → BCS → D_M window (in the sample tables the window is the `dm_region` column) | where the prediction is needed |
+| CC-comb (former comb CR, RS "pure corner") | CC | `lgb_comb` → BCS (DECIDED by the user, 2026-12-01: `common_cut` is dropped; the tuning region is defined by `lgb_comb`, later by the tuned BDT cut of step B7, then BCS) | tuning sample |
+| WC-comb (former WC with the comb cut) | WC | trees `B0_wc_e`, `B0_wc_mu`; same cut as CC-comb (PROPOSED), own BCS | AGREED: used in the tuning (different mix of the same physics) |
+| WC-tight (former WC with the SR cut) | WC | `lgb_tight` → BCS on the WC trees | AGREED: blind check once the model is frozen (step B9); its data stay blind until B9; its MC composition is exported like the others |
+
+**CC-comb band next to the SR** (former "RS band"; a part of CC-comb, not a fifth region): CC-comb with a
+lower bound on `sig_prob`, just below the SR's `sig_prob>0.52` (PROPOSED cut direction); more SR-like, more
+contaminated; cross-prediction with the rest of CC-comb. The band is chosen later from the coarse `sig_bin`
+column of the sample tables (`sig_prob` < 0.1, 0.1–0.3, ≥ 0.3), one band only (user, 2026-12-01: few
+slices, because the statistics go down with each slice).
+
+D_M: the D_M signal window is not cut in the sample tables; it is the column `dm_region` (rule of
+2026-12-01, also for future steps: keep a selection as a column rather than cut on it).
+
+Disjointness (AGREED): CC-comb = CC-comb cut and not SR cut, at candidate level; event-level overlap is
+accepted but measured. The SR has no `combinatorial_prob` cut, so CC-comb is in effect a `sig_prob` sideband.
 
 **Key cuts (STATED)**
 
@@ -92,14 +109,22 @@ measured. The SR has no `combinatorial_prob` cut, so the comb CR is in effect a 
 
 | Sample | Trees |
 |---|---|
-| right-sign, candidate level | `B0_e`, `B0_mu` |
-| wrong-charge | `B0_wc_e`, `B0_wc_mu` |
-| current comb CR (tuning input) | `MC_{e,mu}_comb`, `Data_{e,mu}_comb` in `Samples/4S_{run}_deimos_BDT_{e,mu}_3.root` |
+| correct charge (CC), candidate level | `B0_e`, `B0_mu` |
+| wrong charge (WC), candidate level | `B0_wc_e`, `B0_wc_mu` |
+| current CC-comb (tuning input) | `MC_{e,mu}_comb`, `Data_{e,mu}_comb` in `Samples/4S_{run}_deimos_BDT_{e,mu}_3.root` (without BCS since the regeneration; `lgb_comb` → BCS applied after loading, user 2026-12-01) |
+| input of the SR sample tables | `MC_{e,mu}_loose` in the same files: regenerated without BCS (user, 2026-12-01); the SR chain is `lgb_tight` → BCS (cut, then BCS) |
 
-**Sample tables (DONE, 2026-11-13).** `csv_output/bbbar_modes_*.csv`: 12 files, {run1, run2} × {e, μ} ×
-{comb CR, WC with the comb cut, SR}; per decay mode and side, PID-weighted yield in `sum_w`. All 72
-tables pass `validation_report`. They are the test data of the model code and the input of step B2.
-Still missing for B2: the RS band next to the SR; WC with the SR cut comes only at B9.
+**Sample tables (DONE, 2026-11-13; re-export pending).** `csv_output/bbbar_modes_<run>_<ch>_<region>.csv`;
+per decay mode and side, PID-weighted yield in `sum_w`. They are the test data of the model code and the
+input of step B2.
+- *Existing (2026-11-13):* 12 files, {run1, run2} × {e, μ} × {CC-comb, WC-comb, SR}
+  (`bbbar_modes_<run>_<ch>_CC-comb.csv`, `..._WC-comb.csv`, `..._SR.csv`; former names `..._combCR.csv`,
+  `..._wc_combCR.csv`). All 72 tables pass `validation_report`. They predate the `dm_region` and `sig_bin`
+  columns and are read as 'all' for both.
+- *After the user's re-export (2026-12-01 decision):* 16 files, WC-tight added (MC only; its data stay
+  blind until B9). New columns instead of cuts: `dm_region` ('window' 1.855 < D_M < 1.885; 'sideband'
+  D_M < 1.85 or > 1.9; 'gap' in between) and `sig_bin` (`sig_prob` < 0.1, 0.1–0.3, ≥ 0.3; for the CC-comb
+  band). The SR tables follow `lgb_tight` → BCS (the `MC_*_loose` trees were regenerated without BCS).
 
 **Luminosity (STATED).** run1 ≈ 365/fb, run2 (partial) ≈ 125/fb, total ≈ 490/fb; generic MC is 4 × data.
 
@@ -119,13 +144,14 @@ tables, e and μ, run1 and run2 summed, 2026-12-01).
 - The last row gives the number of B decays counted (raw sum of weights).
 
 What to take from them: the B of the D is over 90 % hadronic in every region. Its largest class is
-PYTHIA single charm (N₁; raw about 37 % in the comb CR and 51 % in WC), except in the SR, where the
+PYTHIA single charm (N₁; raw about 37 % in CC-comb and 51 % in WC-comb), except in the SR, where the
 measured exclusive lines (33 %) come before PYTHIA single charm (26 %). The B of the lepton is 61–67 %
-hadronic in the comb CR and SR but 75 % semileptonic in WC. That different mix is why WC adds information.
+hadronic in CC-comb and SR but 75 % semileptonic in WC-comb. That different mix is why WC-comb adds
+information. WC-tight is not in these tables yet (its MC comes with the re-export of section 2).
 
 **Table 1: both B decays of every event (comb: two, hadB: one)**
 
-| Class | comb CR | SR | WC |
+| Class | CC-comb | SR | WC-comb |
 |---|---|---|---|
 | Measured hadronic exclusive (fixed c) | 22.4 / 18.6 | 25.1 / 21.2 | 15.5 / 12.2 |
 | N₁: unmeasured single-charm exclusive | 0.4 / 0.4 | 0.2 / 0.2 | 0.5 / 0.4 |
@@ -149,7 +175,7 @@ hadronic in the comb CR and SR but 75 % semileptonic in WC. That different mix i
 
 **Table 2: the B of the D (comb D side + hadB)**
 
-| Class | comb CR | SR | WC |
+| Class | CC-comb | SR | WC-comb |
 |---|---|---|---|
 | Measured hadronic exclusive (fixed c) | 27.5 / 23.2 | 33.2 / 28.4 | 22.2 / 17.8 |
 | N₁: unmeasured single-charm exclusive | 0.4 / 0.4 | 0.1 / 0.1 | 0.8 / 0.7 |
@@ -173,7 +199,7 @@ hadronic in the comb CR and SR but 75 % semileptonic in WC. That different mix i
 
 **Table 3: the B of the lepton (comb ℓ side + hadB)**
 
-| Class | comb CR | SR | WC |
+| Class | CC-comb | SR | WC-comb |
 |---|---|---|---|
 | Measured hadronic exclusive (fixed c) | 21.1 / 17.1 | 29.5 / 24.7 | 8.9 / 6.9 |
 | N₁: unmeasured single-charm exclusive | 0.3 / 0.3 | 0.2 / 0.2 | 0.1 / 0.1 |
@@ -200,13 +226,14 @@ Per-table (comb D, comb ℓ, hadB separately) and per-flavor shares: `docs/B1_MO
 ## 4. The model in one page
 
 **What a model is (AGREED, design topic 1).** A rule that turns an event's MC truth into a weight with a
-few parameters. Tuning finds the parameters in the CR; prediction applies the same rule to the SR MC.
+few parameters. Tuning finds the parameters in the tuning regions (CC-comb, WC-comb); prediction applies
+the same rule to the SR MC.
 Factors multiply; each parameter is attached to one step of the decay chain (then multiplying is exact).
 Global effects are corrected globally: K_L is in Part C (`docs/PLAN_C_KL_CHECK.md`), form factors later.
 
 **How the corrections enter (AGREED, B1 piece 4, point 4.1).**
-- Every c is a **nominal event weight** in all samples (CR, WC, SR). The weight of one B decay is c × the
-  parameters of its class; a comb event multiplies its two B decays, hadB has one; the D₁ factor
+- Every c is a **nominal event weight** in all samples (CC-comb, WC-comb, WC-tight, SR). The weight of one B
+  decay is c × the parameters of its class; a comb event multiplies its two B decays, hadB has one; the D₁ factor
   multiplies the event once.
 - The σ_c are **not free parameters**: toys of all c, drawn from the source model of 4.2 (each c a sum of
   named sources), go through the linearized tuning into the SR prediction and enter the SR prior as a few
@@ -242,20 +269,20 @@ reweighting model), `docs/B1_PIECE3_REVIEW.md` (N₁, N₂, r_s), `docs/B1_PIECE
 
 ## 5. Steps
 
-Order (AGREED, design topic 6): pre-tuning at the baseline CR (B6) → CR cut optimization, MC only (B7) →
-final tuning in the new CR (B8). The step contents are PROPOSED unless marked otherwise.
+Order (AGREED, design topic 6): pre-tuning at the baseline CC-comb (B6) → CC-comb cut optimization, MC only (B7) →
+final tuning in the new CC-comb (B8). The step contents are PROPOSED unless marked otherwise.
 
 | Step | What | Purpose | Inputs | Status | Details |
 |---|---|---|---|---|---|
 | B1 | Decay-table parser, PDG matching, model code | classify every B decay (exclusive measured / estimated / PYTHIA); BF_MC; c ± σ_c; class weights | decay file, PDG; no data | in progress: pieces 1–3 DONE; piece 4 AGREED (rates DONE, weights coded in M2, toys M4–M5); piece 5 AGREED; M1, M2 DONE (section 6) | `docs/B1_*.md` |
-| B2 | Composition study | model-class fractions in RS corner, RS band, WC (comb cut), WC (SR cut), SR comb; distances D(X, Y) | MC only; mode tables, class codes | PROPOSED; first share tables 2026-12-01 (section 3); next (M3 DONE 2026-12-01) | `docs/B1_MODEL_CODE_REVIEW.md` |
+| B2 | Composition study | model-class fractions in CC-comb, the CC-comb band, WC-comb, WC-tight, SR comb; distances D(X, Y) | MC only; mode tables, class codes | IN PROGRESS (decisions 2026-12-01, [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md)); first share tables 2026-12-01 (section 3); code done on the existing 12 tables, waiting for the re-export (16 tables with `dm_region`, `sig_bin`) | [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md), `docs/B1_MODEL_CODE_REVIEW.md` |
 | B3 | Fingerprints of H1–H3 | which generator weakness matches the observed data/MC patterns | MC + existing data/MC plots | method AGREED (design topic 4); looking only, no fit | `docs/B_DESIGN_REVIEW.md`, section 9 |
 | B4 | Fisher model design (Use A) | which parameters are measurable: free, prior or merged | MC only | method AGREED (design topic 5); first: predicted vs HESSE errors of the existing JSON | `docs/B_DESIGN_REVIEW.md`, sections 3–4 |
-| B5 | Tuning code | priors, regularized parameters, Barlow–Beeston-lite, RS + WC joint fit, both fit models, CR definition read from file | code | PROPOSED; no results yet; adapter in M6 | `docs/B_DESIGN_REVIEW.md`, sections 3 and 7 |
-| B6 | Pre-tuning at the baseline CR | fit models simple → complex; cross-predictions RS ↔ WC, corner ↔ band; choose the model; u | MC + data | needs C1 first | `docs/B_DESIGN_REVIEW.md`, sections 5, 7, 8 |
-| B7 | CR cut optimization (Use B) | CR that best predicts the SR comb + hadB yield | MC only (+ fakeD/continuum CR measurements) | comb CR data not looked at | `docs/B_DESIGN_REVIEW.md`, section 3 |
-| B8 | Final tuning in the optimized CR | weights + covariance = the SR prior | MC + data | re-tests the model chosen in B6; if it fails in the new CR: one more iteration from B6 | `docs/B_DESIGN_REVIEW.md`, section 7 |
-| B9 | Blind check: WC with the SR cut | does the frozen model extrapolate into the SR's BDT region? | MC + data | looked at once, after B8 | `docs/B_DESIGN_REVIEW.md`, sections 5 and 8 |
+| B5 | Tuning code | priors, regularized parameters, Barlow–Beeston-lite, CC-comb + WC-comb joint fit, both fit models, CC-comb definition read from file | code | PROPOSED; no results yet; adapter in M6 | `docs/B_DESIGN_REVIEW.md`, sections 3 and 7 |
+| B6 | Pre-tuning at the baseline CC-comb | fit models simple → complex; cross-predictions CC-comb ↔ WC-comb, CC-comb ↔ its band; choose the model; u | MC + data | needs C1 first | `docs/B_DESIGN_REVIEW.md`, sections 5, 7, 8 |
+| B7 | CC-comb cut optimization (Use B) | CC-comb cut that best predicts the SR comb + hadB yield | MC only (+ fakeD/continuum CR measurements) | CC-comb data not looked at | `docs/B_DESIGN_REVIEW.md`, section 3 |
+| B8 | Final tuning in the optimized CC-comb | weights + covariance = the SR prior | MC + data | re-tests the model chosen in B6; if it fails in the new CC-comb: one more iteration from B6 | `docs/B_DESIGN_REVIEW.md`, section 7 |
+| B9 | Blind check: WC-tight | does the frozen model extrapolate into the SR's BDT region? | MC + data | looked at once, after B8 | `docs/B_DESIGN_REVIEW.md`, sections 5 and 8 |
 | B10 | Hand-over to the SR | replace the comb placeholder; normsys per eigenvector in pyhf; re-check the SR optimum | MC (+ CR data as in Part A) | closes the loop with Part A | `docs/PLAN_A_SR_BDT_CUT.md` |
 | C1 | K_L sensitivity (K1) | does a plausible K_L mismodeling move R(D)? | MC only | before B6 | `docs/PLAN_C_KL_CHECK.md` |
 | C2 | K_L data fit (K2) | K_L vs D\*/D\*\* feed-down; global vs B-specific | MC + data (off-res, q² < 3, D\* veto) | only if C1 says it matters | `docs/PLAN_C_KL_CHECK.md` |
@@ -289,6 +316,7 @@ mode tables → M4 → M5 → M6.
 | Issue | Status | Where |
 |---|---|---|
 | Which BDT sideband definition is current: `lgb_comb` + `common_cut`, or `combinatorial_prob>0.6, sig_prob<0.1, fakeD_prob<0.1, continuum_prob<0.4` (ANALYSIS_CONTEXT, August slides) | DECIDED (2026-12-01): `lgb_comb` → BCS, no `common_cut` | `docs/B_DESIGN_REVIEW.md`, section 4 |
+| Do the `MC_*_comb` trees contain BCS? (the `MC_*_loose` trees were regenerated without BCS, user 2026-12-01) | answered (user, 2026-12-01; recorded in the B2 review, B2.3): all trees are without BCS, the comb trees included; the CC-comb export cells apply cut → BCS; the same BCS step in the tuning script is to do in M6 | [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md#b23-tuning-region-and-the-selection-chain) |
 | fakeD scale factors 0.87 (run1) / 1.0 (run2) obsolete (user, 2026-11-30); re-measure fakeD with the tuned SR cut (D_M sidebands), run1 and run2 alike; remove from `5_BBbkg_weights_optuna_minuit.py` | AGREED; to do in M6 | `docs/B_DESIGN_REVIEW.md`, section 3; `docs/B1_MODEL_CODE_REVIEW.md`, M6 |
 | Single and double charm share one slope a? Regularization vs smooth functions (design topic 2, revisit if needed) | OPEN (B4 decides a) | `docs/B_DESIGN_REVIEW.md`, section 6 |
 | To B4 (Fisher): r_SL, r_broad+gap, ε prior or free; comb FF size check (4.8); r_SL prior vs drawn σ_c overlap | carried forward | `docs/B1_PIECE4_REVIEW.md`, `docs/B1_MODEL_CODE_REVIEW.md` |
@@ -307,32 +335,32 @@ mode tables → M4 → M5 → M6.
 |---|---|---|
 | `scripts/tools/decay_table.py` | piece 1: decay-file parser, generator classification | DONE |
 | `scripts/tools/pdg_match.py`, `scripts/tools/pdg_review_cases.py` | piece 2–4: PDG comparison, per-line c; review cases | DONE |
-| `scripts/tools/bbbar_model.py` | M1, M2, M3 (gap-shape factor), B2 composition: classes, weights, share tables | DONE (M1–M3) |
+| `scripts/tools/bbbar_model.py` | M1, M2, M3 (gap-shape factor), B2 composition: classes, weights, share tables, composition, distance D, leverage | DONE (M1–M3; B2 code 2026-12-01) |
 | `scripts/tools/bbbar_toys.py` | M4, M5 | to create |
 | `scripts/mc_truth/model_norms.py`, `truth_analysis.py` | generator constants; truth analysis | DONE |
 | `scripts/tools/utilities.py` (`decay_mode_table`, `export_bbbar_decay_mode_tables`, BBbar weights) | shared library; will hold the final model | DONE (current version) |
 | `scripts/5_BBbkg_weights_optuna_minuit.py` | current BBbar weight tuning; to extend (B5) | DONE (current version) |
-| `scripts/tests/test_decay_table.py` (15), `test_pdg_match.py` (38), `test_bbbar_model.py` (14) | tests | pass |
+| `scripts/tests/test_decay_table.py` (15), `test_pdg_match.py` (38), `test_bbbar_model.py` (16) | tests | pass |
 | `Samples/dec/DECAY_BELLE2_rel08.DEC`, `evt_rel08.pdl` | decay file and particle list of MC16rd (release 08) | STATED |
 | `Samples/dec/pdg_bf_B_2026.json`, `pdg_exceptions.json` | cached PDG values; 166 hand corrections | DONE |
 | `Samples/dec/bbbar_model_norms.json` | R, n_body counts, class rates | DONE |
 | `Samples/mc_truth/truth_{mixed,charged}.root` | generator truth of B decays | DONE |
 | `csv_output/b_mode_pdg_table.csv` (+ `_nodes`, `_review`, `b_mode_isospin_check.csv`) | one row per (B flavor, final state) | DONE |
-| `csv_output/bbbar_modes_*.csv` (12) | sample tables (section 2) | DONE |
+| `csv_output/bbbar_modes_*.csv` (12; 16 after the re-export) | sample tables (section 2) | DONE (re-export with WC-tight, `dm_region`, `sig_bin` pending) |
 | `csv_output/truth_b_decays_summary.csv` | truth summary | DONE |
 | `Samples/dec/c_common_sources.json`, `csv_output/b_mode_c_sources.csv` | source model of the c (M4) | to create |
-| `csv_output/bbbar_composition_*.csv` | class fractions and D(X, Y) (B2) | to create |
-| notebook 8 (MC only: composition, CR cut), tuning script, validation section or notebook 9 | Part B workflow | PROPOSED |
+| `csv_output/bbbar_composition_{shares,distances,leverage}.csv` | class fractions, D(X, Y) and transfer leverage (B2, `bbbar_model.write_composition_tables`) | DONE on the existing 12 tables; to rerun after the re-export ([`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md)) |
+| notebook 8 (MC only: composition, CC-comb cut), tuning script, validation section or notebook 9 | Part B workflow | PROPOSED |
 
-Docs: this plan; `docs/B_DESIGN_REVIEW.md` (design); `docs/B1_PIECE1_REVIEW.md` … `docs/B1_MODEL_CODE_REVIEW.md`
+Docs: this plan; `docs/B_DESIGN_REVIEW.md` (design); `docs/B2_COMPOSITION_REVIEW.md` (step B2); `docs/B1_PIECE1_REVIEW.md` … `docs/B1_MODEL_CODE_REVIEW.md`
 (step B1); `docs/PLAN_A_SR_BDT_CUT.md`, `docs/PLAN_C_KL_CHECK.md`; `docs/NEXT_REPROCESSING.md`,
 `docs/DECAY_FILE_ISSUES_FOR_BELLE2.md`, `docs/REFERENCES.md`, `docs/NEXT_SESSION.md`. Index: `docs/README.md`.
 
 ## 9. Why these choices (brief)
 
-- *Target = uncertainty of the SR comb prediction:* the CR exists to predict the SR, so judge it by that,
+- *Target = uncertainty of the SR comb prediction:* CC-comb exists to predict the SR, so judge it by that,
   not by purity alone.
-- *MC-only target:* choosing the cut without looking at CR data keeps the later data fit unbiased.
+- *MC-only target:* choosing the cut without looking at CC-comb data keeps the later data fit unbiased.
 - *Priors on contaminations:* with zero width, a mismodeled contamination is absorbed into the BBbar weights.
 - *Wrong-charge sample:* a different mix of the same physics adds equations; a model that works in one mix
   only is fitting the sample, not the physics.

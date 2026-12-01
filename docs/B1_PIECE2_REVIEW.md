@@ -1,6 +1,6 @@
 # Step B1, piece 2: comparison of the decay file with PDG (review)
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 
 **Main goal of piece 2:** give every exclusive line of the decay file a correction c = BF_PDG / BF_MC
 with an uncertainty σ_c, by comparing the decay file with PDG per PDG final state (not line by line),
@@ -37,8 +37,8 @@ Part B is in [`docs/PLAN_B_BBBAR_MODEL.md`](PLAN_B_BBBAR_MODEL.md); piece 1 (the
 | comb | `bkg_combinatorial`: true D and true ℓ from *different* B mesons of the same BB̄ event. Two B decays per candidate: the "D side" (the B that made the D) and the "ℓ side" (the B that made the lepton) |
 | hadB | `bkg_hadronicB_secondaryL`: true D and true ℓ from *one* hadronic B decay, the ℓ from a secondary charm decay. One B decay per candidate |
 | SR | signal region, `lgb_tight` (Part A, [`docs/PLAN_A_SR_BDT_CUT.md`](PLAN_A_SR_BDT_CUT.md)) |
-| comb CR | combinatorial control region: a BDT cut that selects comb + hadB; today `lgb_comb` |
-| WC | wrong-charge (same-sign) sample: D and ℓ of the same charge |
+| CC-comb | correct-charge combinatorial control region (former "comb CR"): a BDT cut that selects comb + hadB; today `lgb_comb` |
+| WC-comb | wrong-charge (same-sign: D and ℓ of the same charge) sample with the comb cut `lgb_comb` (former "WC"); WC-tight is the wrong-charge sample with the SR cut |
 | decay file | `Samples/dec/DECAY_BELLE2_rel08.DEC`, the EvtGen master decay file of the MC16rd generic production |
 | line, block | one decay of a B in the decay file (B → daughters, with a BF); a block is the list of lines of one B flavor |
 | exclusive / PYTHIA | a B decay generated from an explicit line of the decay file / by PYTHIA (the inclusive "rest") |
@@ -154,12 +154,12 @@ three share tables of [`docs/PLAN_B_BBBAR_MODEL.md`](PLAN_B_BBBAR_MODEL.md), sec
 | SR | comb, D side | 13.4 | 10.4 | 4.2 | 1.8 | 0.1 | 0.0 | 14.4 | 0.0 | 0.1 | 38.6 | 17.1 |
 | SR | comb, ℓ side | 50.5 | 7.3 | 1.9 | 1.8 | 0.0 | 0.1 | 5.9 | 0.5 | 0.2 | 26.8 | 5.0 |
 | SR | hadB | 0.8 | 32.1 | 10.1 | 9.2 | 0.3 | 0.0 | 25.5 | 0.0 | 0.0 | 2.2 | 19.8 |
-| comb CR | comb, D side | 7.6 | 13.6 | 4.5 | 3.0 | 0.1 | 0.2 | 14.3 | 0.0 | 0.1 | 42.8 | 13.8 |
-| comb CR | comb, ℓ side | 45.3 | 9.6 | 2.2 | 2.5 | 0.0 | 0.1 | 6.4 | 0.6 | 0.2 | 28.2 | 4.8 |
-| comb CR | hadB | 0.6 | 21.5 | 9.1 | 7.0 | 0.3 | 0.0 | 31.6 | 0.0 | 0.0 | 5.1 | 24.8 |
-| WC | comb, D side | 7.0 | 10.8 | 3.7 | 3.0 | 0.1 | 0.4 | 14.3 | 0.0 | 0.1 | 50.5 | 10.1 |
-| WC | comb, ℓ side | 76.4 | 5.0 | 1.0 | 1.5 | 0.0 | 0.0 | 3.9 | 1.1 | 0.1 | 7.8 | 3.2 |
-| WC | hadB | 6.0 | 12.9 | 3.5 | 3.3 | 0.0 | 0.3 | 14.3 | 0.0 | 0.0 | 51.8 | 7.8 |
+| CC-comb | comb, D side | 7.6 | 13.6 | 4.5 | 3.0 | 0.1 | 0.2 | 14.3 | 0.0 | 0.1 | 42.8 | 13.8 |
+| CC-comb | comb, ℓ side | 45.3 | 9.6 | 2.2 | 2.5 | 0.0 | 0.1 | 6.4 | 0.6 | 0.2 | 28.2 | 4.8 |
+| CC-comb | hadB | 0.6 | 21.5 | 9.1 | 7.0 | 0.3 | 0.0 | 31.6 | 0.0 | 0.0 | 5.1 | 24.8 |
+| WC-comb | comb, D side | 7.0 | 10.8 | 3.7 | 3.0 | 0.1 | 0.4 | 14.3 | 0.0 | 0.1 | 50.5 | 10.1 |
+| WC-comb | comb, ℓ side | 76.4 | 5.0 | 1.0 | 1.5 | 0.0 | 0.0 | 3.9 | 1.1 | 0.1 | 7.8 | 3.2 |
+| WC-comb | hadB | 6.0 | 12.9 | 3.5 | 3.3 | 0.0 | 0.3 | 14.3 | 0.0 | 0.0 | 51.8 | 7.8 |
 
 - "had. none" (hadronic exclusive lines without a PDG measurement) is 14–32 % of the yield and is
   the subject of piece 3, together with the PYTHIA columns.

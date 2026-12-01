@@ -1,6 +1,6 @@
 # Part A: signal-region BDT cut optimization (DONE)
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC. In this file "CR" still means a control region in general (the D_M sidebands, off-resonance and the combinatorial placeholder of section 4.2); CC-comb is the comb BDT region of Part B.*
 
 **Main goal.** Choose the cut on the four multiclass-BDT outputs that defines the signal region (SR) of
 the inclusive tagged R(D+) analysis, using a target that includes the data/MC mismodeling measured in
@@ -102,7 +102,9 @@ Headline observations:
 
 - **MC.** Run2 generic MC. Run1 e was partly used in the BDT training, so it is not used here.
 - **Candidate-level samples** (no MVA cut, no BCS) from `bco.load_candidates` (trees `B0_e`, `B0_mu`).
-  The `MC_*_loose` trees can't be used: they are already post-BCS after `lgb_loose`.
+  The `MC_*_loose` trees were not used: they were taken to be post-BCS after `lgb_loose` (corrected
+  2026-12-01: the trees were regenerated without BCS). Candidate-level samples are needed anyway, since the
+  search also scans cuts looser than `lgb_loose` (start 'open').
 - **MC corrections.** PID weights (`CORRECTIONS = ['pid']`), one weight per candidate.
 - **Luminosity.** MC weights × `LUMI_SCALE = 0.25` (generic MC = 4 × data), so yields, Z and σ_S/S are
   at data luminosity. Bin thresholds count raw MC events.
@@ -116,8 +118,9 @@ Headline observations:
   therefore competes candidates from the whole D_M range.
 - This is the nominal chain (`bcs_order='cut_then_bcs'`). It equals lgb_loose without BCS → lgb_tight →
   BCS.
-- The old chain (lgb_loose → BCS → lgb_tight, the current `MC_*_loose` trees) is reproduced with
-  `bcs_order='bcs_then_cut', bcs_base=util.lgb_loose`.
+- The old chain (lgb_loose → BCS → lgb_tight, then thought to be the chain of the `MC_*_loose` trees) is
+  reproduced with `bcs_order='bcs_then_cut', bcs_base=util.lgb_loose` (corrected 2026-12-01: the trees were
+  regenerated without BCS, so their tables follow the nominal chain lgb_tight → BCS).
 - e and μ are independent channels; their Z² add.
 
 ### 3.3 Key cuts and samples
@@ -132,9 +135,9 @@ Headline observations:
 
 | Sample | Trees |
 |---|---|
-| right-sign, candidate level | `B0_e`, `B0_mu` |
+| correct charge (CC), candidate level | `B0_e`, `B0_mu` |
 
-(The comb-CR cuts and the wrong-charge trees belong to Part B: `docs/PLAN_B_BBBAR_MODEL.md`.)
+(The CC-comb cuts and the wrong-charge (WC) trees belong to Part B: `docs/PLAN_B_BBBAR_MODEL.md`.)
 
 ---
 
@@ -168,7 +171,7 @@ counted in the edge bins. It gives two fractions:
   from the M²miss projection, or is 0. In practice the projection is almost never used: a sample too
   sparse for 10 groups in 2D is too sparse in the projection as well.
 - **Rule for future code (STATED 2026-11-13):** data/MC comparisons merge low-count bins; they do not
-  drop them. This applies to the comb CR and to the tuning (Part B) too.
+  drop them. This applies to CC-comb and to the tuning (Part B) too.
 
 | Region | Data / MC | Describes in the SR |
 |---|---|---|
@@ -304,7 +307,7 @@ old names and must be regenerated.
 run2) were one reason for Part A. They are obsolete and not used any more (they are still hard-coded in
 `5_BBbkg_weights_optuna_minuit.py`, to be removed). The fakeD normalization is to be re-measured in the D_M
 sidebands with the tuned SR cut of Part A, consistently for run1 and run2. Details:
-`docs/B_DESIGN_REVIEW.md`, section 3 'Target of the CR cut optimization' (contamination priors), and `docs/B1_MODEL_CODE_REVIEW.md` (point M6, the adapter for `5_BBbkg_weights_optuna_minuit.py`).
+`docs/B_DESIGN_REVIEW.md`, section 3 'Target of the CC-comb cut optimization' (contamination priors), and `docs/B1_MODEL_CODE_REVIEW.md` (point M6, the adapter for `5_BBbkg_weights_optuna_minuit.py`).
 
 ## 9. Reasoning behind the main choices
 

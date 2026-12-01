@@ -1,18 +1,18 @@
 # Prompt for the next session
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 
 Last updated: 2026-12-01. Copy the block below into a new Claude Code session in this repository.
 Replace this file when the work moves on; the plans and the review records (`docs/PLAN_B_BBBAR_MODEL.md`,
 `docs/B_DESIGN_REVIEW.md`, `docs/B1_PIECE*_REVIEW.md`, `docs/B1_PIECE2_RECORD.md`,
-`docs/B1_MODEL_CODE_REVIEW.md`) keep the history. The prompt of 2026-11-27 (start of the model code) is
+`docs/B1_MODEL_CODE_REVIEW.md`, `docs/B2_COMPOSITION_REVIEW.md`) keep the history. The prompt of 2026-11-27 (start of the model code) is
 in the git history of this file.
 
 ---
 
 > I'm continuing the inclusive tagged R(D+) analysis (Belle II; D⁺ → K⁻π⁺π⁺, signal B⁰ → D⁻τν, not
 > FEI-tagged, MC16rd, decay file `Samples/dec/DECAY_BELLE2_rel08.DEC`), Part B (BBbar background model),
-> step B1 (the decay-table step). Pieces 1–3 are DONE. Piece 4 (priors and how the corrections enter
+> steps B1 (the decay-table step) and B2 (the composition study). In step B1, pieces 1–3 are DONE. Piece 4 (priors and how the corrections enter
 > the model) is decided: all points 4.1–4.8 are AGREED, and the rate corrections of 4.5–4.7 are
 > implemented in `scripts/tools/pdg_match.py` and `Samples/dec/pdg_exceptions.json` (166 hand
 > corrections). Piece 5 (code layout: separate modules, merged into `utilities.py` at the end) is AGREED.
@@ -23,8 +23,20 @@ in the git history of this file.
 > (2026-11-30, `scripts/tools/bbbar_model.py`, `scripts/mc_truth/model_norms.py` →
 > `Samples/dec/bbbar_model_norms.json`). **M3** (gap-shape proxy: one nuisance s_gap with toy ratio maps in
 > p\*_ℓ / p\*_D, `scripts/mc_truth/gap_shape_toy.py` → `Samples/dec/bbbar_gap_shape_maps.json`; to be
-> replaced by maps from the recommended gap MC the analyst will provide) is **DONE** (2026-12-01). **Next:
-> step B2** (the composition study, on the mode tables), then M4 (source model of the c and toy generator, 4.2), M5
+> replaced by maps from the recommended gap MC the analyst will provide) is **DONE** (2026-12-01).
+> **Step B2** (composition study) is **IN PROGRESS** (decisions of 2026-12-01 in
+> `docs/B2_COMPOSITION_REVIEW.md`): the regions are now SR (correct charge CC, `lgb_tight`), CC-comb (CC,
+> `lgb_comb`: the tuning region, `lgb_comb` → BCS, no `common_cut`), WC-comb (wrong charge, `lgb_comb`) and
+> WC-tight (WC, `lgb_tight`; data blind until B9, MC exported like the others). The B2 code is **DONE** on
+> the existing 12 sample tables (`bbbar_model.composition`, `distance`, `leverage`,
+> `write_composition_tables` → `csv_output/bbbar_composition_{shares,distances,leverage}.csv`). **We are
+> waiting for my re-export** of the sample tables: 16 files (WC-tight added) with the columns `dm_region`
+> (D_M window / sideband / gap) and `sig_bin` (`sig_prob` < 0.1, 0.1–0.3, ≥ 0.3; one band next to the SR
+> is chosen from it later, few slices because of the statistics); rule: keep a selection as a column
+> rather than cut on it. The `MC_*_loose` trees were regenerated without BCS (SR chain `lgb_tight` → BCS);
+> per the B2 review (B2.3) all trees are without BCS, the `MC_*_comb` trees included: the CC-comb export
+> cells now apply cut → BCS, and the tuning script needs the same BCS step (M6). After the re-export: rerun B2 on the
+> new tables. **Next: M4** (source model of the c and toy generator, 4.2), M5
 > (propagation through the linearized tuning into eigen-NPs for the SR prior) and M6 (loader hook and the
 > adapter for `5_BBbkg_weights_optuna_minuit.py`; drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut` there).
 >
@@ -32,6 +44,8 @@ in the git history of this file.
 > - `docs/README.md`: the index of the documents, the reading order and the status labels.
 > - `docs/PLAN_B_BBBAR_MODEL.md`: the big picture of Part B (steps B1–B10 with status, the model in one
 >   page, the share tables, open issues).
+> - `docs/B2_COMPOSITION_REVIEW.md`: the B2 decisions of 2026-12-01 and the first results (distance D,
+>   transfer leverage), and what waits for the re-export.
 > - `docs/B1_MODEL_CODE_REVIEW.md`: the Summary and the table of points (M1–M6, current values); read the
 >   detailed section of a point (M1, M2, the SLME reply in 3.2) when a point refers to it.
 > - When needed: `docs/B1_PIECE4_REVIEW.md` (piece-4 decisions 4.1–4.8; each dated section opens with a
@@ -44,17 +58,18 @@ in the git history of this file.
 > Code and data: `scripts/tools/decay_table.py` (decay-file parser, classification),
 > `scripts/tools/pdg_match.py` (PDG comparison and the per-line c; `python3 scripts/tools/pdg_match.py`;
 > exception actions include `external`, `sub_decay`, `override`, `tau_ratio`), `scripts/tools/bbbar_model.py`
-> (M1 model classes, M2 weights), `Samples/dec/pdg_exceptions.json`, `Samples/dec/pdg_bf_B_2026.json`
+> (M1 model classes, M2 weights, M3 gap shape, B2 composition), `Samples/dec/pdg_exceptions.json`, `Samples/dec/pdg_bf_B_2026.json`
 > (cached PDG values), `Samples/dec/bbbar_model_norms.json` (generator constants, from
 > `scripts/mc_truth/model_norms.py`), outputs in `csv_output/` (`b_mode_pdg_table.csv`,
 > `b_mode_pdg_review.csv`, `b_mode_pdg_nodes.csv`, `b_mode_isospin_check.csv`, the sample tables
-> `bbbar_modes_*.csv`, `truth_b_decays_summary.csv`). The BBbar weights of the current tuning are in
+> `bbbar_modes_<run>_<ch>_{CC-comb,WC-comb,SR}.csv` (WC-tight after the re-export), the B2 outputs
+> `bbbar_composition_*.csv`, `truth_b_decays_summary.csv`). The BBbar weights of the current tuning are in
 > `utilities.py` (`prepare_bbbar_reweighting`, `apply_bbbar_weights`) and
 > `5_BBbkg_weights_optuna_minuit.py`. Generator truth of MC16rd B decays:
 > `Samples/mc_truth/truth_{mixed,charged}.root`, analysed by `scripts/mc_truth/truth_analysis.py` (needs
 > `pip install uproot scipy`). The candidate ntuples are not in the cloud container; code that needs them
 > is tested on the mode tables or run by me. Tests: `python3 scripts/tests/test_pdg_match.py` (38),
-> `python3 scripts/tests/test_decay_table.py` (15) and `python3 scripts/tests/test_bbbar_model.py` (14;
+> `python3 scripts/tests/test_decay_table.py` (15) and `python3 scripts/tests/test_bbbar_model.py` (16;
 > about 1 minute).
 >
 > Points carried forward (piece-4 summary and the model-code record): B4 Fisher run for r_SL,
@@ -89,6 +104,8 @@ in the git history of this file.
 >   reachable). New directories with files to commit may need a whitelist line in `.gitignore` (it
 >   ignores everything by default).
 >
-> Start with an overview of step B2 (composition study, on the mode tables) and of what remains of step B1
-> (M4–M6): propose how to do B2, with the facts that decide it, and wait for my agreement before the first
-> point.
+> Start by checking whether I have re-exported the sample tables (16 files in `csv_output/` with the
+> `dm_region` and `sig_bin` columns). If yes, rerun B2 on them (`bbbar_model.write_composition_tables`, the
+> tests), tell me what changed (before/after) and update `docs/B2_COMPOSITION_REVIEW.md`. Then give an
+> overview of M4 (source model of the c and toy generator, 4.2) and of what remains of step B1 (M5, M6):
+> propose how to do M4, with the facts that decide it, and wait for my agreement before the first point.
