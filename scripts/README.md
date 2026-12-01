@@ -1,5 +1,7 @@
 # `scripts/`
 
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+
 Offline analysis scripts (after grid reconstruction) and the Python modules
 they share. Notebooks in `Notebooks/` and `Fit_toys/` import the same modules.
 
@@ -14,10 +16,10 @@ scripts/
 │   ├── fitting.py
 │   ├── plotting.py
 │   ├── bdt_cut_optimization.py
-│   ├── decay_table.py                  # BBbar model B0 piece 1: decay-file parser and classification
-│   ├── pdg_match.py                    # B0 pieces 2–4: PDG comparison, per-line correction c
-│   ├── bbbar_model.py                  # B0 model code: line lookup, model classes (M1), weights (M2)
-│   └── pdg_review_cases.py             # writes docs/B0_PIECE2_CASES.md
+│   ├── decay_table.py                  # BBbar model B1 piece 1: decay-file parser and classification
+│   ├── pdg_match.py                    # B1 pieces 2–4: PDG comparison, per-line correction c
+│   ├── bbbar_model.py                  # B1 model code: line lookup, model classes (M1), weights (M2)
+│   └── pdg_review_cases.py             # writes docs/B1_PIECE2_CASES.md
 ├── mc_truth/                           # generator truth of MC16rd B decays (basf2 steering + analysis;
 │                                       #   model_norms.py writes Samples/dec/bbbar_model_norms.json)
 └── tests/
@@ -115,7 +117,7 @@ python3 scripts/tests/test_bbbar_model.py
 
 `test_decay_table.py` and `test_pdg_match.py` use the committed decay file, PDG cache and exceptions in
 `Samples/dec/` (no network). `test_bbbar_model.py` also reads `csv_output/` (the PDG table and the 12
-sample tables; about 1 minute); see `docs/B0_MODEL_CODE_REVIEW.md`. See `docs/BDT_OPTIMIZATION_AND_BBBAR_PLAN.md`, B.13.
+sample tables; about 1 minute); see `docs/B1_MODEL_CODE_REVIEW.md`. See `docs/PLAN_B_BBBAR_MODEL.md`, section 6 (where step B1 stands).
 
 Builds synthetic multi-candidate events (no ntuples needed) and checks
 `bdt_cut_optimization` against a direct pandas implementation.

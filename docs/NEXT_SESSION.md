@@ -1,51 +1,69 @@
 # Prompt for the next session
 
-Last updated: 2026-11-27. Copy the block below into a new Claude Code session in this repository.
-Replace this file when the work moves on; the discussion records (`docs/B0_PIECE2_RECORD.md`,
-`docs/B0_PIECE3_REVIEW.md`, `docs/B0_PIECE4_REVIEW.md`, `docs/BDT_OPTIMIZATION_AND_BBBAR_PLAN.md`) keep
-the history.
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+
+Last updated: 2026-12-01. Copy the block below into a new Claude Code session in this repository.
+Replace this file when the work moves on; the plans and the review records (`docs/PLAN_B_BBBAR_MODEL.md`,
+`docs/B_DESIGN_REVIEW.md`, `docs/B1_PIECE*_REVIEW.md`, `docs/B1_PIECE2_RECORD.md`,
+`docs/B1_MODEL_CODE_REVIEW.md`) keep the history. The prompt of 2026-11-27 (start of the model code) is
+in the git history of this file.
 
 ---
 
 > I'm continuing the inclusive tagged R(D+) analysis (Belle II; D⁺ → K⁻π⁺π⁺, signal B⁰ → D⁻τν, not
 > FEI-tagged, MC16rd, decay file `Samples/dec/DECAY_BELLE2_rel08.DEC`), Part B (BBbar background model),
-> step B0. Pieces 1–3 are DONE. **Piece 4 (priors and how the corrections enter the model) is decided**:
-> all points 4.1–4.8 are AGREED, and the rate corrections of 4.5–4.7 are implemented in
-> `scripts/tools/pdg_match.py` and `Samples/dec/pdg_exceptions.json` (166 hand corrections). What remains
-> of piece 4 is code: the event weights (ε of 4.3, θ of 4.4, the D₁ table of 4.5), the semileptonic
-> parameters r_SL and r_broad+gap, the 4.7 composition nuisances and gap-shape proxy, and the toys of
-> 4.1/4.2 (c drawn from the source model, propagated through the linearized tuning into eigen-NPs for
-> the SR prior). Piece 5 (code layout: separate modules, merged into `utilities.py` at the end) is AGREED.
+> step B1 (the decay-table step). Pieces 1–3 are DONE. Piece 4 (priors and how the corrections enter
+> the model) is decided: all points 4.1–4.8 are AGREED, and the rate corrections of 4.5–4.7 are
+> implemented in `scripts/tools/pdg_match.py` and `Samples/dec/pdg_exceptions.json` (166 hand
+> corrections). Piece 5 (code layout: separate modules, merged into `utilities.py` at the end) is AGREED.
+> **We are coding the piece-4 model (step B1 model code, points M1–M6).** The order and code layout were
+> agreed on 2026-11-28: M1 → M2 → M3 (decision, probably deferred) → B2 (composition study) on the mode
+> tables → M4 → M5 → M6. **M1** (line lookup and model class per B decay) and **M2** (parameterized
+> weights: ε, θ, the D₁ table, r_SL, r_broad+gap, the gap nuisances, the slope a, N₁) are **DONE**
+> (2026-11-30, `scripts/tools/bbbar_model.py`, `scripts/mc_truth/model_norms.py` →
+> `Samples/dec/bbbar_model_norms.json`). **Next: M3** (gap-shape proxy, 4.7 d), **then step B2** (the
+> composition study, on the mode tables), then M4 (source model of the c and toy generator, 4.2), M5
+> (propagation through the linearized tuning into eigen-NPs for the SR prior) and M6 (loader hook and the
+> adapter for `5_BBbkg_weights_optuna_minuit.py`; drop the obsolete fakeD factors 0.87 / 1.0 there).
 >
 > Read first:
-> - `docs/B0_PIECE4_REVIEW.md`: section 1 (decision table with current values) and section 4 (piece-4
->   summary and what passes on). Read a dated section (3.1–3.8) when a point refers to it; each opens
->   with a context paragraph.
-> - `docs/BDT_OPTIMIZATION_AND_BBBAR_PLAN.md`: the procedure table (B0–B9, C1–C3), B.6 (the reweighting
->   model and its parameter table) and B.13 (B0 in five pieces).
-> - `docs/B0_PIECE3_REVIEW.md` section 4 and `docs/B0_PIECE2_REVIEW.md` sections 1–4 for the earlier
->   pieces; `docs/REFERENCES.md`; `docs/DECAY_FILE_ISSUES_FOR_BELLE2.md`; `docs/NEXT_REPROCESSING.md`
+> - `docs/README.md`: the index of the documents, the reading order and the status labels.
+> - `docs/PLAN_B_BBBAR_MODEL.md`: the big picture of Part B (steps B1–B10 with status, the model in one
+>   page, the share tables, open issues).
+> - `docs/B1_MODEL_CODE_REVIEW.md`: the Summary and the table of points (M1–M6, current values); read the
+>   detailed section of a point (M1, M2, the SLME reply in 3.2) when a point refers to it.
+> - When needed: `docs/B1_PIECE4_REVIEW.md` (piece-4 decisions 4.1–4.8; each dated section opens with a
+>   context paragraph), `docs/B1_PIECE3_REVIEW.md` and `docs/B1_PIECE2_REVIEW.md` for the earlier pieces,
+>   `docs/B_DESIGN_REVIEW.md` (design of Part B: the reweighting model and its parameter table, workflow,
+>   validation); `docs/REFERENCES.md`; `docs/DECAY_FILE_ISSUES_FOR_BELLE2.md`; `docs/NEXT_REPROCESSING.md`
 >   (variables for the next ntuple production, including the MCAmbulance and HAMMER inputs of 4.8);
 >   `docs/SLME_NONRESONANT_DPILNU_NOTE.md` (the non-resonant D(\*)πℓν question I raised with SLME).
 >
 > Code and data: `scripts/tools/decay_table.py` (decay-file parser, classification),
 > `scripts/tools/pdg_match.py` (PDG comparison and the per-line c; `python3 scripts/tools/pdg_match.py`;
-> exception actions include `external`, `sub_decay`, `override`, `tau_ratio`), `Samples/dec/pdg_exceptions.json`,
-> `Samples/dec/pdg_bf_B_2026.json` (cached PDG values), outputs in `csv_output/`
-> (`b_mode_pdg_table.csv`, `b_mode_pdg_review.csv`, `b_mode_pdg_nodes.csv`, `b_mode_isospin_check.csv`, the
-> sample tables `bbbar_modes_*.csv`, `truth_b_decays_summary.csv`). The BBbar weights of the current tuning
-> are in `utilities.py` (`prepare_bbbar_reweighting`, `apply_bbbar_weights`) and
-> `5_BBbkg_weights_optuna_minuit.py`. Generator truth of MC16rd B decays: `Samples/mc_truth/truth_{mixed,charged}.root`,
-> analysed by `scripts/mc_truth/truth_analysis.py` (needs `pip install uproot scipy`). The candidate
-> ntuples are not in the cloud container; code that needs them is tested on the mode tables or run by me.
-> Tests: `python3 scripts/tests/test_pdg_match.py` (38) and `python3 scripts/tests/test_decay_table.py` (15).
+> exception actions include `external`, `sub_decay`, `override`, `tau_ratio`), `scripts/tools/bbbar_model.py`
+> (M1 model classes, M2 weights), `Samples/dec/pdg_exceptions.json`, `Samples/dec/pdg_bf_B_2026.json`
+> (cached PDG values), `Samples/dec/bbbar_model_norms.json` (generator constants, from
+> `scripts/mc_truth/model_norms.py`), outputs in `csv_output/` (`b_mode_pdg_table.csv`,
+> `b_mode_pdg_review.csv`, `b_mode_pdg_nodes.csv`, `b_mode_isospin_check.csv`, the sample tables
+> `bbbar_modes_*.csv`, `truth_b_decays_summary.csv`). The BBbar weights of the current tuning are in
+> `utilities.py` (`prepare_bbbar_reweighting`, `apply_bbbar_weights`) and
+> `5_BBbkg_weights_optuna_minuit.py`. Generator truth of MC16rd B decays:
+> `Samples/mc_truth/truth_{mixed,charged}.root`, analysed by `scripts/mc_truth/truth_analysis.py` (needs
+> `pip install uproot scipy`). The candidate ntuples are not in the cloud container; code that needs them
+> is tested on the mode tables or run by me. Tests: `python3 scripts/tests/test_pdg_match.py` (38),
+> `python3 scripts/tests/test_decay_table.py` (15) and `python3 scripts/tests/test_bbbar_model.py` (14;
+> about 1 minute).
 >
-> Points carried forward (piece-4 summary): B3 Fisher run for r_SL, r_broad+gap, ε and the comb FF size;
-> piece-7 closure checks (S042.609, ΛcΛ̄cK, D_sD_sK, the D(\*)πℓν node tension); at B9, whether the comb part
-> of B⁰ → D⁻τν follows the fitted R(D⁺) (the D τν correction is `bkg_model_only`, never in the SR signal
-> template or the signal fit; SM R(D) is used), sharing NPs with the SR templates, the SR to-do list of
-> review 3.8 (HAMMER and MCAmbulance on every semileptonic B decay of the event, workspace modifiers), and
-> carrying the global weights into the SR; the inclusive D-decay composition for Part C / H3.
+> Points carried forward (piece-4 summary and the model-code record): B4 Fisher run for r_SL,
+> r_broad+gap, ε and the comb FF size (and the overlap of the r_SL prior with the drawn σ_c, M1);
+> design-topic-7 (validation) closure checks (S042.609, ΛcΛ̄cK, D_sD_sK, the D(\*)πℓν node tension); at
+> B10, whether the comb part of B⁰ → D⁻τν follows the fitted R(D⁺) (the D τν correction is
+> `bkg_model_only`, never in the SR signal template or the signal fit; SM R(D) is used), sharing NPs with
+> the SR templates, the SR to-do list of the piece-4 review, section 12 (point 4.8; HAMMER and MCAmbulance on every
+> semileptonic B decay of the event, workspace modifiers), and carrying the global weights into the SR
+> (also the M1 (d) scope question: the weights may act on every component of the tuning regions,
+> provided the same weights enter the SR templates); the inclusive D-decay composition for Part C / H3.
 >
 > How I want to work:
 > - PDF files made for me use the US Letter page size.
@@ -69,6 +87,6 @@ the history.
 >   reachable). New directories with files to commit may need a whitelist line in `.gitignore` (it
 >   ignores everything by default).
 >
-> Start with an overview of what remains of B0 (coding the piece-4 model) and of the next step (B1,
-> composition study): propose the order and the code layout, with the facts that decide them, and wait
-> for my agreement before the first point.
+> Start with an overview of what remains of step B1 (M3, the gap-shape proxy, which may be deferred; then
+> M4–M6) and of step B2 (composition study, on the mode tables, after M3): propose how to do M3 and B2,
+> with the facts that decide them, and wait for my agreement before the first point.

@@ -1,4 +1,4 @@
-"""Comparison of the exclusive B-decay lines of the decay file with PDG (step B0, piece 2).
+"""Comparison of the exclusive B-decay lines of the decay file with PDG (step B1, piece 2).
 
 What it does
 ------------
@@ -46,7 +46,7 @@ Rules
                  smaller relative PDG error). A line that takes its c from a node gets its
                  extra_uncertainty at once, before larger nodes subtract it.
     A line that reaches a measured node only through a resonance never takes a c from it: the
-    node measures a sum, not this line (decision M1 of docs/B0_PIECE2_REVIEW.md). Without an
+    node measures a sum, not this line (decision M1 of docs/B1_PIECE2_REVIEW.md). Without an
     exact or product entry of its own such a line is flagged `unmeasured`: class none, c = 1,
     sigma_c = `UNMEASURED_SIGMA` (100 %).
     The product result is always stored (`c_prod`), whatever was used for c.
@@ -94,7 +94,7 @@ source of the direct line of that total: c = value / BF_MC, sigma_c = error / BF
 how = 'nonres', flags `nonres_source`, `exception_applied`). The line then takes no remainder from the
 total, which only enters the closure check. For a direct line whose other components (those the PDG
 total contains) all have lines of their own; otherwise the remainder is the better estimate
-(decision P2 of docs/B0_PIECE2_REVIEW.md):
+(decision P2 of docs/B1_PIECE2_REVIEW.md):
     {"pdgid": "S042.360", "action": "nonres_direct", "mother": 511, "key": [...], "reason": "..."}
 `external` gives a final state without a PDG entry the c of a measurement outside PDG: c = value /
 BF_MC, sigma_c = error / BF_MC (class measured, how = 'external', flags `external`,
@@ -105,7 +105,7 @@ table refuses to build, so that the exception is revisited (decision P5):
 `force_class` is applied before the totals are split: a forced line takes no c from a total.
 `override` replaces the c of a line by an external target value (value 0 masks the line; class
 measured, how = 'override', flags `override`, `exception_applied`; the PDG result stays in the
-columns `c_prod` / `pdgids` for comparison; decision 4.6 of docs/B0_PIECE4_REVIEW.md: HFLAV isospin
+columns `c_prod` / `pdgids` for comparison; decision 4.6 of docs/B1_PIECE4_REVIEW.md: HFLAV isospin
 averages for B -> D(*) l nu and B -> D** l nu):
     {"mother": 521, "key": [...], "action": "override", "value": 5.27e-2, "error": 0.16e-2,
      "source": "HFLAV 2023 ...", "reason": "..."}
@@ -118,7 +118,7 @@ for B -> D tau nu, whose correction is for the background model only, never for 
 `sub_decay` corrects the decay table of a resonance as the decay file gives it, for every product
 prediction (BF_line x BF_sub) and every fold: each line of the resonance's block with n daughters is
 multiplied by weights[n] and the block is normalised again (the same correction is applied as an
-event weight in the model, docs/B0_PIECE4_REVIEW.md 3.5):
+event weight in the model, docs/B1_PIECE4_REVIEW.md section 9, point 4.5):
     {"action": "sub_decay", "particles": ["D_10", "anti-D_10", "D_1+", "D_1-"],
      "weights": {"2": 1.073, "3": 0.891}, "reason": "..."}
 `extra_uncertainty` adds a relative uncertainty in quadrature to the sigma_c of a line with a c:

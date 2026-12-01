@@ -1,38 +1,262 @@
-# B0 piece 4: priors and how the corrections enter the model
+# Step B1, piece 4: priors and how the corrections enter the model (review)
 
-Review of how the corrections of pieces 2 and 3 (the per-line c, the classes N₁, N₂, r_s, and the
-semileptonic parameters) enter the BBbar background model (step B0, piece 4 of
-`docs/BDT_OPTIMIZATION_AND_BBBAR_PLAN.md`, section B.13; model parameters in B.6). Same conventions as
-`docs/B0_PIECE3_REVIEW.md`: every point has the facts, the options, a recommendation and a decision; a
-decision is entered only after it was discussed and agreed. Each point in section 3 opens with a short
-*context* paragraph: what problem the point solves and where it sits in the model (rule agreed
-2026-11-25). Status labels: OPEN, AGREED (decided, not implemented), DONE (implemented, tables rerun).
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
 
-Last updated: 2026-11-27 (piece 4 complete: 4.8 decided; summary in section 4).
+**Main goal of piece 4:** decide how the corrections of pieces 2 and 3 (the per-line c, the classes N₁, N₂,
+r_s, and the semileptonic parameters) enter the BBbar background model: as event weights or as prior
+widths, with which correlations, and which extra parameters the model needs for the hadronic and the
+semileptonic decays.
 
-Line numbers refer to `Samples/dec/DECAY_BELLE2_rel08.DEC`. Semileptonic rates are per light lepton,
-in % of the decays of that B flavor.
+Status: **AGREED** (2026-11-27): all eight points 4.1–4.8 are decided. The rate corrections of 4.5–4.7 are
+**DONE** in `scripts/tools/pdg_match.py` and `Samples/dec/pdg_exceptions.json` (166 entries; tests 38 + 15
+pass). The event weights (ε, θ, D₁), r_SL and r_broad+gap, the composition nuisances and the toys of 4.1/4.2
+are coded in the model-code points M1–M6 (`docs/B1_MODEL_CODE_REVIEW.md`; order and layout AGREED
+2026-11-28; M1, line lookup and model classes, DONE 2026-11-30 in `scripts/tools/bbbar_model.py`, with the
+class shares per region; M2, parameterized weights, DONE 2026-11-30: `bbbar_model.ModelWeights`, generator
+constants in `Samples/dec/bbbar_model_norms.json`; M3–M6 OPEN).
 
-## 1. Decisions
+Last updated: 2026-12-01 (restructured: summary and big-picture tables in front, one details section per
+point; the facts of the old sections 2.2 and 2.3 moved to points 4.1 and 4.2; content otherwise as of
+2026-11-27, plus the note of 2026-11-30 in 4.4). Before: 2026-11-27 (piece 4 complete: 4.8 decided).
 
-| # | Point | Status | Decision and current values |
+**How to read this file.** Read the Summary (section 1) and the big-picture tables (section 2) first:
+they say what the model now does and how much each decision moves the samples. Section 3 lists every
+point with its decision and a link. The details follow: section 4 is the background (the Belle II notes
+read for this piece and the Belle II semileptonic recipe); sections 5–12 hold one point each (context,
+facts, options, decision, implementation, dated follow-ups); section 13 is the full decision table of
+2026-11-27; section 14 maps the old section numbers. The big picture of Part B is in
+`docs/PLAN_B_BBBAR_MODEL.md`; the design of the model in `docs/B_DESIGN_REVIEW.md`.
+
+Same conventions as pieces 2 and 3 (`docs/B1_PIECE2_REVIEW.md`, `docs/B1_PIECE3_REVIEW.md`): every point
+has the facts, the options, a recommendation and a decision; a decision is entered only after it was
+discussed and agreed. Each point opens with a short *context* paragraph: what problem the point solves and
+where it sits in the model (rule agreed 2026-11-25).
+
+**Status labels** (as in all Part B files)
+
+| Label | Meaning |
+|---|---|
+| **DONE** | implemented, tables rerun (tests pass) |
+| **AGREED** | discussed and decided, not implemented yet |
+| **STATED** | an input or fact provided by the analyst |
+| **PROPOSED** | suggested, not yet discussed point by point |
+| **OPEN** | still to be settled |
+
+**Terms used in this file**
+
+| Term | Meaning |
+|---|---|
+| comb | `bkg_combinatorial`: true D and true ℓ from *different* B mesons of the same BB̄ event. Two B decays per candidate: the "D side" (the B that made the D) and the "ℓ side" (the B that made the lepton) |
+| hadB | `bkg_hadronicB_secondaryL`: true D and true ℓ from *one* hadronic B decay, the ℓ from a secondary charm decay (one B decay per candidate) |
+| SR | signal region, `lgb_tight` (`docs/PLAN_A_SR_BDT_CUT.md`) |
+| CR, comb CR | combinatorial control region, where the model is tuned; today `lgb_comb` |
+| WC | the wrong-charge (same-sign: D and ℓ of the same charge) sample with the comb CR cut |
+| yield, share | PID-weighted comb + hadB yield, e + μ, run1 + run2, from the mode tables `bbbar_modes_*.csv`; a comb candidate counts on both sides; "first order" = linear in (c − 1) |
+| transfer | the ratio of two samples (CR → SR, CR → WC) once a common normalization is free; what the tuning in the CR passes to the SR |
+| c, σ_c | correction of one exclusive decay-file line, c = BF_PDG / BF_MC (piece 2), and its uncertainty |
+| N₁ | scale factor of the unmeasured decays with a single charm quark (b → c + light quarks), exclusive and PYTHIA (piece 3) |
+| N₂, r_s | scale factor of the unmeasured decays with a cc̄ pair (b → cc̄s(d)); r_s is the extra factor of its D_s class (weight N₂·r_s) (piece 3) |
+| k | the factor by which PYTHIA would have to be scaled to give back the rate the exclusive lines lose when all c are applied (unitarity) |
+| ε | isospin parameter of PYTHIA single-charm decays (point 4.3) |
+| θ | composition nuisance of the D(\*)D̄(\*)K\* lines (point 4.4) |
+| r_SL, r_broad+gap | semileptonic rate parameters: D, D\*, narrow D\*\* ℓν / broad D\*\* + gap ℓν (point 4.6) |
+| D\*\*, narrow, broad | the four orbitally excited charm mesons; narrow D₁(2420), D₂\*(2460); broad D₀\*(2300), D₁′(2430) |
+| gap | the part of the inclusive B → X_cℓν rate not covered by the measured D, D\*, D\*\* ℓν modes (point 4.7) |
+| NP, eigen-NP, toys | nuisance parameter; one NP per eigenvector of a covariance; toys = random draws of all c from their uncertainties, propagated through the tuning |
+| FF, HAMMER, MCAmbulance | form factors; the tool that reweights FFs per event; the tool that reweights the broad D\*\* lineshapes (point 4.8) |
+| SLME, xwiki | the Belle II semileptonic/missing-energy working group; its page "Correction of BF(B to Xc l ν) in generic MC" |
+| `bkg_model_only` | flag of the B → Dτν rows: their c is used in the BBbar model only, never for the signal (point 4.6) |
+| 4.x / 3.x | a bare number 4.x is a point of this piece; 3.x is a point of piece 3 (`docs/B1_PIECE3_REVIEW.md`); M1, M2 in the piece-2 sense are points of `docs/B1_PIECE2_REVIEW.md` |
+| "piece N" / "design topic N" | piece N of step B1 (pieces 1–5) / topic N of the Part B design (`docs/B_DESIGN_REVIEW.md`; topic 7 is the validation) |
+| step B2 … B10 | Part B steps (`docs/PLAN_B_BBBAR_MODEL.md`, section 5): B4 Fisher run, B5 tuning code, B10 hand-over to the SR |
+
+Line numbers refer to `Samples/dec/DECAY_BELLE2_rel08.DEC`. Semileptonic rates are per light lepton, in % of
+the decays of that B flavor.
+
+## 1. Summary
+
+What piece 4 decided (2026-11-24 to 2026-11-27; the parameters enter `docs/PLAN_B_BBBAR_MODEL.md`,
+section 4 "The model in one page"):
+
+- **How corrections enter (4.1).** Every c is a nominal event weight in all samples (CR, WC, SR). The σ_c
+  are not free parameters: toys of all c go through the linearized tuning into the SR prediction and enter
+  the SR prior as a few eigen-NPs (shared with the SR templates at B10). **No unitarity rescaling:** N₁ is
+  free and compared with k = 1.10 (B⁰) / 1.13 (B⁺) (exclusive-line loss 4.75 / 5.59 % of B decays).
+  N₂ = 0.93 ± 0.13 and r_s = 1.00 ± 0.25 (ρ = −0.6) start at their prior centers.
+- **Correlations (4.2).** Each c is a sum of named sources (construction correlations plus documented
+  common components), drawn together in the toys. Transfers move by about 0.4 % (CR → SR) and 0.8–1.0 %
+  (CR → WC). Two checks: the three-body D_s Dπ externals were 8 % too low and are corrected (DONE
+  2026-11-25); the BaBar 2011 normalization to PDG 2008 D branching fractions is recorded, not corrected.
+- **PYTHIA isospin (4.3).** One common ε = 0.2 ± 0.2: w_same = 1 − ε, w_other = 1 + εR, R = 6.0 (B⁰) /
+  7.5 (B⁺), rate kept.
+- **D(\*)D̄(\*)K\* composition (4.4).** One rate-conserving nuisance θ = −0.35 ± 0.35 on the share of the
+  lines with a direct D±. S042.609, Λ_cΛ̄_cK and D_sD_sK are closure checks in the validation (design topic
+  7), not constraints.
+- **D₁(2420) decay table (4.5).** Event weight D\*π × 1.073, Dππ × 0.891 on `D_genMotherPDG`/`D_genGMPDG`;
+  the product c of the D₁ lines recomputed with it (DONE 2026-11-26).
+- **Semileptonic parameters (4.6).** **r_SL** (D, D\*, narrow D\*\* ℓν; 1.00 ± 0.05) and **r_broad+gap**;
+  D(\*)ℓν and D\*\*ℓν to HFLAV 2023 (B⁺ = 1.076 × B⁰); τ lines = SM R × the light-lepton c; **the B → Dτν
+  correction is for the background model only, never in the SR signal template or the signal fit**
+  (`bkg_model_only`); D\*\*τν with LHCb-scaled or theory R (DONE 2026-11-26).
+- **Gap modes (4.7).** Rates from the Belle II xwiki table (HFLAV 2023), non-resonant D(\*)πℓν masked,
+  r_broad+gap prior 1.0 ± 0.86 lognormal, composition nuisances D/D\*, non-resonant D(\*)π, η/ππ, a
+  gap-model shape nuisance from a proxy reweighting; no τ gap (rates DONE 2026-11-26).
+- **Form factors (4.8).** No FF or lineshape weights for comb now (estimated 0.1–0.6 % on the transfers);
+  one global HAMMER + MCAmbulance weight set for every semileptonic B decay of the event later (B10),
+  once the truth of both B is stored.
+- **Semileptonic sums** per light lepton after piece 4: B⁰ 10.26 %, B⁺ 11.04 % (xwiki 10.27, 11.05).
+
+What passes on:
+
+- **To the code (B5 tuning, and a module for the model weights; coding points M1–M6 in
+  `docs/B1_MODEL_CODE_REVIEW.md`):** the ε, θ and D₁ event weights; r_SL and r_broad+gap as parameters with
+  their priors; the 4.7 composition nuisances and the gap-shape proxy; the toy machinery of 4.1/4.2; the
+  `bkg_model_only` rule.
+- **To B4 (Fisher run):** r_SL, r_broad+gap, ε (prior or free); the comb FF size check (4.8).
+- **To design topic 7 (validation):** the closure checks of 4.4; the D(\*)πℓν node tension of 4.7.
+- **To B10 (SR hand-over):** whether the comb part of B⁰ → D⁻τν follows the fitted R(D⁺); sharing of NPs
+  with the SR templates; the SR to-do list of 4.8 (HAMMER, MCAmbulance, workspace modifiers); carrying the
+  global weights (PDG c, D₁ table and the other confident corrections) into the SR templates.
+- **Outside the analysis:** the SLME question on non-resonant D(\*)πℓν
+  (`docs/SLME_NONRESONANT_DPILNU_NOTE.md`, raised by the user) and the request for unskimmed MC16rd gap
+  samples; the MCAmbulance width question.
+- **Next reprocessing** (`docs/NEXT_REPROCESSING.md`): signed ancestor-B PDG, daughter count, 10 slots; the
+  true B-daughter four-vectors and MCAmbulance inputs for both B; `mcDaughter(0, M)`.
+- **Part C / H3:** the inclusive D-decay composition (raised 2026-11-23; `docs/PLAN_C_KL_CHECK.md`).
+
+## 2. Big-picture tables
+
+### 2.1 What piece 4 puts into the model
+
+| Parameter or weight | Acts on | Value / prior | Point | Status |
+|---|---|---|---|---|
+| c (per line) | every exclusive line with a c (piece 2, piece 3) | nominal event weight in CR, WC, SR; σ_c only through toys → SR eigen-NPs | 4.1, 4.2 | AGREED; rates DONE; toys M4/M5 OPEN |
+| N₁ | unmeasured b → c + light quarks | free, start 1; compare with k = 1.10 / 1.13 | 4.1 | AGREED |
+| N₂, r_s | unmeasured b → cc̄s(d); D_s class | start at prior centers 0.93 ± 0.13, 1.00 ± 0.25, ρ = −0.6 | 4.1 | AGREED |
+| ε | PYTHIA hadronic single-charm decays (D or D\* among the B daughters) | 0.2 ± 0.2, common to B⁰ and B⁺ | 4.3 | AGREED |
+| θ | direct-D± share of the D(\*)D̄(\*)K\* family | −0.35 ± 0.35, rate-conserving | 4.4 | AGREED |
+| w_D₁ | every D₁(2420) decay | D\*π × 1.073 ± 0.046, Dππ × 0.891 ± 0.076 (one nuisance) | 4.5 | line c DONE; event weight AGREED |
+| r_SL | D, D\*, narrow D\*\* ℓν; τ lines follow their partner | 1.00 ± 0.05 (B4 Fisher: prior or free) | 4.6 | AGREED |
+| r_broad+gap | broad D\*\* ℓν and the gap modes | 1.0 ± 0.86, lognormal | 4.6, 4.7 | AGREED |
+| gap nuisances | D/D\* (± 50 %), non-resonant D(\*)π (0 ↔ measured remainder), η/ππ (± 50 %); rate-conserving | – | 4.7 | AGREED |
+| gap shape | gap-model shape nuisance from a proxy reweighting | – | 4.7 (d) | AGREED; M3 OPEN |
+| FF, lineshape | not a BBbar parameter: one global HAMMER + MCAmbulance set at B10 | – | 4.8 | AGREED |
+
+Coded values (generator constants such as R and the exact D₁ weights): `docs/B1_MODEL_CODE_REVIEW.md`, M2.
+
+### 2.2 Semileptonic rates per class
+
+B → X_cℓν per light lepton, % of the decays of that B flavor. "Before" = PDG 2026 c at the start of piece 4
+(2026-11-22); "after" = the values implemented on 2026-11-26 (4.5–4.7). Details in sections
+[4](#4-background-belle-ii-notes-read-for-piece-4), [10](#10-point-46-semileptonic-parameters-tau-modes-and-targets)
+and [11](#11-point-47-semileptonic-gap-modes).
+
+| Class | B⁰ decay file rel08 | B⁰ before | B⁰ after | B⁺ after | Parameter | Source after piece 4 |
+|---|---|---|---|---|---|---|
+| D ℓν | 2.14 | 2.12 | 2.11 | 2.270 | r_SL | HFLAV 2023; B⁺ = 1.076 × B⁰ |
+| D\* ℓν | 5.11 | 4.90 | 4.90 | 5.272 | r_SL | HFLAV 2023; B⁺ = 1.076 × B⁰ |
+| D₁ ℓν | 0.704 | 0.675 | 0.585 | 0.630 | r_SL | HFLAV 2023 isospin average |
+| D₂\* ℓν | 0.347 | 0.292 | 0.296 | 0.318 | r_SL | HFLAV 2023 isospin average |
+| D₁′ ℓν | 0.401 | 0.374 | 0.258 | 0.278 | r_broad+gap | HFLAV 2023 isospin average |
+| D₀\* ℓν | 0.362 | 0.125 | 0.08 ± 0.10 | 0.08 ± 0.10 | r_broad+gap | xwiki (4.7) |
+| non-resonant D(\*)π ℓν | 0.276 | 0.276 (1 ± 1) | 0 (masked) | 0 (masked) | gap nuisance | xwiki |
+| Dππ ℓν | 0.049 | 0.057 | 0.07 | 0.07 | r_broad+gap | xwiki totals; PDG-measured π⁺π⁻ lines kept |
+| D\*ππ ℓν | 0.245 | 0.191 | 0.20 | 0.22 | r_broad+gap | same |
+| Dη + D\*η ℓν | 0.434 | 0.434 | 0.88 + 0.88 | 0.92 + 0.92 | r_broad+gap | xwiki (100 % uncertainty) |
+| D_s(\*)K ℓν | – | – | PDG c | PDG c | – | outside the gap |
+| **sum** | **10.07** | **9.44** | **10.26** | **11.04** | | xwiki 10.27 / 11.05 |
+
+The decay-file and "before" columns are those of the Belle II recipe table (section 4). The per-line table of
+4.7 (section 11) lists as "current BF" of the B⁰ gap lines 0.083 (Dππ, lines 379–381), 0.191 (D\*ππ, lines
+383–385) and 0.217 each (Dη, D\*η); the two tables were not reconciled in the record.
+
+PDG 2026 inclusive B → X_c eν: 10.08 ± 0.37 % (B⁰), 10.79 ± 0.37 % (B⁺); HFLAV 2023 10.63 ± 0.15 %.
+
+τ lines (c after piece 4; τ lines are tied to their light-lepton partner):
+
+| Line (B⁰ / B⁺) | Mode | c before (PDG) | c after | Prior |
+|---|---|---|---|---|
+| 418 / 4056 | B → Dτν (`bkg_model_only`) | 1.126 / 1.115 | 0.976 / 0.973 | SM R(D) = 0.296, 15 % |
+| 417 / 4055 | B → D\*τν | 1.139 / 1.325 | 0.944 / 0.946 | SM R(D\*) = 0.254, 15 % |
+| 420–423 / 4058–4061 | D\*\*τν | 1 (no c) | total 0.66 % → 0.135 % (B⁰), 0.144 % (B⁺) after 4.6; D₀\*τν lowered again in 4.7 | 30 % narrow, 50 % broad |
+
+### 2.3 Where the semileptonic decays sit in our samples
+
+Share of the comb + hadB yield (comb counted on both sides, c of 2026-11-26 before the 4.6/4.7
+corrections; [section 10](#10-point-46-semileptonic-parameters-tau-modes-and-targets)):
+
+| Share of the comb + hadB yield | CR | SR | WC |
 |---|---|---|---|
-| 4.1 | How the corrections enter: event weights, prior widths, or both; the total B rate (unitarity); starting values of N₂, r_s (open from 3.2) | AGREED (2026-11-24), section 3.1 | (a1) every c is applied as a nominal event weight in all samples (CR, WC, SR); (b3) the σ_c are not free in the tuning: toys of all c (with the 4.2 correlations) are propagated through the linearized tuning into the SR prediction, and the resulting covariance enters the SR prior as a few eigen-NPs (to be shared with the SR physics templates at B9); a Fisher run with the leading ~20–50 BFs as constrained NPs is a diagnostic in step B3; (c1) no unitarity rescaling: N₁, N₂ are absolute rate scales, N₁ free; the fitted N₁ is compared with k = 1.10 (B⁰) / 1.13 (B⁺) (exclusive-line loss 4.75 / 5.59 % of B decays after 4.5–4.7, 2026-11-27; 1.11 / 1.14 on 2026-11-24); (D) starting values = prior centres: N₂ = 0.93, r_s = 1.00, N₁ = 1, a = 0 |
-| 4.2 | Correlations between corrections (e/μ, isospin-derived c, BaBar 2011 D D̄ K, the LHCb D_s externals, shared sub-decay BFs, node remainders, D\* BFs) | AGREED (2026-11-25), sections 2.3, 3.2 | option (b): each c is written as a sum of named sources and the toys draw the sources: construction correlations (one variable per physical BF for e/μ, conjugates, shared PDG entries, isospin copies; node remainders and LHCb externals recomputed from their drawn inputs) plus the documented common components (BaBar 2011 common ≈ 6 % per mode, LHCb component model, D_s0\* 20 %, φπ rescaling fractions, PDG fit matrices, D-species sub-decay normalizations, one f₀₀/f₊₋ term, B⁰/B⁺ semileptonic correlation with its value set in 4.6); r_s drawn together with the externals; sources also present in the SR fit shared with it at B9. Effect: transfer CR → SR about 0.38–0.40 %, CR → WC about 0.8–1.0 %; yield 1.3 → up to about 1.9 % |
-| 4.3 | Isospin parameter for PYTHIA single-charm decays (3.5) | AGREED (2026-11-25), section 3.3 | option (a): one common ε for B⁰ and B⁺, Gaussian prior **ε = 0.2 ± 0.2** (start at 0.2); applies to PYTHIA hadronic decays with one charm hadron that is a D or D\* among the B daughters; w_same = 1 − ε (charm meson of the spectator's isospin), w_other = 1 + ε·R with R = N_same/N_other from generator truth (B⁰ 6.0, B⁺ 7.5), so the PYTHIA single-charm rate per flavor is kept; two separate ε (BaBar priors 0.40 ± 0.15, 0.13 ± 0.06, or 0.2 ± 0.2 each) as a validation cross-check |
-| 4.4 | Composition nuisance for D(\*)D̄(\*)K\* (3.4) and the S042.609 closure check | AGREED (2026-11-25), section 3.4 | (b): one rate-conserving nuisance θ on the share of the D(\*)D̄(\*)K\* family (B⁰ 664–677, B⁺ 4221–4234, conjugates) in lines with a D± among the B daughters (664, 666, 669, 670, 671, 4221, 4222, 4231, 4232, 4233): w_direct = 1 + θ, w_rest = 1 − θ·BF_direct/BF_rest per flavor (family total stays with N₂); common to B⁰ and B⁺; Gaussian prior **θ = −0.35 ± 0.35** (centred on the measured D(\*)D̄(\*)K pattern, decay file at 1σ). (i): S042.609, Λ_cΛ̄_cK⁰, Λ_cΛ̄_cK⁺ and D_s⁺D_s⁻K⁺ are closure checks in the validation (piece 7), not constraints; MC/measured now 2.95 ± 0.40, 0.61 ± 0.15, 0.44 ± 0.08, 3.3 ± 1.2 |
-| 4.5 | The D₁(2420) decay table (3.7): event weight on `D_genMotherPDG` | AGREED (2026-11-25); line c DONE (2026-11-26), section 3.5 | (a): every D₁(2420) decay is reweighted, D\*π × **1.073**, Dππ × **0.891** (one nuisance, ±0.046 / ±0.076 anti-correlated; total D₁ rate kept), from `D_genMotherPDG` = D₁ (D from Dππ) or `D_genMotherPDG` = D\* and `D_genGMPDG` = D₁ (D through D\*π), in all samples and, at B9, in the D\*\*ℓν template; the product c through D₁ use the corrected table (`sub_decay` exception): D₁ℓν B⁰ 0.959 → 0.946, B⁺ 0.909 → 0.881 (since 4.6 only the product c; the D₁ℓν line c is the HFLAV override 0.832), B⁰ D₁π 0.621 → 0.697 |
-| 4.6 | r_SL: one parameter or a split; τ modes; D\*\* targets; normalization-mode values | AGREED (2026-11-26); (b)–(d) DONE (2026-11-26), section 3.6 | (a2) two semileptonic parameters: **r_SL** for D, D\*, narrow D\*\* ℓν (B⁰ and B⁺ common, prior 1.00 ± 0.05; Fisher in B3 decides prior or free) and **r_broad+gap** for broad D\*\* + gap ℓν (prior in 4.7); τ lines follow their light-lepton partner × R. (b1) D(\*)τν = **SM** R (0.296, 0.254) × the light-lepton c, 15 % prior; **B → Dτν correction for the background model only, never in the SR signal template or the signal fit** (flag `bkg_model_only`; at B9 decide whether its comb part follows the fitted R(D⁺)); (b4) D\*\*τν = R × D\*\*ℓν, R = LHCb-scaled theory for D₁ (0.144), D₂\* (0.101) ± 30 %, theory for D₀\* (0.08), D₁′ (0.05) ± 50 %; τ gap → 4.7. (c2) D\*\*ℓν = HFLAV 2023 isospin averages. (d2) D(\*)ℓν: B⁰ HFLAV isospin-combined (4.90, 2.11 %), B⁺ = 1.076 × B⁰ ± 2 % |
-| 4.7 | Semileptonic gap modes (Belle II recommendation) | AGREED (2026-11-26); (a) DONE (2026-11-26), section 3.7 | recommendation = Belle II xwiki HFLAV 2023 table (2026-11-17). (a) gap rates: Dη = D\*η 0.88 % (B⁰) / 0.92 % (B⁺) per light lepton (100 %), D(\*)ππ to the xwiki totals (0.07 / 0.20 %, B⁺ 0.07 / 0.22 %) keeping the PDG-measured π⁺π⁻ lines, non-resonant D(\*)πℓν masked (c = 0), D_s(\*)Kℓν at PDG c, D₀\*ℓν aligned to 0.08 % (± 0.10 % kept); (b) r_broad+gap prior 1.0 ± 0.86 lognormal; (c) rate-conserving nuisances D/D\* ± 50 %, non-resonant D(\*)π 0 ↔ measured remainder, η/ππ ± 50 %; no τ gap; (d) rates only, gap-model shape nuisance from a proxy reweighting; ask SLME for unskimmed MC16rd mdst of the dedicated samples; truth four-vectors at the next reprocessing; non-resonant D(\*)π issue reported to SLME by the user |
-| 4.8 | Form-factor reweighting (HAMMER): in this model or a global correction | AGREED (2026-11-27), section 3.8 | (a), sharpened: FF (HAMMER: BLPRXP for D(\*)ℓν/τν, BLR for D\*\*) and lineshape (MCAmbulance: D₀\*, D₁′) weights attach to **decays, not to the candidate's role**: once the truth exists they apply to every semileptonic B decay of the event (event weight = product over the two B), in all regions, as one global correction set up with the SR HAMMER step (B9). Now: no comb FF weights in the BBbar model (truth missing; estimated 0.1–0.6 % on the transfers, possibly ×2–3) — covered by r_SL, r_broad+gap and the kinematic tuning, size checked in the B3 Fisher run. Next reprocessing: MCAmbulance inputs and four-vectors for both B (planned input, `docs/NEXT_REPROCESSING.md`). MCAmbulance D₁′ width: renormalize D₁′ℓν weights (or set rel08 `m_nom`/`g_nom`); question to the developer optional |
+| all semileptonic | 44.6 % | 42.6 % | 82.4 % |
+| of which on the comb ℓ side | 38.3 % | 33.6 % | 75.9 % |
+| B⁰ D ℓν / D\* ℓν | 6.5 / 14.8 % | 6.7 / 13.3 % | 11.0 / 32.8 % |
+| B⁺ D ℓν / D\* ℓν | 1.7 / 5.6 % | 1.6 / 5.9 % | 2.8 / 9.5 % |
+| narrow D\*\* (D₁, D₂\*), B⁰ + B⁺ | 4.4 % | 3.3 % | 8.5 % |
+| broad D\*\* (D₀\*, D₁′), B⁰ + B⁺ | 1.8 % | 1.3 % | 3.5 % |
+| gap lines (D(\*)π, D(\*)ππ, D(\*)η, D_sK), B⁰ + B⁺ | 4.4 % | 3.2 % | 8.0 % |
+| D τν + D\* τν (about half on the D side) | 4.4 % | 5.9 % | 4.9 % |
+| D\*\*τν: decay file / corrected with R(D\*\*) | 1.45 / 0.27 % | 1.63 / 0.30 % | 2.0 / 0.36 % |
 
-Order agreed on 2026-11-22: 4.1 first (every later point is written in its terms), then 4.2, the
-hadronic points 4.3–4.5, then the semileptonic points 4.6–4.8 (they wait for the recommendation and
-are the larger yield: 45–77 % of the comb ℓ side is semileptonic).
+The WC sample is the most semileptonic one (its ℓ side is 70 % semileptonic, mostly B⁰ D\*ℓν; facts of
+4.2). It is also what constrains ε (4.3).
 
-## 2. Facts
+### 2.4 How much each decision moves the samples
 
-### 2.1 Belle II notes read for piece 4 (2026-11-22, 2026-11-23)
+Comb + hadB yield, first order. A yield change is absorbed by the free normalizations of the tuning; what
+reaches the SR is mostly the transfer.
+
+| Item | Yield (comb + hadB) CR / SR / WC | Transfer (comb + hadB) CR → SR / CR → WC | Point |
+|---|---|---|---|
+| all c of pieces 2–3 applied (2026-11-24) | −10.3 / −9.6 / −11.5 % | +0.7 / −1.2 % | 4.1 |
+| uncertainty from all σ_c, independent | ± 1.3 / 1.3 / 1.7 % | ± 0.4 / 0.8 % | 4.1 |
+| same, with the correlations of the 4.2 source model | up to about ± 1.9 % | ± 0.38–0.40 / 0.81–0.98 % | 4.2 |
+| N₂ prior alone (± 13 % on about a third of the yield) | about ± 4–5 % | – | 4.1 |
+| three-body D_s Dπ externals × 1.081 (DONE) | +0.049 / +0.047 / +0.056 % | – | 4.2 |
+| ε = 0.2 (both flavors) | −4.2 / −2.7 / +1.9 % | after N₁ refit in the CR: SR +0.29 %, WC +5.9 % | 4.3 |
+| θ: 30 % of the direct-D± lines' rate moved | – | −0.12 / +0.72 % | 4.4 |
+| D₁(2420) event weight | about −0.07 % in every region | – | 4.5 |
+| semileptonic and τ corrections of 4.6 (DONE) | −2.70 / −2.91 / −4.06 % | −0.21 / −1.36 % | 4.6 |
+| gap rates of 4.7 (DONE) | +4.6 / +3.3 / +7.5 % | −1.3 / +2.9 % | 4.7 |
+| comb FF weights (not applied; estimate) | 0.1–0.3 / 0.1–0.3 / 0.2–0.6 % | 0.1–0.3 / 0.2–0.6 % (up to ≈ 1 %) | 4.8 |
+
+## 3. Points dealt with in piece 4
+
+Order agreed on 2026-11-22: 4.1 first (every later point is written in its terms), then 4.2, the hadronic
+points 4.3–4.5, then the semileptonic points 4.6–4.8 (they wait for the recommendation and are the larger
+yield: 45–77 % of the comb ℓ side is semileptonic).
+
+| # | Point | Status | Decision (one line) | Details |
+|---|---|---|---|---|
+| 4.1 | How the corrections enter: event weights, prior widths, or both; unitarity; starting values of N₂, r_s | AGREED (2026-11-24) | (a1) c as nominal event weights; (b3) σ_c by toys into SR eigen-NPs; (c1) no unitarity rescaling, N₁ free; (D) start at the prior centers | [section 5](#5-point-41-how-the-corrections-enter) |
+| 4.2 | Correlations between the corrections | AGREED (2026-11-25); check 1 DONE (2026-11-25) | (b): each c a sum of named sources drawn in the toys; three-body D_s Dπ externals corrected × 1.081 | [section 6](#6-point-42-correlations-between-the-corrections) |
+| 4.3 | Isospin parameter for PYTHIA single-charm decays (piece 3, point 3.5) | AGREED (2026-11-25) | (a): one common ε = 0.2 ± 0.2, rate kept | [section 7](#7-point-43-isospin-parameter-for-pythia-single-charm-decays) |
+| 4.4 | Composition of the D(\*)D̄(\*)K\* lines (piece 3, point 3.4) and the S042.609 closure check | AGREED (2026-11-25) | (b): one nuisance θ = −0.35 ± 0.35 on the direct-D± share; (i) closure checks only | [section 8](#8-point-44-composition-of-the-ddk-star-lines-and-the-s042609-closure-check) |
+| 4.5 | The D₁(2420) decay table (piece 3, point 3.7) | AGREED (2026-11-25); line c DONE (2026-11-26) | (a): event weight D\*π × 1.073, Dππ × 0.891; product c recomputed | [section 9](#9-point-45-the-d12420-decay-table) |
+| 4.6 | r_SL split; τ modes; D\*\* targets; normalization modes | AGREED (2026-11-26); (b)–(d) DONE (2026-11-26) | (a2) r_SL + r_broad+gap; (b1 + b4) SM R for τ, `bkg_model_only` for Dτν; (c2) HFLAV D\*\*; (d2) isospin D(\*)ℓν | [section 10](#10-point-46-semileptonic-parameters-tau-modes-and-targets) |
+| 4.7 | Semileptonic gap modes (Belle II recommendation) | AGREED (2026-11-26); (a) DONE (2026-11-26) | xwiki rates, non-resonant D(\*)π masked; r_broad+gap 1.0 ± 0.86; composition nuisances; no τ gap | [section 11](#11-point-47-semileptonic-gap-modes) |
+| 4.8 | Form-factor reweighting (HAMMER): in this model or a global correction | AGREED (2026-11-27) | (a), sharpened: no comb FF weights now; one global HAMMER + MCAmbulance set for both B at B10 | [section 12](#12-point-48-form-factor-reweighting-hammer) |
+
+Open findings recorded on the way (not decisions of their own):
+
+| Finding | Status | Where |
+|---|---|---|
+| BaBar 2011 D(\*)D̄(\*)K normalized to PDG 2008 D branching fractions (−1 to −5 % per mode) | recorded, no change (inside the ≈ 6 % common BaBar component) | [section 6](#6-point-42-correlations-between-the-corrections), check 2 |
+| S042.266 averages BaBar 2011 with its own subset BaBar 2006; LHCb vs BaBar D(\*)D̄(\*)K ratios 2.3σ apart; LHCb R\* 1.31 vs 1.32 | flagged | [section 6](#6-point-42-correlations-between-the-corrections) |
+| r_s anti-correlated with the LHCb externals (σ(r_s) about 0.07, ρ about −0.3) | carried by the toys | [section 6](#6-point-42-correlations-between-the-corrections) |
+| Unmeasured B⁰ ψ(3770)K\*, ψ(3770)Kπ lines probably high (S042.609) | noted; lines in N₂ | [section 8](#8-point-44-composition-of-the-ddk-star-lines-and-the-s042609-closure-check) |
+| Measured Dπℓν totals pull −9.4σ / −9.9σ (PDG errors only) once non-resonant D(\*)πℓν is masked | known tension of the recommendation; raised with SLME | [section 11](#11-point-47-semileptonic-gap-modes) |
+| MCAmbulance uses release-09 masses and widths: D₁′ℓν weights 0.960 (e, μ) / 0.981 (τ) of the right ones | renormalize, or set rel08 `m_nom`/`g_nom`; optional question to the developer | [section 12](#12-point-48-form-factor-reweighting-hammer) |
+| `B0_mcDaughter_0_M` is not the D\*\* mass (it is `daughterMCInvariantMass(0)`) | `mcDaughter(0, M)` at the next reprocessing | [section 12](#12-point-48-form-factor-reweighting-hammer) |
+
+---
+
+# Details
+
+## 4. Background: Belle II notes read for piece 4
+
+*Read 2026-11-22 and 2026-11-23 (old section 2.1). These notes are the source of most facts below; the recipe table is the starting point of points 4.6 and 4.7.*
+
+### The notes
 
 All are Belle II internal documents (copies kept privately, not in this repository; `docs/REFERENCES.md`
 gets a row when a decision rests on one). Each was read in full by a reader and checked page by page
@@ -44,6 +268,8 @@ by an independent checker; the checked extractions were kept in the session scra
 | BELLE2-NOTE-PH-2025-031 v4.2 (8 Dec 2025), R(D\*) and P_τ, hadronic FEI (parts 1, 2, 4) | MC15rd, release 06 | 4.1 (SysVar: 500 weight variations, PCA, normsys + histosys with ρ = 1 for BFs; 20 + 24 NPs for single/double-charm BFs; BBbar reweighting dropped after WG review Q20 in favour of CR normalizations), 4.6 (τ via theory R(D\*\*), τ gap 0.32 %), 4.7 (Sec. 3.2.3, Tables 5–7; gap prior 50 % vs 100 %, Q84) |
 | BELLE2-NOTE-PH-2025-051 v0.4, B → X_sγ, hadronic FEI (file 2) | MC15rd, release 06 | 4.1 (per-mode ±1σ templates; "unmatched" class rescaled to conserve the BB̄ count (≈ 1.2), free normalization plus one shape NP; matched/unmatched normalizations correlated about −0.8); its "79 NPs" does not match its tables (22 + 19 non-zero modes) |
 | BELLE2-NOTE-PH-2023-037 v5.04 (9 Aug 2023), inclusive R(X_τ/ℓ), R(X_e/μ) | MC14ri_a | 4.7 (gap via broad D\*\*: efficiency +40–80 % for D(\*)ππℓν vs phase space; M_X peak 2.15 vs 2.6 GeV; data pull the gap down), the 2022 version of the semileptonic recipe (Table 6.2, its decay-file column equals our release 08), secondary and fake leptons (wrong-charge sideband; MC low by 7–31 %, p_ℓ dependent), inclusive D-decay composition (D⁺ → K⁻X 30.5 % vs PDG 25.7 ± 1.4; D⁰ → K⁰X 39.9 vs 47 ± 4; for Part C and the cascade-lepton hypothesis H3, not piece 4) |
+
+### The Belle II semileptonic recipe
 
 The semileptonic recipe the notes follow is one page, "Correction of BF(B → Xcℓν) in generic MC"
 (F. Bernlochner; Confluence 2022 in the R(X) note, xwiki in the R(D\*) note). Its versions, B⁰:
@@ -69,9 +295,9 @@ The semileptonic recipe the notes follow is one page, "Correction of BF(B → Xc
   quotes B(B → Xcℓν) = 10.63 ± 0.15 % (eq. 106) and has no D(\*)ππℓν or D(\*)ηℓν average.
 - *Update 2026-11-26:* the "ours now" column predates 4.5 (B⁰ D₁ now 0.666, Dππ 0.071; sum 9.45 %, B⁺
   10.28 %); the D₁′ comparison below compares a B⁰ product with a B⁻ one (HFLAV in B⁰ units is
-  0.172 ± 0.027 %, so the difference is 0.077 %, +1.3σ). Details in 3.6. *Update 2026-11-27:* after 4.6 and
+  0.172 ± 0.027 %, so the difference is 0.077 %, +1.3σ). Details in 4.6 ([section 10](#10-point-46-semileptonic-parameters-tau-modes-and-targets)). *Update 2026-11-27:* after 4.6 and
   4.7 the values are the HFLAV 2023 / xwiki ones (non-resonant D(\*)πℓν masked); the sums are 10.26 % (B⁰) and
-  11.04 % (B⁺), so the "abnormal" sum below is resolved (3.7).
+  11.04 % (B⁺), so the "abnormal" sum below is resolved (4.7, [section 11](#11-point-47-semileptonic-gap-modes)).
 - **Abnormal:** with the current PDG-2026 c our B⁰ sum is 9.44 % (B⁺ 10.28 %), against PDG 2026
   B⁰ → X_c eν 10.08 ± 0.37 % (S042.375; B⁺ 10.79 ± 0.37, S041.473): the D\*\* lines are lowered to PDG
   while the gap lines keep their decay-file values. For 4.6/4.7.
@@ -83,9 +309,11 @@ The semileptonic recipe the notes follow is one page, "Correction of BF(B → Xc
 - Normalization modes: B⁺ D̄\*⁰ℓν is 5.53 ± 0.22 % in PDG 2026 and HFLAV 2023 (direct average),
   5.27 in the R(D\*) note (B⁰ × lifetime ratio), 5.26 in the D(\*)ηℓν note (PDG 2025). For 4.6.
 
-### 2.2 Facts for 4.1 (2026-11-24)
+## 5. Point 4.1: how the corrections enter
 
-How the model is used (B.1, B.3, B.7): the model is tuned in the comb CR (and WC) by a Poisson
+### Facts for 4.1 (2026-11-24)
+
+How the model is used (old plan B.1, B.3, B.7; now `docs/B_DESIGN_REVIEW.md`, sections 1 'Goal and use', 3 'Target of the CR cut optimization' and 7 'Workflow'): the model is tuned in the comb CR (and WC) by a Poisson
 deviance fit (Minuit; priors as normsys-like penalties; Barlow–Beeston-lite), and the HESSE covariance
 of its parameters becomes the SR prior (one normsys per eigenvector in pyhf). So a correction can
 enter at two places: in the tuning (fixed weight, or a constrained parameter) and in the SR prior.
@@ -99,7 +327,7 @@ Script in the session scratchpad (`p41_facts.py`, `p41_group.py`).
 | yield change when all c are applied | −10.3 % | −9.6 % | −11.5 % |
 | of which hadronic measured / external / semileptonic | −5.2 / −3.3 / −1.7 % | −5.2 / −3.3 / −1.0 % | −3.9 / −3.7 / −3.7 % |
 | yield uncertainty from all σ_c (physical BFs independent; e/μ and conjugates merged) | 1.3 % | 1.3 % | 1.7 % |
-| same, LHCb externals fully correlated instead of independent (external part; 0.17 % is with B and anti-B rows independent, 0.23–0.25 % with conjugates merged; corrected 2026-11-24, section 2.3) | 0.72 % instead of 0.17 % | 0.74 % instead of 0.17 % | 0.78 % instead of 0.17 % |
+| same, LHCb externals fully correlated instead of independent (external part; 0.17 % is with B and anti-B rows independent, 0.23–0.25 % with conjugates merged; corrected 2026-11-24, point 4.2, [section 6](#6-point-42-correlations-between-the-corrections)) | 0.72 % instead of 0.17 % | 0.74 % instead of 0.17 % | 0.78 % instead of 0.17 % |
 
 Transfer (the ratio of two samples, once a common normalization is free):
 
@@ -117,21 +345,65 @@ Transfer (the ratio of two samples, once a common normalization is free):
   charm 43–60 %, unmeasured b → cc̄s (exclusive + PYTHIA) 25–38 %. The N₂ prior alone (± 13 % on about
   a third of the yield) is about ± 4–5 % of the yield, several times the σ_c total.
 - Unitarity: all c applied, the exclusive lines lose **5.5 % (B⁰) and 6.0 % (B⁺) of all B decays**
-  (semileptonic −1.0 / −0.6 %, LHCb externals −1.5 / −1.4 %). B.13 still quotes 3.6 / 4.3 % (before
-  3.4); to be updated. Giving this rate back to PYTHIA would scale it by k = 1.114 (B⁰), 1.138 (B⁺)
-  (the B → X_sγ note: ≈ 1.2). *Note 2026-11-27:* B.13 was updated on 2026-11-24; after 4.6/4.7 the loss is
+  (semileptonic −1.0 / −0.6 %, LHCb externals −1.5 / −1.4 %). The old plan, section B.13 (piece-2 summary; now `docs/B1_PIECE2_REVIEW.md`), still quotes 3.6 / 4.3 % (before
+  piece-3 point 3.4); to be updated. Giving this rate back to PYTHIA would scale it by k = 1.114 (B⁰), 1.138 (B⁺)
+  (the B → X_sγ note: ≈ 1.2). *Note 2026-11-27:* the old plan's B.13 was updated on 2026-11-24; after 4.6/4.7 the loss is
   4.75 / 5.59 %, k = 1.10 / 1.13. The leading σ_c sources above are of 2026-11-24: since 4.6/4.7 B⁰ → D⁻τν is
   0.976 ± 0.146 (`bkg_model_only`), the non-resonant D(\*)πℓν lines are masked, and the gap σ_c are carried by
   r_broad+gap and the composition nuisances; the toy transfer σ is to be recomputed when the toys are coded.
-- The N₂, r_s prior of 3.2 is absolute: it was derived with the measured lines after c and PYTHIA at
+- The N₂, r_s prior of piece 3 (point 3.2) is absolute: it was derived with the measured lines after c and PYTHIA at
   weight 1, so it assumes no unitarity rescaling.
 
-### 2.3 Facts for 4.2 (2026-11-24)
+### Discussion record (opened 2026-11-24)
+
+*Context.* Pieces 2 and 3 produced a correction c ± σ_c for each exclusive decay-file line and
+parameters (N₁, N₂, r_s, …) for the decays without one. This point decides how they are used: whether
+the c change the MC (event weights) or only set allowed ranges, where their uncertainties go (into the
+tuning fit, or propagated separately into the SR prior), and how the total B decay rate is kept
+consistent once the measured lines are lowered.
+
+Facts: the subsection above.
+
+*Questions and options (presented 2026-11-24).*
+- (A) Nominal values: (a1) apply c as event weights in every sample; (a2) keep c = 1 and only widen
+  the priors.
+- (B) The σ_c: (b1) not propagated, left to the data-calibrated transfer term u; (b2) the ~20–50
+  leading BFs as Gaussian-constrained NPs in the tuning, the rest lumped; (b3) c fixed in the tuning,
+  toys of all c propagated through the linearized tuning (the Fisher gradients of `docs/B_DESIGN_REVIEW.md`, section 3 'Target of the CR cut optimization'; old plan B.3) into the SR
+  prediction, covariance added to the SR prior as eigen-NPs.
+- (C) Unitarity (the exclusive lines lose 5.5 / 6.0 % of B decays when all c are applied): (c1) no
+  rescaling, N₁ free absorbs the rate; (c2) rescale PYTHIA by k = 1.114 / 1.138 before the fit (as
+  the B → X_sγ note), N₂ prior re-expressed as 0.93/k; (c3, raised in the discussion) Σ BF = 1 per B
+  flavor as a constraint that fixes N₁ from the other parameters.
+- (D) Starting values: N₂, r_s at their prior centers.
+
+*Questions answered in the discussion (2026-11-24).* (1) Unitarity: the generic MC is a fixed number
+of BB̄ pairs, so lowering measured lines without raising anything describes a world where 5.5 % of
+the B⁰ decay into nothing; the rate must go to unmeasured decays (unmeasured exclusive + PYTHIA),
+since measured ones are pinned. (2) The N₂ prior is absolute: it constrains the sum of the unmeasured
+b → cc̄s decays through inclusive upper-vertex rates (BaBar 2007 D_s⁺X and wrong-sign D X per flavor,
+Belle 2023 D_s X) = measured lines after c + N₂ × (unmeasured exclusive + PYTHIA share from generator
+truth); it does not constrain the split among the unmeasured modes (4.4). (3) c covers the exclusive
+lines (exact, product, node, isospin, external, and the 1 ± 1 / limit conventions), semileptonic lines
+included; not the N₁/N₂ lines, PYTHIA, X_u ℓν, D decays or resonance sub-decays.
+
+**Decision (2026-11-24): a1, b3, c1 and D, AGREED.** Reasons: the nominal c move the yield by about
+10 % and the CR → SR / CR → WC composition by about 1 %, so they must be applied (all four Belle II
+notes do); their σ add only 0.4–0.8 % to a transfer, and keeping them out of the tuning stops measured
+BFs from acting as shape knobs (`docs/B_DESIGN_REVIEW.md`, 'The reweighting model'; old plan B.6) while toys carry the correlations of 4.2 and give eigen-NPs that
+can be shared with the SR physics templates; the N₂ prior was derived without a unitarity rescaling,
+so c1 keeps it valid, and the fitted N₁ against k is a physics check; starting at the prior centers
+costs nothing. Nothing to implement now: (a1) is already how the c are meant to be used; (b3) belongs
+to the tuning code (B5) and the hand-over (B10); the Fisher diagnostic to step B4.
+
+## 6. Point 4.2: correlations between the corrections
+
+### Facts for 4.2 (2026-11-24)
 
 Collected by four independent readers, each checked by a second one: (i) an inventory of the sources
 shared by construction in our c table, (ii) BaBar 2011 D(\*)D̄(\*)K (arXiv:1011.3929), (iii) PDG-level
 correlations and common sub-decay normalizations (PDG 2026 printed listings, pdg 2026.0 SQLite),
-(iv) the 20 LHCb externals of 3.4. Scripts and outputs in the session scratchpad (`p42/`). Numbers are
+(iv) the 20 LHCb externals of piece 3 (point 3.4). Scripts and outputs in the session scratchpad (`p42/`). Numbers are
 first order, from the 4.1 leverages; "transfer" = the CR → SR and CR → WC ratios with a common
 normalization free; baseline = e/μ and conjugates merged, every physical BF independent:
 **CR → SR 0.38 %, CR → WC 0.81 %, yield 1.26 / 1.34 / 1.66 % (CR / SR / WC).**
@@ -162,9 +434,9 @@ common terms matter for CR → WC (the WC ℓ side is 70 % semileptonic, mostly 
 Abnormal findings (2026-11-24, to decide):
 - **The 0.72 "non-D₂\* part" of the three-body D_s Dπ externals** (exception of line 4189 and its
   family): 1 − FF(D₂\*) = 1 − 0.222 = 0.778 (0.736 if the other small components of arXiv:2212.02717
-  Table 6 are removed as well); (0.80 ± 0.19)/(1.11 ± 0.24)·10⁻³ = 0.72 in 3.7 is not reproduced. If
+  Table 6 are removed as well); (0.80 ± 0.19)/(1.11 ± 0.24)·10⁻³ = 0.72 in piece 3 (point 3.4; `docs/B1_PIECE3_REVIEW.md`, section 4.8) is not reproduced. If
   0.778 is right, the c of the 8 three-body lines (16 rows, about 2.8 % of the yield) are 8 % too low
-  (about +0.2 % of the yield). To check against the 3.7 derivation.
+  (about +0.2 % of the yield). To check against the piece-3 derivation.
 - BaBar 2011 normalized its D(\*)D̄(\*)K to the PDG 2008 D branching fractions; with PDG 2026 values
   all 22 c would move together by an estimated −2 to −5 % (PDG 2008 values not verified).
 - S042.266 (B⁰ → D\*⁻D\*⁺K⁰) averages BaBar 2011 with BaBar 2006, a subset of the same data that 2011
@@ -173,54 +445,10 @@ Abnormal findings (2026-11-24, to decide):
   from BaBar's own ratios (e.g. lines 646/648).
 - LHCb arXiv:2405.00098 prints R\* = 1.31 in the abstract and 1.32 ± 0.07 ± 0.14 in the body (we use
   1.32).
-- The 3.2 refit of N₂, r_s held the externals fixed; through the D_s X constraint r_s is
+- The piece-3 (point 3.2) refit of N₂, r_s held the externals fixed; through the D_s X constraint r_s is
   anti-correlated with them (estimated σ(r_s) about 0.07 from this, ρ about −0.3; refit not re-run).
 
-## 3. Discussion record
-
-### 3.1 How the corrections enter (opened 2026-11-24)
-
-*Context.* Pieces 2 and 3 produced a correction c ± σ_c for each exclusive decay-file line and
-parameters (N₁, N₂, r_s, …) for the decays without one. This point decides how they are used: whether
-the c change the MC (event weights) or only set allowed ranges, where their uncertainties go (into the
-tuning fit, or propagated separately into the SR prior), and how the total B decay rate is kept
-consistent once the measured lines are lowered.
-
-Facts: section 2.2.
-
-*Questions and options (presented 2026-11-24).*
-- (A) Nominal values: (a1) apply c as event weights in every sample; (a2) keep c = 1 and only widen
-  the priors.
-- (B) The σ_c: (b1) not propagated, left to the data-calibrated transfer term u; (b2) the ~20–50
-  leading BFs as Gaussian-constrained NPs in the tuning, the rest lumped; (b3) c fixed in the tuning,
-  toys of all c propagated through the linearized tuning (the Fisher gradients of B.3) into the SR
-  prediction, covariance added to the SR prior as eigen-NPs.
-- (C) Unitarity (the exclusive lines lose 5.5 / 6.0 % of B decays when all c are applied): (c1) no
-  rescaling, N₁ free absorbs the rate; (c2) rescale PYTHIA by k = 1.114 / 1.138 before the fit (as
-  the B → X_sγ note), N₂ prior re-expressed as 0.93/k; (c3, raised in the discussion) Σ BF = 1 per B
-  flavor as a constraint that fixes N₁ from the other parameters.
-- (D) Starting values: N₂, r_s at their prior centres.
-
-*Questions answered in the discussion (2026-11-24).* (1) Unitarity: the generic MC is a fixed number
-of BB̄ pairs, so lowering measured lines without raising anything describes a world where 5.5 % of
-the B⁰ decay into nothing; the rate must go to unmeasured decays (unmeasured exclusive + PYTHIA),
-since measured ones are pinned. (2) The N₂ prior is absolute: it constrains the sum of the unmeasured
-b → cc̄s decays through inclusive upper-vertex rates (BaBar 2007 D_s⁺X and wrong-sign D X per flavor,
-Belle 2023 D_s X) = measured lines after c + N₂ × (unmeasured exclusive + PYTHIA share from generator
-truth); it does not constrain the split among the unmeasured modes (4.4). (3) c covers the exclusive
-lines (exact, product, node, isospin, external, and the 1 ± 1 / limit conventions), semileptonic lines
-included; not the N₁/N₂ lines, PYTHIA, X_u ℓν, D decays or resonance sub-decays.
-
-**Decision (2026-11-24): a1, b3, c1 and D, AGREED.** Reasons: the nominal c move the yield by about
-10 % and the CR → SR / CR → WC composition by about 1 %, so they must be applied (all four Belle II
-notes do); their σ add only 0.4–0.8 % to a transfer, and keeping them out of the tuning stops measured
-BFs from acting as shape knobs (B.6) while toys carry the correlations of 4.2 and give eigen-NPs that
-can be shared with the SR physics templates; the N₂ prior was derived without a unitarity rescaling,
-so c1 keeps it valid, and the fitted N₁ against k is a physics check; starting at the prior centres
-costs nothing. Nothing to implement now: (a1) is already how the c are meant to be used; (b3) belongs
-to the tuning code (B4) and the hand-over (B9); the Fisher diagnostic to step B3.
-
-### 3.2 Correlations between the corrections (opened 2026-11-24)
+### Discussion record (opened 2026-11-24)
 
 *Context.* After 4.1 the uncertainties of the c are propagated by toys: in each toy every c is drawn
 from its uncertainty, the MC is reweighted, the tuning is redone (linearized) and the SR prediction
@@ -232,7 +460,7 @@ uncertainty wrong: too small on an absolute yield (correlated errors add linearl
 in either direction on a ratio between two samples (a common shift cancels there). The tuning fits free
 normalizations in the comb CR, so what reaches the SR is mostly the CR → SR ratio ("transfer").
 
-Facts: section 2.3.
+Facts: the subsection above.
 
 *Options (presented 2026-11-24; context explained 2026-11-25 at the user's request).* (a) construction
 correlations only (bookkeeping of how c were built); (b) (a) plus the documented common components,
@@ -241,9 +469,9 @@ each c a sum of named sources drawn in the toys; (c) (a) plus ρ = 1 inside each
 **Decision (2026-11-25): option (b), AGREED.** Reasons: it gives the right absolute yield uncertainty
 and the right transfers; most of it already exists as the readers' scratch source model (reproduces
 every table σ_c within 3 %); sources that also act in the SR fit (f₀₀/f₊₋, D branching fractions,
-D(\*)ℓν) can share their nuisance parameters with it at B9. The value of the B⁰/B⁺ semileptonic
+D(\*)ℓν) can share their nuisance parameters with it at B10. The value of the B⁰/B⁺ semileptonic
 correlation is set in 4.6. Implementation: a component file and the toy generator, with the tuning
-code (B4). Also agreed: the possible errors 1 and 2 of section 2.3 are checked now (below); 3 and 4
+code (B5). Also agreed: the possible errors 1 and 2 (the first two abnormal findings in the facts above) are checked now (below); 3 and 4
 stay flagged; 5 (r_s with the externals) is carried by the toys.
 
 *Check 1 (2026-11-25): the "non-D₂\* part" 0.72 of the three-body D_s Dπ externals.* The chain, from
@@ -259,7 +487,7 @@ derivation script of 2026-11-20 is no longer available. **Proposed correction (n
 eight three-body externals (4189–4192, 629–632 and conjugates) are built from the 0.80·10⁻³ value
 (π⁰ lines × ½, D_s\* lines × 0.9, B⁰ ÷ 1.076), so they all scale by 0.778/0.72 = **1.081**: e.g. c(4189)
 0.222 ± 0.085 → 0.240 ± 0.092. (Corrected 2026-11-25: the effect is about +0.05 % on the comb + hadB yield, not +0.2 %: the lines are
-about 2.8 % of it but carry c ≈ 0.2, so the change is 2.8 % × 0.2 × 0.08.) The 3.2 prior is not
+about 2.8 % of it but carry c ≈ 0.2, so the change is 2.8 % × 0.2 × 0.08.) The piece-3 (point 3.2) prior is not
 affected beyond rounding (the lines are outside N₂).
 
 **Implemented (2026-11-25, approved by the user).** `Samples/dec/pdg_exceptions.json`: the 8 external
@@ -296,15 +524,17 @@ yield split over the D sub-modes, which is not published. **Proposal (not implem
 the nominal c; the shift is below the ≈ 6 % common BaBar component that the toys already carry
 (option b), and its size (about −0.4 % of the yield, transfers unchanged) is recorded here.
 
-### 3.3 Isospin parameter for PYTHIA single-charm decays (opened 2026-11-25)
+## 7. Point 4.3: isospin parameter for PYTHIA single-charm decays
+
+*Discussion record, opened 2026-11-25.*
 
 *Context.* PYTHIA makes about 40 % (B⁰) / 36 % (B⁺) of all B decays as hadronic decays with one charm
-hadron. Because the decay file switches off PYTHIA's orbitally excited mesons (3.5), none of these
+hadron. Because the decay file switches off PYTHIA's orbitally excited mesons (piece 3, point 3.5), none of these
 decays produce a D\*\*; the charm meson at the lower vertex then almost always keeps the isospin of the
 spectator quark (B⁰ → D⁻, D\*⁻; B⁺ → D̄⁰, D̄\*⁰). In nature part of this charm comes through D\*\* → D⁽\*⁾π,
-which swaps the isospin in 2/3 of the decays. The result (3.5): too many D⁻ from B⁰ and too few D̄⁰,
+which swaps the isospin in 2/3 of the decays. The result (piece 3, point 3.5): too many D⁻ from B⁰ and too few D̄⁰,
 against BaBar 2007 (and D± X too high against CLEO 1997). Our analysis reconstructs D⁺, so these
-decays are 30–40 % of the comb D side. Point 3.5 agreed on one constrained parameter for this; this
+decays are 30–40 % of the comb D side. Piece-3 point 3.5 agreed on one constrained parameter for this; this
 point fixes its definition, rate conservation and prior.
 
 *Facts (generator truth `truth_{mixed,charged}.root`, 5.2·10⁵ B⁰ and 4.1·10⁵ B⁺ decays; piece-2 c on the
@@ -322,7 +552,7 @@ exclusive lines; scripts `scratchpad/p43/`).*
 | ε that matches it (definition below) | 0.40 ± 0.16 (D±), 0.40 ± 0.13 (D⁰) | 0.13 ± 0.06 (D±), −0.11 ± 0.19 (D⁰) |
 
 Each 0.1 of ε moves 2.1 (B⁰) / 1.9 (B⁺) points of lower-vertex D± X. The two flavors disagree by about
-2σ (3.5: 0.38 ± 0.14 against 0.08 ± 0.06); BaBar's D⁰ + D̄⁰ total is 1.6σ above Belle 2023's (3.5), so
+2σ (piece 3, point 3.5: 0.38 ± 0.14 against 0.08 ± 0.06); BaBar's D⁰ + D̄⁰ total is 1.6σ above Belle 2023's (piece 3, point 3.5), so
 part of the B⁰ value may be BaBar's. Expectation if the missing D\*\* are the cause: ε ≈ 2/3 × the D\*\*
 share of the lower-vertex charm (about 15–25 % by analogy with semileptonic decays), i.e. 0.1–0.17.
 
@@ -359,19 +589,21 @@ is isospin symmetric (the same 2/3 swap for D\*\*⁻ and D\*\*⁰); a separate �
 prior alone, because the free N₁ absorbs it in a D⁺ sample, while a common ε is constrained by the WC
 sample (B⁺ → D⁻X, 7.5 % of WC) and applied consistently to both flavors; BaBar's 2σ flavor difference,
 partly BaBar's own (its D⁰ total is 1.6σ above Belle 2023), is not imposed as a prior. Implementation:
-with the tuning code (B4); the per-flavor fit is a validation cross-check (piece 7).
+with the tuning code (B5); the per-flavor fit is a validation cross-check (design topic 7).
 
-### 3.4 The D(\*)D̄(\*)K\* lines and the S042.609 closure check (opened 2026-11-25)
+## 8. Point 4.4: composition of the DDK-star lines and the S042.609 closure check
+
+*The D(\*)D̄(\*)K\* lines and the S042.609 closure check. Discussion record, opened 2026-11-25.*
 
 *Context.* The decay file has 12 D(\*)D̄(\*)K\* lines per B flavor (B⁰ 664–677, B⁺ 4221–4234; 2.75 % of B
 decays per flavor) with round BFs: 2.5·10⁻³ for DD, D\*D, DD\* and 5·10⁻³ for D\*D\* (pattern 1:1:1:2),
-one fifth of that for the colour-suppressed neutral-pair lines. Nothing is measured; in 3.4 they stayed
+one fifth of that for the color-suppressed neutral-pair lines. Nothing is measured; in piece 3 (point 3.4) they stayed
 in the N₂ class, so N₂ scales their total together with PYTHIA's double-charm decays. Two things can be
 wrong: their total (handled by N₂) and their internal composition, which N₂ cannot change. For a D⁺
 sample the composition matters because a line with a D± among the B daughters gives a D⁺ candidate
 directly, a line with only a D\*± gives it through D\*⁺ → D⁺π⁰/γ (32 %), and neutral pairs hardly at all.
-3.4 also named one measurement as a closure check: LHCb's B⁰ → D⁰D̄⁰K⁺π⁻ (S042.609), which contains the
-colour-suppressed line 674 and PYTHIA decays.
+Piece-3 point 3.4 also named one measurement as a closure check: LHCb's B⁰ → D⁰D̄⁰K⁺π⁻ (S042.609), which contains the
+color-suppressed line 674 and PYTHIA decays.
 
 *Facts (collected 2026-11-25 by three readers, each checked by a second; scripts in the session
 scratchpad `p44/`).*
@@ -395,8 +627,8 @@ Symmetry estimate per line: B(K\* line) = R × B(measured D(\*)D̄(\*)K mode wit
 - The composition pattern is robust in every variant: the measured D(\*)D̄(\*)K modes are about 1:3:5:10
   (DD : D\*D : DD\* : D\*D\*), so the DD lines are relatively over-produced in the file (c of DD lines about
   half of the family average, D\*D\* lines about 1.3 times).
-- 3.7's per-line values (669: 0.28, 4221: 0.40) correspond to no phase-space factor; its family total of
-  2.1 / 2.3 % was not reproduced by either reading (2.9 % without, 0.9 % with the factor). 3.7's
+- Piece 3's per-line values (point 3.4; `docs/B1_PIECE3_REVIEW.md`, section 4.8) (669: 0.28, 4221: 0.40) correspond to no phase-space factor; its family total of
+  2.1 / 2.3 % was not reproduced by either reading (2.9 % without, 0.9 % with the factor). Piece 3's
   per-table maxima (4221 49 %, 11.5 %) are shares of the exclusive part of a table (as in
   `review_report`); of the full table they are at most about 6 % in large tables (29.5 % in a tiny WC
   hadB table).
@@ -427,7 +659,7 @@ Effect on the transfers (N₂ class total held at its prior, N₁ refitted in th
   3.8 for the N₂ class on average): no separate normalization is needed.
 - The one composition axis that matters for a D⁺ sample is the fraction of the family's rate in lines
   with a direct D± (DD vs D\*D\* in the D⁻D⁺K\*⁰ block; which meson is the D\* in the blocks with one
-  charged meson). Neutral pairs and the colour-suppressed lines do not matter (0.2 %).
+  charged meson). Neutral pairs and the color-suppressed lines do not matter (0.2 %).
 
 S042.609 closure (B⁰ → D⁰D̄⁰K⁺π⁻, LHCb definition: whole K⁺π⁻ spectrum, only the D\*⁻ region vetoed, no
 D\*⁰ feed-down): PDG 2026 (3.51 ± 0.47)·10⁻⁴ (= LHCb ratio 0.142 × S042.262). MC (generator truth +
@@ -448,7 +680,7 @@ Side finding: the B⁰ ψ(3770)K\*, ψ(3770)Kπ lines (593–607) have c = 1 (un
 S042.609 suggests they are high too.
 
 *Options (presented 2026-11-25).* Composition: (a) no parameter, left to the transfer term u; (b) one
-rate-conserving nuisance θ on the direct-D± share, prior −0.35 ± 0.35; (c) as (b) centred on the decay
+rate-conserving nuisance θ on the direct-D± share, prior −0.35 ± 0.35; (c) as (b) centered on the decay
 file, 0 ± 0.35; (d) per-line symmetry estimates as c, out of N₂. Closure: (i) S042.609 and the three
 PYTHIA-only channels as closure checks in the validation; (ii) S042.609 as a constraint on a
 PYTHIA-composition parameter.
@@ -459,15 +691,17 @@ variant, while the absolute level is uncertain by a factor 3 and stays with N₂
 that moves our transfers (CR → WC up to about 1.5 %). The four closure channels contain no D⁺ and pull in
 opposite directions (PYTHIA's b → cc̄s composition off by factors 2–3), so they are reported, not fitted;
 the unmeasured B⁰ ψ(3770)K\* lines (593–607) keep c = 1 ± 1 with a note. Implementation: with the tuning
-code (B4); the closure table in piece 7. *Note (2026-11-30, M1 of `docs/B0_MODEL_CODE_REVIEW.md`):* the
+code (B5); the closure table in design topic 7. *Note (2026-11-30, M1 of `docs/B1_MODEL_CODE_REVIEW.md`):* the
 unmeasured ψ(3770) lines (597–607; 4163–4169) are in N₂ (decision 3.3 of piece 3: charmonium of any mass),
 their 1 ± 1 is not drawn in the toys; 592–594 (ψ(3770)K⁰) are measured by isospin (c 0.503).
 
-### 3.5 The D₁(2420) decay table (opened 2026-11-25)
+## 9. Point 4.5: the D1(2420) decay table
+
+*Discussion record, opened 2026-11-25.*
 
 *Context.* A c corrects how often a B decays to a given set of daughters; it cannot correct how a
 daughter resonance decays afterwards. The decay file's D₁(2420) table (lines 9621–9638) gives
-D₁ → D\*π 59.9 % and D₁ → Dππ 40.1 %; the measurements of 3.7 say Dππ/D\*π is 0.83 ± 0.11 of the file's
+D₁ → D\*π 59.9 % and D₁ → Dππ 40.1 %; the measurements of piece 3 (point 3.7) say Dππ/D\*π is 0.83 ± 0.11 of the file's
 ratio. This matters for us because D₁ → Dππ produces a D± directly, while D₁ → D\*π produces it only
 through D\*± → D±π⁰/γ. Two things follow: the D⁺ yield from D₁ decays is off, and the line c of the D₁
 lines, which were built from PDG products through D₁ → D\*π and D₁ → Dππ (piece 2), absorbed the
@@ -476,7 +710,7 @@ inconsistency.
 *Facts (2026-11-25).*
 - Decay file, D₁(2420)⁰ (line 9632; D₁⁺ at 9621 by isospin): D\*⁺π⁻ 0.3994, D\*⁰π⁰ 0.1997, D⁰π⁺π⁻ 0.1719,
   D⁰π⁰π⁰ 0.1145, D⁺π⁻π⁰ 0.1145 ("modes with neutral pions inferred assuming isospin", comment line 9617).
-- Measured (3.7): Dππ/D\*π = 0.83 ± 0.11 of the file's (Belle 2023 arXiv:2211.09833 B⁺ 0.98 ± 0.17, B⁰
+- Measured (piece 3, point 3.7): Dππ/D\*π = 0.83 ± 0.11 of the file's (Belle 2023 arXiv:2211.09833 B⁺ 0.98 ± 0.17, B⁰
   0.77 ± 0.19; LHCb arXiv:1109.6831 0.68 ± 0.20). With the file's isospin pattern: B(D₁ → D\*π) = 0.643
   (D\*⁺π⁻ 0.429 ± 0.019), B(D₁ → Dππ) = 0.357. Ratio to the file: **w_D\*π = 1.074 ± 0.046, w_Dππ =
   0.889 ± 0.076** (one parameter: fully anti-correlated; total D₁ rate kept).
@@ -495,7 +729,7 @@ inconsistency.
 | 4318 B⁺ → D̄₁⁰π⁺ (exact, S041.214) | total, independent of the sub-decay | 0.783 | 0.783 |
 
   The two products of each D₁ℓν line agree once the sub-decay is corrected (0.945 / 0.948; 0.875 /
-  0.907), which is the measured ratio seen from another side. The four D₁D_s externals of 3.4 already
+  0.907), which is the measured ratio seen from another side. The four D₁D_s externals of piece 3 (point 3.4) already
   divide by 0.429 instead of 0.399, so they assume the corrected sub-decay: without the event weight,
   their D\*π branch is generated 7 % short. D₁τν (420, 4058) and D₁ρ (740, 4319) have no product; the
   weight applies to them as to every D₁(2420).
@@ -506,7 +740,7 @@ inconsistency.
   SR physics template D\*\*ℓν (B⁰ → D₁⁻ℓν, D₁⁻ → D⁻ππ: −11 % on that branch), which is outside the
   BBbar model.
 - Truth needed: `D_genMotherPDG` = D₁(2420) (±10413, ±10423) for a D directly from D₁; `D_genMotherPDG`
-  = D\*± or D\*⁰ and `D_genGMPDG` = D₁(2420) for a D through D\*. Both are in the ntuples (B.6).
+  = D\*± or D\*⁰ and `D_genGMPDG` = D₁(2420) for a D through D\*. Both are in the ntuples (`docs/B_DESIGN_REVIEW.md`, 'The reweighting model'; old plan B.6).
 
 *Options (presented 2026-11-25).* (a) event weight on every D₁(2420) decay (one nuisance) and the
 product c of the D₁ lines recomputed with the corrected table; (b) only the line c, no event weight;
@@ -514,12 +748,12 @@ product c of the D₁ lines recomputed with the corrected table; (b) only the li
 
 **Decision (2026-11-25): option (a), AGREED; the line c implemented on 2026-11-26.** Reasons: the only
 option consistent with the measured ratio, with the PDG products (the two products of each D₁ℓν line
-then agree) and with the 3.4 externals (which already divide by 0.429); one weight on two existing
-truth variables; the same weight belongs to the SR D\*\*ℓν template (B9).
+then agree) and with the piece-3 (point 3.4) externals (which already divide by 0.429); one weight on two existing
+truth variables; the same weight belongs to the SR D\*\*ℓν template (B10).
 
 *Implemented (2026-11-26).* New exception action `sub_decay` in `scripts/tools/pdg_match.py` (validated
 in `load_exceptions`; `DecayGraph.reweight` multiplies the lines of a resonance's block with n daughters
-by weights[n] and normalises again; applied before any product prediction or fold), documented in the
+by weights[n] and normalizes again; applied before any product prediction or fold), documented in the
 module docstring. One entry in `Samples/dec/pdg_exceptions.json` (99 → 100 entries): particles D_10,
 anti-D_10, D_1+, D_1−, weights {2: 1.0731, 3: 0.8907} (B(D₁ → D\*⁺π⁻) = 0.4286). `pdg_match.py` rerun.
 Changed rows of `b_mode_pdg_table.csv` (B⁰/B⁺ rows; anti-B rows follow):
@@ -534,7 +768,7 @@ Changed rows of `b_mode_pdg_table.csv` (B⁰/B⁺ rows; anti-B rows follow):
 | 693 | B⁰ → D̄\*⁰π⁻π⁺ (clamped remainder) | 0 ± 0.735 | 0 ± 0.743 | |
 
 Node closures that moved (pull before → after): S042.312 B⁰ → D̄\*⁰π⁻ℓν +5.2 → +5.7σ and S041.419 B⁺ →
-D\*⁻π⁺ℓν +3.9 → +4.3σ (more D₁ → D\*π; these totals were already flagged above PDG, M2, and are 4.6/4.7
+D\*⁻π⁺ℓν +3.9 → +4.3σ (more D₁ → D\*π; these totals were already flagged above PDG in piece 2, point M2, and are 4.6/4.7
 matters); S042.239 +1.2 → +1.4σ; S041.2 −0.85 → −0.66σ; the others below 0.05σ. `b_mode_pdg_review.csv` 46
 lines, `b_mode_pdg_nodes.csv` 28 lines, `b_mode_isospin_check.csv` 8 lines changed. Tests: new
 `test_d1_sub_decay_45`; `test_real_semileptonic` and the D₁π share in `test_real_review_fixes` updated to
@@ -553,7 +787,7 @@ the event weight and the c of these lines.
      from 0.162 to about 0.16: negligible.
    - D_s1(2460) (D_s1, line 9724): file D_s\*π⁰ 0.80, D_sγ 0.20; PDG 48 ± 11 %, 18 ± 4 %, D_sπ⁺π⁻ 4.3 %,
      D_s0\*γ 3.7 %: within the errors, and no D± is produced. D_s0\*(2317) → D_sπ⁰ 100 % (the
-     sub-decay uncertainty is the 20 % of exception D2). D_s2\*(2573): DK 0.9, D\*K 0.1, PDG only limits.
+     sub-decay uncertainty is the 20 % of exception D2 of piece 2). D_s2\*(2573): DK 0.9, D\*K 0.1, PDG only limits.
    - D\*(2010), D\*(2007): equal to PDG (the D(\*)ηℓν note, Table 4.1).
    So D₁(2420) is the only excited state with a measured inconsistency in its decay table; it is
    also the one whose two channels give the D⁺ in different ways (directly or through D\*).
@@ -563,14 +797,16 @@ the event weight and the c of these lines.
    isospin swap holds for two-body D\*\* → D⁽\*⁾π decays; D₁ → Dππ swaps only in the D⁺π⁻π⁰ / D⁰π⁺π⁰
    channels (29 % of Dππ in the file), so D₁ swaps in about 0.643 × 2/3 + 0.357 × 0.29 = 0.53 of its
    decays. The expectation for ε moves from 0.10–0.17 to about 0.08–0.15, well inside the prior
-   0.2 ± 0.2. (iii) A D\*\* also adds a pion; for D₁ → Dππ two. ε does not add them (stated in 3.3);
+   0.2 ± 0.2. (iii) A D\*\* also adds a pion; for D₁ → Dππ two. ε does not add them (stated in 4.3);
    the multiplicity slope a and the transfer term carry it.
 
-### 3.6 r_SL, τ modes, D\*\* targets and normalization modes (opened 2026-11-26)
+## 10. Point 4.6: semileptonic parameters, tau modes and targets
+
+*r_SL, τ modes, D\*\* targets and normalization modes. Discussion record, opened 2026-11-26.*
 
 *Context.* Semileptonic B decays enter our samples mostly through the comb ℓ side: the lepton of one B
 is paired with a D from the other B. The model so far has one parameter r_SL for every decay with a
-lepton daughter (B.6). This point decides (a) whether one r_SL is enough or the semileptonic family
+lepton daughter (old plan B.6; now `docs/B_DESIGN_REVIEW.md`, 'The reweighting model'). This point decides (a) whether one r_SL is enough or the semileptonic family
 must be split; (b) how the τ modes are corrected (their decay-file rates come from theory ratios, and
 correcting them with measured rates would feed the R(D) anomaly that our analysis tests into the
 background; the D\*\*τν lines are about 6 times too high, the user confirmed they must be corrected with
@@ -677,7 +913,7 @@ c3 SLME recipe values. (d) d1 PDG per flavor; d2 isospin (B⁰ HFLAV, B⁺ = 1.0
 D(\*)τν correction uses the **SM** R(D), not the measured value; the correction of B → Dτν (B⁰ → D⁻τ⁺ν is
 the signal, B⁺ → D̄⁰τ⁺ν its isospin partner) is applied **only in this background study** (the BBbar
 model: comb and hadB), **never** to the signal in the signal region or in the final signal fit, whose
-rate is the quantity measured; at B9 decide whether the comb part of B⁰ → D⁻τν should instead follow
+rate is the quantity measured; at B10 decide whether the comb part of B⁰ → D⁻τν should instead follow
 the fitted R(D⁺). Reasons: (a) the only residual a single r_SL leaves is broad D\*\* + gap (same transfer
 as each other, different from D, D\*, narrow D\*\*); (b) measured τ rates would put the tested R(D)
 excess into the background (and partly count overlapping data twice); LHCb's R(D\*\*⁰₁,₂) is the only
@@ -691,7 +927,7 @@ the module docstring and validated in `load_exceptions`: `override` (an external
 PDG c of a line; the PDG result stays visible: exact entries appended to `pdgids`, products in
 `c_prod`) and `tau_ratio` (c = R × c_partner × BF_MC(partner) / BF_MC(line), σ_c = relative × c, optional
 flag). Both act inside the block match, before the node pass, so remainders and closures use them.
-`Samples/dec/pdg_exceptions.json`: 100 → 134 entries (+24 `override`, +12 `tau_ratio`; the two M2
+`Samples/dec/pdg_exceptions.json`: 100 → 134 entries (+24 `override`, +12 `tau_ratio`; the two piece-2 (M2)
 `isospin` entries of B⁰ → D₀\*⁻ℓν removed, replaced by overrides). Values (per light lepton): B⁰ D\*ℓν
 4.90 ± 0.11 %, Dℓν 2.11 ± 0.05 %; B⁺ D̄\*⁰ℓν 5.272 ± 0.159 %, D̄⁰ℓν 2.270 ± 0.070 %; D\*\*ℓν B⁺ (B⁰) D₁
 0.630 ± 0.045 (0.585 ± 0.043), D₂\* 0.318 ± 0.023 (0.296 ± 0.022), D₁′ 0.278 ± 0.044 (0.258 ± 0.041), D₀\*
@@ -719,7 +955,7 @@ flag). Both act inside the block match, before the node pass, so remainders and 
 D\*\*τν total per flavor: 0.66 % → 0.135 % (B⁰), 0.144 % (B⁺). Node closures that moved: the PDG τ
 entries now pull −3.1σ (S042.390 B⁰ D\*τν) and −2.6σ (S041.499 B⁺), −0.65σ and −0.39σ for Dτν (expected:
 SM against measured); B⁰ → D̄\*⁰π⁻ℓν (S042.312) +5.7 → +1.8σ, B⁺ → D\*⁻π⁺ℓν (S041.419) +4.3 → +3.5σ, B⁺ →
-D⁻π⁺ℓν (S041.418) −1.6 → −3.5σ, B⁰ → D̄⁰π⁻ℓν (S042.311) −3.5 → −3.7σ (the D(\*)πℓν totals, M2, for 4.7);
+D⁻π⁺ℓν (S041.418) −1.6 → −3.5σ, B⁰ → D̄⁰π⁻ℓν (S042.311) −3.5 → −3.7σ (the D(\*)πℓν totals, piece-2 point M2, for 4.7);
 S041.145 +1.0σ, S041.146 −1.2σ (PDG per flavor against isospin). Comb + hadB yield, first order: CR
 −2.70 % (τ −1.86, D\*\*ℓν −0.67, D(\*)ℓν −0.23, gap remainders +0.05), SR −2.91 %, WC −4.06 %; transfers
 CR → SR −0.21 %, CR → WC −1.36 %. Light-lepton b → c semileptonic sums now B⁰ 9.25 %, B⁺ 9.98 % (gap room
@@ -730,7 +966,9 @@ for 4.7). Tests: `test_real_semileptonic` rewritten for 4.6 (overrides, ratios, 
 **Rule for the analysis code (2026-11-26):** rows flagged `bkg_model_only` (B → Dτν and conjugates)
 are corrected in the BBbar model only; the signal component of the SR fit never uses their c.
 
-### 3.7 Semileptonic gap modes (opened 2026-11-26)
+## 11. Point 4.7: semileptonic gap modes
+
+*Discussion record, opened 2026-11-26.*
 
 *Context.* The measured inclusive B → X_cℓν rate exceeds the sum of the measured exclusive modes (D, D\*,
 D\*\*) by about 2 % of B decays per flavor: the "gap". Generic MC fills it with unmeasured decays: in our
@@ -849,11 +1087,11 @@ recommendation; the one place where it conflicts with measurements (non-resonant
 paragraph) is covered by a nuisance and raised with SLME by the user (note for the working group:
 `docs/SLME_NONRESONANT_DPILNU_NOTE.md`, added to the repository on 2026-11-26; a PDF copy is with the user); the r_broad+gap prior follows the 100 % the xwiki text assigns
 to the gap modes and costs nothing if the CR and WC constrain the parameter (to be checked by the Fisher
-run of B3); the τ gap is small and broad.
+run of B4); the τ gap is small and broad.
 
 *Implemented (2026-11-26).* `scripts/tools/pdg_match.py`: `override` accepts value 0 (masking a line).
 `Samples/dec/pdg_exceptions.json` 134 → 166 entries: +40 `override` (non-resonant D(\*)π 16 lines at 0,
-D(\*)η 8 lines, D(\*)ππ π⁰ lines 16), the 8 M2 `force_class` entries of the non-resonant lines removed, the two
+D(\*)η 8 lines, D(\*)ππ π⁰ lines 16), the 8 piece-2 (M2) `force_class` entries of the non-resonant lines removed, the two
 D₀\*ℓν overrides changed to 0.08 ± 0.10 %. Each reason names the xwiki table. Changed rows (e lines shown; μ
 lines and anti-B rows the same):
 
@@ -879,7 +1117,9 @@ CR → WC +2.9 %. Tests: `test_real_semileptonic` (masked lines, D(\*)η, D(\*)�
 Note for the toys (4.1, 4.2): the gap lines' rate uncertainty is carried by r_broad+gap and the composition
 nuisances; their σ_c is documented in the table but not drawn again in the toys.
 
-### 3.8 Form-factor reweighting (HAMMER) (opened 2026-11-26)
+## 12. Point 4.8: form-factor reweighting (HAMMER)
+
+*Discussion record, opened 2026-11-26.*
 
 *Context.* Points 4.1–4.7 change only the **rates** of decay-file lines. A semileptonic line also has a
 **shape**: the form factors (FF) of its EvtGen model set the q², lepton-momentum and D-momentum spectra,
@@ -936,7 +1176,7 @@ the same models and parameters; equal string for string to Table 4.6 of the D(\*
 - **Size estimate for the BBbar model** (helicity-amplitude calculation for D\*ℓν in the Υ(4S) frame; the
   decay-file BGL gives physical FFs, h_A1(1) = 0.86–0.91, R1(1) = 1.18–1.29): moving to data-driven CLN fits
   (proxy for BLPRXP, which needs HAMMER) changes the fraction of leptons above p\*_ℓ = 0.8–1.2 GeV by
-  +0.5 to +1.4 % (HFLAV 2019) or +1 to +3 % (HFLAV 2016); D ℓν ≤ 0.25 %. With the shares of 3.6: yields
+  +0.5 to +1.4 % (HFLAV 2019) or +1 to +3 % (HFLAV 2016); D ℓν ≤ 0.25 %. With the shares of 4.6: yields
   0.1–0.3 % (CR, SR), 0.2–0.6 % (WC); transfers CR → SR ≈ 0.1–0.3 %, CR → WC ≈ 0.2–0.6 % (up to ≈ 1 % if the
   HFLAV 2023 BGL fits, whose convention could not be reproduced, are right: an uncertainty of a factor 2–3
   until HAMMER is run). Broad D\*\*, leading-order proxy: target central shift ≈ −1 % on the lepton fraction,
@@ -996,7 +1236,7 @@ removes (to-do below). (2) Workspace modifiers: to-do items (below). (3) MCAmbul
 (release-09 numbers while the README links `main`), not a blocker. (4) The reprocessing list: still
 needed, now with the MCAmbulance inputs (`docs/NEXT_REPROCESSING.md`, 2026-11-27 item).
 
-*To-do for the SR fit (B9; development items, not anomalies).*
+*To-do for the SR fit (B10; development items, not anomalies).*
 - HAMMER on the signal and own-B templates: D⁻τν (signal), D⁻ℓν (normalization), D\*τν, D\*ℓν → BLPRXP
   (9 eigen-NPs, one set for ℓ and τ); D\*\*ℓν/τν → BLR (narrow 4, broad 3 NPs); MCAmbulance on D₀\*/D₁′ℓν/τν. The
   same weights on the own-B components in the CR and WC, and (decision below) on every semileptonic decay of the
@@ -1009,7 +1249,7 @@ needed, now with the MCAmbulance inputs (`docs/NEXT_REPROCESSING.md`, 2026-11-27
 global SR step (to-do above); this point only decides what the BBbar model does for comb.
 (a) No FF or lineshape weights for comb in the BBbar model. Comb FF effects (estimated 0.1–0.6 % on the
 transfers, broad D\*\* mostly inside r_broad+gap) are covered by r_SL, r_broad+gap and the kinematic tuning;
-the size estimate is recorded and checked in B3 (Fisher run). At the next reprocessing store the
+the size estimate is recorded and checked in B4 (Fisher run). At the next reprocessing store the
 MCAmbulance inputs for both B mesons, so MCAmbulance (the working-group recommendation for D\*\*ℓν) can then
 also be applied to comb D\*\*ℓν, and a comb HAMMER cross-check becomes possible if the four-vectors are stored.
 (b) As (a), plus explicit shape-only nuisances for comb FF now (proxy maps in reconstructed p\*_ℓ, p\*_D).
@@ -1035,45 +1275,42 @@ property of the decay, so the target is one global set of weights for both B mes
 the other B is stored the comb effect is subleading and inside the existing priors; adding comb FF
 nuisances now (b) would add parameters below the existing priors; storing the truth for both B (not
 only the own B, (c)) is cheap and lets the SR HAMMER step reweight comb consistently. Nothing to implement
-in piece 4. Follow-ups: the to-do list above (B9), the reprocessing items, the B3 size check.
+in piece 4. Follow-ups: the to-do list above (B10), the reprocessing items, the B4 size check.
 
-## 4. Piece 4: summary and what passes on (2026-11-27)
+## 13. Decision table in full (2026-11-27)
 
-All eight points are AGREED; the rate corrections of 4.5–4.7 are implemented in `pdg_match.py` and the
-exceptions file (166 entries; tests 38 + 15 pass). The model, as it now stands:
+*The decision table as it stood at the end of piece 4 (old section 1), with the full decision text and current values; step and section names updated.*
 
-- **How corrections enter (4.1).** Every c is a nominal event weight in all samples (CR, WC, SR). The σ_c are
-  not free parameters: toys of all c, drawn from the source model of 4.2, go through the linearized tuning
-  into the SR prediction and enter the SR prior as a few eigen-NPs (shared with the SR templates at B9). No
-  unitarity rescaling; N₁ free and compared with k = 1.10 (B⁰) / 1.13 (B⁺) (exclusive-line loss 4.75 / 5.59 % of B decays); N₂ = 0.93 ± 0.13 and r_s = 1.00 ±
-  0.25 (ρ = −0.6) start at their prior centres.
-- **Correlations (4.2).** Each c is a sum of named sources (construction correlations plus documented common
-  components). Transfers move by about 0.4 % (CR → SR) and 0.8–1.0 % (CR → WC).
-- **Hadronic parameters.** ε = 0.2 ± 0.2 for PYTHIA single charm (4.3, w_same = 1 − ε, w_other = 1 + εR,
-  R = 6.0 / 7.5); θ = −0.35 ± 0.35 for the D(\*)D̄(\*)K\* composition with closure checks S042.609 and the
-  ΛcΛ̄cK, D_sD_sK lines in piece 7 (4.4); D₁(2420) decay table D\*π × 1.073, Dππ × 0.891 (4.5, event weight on
-  `D_genMotherPDG`/`D_genGMPDG`, DONE in the c).
-- **Semileptonic parameters.** r_SL (D, D\*, narrow D\*\* ℓν; 1.00 ± 0.05) and r_broad+gap (1.0 ± 0.86
-  lognormal); D(\*)ℓν, D\*\*ℓν to HFLAV 2023 (B⁺ = 1.076 × B⁰); τ lines = SM R × the light-lepton c (D τν
-  `bkg_model_only`: never in the SR signal template or the signal fit); D\*\*τν with LHCb-scaled or theory R
-  (4.6); gap rates from the Belle II xwiki table, non-resonant D(\*)πℓν masked, composition nuisances
-  D/D\*, non-resonant D(\*)π, η/ππ, a gap-model shape nuisance from a proxy reweighting (4.7); no FF or
-  lineshape weights for comb now, one global HAMMER + MCAmbulance set for both B later (4.8).
-- **Semileptonic sums** per light lepton: B⁰ 10.26 %, B⁺ 11.04 % (xwiki 10.27, 11.05).
+| # | Point | Status | Decision and current values |
+|---|---|---|---|
+| 4.1 | How the corrections enter: event weights, prior widths, or both; the total B rate (unitarity); starting values of N₂, r_s (open from piece 3, point 3.2) | AGREED (2026-11-24), [section 5](#5-point-41-how-the-corrections-enter) | (a1) every c is applied as a nominal event weight in all samples (CR, WC, SR); (b3) the σ_c are not free in the tuning: toys of all c (with the 4.2 correlations) are propagated through the linearized tuning into the SR prediction, and the resulting covariance enters the SR prior as a few eigen-NPs (to be shared with the SR physics templates at B10); a Fisher run with the leading ~20–50 BFs as constrained NPs is a diagnostic in step B4; (c1) no unitarity rescaling: N₁, N₂ are absolute rate scales, N₁ free; the fitted N₁ is compared with k = 1.10 (B⁰) / 1.13 (B⁺) (exclusive-line loss 4.75 / 5.59 % of B decays after 4.5–4.7, 2026-11-27; 1.11 / 1.14 on 2026-11-24); (D) starting values = prior centers: N₂ = 0.93, r_s = 1.00, N₁ = 1, a = 0 |
+| 4.2 | Correlations between corrections (e/μ, isospin-derived c, BaBar 2011 D D̄ K, the LHCb D_s externals, shared sub-decay BFs, node remainders, D\* BFs) | AGREED (2026-11-25), [section 6](#6-point-42-correlations-between-the-corrections) | option (b): each c is written as a sum of named sources and the toys draw the sources: construction correlations (one variable per physical BF for e/μ, conjugates, shared PDG entries, isospin copies; node remainders and LHCb externals recomputed from their drawn inputs) plus the documented common components (BaBar 2011 common ≈ 6 % per mode, LHCb component model, D_s0\* 20 %, φπ rescaling fractions, PDG fit matrices, D-species sub-decay normalizations, one f₀₀/f₊₋ term, B⁰/B⁺ semileptonic correlation with its value set in 4.6); r_s drawn together with the externals; sources also present in the SR fit shared with it at B10. Effect: transfer CR → SR about 0.38–0.40 %, CR → WC about 0.8–1.0 %; yield 1.3 → up to about 1.9 % |
+| 4.3 | Isospin parameter for PYTHIA single-charm decays (piece 3, point 3.5) | AGREED (2026-11-25), [section 7](#7-point-43-isospin-parameter-for-pythia-single-charm-decays) | option (a): one common ε for B⁰ and B⁺, Gaussian prior **ε = 0.2 ± 0.2** (start at 0.2); applies to PYTHIA hadronic decays with one charm hadron that is a D or D\* among the B daughters; w_same = 1 − ε (charm meson of the spectator's isospin), w_other = 1 + ε·R with R = N_same/N_other from generator truth (B⁰ 6.0, B⁺ 7.5), so the PYTHIA single-charm rate per flavor is kept; two separate ε (BaBar priors 0.40 ± 0.15, 0.13 ± 0.06, or 0.2 ± 0.2 each) as a validation cross-check |
+| 4.4 | Composition nuisance for D(\*)D̄(\*)K\* (piece 3, point 3.4) and the S042.609 closure check | AGREED (2026-11-25), [section 8](#8-point-44-composition-of-the-ddk-star-lines-and-the-s042609-closure-check) | (b): one rate-conserving nuisance θ on the share of the D(\*)D̄(\*)K\* family (B⁰ 664–677, B⁺ 4221–4234, conjugates) in lines with a D± among the B daughters (664, 666, 669, 670, 671, 4221, 4222, 4231, 4232, 4233): w_direct = 1 + θ, w_rest = 1 − θ·BF_direct/BF_rest per flavor (family total stays with N₂); common to B⁰ and B⁺; Gaussian prior **θ = −0.35 ± 0.35** (centered on the measured D(\*)D̄(\*)K pattern, decay file at 1σ). (i): S042.609, Λ_cΛ̄_cK⁰, Λ_cΛ̄_cK⁺ and D_s⁺D_s⁻K⁺ are closure checks in the validation (design topic 7), not constraints; MC/measured now 2.95 ± 0.40, 0.61 ± 0.15, 0.44 ± 0.08, 3.3 ± 1.2 |
+| 4.5 | The D₁(2420) decay table (piece 3, point 3.7): event weight on `D_genMotherPDG` | AGREED (2026-11-25); line c DONE (2026-11-26), [section 9](#9-point-45-the-d12420-decay-table) | (a): every D₁(2420) decay is reweighted, D\*π × **1.073**, Dππ × **0.891** (one nuisance, ±0.046 / ±0.076 anti-correlated; total D₁ rate kept), from `D_genMotherPDG` = D₁ (D from Dππ) or `D_genMotherPDG` = D\* and `D_genGMPDG` = D₁ (D through D\*π), in all samples and, at B10, in the D\*\*ℓν template; the product c through D₁ use the corrected table (`sub_decay` exception): D₁ℓν B⁰ 0.959 → 0.946, B⁺ 0.909 → 0.881 (since 4.6 only the product c; the D₁ℓν line c is the HFLAV override 0.832), B⁰ D₁π 0.621 → 0.697 |
+| 4.6 | r_SL: one parameter or a split; τ modes; D\*\* targets; normalization-mode values | AGREED (2026-11-26); (b)–(d) DONE (2026-11-26), [section 10](#10-point-46-semileptonic-parameters-tau-modes-and-targets) | (a2) two semileptonic parameters: **r_SL** for D, D\*, narrow D\*\* ℓν (B⁰ and B⁺ common, prior 1.00 ± 0.05; Fisher in B4 decides prior or free) and **r_broad+gap** for broad D\*\* + gap ℓν (prior in 4.7); τ lines follow their light-lepton partner × R. (b1) D(\*)τν = **SM** R (0.296, 0.254) × the light-lepton c, 15 % prior; **B → Dτν correction for the background model only, never in the SR signal template or the signal fit** (flag `bkg_model_only`; at B10 decide whether its comb part follows the fitted R(D⁺)); (b4) D\*\*τν = R × D\*\*ℓν, R = LHCb-scaled theory for D₁ (0.144), D₂\* (0.101) ± 30 %, theory for D₀\* (0.08), D₁′ (0.05) ± 50 %; τ gap → 4.7. (c2) D\*\*ℓν = HFLAV 2023 isospin averages. (d2) D(\*)ℓν: B⁰ HFLAV isospin-combined (4.90, 2.11 %), B⁺ = 1.076 × B⁰ ± 2 % |
+| 4.7 | Semileptonic gap modes (Belle II recommendation) | AGREED (2026-11-26); (a) DONE (2026-11-26), [section 11](#11-point-47-semileptonic-gap-modes) | recommendation = Belle II xwiki HFLAV 2023 table (2026-11-17). (a) gap rates: Dη = D\*η 0.88 % (B⁰) / 0.92 % (B⁺) per light lepton (100 %), D(\*)ππ to the xwiki totals (0.07 / 0.20 %, B⁺ 0.07 / 0.22 %) keeping the PDG-measured π⁺π⁻ lines, non-resonant D(\*)πℓν masked (c = 0), D_s(\*)Kℓν at PDG c, D₀\*ℓν aligned to 0.08 % (± 0.10 % kept); (b) r_broad+gap prior 1.0 ± 0.86 lognormal; (c) rate-conserving nuisances D/D\* ± 50 %, non-resonant D(\*)π 0 ↔ measured remainder, η/ππ ± 50 %; no τ gap; (d) rates only, gap-model shape nuisance from a proxy reweighting; ask SLME for unskimmed MC16rd mdst of the dedicated samples; truth four-vectors at the next reprocessing; non-resonant D(\*)π issue reported to SLME by the user |
+| 4.8 | Form-factor reweighting (HAMMER): in this model or a global correction | AGREED (2026-11-27), [section 12](#12-point-48-form-factor-reweighting-hammer) | (a), sharpened: FF (HAMMER: BLPRXP for D(\*)ℓν/τν, BLR for D\*\*) and lineshape (MCAmbulance: D₀\*, D₁′) weights attach to **decays, not to the candidate's role**: once the truth exists they apply to every semileptonic B decay of the event (event weight = product over the two B), in all regions, as one global correction set up with the SR HAMMER step (B10). Now: no comb FF weights in the BBbar model (truth missing; estimated 0.1–0.6 % on the transfers, possibly ×2–3) — covered by r_SL, r_broad+gap and the kinematic tuning, size checked in the B4 Fisher run. Next reprocessing: MCAmbulance inputs and four-vectors for both B (planned input, `docs/NEXT_REPROCESSING.md`). MCAmbulance D₁′ width: renormalize D₁′ℓν weights (or set rel08 `m_nom`/`g_nom`); question to the developer optional |
 
-What passes on:
+Order agreed on 2026-11-22: 4.1 first (every later point is written in its terms), then 4.2, the
+hadronic points 4.3–4.5, then the semileptonic points 4.6–4.8 (they wait for the recommendation and
+are the larger yield: 45–77 % of the comb ℓ side is semileptonic).
 
-- **To the code (B4 tuning, and a module for the model weights):** the ε, θ and D₁ event weights; r_SL and
-  r_broad+gap as parameters with their priors; the 4.7 composition nuisances and the gap-shape proxy; the
-  toy machinery of 4.1/4.2; the `bkg_model_only` rule.
-- **To B3 (Fisher run):** r_SL, r_broad+gap, ε (prior or free); the comb FF size check (4.8).
-- **To piece 7 (validation):** the closure checks of 4.4; the D(\*)πℓν node tension of 4.7.
-- **To B9 (SR hand-over):** whether the comb part of B⁰ → D⁻τν follows the fitted R(D⁺); sharing of NPs with
-  the SR templates; the SR to-do list of 3.8 (HAMMER, MCAmbulance, workspace modifiers); carrying the global
-  weights (PDG c, D₁ table and the other confident corrections) into the SR templates.
-- **Outside the analysis:** the SLME question on non-resonant D(\*)πℓν (`docs/SLME_NONRESONANT_DPILNU_NOTE.md`,
-  raised by the user) and the request for unskimmed MC16rd gap samples; the MCAmbulance width question.
-- **Next reprocessing** (`docs/NEXT_REPROCESSING.md`): signed ancestor-B PDG, daughter count, 10 slots;
-  the true B-daughter four-vectors and MCAmbulance inputs for both B; `mcDaughter(0, M)`.
-- **Part C / H3:** the inclusive D-decay composition (raised 2026-11-23).
+## 14. Map from the old section numbers
 
+| Old (`docs/B0_PIECE4_REVIEW.md`) | Now |
+|---|---|
+| 1. Decisions | section 3 (one-line decisions); section 13 (full text) |
+| 2.1 Belle II notes read for piece 4 | section 4 |
+| 2.2 Facts for 4.1 | section 5, "Facts for 4.1" |
+| 2.3 Facts for 4.2 | section 6, "Facts for 4.2" |
+| 3.1 How the corrections enter | section 5 |
+| 3.2 Correlations between the corrections | section 6 |
+| 3.3 Isospin parameter for PYTHIA single-charm decays | section 7 |
+| 3.4 The D(\*)D̄(\*)K\* lines and the S042.609 closure check | section 8 |
+| 3.5 The D₁(2420) decay table | section 9 |
+| 3.6 r_SL, τ modes, D\*\* targets and normalization modes | section 10 |
+| 3.7 Semileptonic gap modes | section 11 |
+| 3.8 Form-factor reweighting (HAMMER) | section 12 |
+| 4. Piece 4: summary and what passes on | section 1 |
+| old plan B.13, piece-4 row | status lines at the top |

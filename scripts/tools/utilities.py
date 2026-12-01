@@ -1850,8 +1850,8 @@ def classify_mc_KL(df):
 #
 # One CSV per sample / B charge / side, listing every distinct decay mode of the ancestor B of
 # the D (side 'D') or of the lepton (side 'ell'), with its candidate count. These are the input
-# for matching MC decays to the lines of DECAY_BELLE2.DEC (step B0 of
-# docs/BDT_OPTIMIZATION_AND_BBBAR_PLAN.md).
+# for matching MC decays to the lines of DECAY_BELLE2.DEC (step B1 of docs/PLAN_B_BBBAR_MODEL.md;
+# details in docs/B1_PIECE1_REVIEW.md).
 #
 # * Signed PDG codes are kept: abs() would merge different decays, e.g. B+ -> D- pi+ pi+ and
 #   B+ -> D+ pi- pi+, and loses the B flavor (sum of daughter charges) needed to match the

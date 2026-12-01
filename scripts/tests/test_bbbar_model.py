@@ -1,4 +1,4 @@
-"""Tests of scripts/tools/bbbar_model.py (B0 model code, point M1: line lookup and model classes).
+"""Tests of scripts/tools/bbbar_model.py (B1 model code, point M1: line lookup and model classes).
 
 Run: python3 scripts/tests/test_bbbar_model.py. Needs numpy and pandas; reads the decay file, the PDG
 comparison table and the sample tables in csv_output (no ntuples, no network). The share test classifies
@@ -53,7 +53,7 @@ def test_every_row_has_a_class():
     pos = rows()
     pos = pos[pos['bf_mc'] > 0]
     counts = pos['m_class'].value_counts()
-    # numbers of M1 fact 6 (docs/B0_MODEL_CODE_REVIEW.md, 2026-11-30)
+    # numbers of M1 fact 6 (docs/B1_MODEL_CODE_REVIEW.md, 2026-11-30)
     expect = {'meas_exact': 272, 'meas_product': 27, 'meas_node': 89, 'meas_nonres': 11, 'meas_isospin': 2,
               'meas_external': 22, 'n1_excl': 78, 'n2_excl': 92, 'n2_ds_excl': 16, 'n2_theta_direct': 10,
               'n2_theta_rest': 14, 'charmless_excl': 1637, 'veto': 3, 'xu_lnu': 4, 'sl_rsl': 16,
@@ -217,7 +217,7 @@ def test_classify_side_and_samples():
 
 
 def test_share_table():
-    """Reproduces the M1 share table of docs/B0_MODEL_CODE_REVIEW.md (raw shares, 0.1 % rounding)."""
+    """Reproduces the M1 share table of docs/B1_MODEL_CODE_REVIEW.md (raw shares, 0.1 % rounding)."""
     paths = sorted(glob.glob(os.path.join(CSV_DIR, 'bbbar_modes_*.csv')))
     assert len(paths) == 12
     s = bm.class_shares(paths, model())
@@ -337,7 +337,7 @@ def test_side_weight_rules():
 
 
 def test_first_order_effects():
-    """eps and theta reproduce the M2 facts (raw MC, comb both sides, docs/B0_MODEL_CODE_REVIEW.md M2)."""
+    """eps and theta reproduce the M2 facts (raw MC, comb both sides, docs/B1_MODEL_CODE_REVIEW.md M2)."""
     W = weights()
     e = bm.first_order_change(classified(), W, bm.neutral_params(eps=0.2))
     assert abs(e['combCR'] + 4.409) < 0.01 and abs(e['SR'] + 2.863) < 0.01 and abs(e['WC'] - 1.455) < 0.01, e

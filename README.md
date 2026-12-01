@@ -4,6 +4,8 @@
 
 # inclusive_R_D
 
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+
 Belle II analysis code for measuring \(R(D^{\pm})\) with an inclusive-tagging
 method. The signal-side candidate is reconstructed from a charged D meson and
 a lepton, while the tag side is inferred from rest-of-event (ROE) masks rather
@@ -40,14 +42,15 @@ Before that reprocessing, read `docs/NEXT_REPROCESSING.md` (variables to add to 
 | `scripts/tools/fitting.py` | Templates, `pyhf` workspaces, D-mass fit, pull linearity, `pyhf_utils`, `toy_utils` |
 | `scripts/tools/plotting.py` | Colormap, PID-weight heatmap, the `mpl` data/MC plotting class, fit-projection plots |
 | `scripts/tools/bdt_cut_optimization.py` | BDT working-point optimization (driven by `Notebooks/7_bdt_cut_optimization.ipynb`) |
-| `scripts/tools/decay_table.py`, `scripts/tools/pdg_match.py`, `scripts/tools/bbbar_model.py` | BBbar model step B0: decay-file parser and classification; PDG comparison and per-line corrections (`Samples/dec/pdg_exceptions.json`); line lookup, model classes and weights of B decays (M1, M2, `docs/B0_MODEL_CODE_REVIEW.md`; generator constants `Samples/dec/bbbar_model_norms.json` from `scripts/mc_truth/model_norms.py`) |
+| `scripts/tools/decay_table.py`, `scripts/tools/pdg_match.py`, `scripts/tools/bbbar_model.py` | BBbar model step B1 (the decay-table step): decay-file parser and classification; PDG comparison and per-line corrections (`Samples/dec/pdg_exceptions.json`); line lookup, model classes and weights of B decays (M1, M2, `docs/B1_MODEL_CODE_REVIEW.md`; generator constants `Samples/dec/bbbar_model_norms.json` from `scripts/mc_truth/model_norms.py`) |
 | `scripts/mc_truth/` | Generator truth of MC16rd B decays (basf2 steering and analysis) |
 | `scripts/tests/` | Standalone tests for the modules in `scripts/tools/` |
 | `csv_output/` | Committed decision tables of the BBbar model: decay-mode tables per sample (`bbbar_modes_*.csv`, written by `utilities.export_bbbar_decay_mode_tables`), PDG comparison and per-line c (`b_mode_pdg_*.csv`, `b_mode_isospin_check.csv`, written by `scripts/tools/pdg_match.py`), generator-truth summary (`truth_b_decays_summary.csv`); the code writes here by absolute path (`utilities.CSV_DIR`, `pdg_match.CSV_DIR`), whatever the working directory. Moved from `Notebooks/Plotting/csv_output/` on 2026-11-28 |
 | `Notebooks/` | Training-set preparation, PID studies, truth checks, fitting examples, and validation plots |
 | `Fit_toys/` | Toy-fit workflow and example workspaces |
 | `docs/ANALYSIS_CONTEXT.md` | Physics categories, fit model, control regions, open issues, and editing guardrails |
-| `docs/BDT_OPTIMIZATION_AND_BBBAR_PLAN.md` | Plan and status of the BDT optimization and the BBbar background model; the B0 review records are `docs/B0_PIECE*_REVIEW.md` and, for the coding of the model, `docs/B0_MODEL_CODE_REVIEW.md`, the next-session prompt `docs/NEXT_SESSION.md` |
+| `docs/README.md` | Index of the documentation: reading order, one line per document, status labels |
+| `docs/PLAN_A_SR_BDT_CUT.md`, `docs/PLAN_B_BBBAR_MODEL.md`, `docs/PLAN_C_KL_CHECK.md` | Plans and status of Part A (signal-region BDT cut optimization, DONE), Part B (combinatorial control region and BBbar background model) and Part C (global K_L check); the details are in the review files: `docs/B_DESIGN_REVIEW.md` (design of Part B), `docs/B1_PIECE*_REVIEW.md` (step B1, the decay-table step) and, for the coding of the model, `docs/B1_MODEL_CODE_REVIEW.md`, `docs/C_KL_CHECK_REVIEW.md`; the next-session prompt is `docs/NEXT_SESSION.md` |
 | `Old_scripts/` | Superseded implementations retained for reference; do not use as the default workflow |
 | `Samples/` | Local grid ntuples (never commit these; create/download locally); exception: the committed inputs `Samples/dec/` (decay file, evt.pdl, PDG cache, exceptions) and `Samples/mc_truth/` (generator-truth files) |
 

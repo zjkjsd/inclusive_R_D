@@ -1,12 +1,12 @@
-"""BBbar background model: line lookup and model classes of B decays (B0 model code, point M1).
+"""BBbar background model: line lookup and model classes of B decays (B1 model code, point M1).
 
 Every B decay of an event (side, b_abs, 7-slot daughter list) is turned into
   - its row of the PDG comparison table `csv_output/b_mode_pdg_table.csv` (exclusive decays),
   - its nominal correction c (from the decay's own row; anti-B rows included),
   - its model class, the parameters that scale it and whether the 4.1/4.2 toys draw its sigma_c.
 
-Decisions behind the rules: `docs/B0_MODEL_CODE_REVIEW.md`, point M1 (2026-11-30), built on B0 pieces 3
-and 4 (`docs/B0_PIECE3_REVIEW.md`, `docs/B0_PIECE4_REVIEW.md`). Precedence of the classes:
+Decisions behind the rules: `docs/B1_MODEL_CODE_REVIEW.md`, point M1 (2026-11-30), built on B1 pieces 3
+and 4 (`docs/B1_PIECE3_REVIEW.md`, `docs/B1_PIECE4_REVIEW.md`). Precedence of the classes:
 veto -> semileptonic -> inclusive -> measured (by `how`) -> theta family -> N2 D_s class -> N2 -> N1 ->
 charmless. PYTHIA decays: N2 (cc pair: >= 2 open-charm hadrons or a charmonium), N1 (one open-charm
 hadron; split into eps 'same' / 'other' / 'rest'), charmless.
@@ -94,7 +94,7 @@ CLASSES = {
     'no_b':               ('one', 'no', 'no ancestor B'),
 }
 
-# order and labels of the share table (docs/B0_MODEL_CODE_REVIEW.md, M1 fact 6)
+# order and labels of the share table (docs/B1_MODEL_CODE_REVIEW.md, M1 fact 6)
 GROUPS = ['measured hadronic', 'N1 exclusive', 'N1 PYTHIA same', 'N1 PYTHIA other', 'N1 PYTHIA rest',
           'N2 exclusive theta', 'N2 exclusive D_s', 'N2 exclusive other', 'N2 PYTHIA', 'r_SL',
           'tau r_SL', 'broad D** and tau', 'gap eta', 'gap pipi', 'gap non-resonant', 'other',
@@ -102,7 +102,7 @@ GROUPS = ['measured hadronic', 'N1 exclusive', 'N1 PYTHIA same', 'N1 PYTHIA othe
 
 # Components the model weights act on (M1-d): component -> sides whose B decay is weighted.
 # The scope is a parameter: the user may extend it to every component of the tuning regions,
-# provided the same weights enter the SR templates (B9).
+# provided the same weights enter the SR templates (B10).
 DEFAULT_SCOPE = {'bkg_combinatorial': ('D', 'ell'), 'bkg_hadronicB_secondaryL': ('D',)}
 
 OUT_COLUMNS = ['m_class', 'm_row', 'm_c', 'm_sigma_c', 'm_param', 'm_draw', 'gen_class', 'list_state',
@@ -451,7 +451,7 @@ def class_shares(paths, model=None, weight='sum_w', with_c=False):
 # --------------------------------------------------------------------------------------------
 # M2: parameterized weights
 # --------------------------------------------------------------------------------------------
-# Decisions: docs/B0_MODEL_CODE_REVIEW.md, point M2 (2026-11-30). Prior kinds:
+# Decisions: docs/B1_MODEL_CODE_REVIEW.md, point M2 (2026-11-30). Prior kinds:
 #   ('free',)                      no penalty
 #   ('gauss', mu, sigma)           ((x - mu) / sigma)^2
 #   ('lognormal', median, s_ln)    ((ln x - ln median) / s_ln)^2

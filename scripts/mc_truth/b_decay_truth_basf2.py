@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Generator truth of the B decays in official generic MC (piece 3, point 3.2 of the BBbar model).
+"""Generator truth of the B decays in official generic MC (step B1 piece 3, point 3.2 of the BBbar model).
 
 Reads only the MC truth (MCParticles) of MC16rd generic mdst files: no generation, no simulation,
 no reconstruction. Writes one ROOT file with two trees:

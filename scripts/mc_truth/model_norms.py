@@ -1,4 +1,4 @@
-"""Generator-level constants of the BBbar model weights (B0 model code, point M2).
+"""Generator-level constants of the BBbar model weights (B1 model code, point M2).
 
 From the generator truth of MC16rd B decays (Samples/mc_truth/truth_{mixed,charged}.root, 12 daughter
 slots) this writes Samples/dec/bbbar_model_norms.json with, per |B| (511, 521):

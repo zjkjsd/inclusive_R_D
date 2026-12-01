@@ -1,16 +1,81 @@
-# B0 piece 2: dated record of the PDG-comparison review
+# Step B1, piece 2: dated record of the PDG-comparison review
 
-The discussion record of piece 2, moved out of `docs/B0_PIECE2_REVIEW.md` on 2026-11-18 without
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+
+**Main goal of this file:** keep, with dates, the facts, options, sources and decisions behind every
+rule and value of piece 2 (the comparison of the decay file with PDG that gives each exclusive line its
+correction c = BF_PDG / BF_MC).
+
+**How to read this file.** Start from the review file [`docs/B1_PIECE2_REVIEW.md`](B1_PIECE2_REVIEW.md):
+it has the summary, the current value of every line and the table of all points with links here. Come
+here for the reasons of one decision: the index below names the section. The numbers in a section are
+those of its date. The body of this file (from "Record" on) is the text of 2026-11-17/18, unchanged
+apart from the names of 2026-12-01.
+
+**Section numbers of the review file.** The record names sections 0, 1, 2, 3, 4 and 6 of the review file
+(and "this file" in sections written before the split, 2026-11-18). On 2026-12-01 the review file was
+renumbered: old section 0 (files, CSV columns, flags) is now section 4; 1 (decisions with current values)
+is 5; 2 (rules) is 6; 3 (exceptions register) is 8; 4 (open items) is 9; 6 (new session) is 11.
+
+**Status labels** (as in the review file): OPEN (not decided), AGREED (decided, not yet implemented),
+DONE (implemented and the tables rerun), PROPOSED (suggested, not yet discussed point by point).
+
+## Summary
+
+- **Method (section 2, 2a):** the order of the sources of c (M1: exact, product, then a total only for
+  its direct line), the non-resonant D(\*)πℓν lines (M2), which c may become weights (M3, decided in
+  piece 4), no cached D-decay table for now (M4); what the coded rule changed.
+- **Checks and implementations of 2026-11-17 (2b, 2c, E6, 4):** isospin pairs; the actions
+  `direct_line`, `extra_uncertainty`, `isospin`; the three modes D1 (D⁻a₁⁺), D2 (D(\*)D_s0\*), D3
+  (D\*±D∓); the ψ(2S)K₁(1270)⁺ entry excluded (E6).
+- **The cases (5–5h):** the direct lines of PDG totals (G3/G4), what the amplitude analyses say, the
+  ψ(3770) and D D̄ K totals (G5, P1), lines with the wrong flavor (G6), the J/ψ K totals (G7), the
+  reference columns and node report (N2), two independent reviews (R1, R2) and the audit of the review
+  file (R3).
+- **2026-11-18 (5i–5k):** the audit of the case file (R4) raised P2–P6 (P5 from the Belle/Belle II
+  D(\*)ηπ paper); all were decided and implemented the same day.
+
+## Index
+
+| Section | Date | What it holds | Link |
+|---|---|---|---|
+| Introduction | 2026-11-18 | the review file's introduction before the split | [Record](#record) |
+| 2 | 2026-11-16/17 | method points M1–M4 with facts, options and decisions | [2. Method points](#2-method-points) |
+| 2a | 2026-11-17 | what the implementation of M1 and M2 changed: the rule as coded, values before and after | [2a](#2a-what-the-implementation-of-m1-and-m2-changed-2026-11-17) |
+| 2b | 2026-11-17 | isospin pairs of B⁰ and B⁺ lines (b → cℓν, b → cc̄s); `b_mode_isospin_check.csv` | [2b](#2b-isospin-pairs-2026-11-17) |
+| 2c | 2026-11-17 | D1, D2 and ψ(3770)K⁰ implemented; new actions `direct_line`, `extra_uncertainty`, `isospin` with the lifetime ratio | [2c](#2c-d1-d2-and-ψ3770k⁰-implemented-2026-11-17) |
+| E6 | 2026-11-17 | B⁺ → ψ(2S)K₁(1270)⁺ against the ψ(2S)K⁺π⁺π⁻ total; entry S041.858 excluded | [E6](#e6-b--ψ2sk₁1270-and-the-ψ2skππ-total-discussion-of-2026-11-17) |
+| 4 | 2026-11-16/17 | the three modes that needed a decision: D1 (B⁰ → D⁻a₁⁺), D2 (D(\*)D_s0\*(2317)), D3 (D\*±D∓) | [4](#4-the-three-modes-that-need-a-decision) |
+| 5 | 2026-11-18 | the cases of the case file by PDG entry, grouped, with status | [5. Cases](#5-cases) |
+| 5a | 2026-11-17 | G3/G4: the direct lines of PDG totals (remainder, clamp at 0, 20 % interference term); total BF loss | [5a](#5a-g3-and-g4-the-direct-lines-discussion-of-2026-11-17) |
+| 5b | 2026-11-17 | R1: findings of the first independent review | [5b](#5b-findings-of-the-independent-review-2026-11-17) |
+| 5c | 2026-11-17 | what six amplitude analyses say about the non-resonant parts | [5c](#5c-what-the-amplitude-analyses-say-2026-11-17) |
+| 5d | 2026-11-17 | G5 and P1: ψ(3770) and the D D̄ K totals; option P+ | [5d](#5d-g5-ψ3770-and-the-d-d̄-k-totals-2026-11-17) |
+| 5e | 2026-11-17 | N2: reference columns (`dec_lines`, `fed_nodes`, `node_info`) and the node report | [5e](#5e-reference-columns-and-node-report-2026-11-17) |
+| 5f | 2026-11-17 | G6: lines written with the wrong flavor (D\*∓K⁰π±, D̄\*⁰K⁺K\*⁰) | [5f](#5f-g6-lines-written-with-the-wrong-flavor-2026-11-17) |
+| 5g | 2026-11-17 | R2: second independent review, 14 findings fixed, 2 refuted | [5g](#5g-second-independent-review-2026-11-17) |
+| 5h | 2026-11-17/18 | G7: J/ψ Kπ, J/ψ Kππ, J/ψ ωK totals; R3: audit of the review file | [5h](#5h-g7-jψ-kπ-jψ-kππ-jψ-ωk-2026-11-17-and-the-audit-of-this-file-2026-11-18) |
+| 5i | 2026-11-18 | R4: audit of the case file; new points P2–P6 with facts, options and decisions | [5i](#5i-audit-of-the-case-file-2026-11-18) |
+| 5j | 2026-11-18 | implementation of P2–P5 (`nonres_direct`, `external`, `exclude_node`); exceptions 28 → 57 | [5j](#5j-implementation-of-p2p5-2026-11-18) |
+| 5k | 2026-11-18 | implementation of P6 (`fold`, E22); exceptions 57 → 75 | [5k](#5k-implementation-of-p6-2026-11-18) |
+
+There are no sections 1, 3 and 6 here: they stayed in the review file (now sections 5, 8 and 11).
+
+---
+
+## Record
+
+The discussion record of piece 2, moved out of `docs/B1_PIECE2_REVIEW.md` on 2026-11-18 without
 changes: sections 2 to 5k and the E6 discussion keep their text, headings and numbers. The numbers in
-a section are those of its date; the current value of every line is in the review file, section 1.
+a section are those of its date; the current value of every line is in the review file, section 1 (now section 5).
 Mentions of sections 0, 1, 3 and 6, and of "this file" in sections written before the split, refer
 to the review file as it was then (its sections 0, 1, 3 and 6 are still in the review file).
 
 The introduction of the review file before the split, kept here:
 
 
-> Discussion record for the comparison of the decay file with PDG (step B0, piece 2 of
-> `docs/BDT_OPTIMIZATION_AND_BBBAR_PLAN.md`, section B.13). Every point has a number, the facts, the
+> Discussion record for the comparison of the decay file with PDG (step B1, piece 2 of
+> the old plan, section B.13; plan and summary now in `docs/B1_PIECE2_REVIEW.md`). Every point has a number, the facts, the
 > options, a recommendation and a decision. A decision is entered only after it was discussed and
 > agreed. Status labels: OPEN (not decided), AGREED (decided, not yet implemented), DONE (implemented
 > and the tables rerun).
@@ -142,7 +207,7 @@ What the D decays do affect:
   A wrong value there changes how many D⁺ a given B decay delivers. This acts the same way on all B
   modes with that parent.
 - Inclusive D → K_L X and D → ℓ X rates: these matter for the K_L check (Part C) and for the
-  cascade leptons, not for B0.
+  cascade leptons, not for step B1.
 
 *Recommendation.* Not now. For Part B a short check of the few chain BFs listed above against PDG
 is enough (an hour of work, a table in the working document). A cached D table becomes useful for
@@ -471,7 +536,7 @@ does not change, because it would then be superseded by the more precise sum.
 
 ## 5. Cases
 
-The cases are in `docs/B0_PIECE2_CASES.md`, with all numbers and the decay-file line of every mode.
+The cases are in `docs/B1_PIECE2_CASES.md`, with all numbers and the decay-file line of every mode.
 The file is regenerated after each change and the cases are renumbered, so they are identified here
 by their PDG entry. Present state (2026-11-18, after the case-file audit of section 5i): 17 cases in
 full, 40 small ones; the case number in brackets is the present one.
@@ -583,7 +648,7 @@ order 10 % (to be read from the paper). arxiv.org is not reachable from this ses
 
 *Total branching fraction.* With all c applied, the exclusive lines lose 3.4 % (B⁰) and 3.7 % (B⁺)
 of all B decays (of which semileptonic 1.0 % and 0.55 %). The notes gave such a loss back to
-PYTHIA. In our model the PYTHIA normalizations are free (B.6), so they absorb it; if they were
+PYTHIA. In our model the PYTHIA normalizations are free (`docs/B_DESIGN_REVIEW.md`, section 6, 'The reweighting model'), so they absorb it; if they were
 fixed, the B decays would sum to about 96.5 %. To keep in mind for piece 4.
 
 *Implemented (2026-11-17).* Decisions: option 1b (σ_c adds 20 % of the subtracted part, divided by
@@ -1068,7 +1133,7 @@ Not excluded by the patch: PYTHIA reaching D(\*)ηπ through a resonance among t
 D(\*)a₂⁺, D̄\*\*⁰η). In the 12 sample files no PYTHIA decay has such a daughter list (count of
 2026-11-18); PYTHIA does make D(\*)ηπ⁺ plus further particles (4–7 daughters), which are other final
 states. So the caveat above does not apply to our samples. The externals version of MC16rd is not
-traced (B.11); release-08 postdates the patch. B → D(\*)D_s with D_s → ηπ reaches the same final state through the narrow D_s,
+traced (`docs/B1_PIECE1_REVIEW.md`, section 4.4); release-08 postdates the patch. B → D(\*)D_s with D_s → ηπ reaches the same final state through the narrow D_s,
 which is not folded; that agrees with the paper, which excludes it (consistent with P6).
 **Decision (2026-11-18): option (b), AGREED, not yet implemented.** New exception action `external`
 (mother, key, value, error, source; flag `external`): line 733 c = 2.78/2.56 = 1.09 ± 0.13, line 4269
@@ -1098,7 +1163,7 @@ docstring), `Samples/dec/pdg_exceptions.json` (28 → 57 entries: E17–E21 in s
 `scripts/tests/test_pdg_match.py` (new test `test_nonres_external_and_windows_nov18`; the old
 assertion c ≈ 6.8 for χ_c0K⁰π⁺ replaced). Tests: 33 (pdg_match) and 15 (decay_table) pass. Outputs
 rerun: `b_mode_pdg_table.csv`, `b_mode_pdg_review.csv` (462 → 531 rows), `b_mode_pdg_nodes.csv`
-(591 → 576), `b_mode_isospin_check.csv` (χ_c0Kπ pair only_bp → neither), `docs/B0_PIECE2_CASES.md`
+(591 → 576), `b_mode_isospin_check.csv` (χ_c0Kπ pair only_bp → neither), `docs/B1_PIECE2_CASES.md`
 (17 cases in full, 28 small; was 40). A rerun reproduces the outputs exactly.
 
 Every B⁰/B⁺ line whose c or σ_c moved (anti-B conjugates follow):

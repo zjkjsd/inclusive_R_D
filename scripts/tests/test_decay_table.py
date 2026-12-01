@@ -290,7 +290,7 @@ def test_classify_synthetic():
 
 
 def test_classify_csv_tables():
-    """Reference numbers of the run1 e comb CR tables (scouting, B.12 of the working document)."""
+    """Reference numbers of the run1 e comb CR tables (scouting, docs/B1_PIECE1_REVIEW.md section 5)."""
     ref_excl = {'comb_charged_Dside': 17842, 'comb_charged_ellside': 24149, 'comb_neutral_Dside': 56756,
                 'comb_neutral_ellside': 81145, 'hadB_charged': 6748, 'hadB_neutral': 19272}
     ref_wrong_order = {'comb_neutral_ellside': 8}

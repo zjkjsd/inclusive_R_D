@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Analysis of the B-decay generator truth (piece 3, point 3.2): classification, PYTHIA hadron
+"""Analysis of the B-decay generator truth (step B1 piece 3, point 3.2): classification, PYTHIA hadron
 content, inclusive charm rates of the MC, and the priors for N2 and the D_s-class scale r_s.
 
 Input: Samples/mc_truth/truth_mixed.root, truth_charged.root (b_decay_truth_basf2.py).
@@ -19,7 +19,7 @@ Definitions
   Charmonium states are counted separately (every generated state, so a J/psi from psi(2S) or
   chi_c is counted again); N_up / N_lo count open-charm hadrons only.
 * Rates are multiplicities per B decay (as the measurements), in %.
-* Classes of piece 3 (docs/B0_PIECE3_REVIEW.md, 3.1): 'meas' = exclusive line of class measured;
+* Classes of piece 3 (docs/B1_PIECE3_REVIEW.md, section 4.4, point 3.1): 'meas' = exclusive line of class measured;
   every exclusive decay has the weight c of the piece-2 table (vetoes 0, half_limit lines < 1); 'unm2c' = exclusive line of class none/limit with >= 2 open-charm hadrons
   among the B daughters; 'py2c' = PYTHIA decay with >= 2 open-charm hadrons among the B daughters;
   'other' = the rest (single charm, charmonium, charmless, semileptonic, PYTHIA 1 charm).

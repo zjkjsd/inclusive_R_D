@@ -1,5 +1,7 @@
 # Variables to add at the next ntuple reprocessing
 
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+
 **Read this before submitting the next reconstruction** (the move to `light-2607-kasei`, or any
 earlier rerun of `Recon_scripts/2_Reconstruction.py`). Reprocessing is the expensive step, so all
 new variables go in together. Add to this list whenever an analysis step finds a missing variable.
@@ -34,10 +36,10 @@ Last updated: 2026-11-27.
 - The daughter codes are written with `useFloat=True` (float32). This is exact below 2²⁴ ≈ 1.7·10⁷,
   which covers every code seen so far (largest: 9010443). Codes above that (nuclei) would be rounded.
 
-Background: `docs/BDT_OPTIMIZATION_AND_BBBAR_PLAN.md`, sections B.12 and "Notes: variables that may
-be needed later".
+Background: `docs/B1_PIECE1_REVIEW.md`, section 5 (scouting of 2026-11-12), and `docs/B_DESIGN_REVIEW.md`,
+section 11 ("Variables that may be needed later").
 
-## Added 2026-11-26 (piece 4, point 4.7)
+## Added 2026-11-26 (step B1 piece 4, point 4.7)
 
 Status: to add unconditionally (decisions 4.7, 4.8). For HAMMER the table of 2026-11-27 below replaces this item.
 
@@ -46,7 +48,7 @@ Status: to add unconditionally (decisions 4.7, 4.8). For HAMMER the table of 202
   phase-space gap modes of the generic MC to the D\*\*-mediated model (and for an MCAmbulance-type lineshape
   correction of the broad D\*\*). `B0_mcMomTransfer2` is only the candidate's own B and is 0 for comb.
 
-## Added 2026-11-27 (piece 4, point 4.8): MCAmbulance and HAMMER inputs
+## Added 2026-11-27 (step B1 piece 4, point 4.8): MCAmbulance and HAMMER inputs
 
 The working group recommends MCAmbulance (github.com/Herren/MCAmbulance) for B → D\*\*ℓν and HAMMER for the
 signal and own-B semileptonic templates; decision 4.8 (2026-11-27) applies both to every semileptonic B decay of
@@ -61,6 +63,6 @@ per-event inputs are not in the current ntuples.
 
 Notes: MCAmbulance's default D₁′ width is 314 MeV (basf2 release-09); our MC16rd was generated with the
 release-08 384 MeV. For our two-body D\*\* lines this only scales the D₁′ℓν weights by 0.960 (e, μ) / 0.981 (τ);
-renormalize them or set `m_nom`/`g_nom` to the rel08 values (`docs/B0_PIECE4_REVIEW.md`, 3.8). Narrow D₁, D₂\*
+renormalize them or set `m_nom`/`g_nom` to the rel08 values (`docs/B1_PIECE4_REVIEW.md`, section 12, point 4.8; section 3.8 before 2026-12-01). Narrow D₁, D₂\*
 are not covered by MCAmbulance. The upper item of 2026-11-26 ("at least p\*, M_X, q²") is not enough for
 HAMMER on D\*, D\*\* and τ; the table above replaces it for that purpose.

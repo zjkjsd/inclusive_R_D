@@ -1,4 +1,4 @@
-"""Decay-table parser and generator classification of B decays (step B0, piece 1).
+"""Decay-table parser and generator classification of B decays (step B1, piece 1).
 
 What it does
 ------------

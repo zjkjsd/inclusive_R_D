@@ -1,8 +1,13 @@
 # References
 
-Register of the documents that decided something in Part B (step B0) of
-`docs/BDT_OPTIMIZATION_AND_BBBAR_PLAN.md` and in the review files (`docs/B0_PIECE2_REVIEW.md` and its dated record `docs/B0_PIECE2_RECORD.md`,
-`docs/B0_PIECE3_REVIEW.md`, `docs/B0_PIECE4_REVIEW.md`). **Only critical references:** a document enters when a decision or a correction value
+*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+
+Register of the documents that decided something in Part B (step B1) of the analysis
+(`docs/PLAN_B_BBBAR_MODEL.md`, `docs/B1_PIECE1_REVIEW.md`) and in the review files (`docs/B1_PIECE2_REVIEW.md` and its dated record `docs/B1_PIECE2_RECORD.md`,
+`docs/B1_PIECE3_REVIEW.md`, `docs/B1_PIECE4_REVIEW.md`, `docs/B1_MODEL_CODE_REVIEW.md`). In the "Decisions" columns, "piece N: N.x" is
+point N.x of step B1 piece N; labels such as P1–P7, G3, D1 and M2 are decisions of the piece-2 review
+(`docs/B1_PIECE2_REVIEW.md`), except "M2-e" (SL/ME reply row) and "M2 open item 1" (PYTHIA manual row), which
+refer to point M2 of the step-B1 model code (`docs/B1_MODEL_CODE_REVIEW.md`; M2-e = its item (e), the gap nuisances). **Only critical references:** a document enters when a decision or a correction value
 rests on what it says beyond the PDG average (a number, a definition, a correction of the listing).
 Papers that only appear as inputs of a PDG average, or that were read as background, are not listed;
 the PDG identifier in the review file is enough for them.

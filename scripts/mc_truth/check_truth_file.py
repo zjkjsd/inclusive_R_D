@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sanity checks of the output of b_decay_truth_basf2.py (piece 3, point 3.2).
+"""Sanity checks of the output of b_decay_truth_basf2.py (step B1 piece 3, point 3.2).
 
 Usage (any environment with uproot, numpy, pandas, e.g. the basf2 light-2609-luna environment):
     python3 check_truth_file.py test_mixed.root [test_charged.root ...]
