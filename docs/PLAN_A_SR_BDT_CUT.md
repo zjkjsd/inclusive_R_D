@@ -103,8 +103,9 @@ Headline observations:
 - **MC.** Run2 generic MC. Run1 e was partly used in the BDT training, so it is not used here.
 - **Candidate-level samples** (no MVA cut, no BCS) from `bco.load_candidates` (trees `B0_e`, `B0_mu`).
   The `MC_*_loose` trees were not used: they were taken to be post-BCS after `lgb_loose` (corrected
-  2026-12-01: the trees were regenerated without BCS). Candidate-level samples are needed anyway, since the
-  search also scans cuts looser than `lgb_loose` (start 'open').
+  2026-12-01: the trees were regenerated without BCS). Candidate-level samples are needed in any case
+  (user, 2026-12-01): the tuned cut is applied before BCS, so each iteration starts from the candidates →
+  applies the cut → BCS → evaluates → tunes the cut for the next iteration.
 - **MC corrections.** PID weights (`CORRECTIONS = ['pid']`), one weight per candidate.
 - **Luminosity.** MC weights × `LUMI_SCALE = 0.25` (generic MC = 4 × data), so yields, Z and σ_S/S are
   at data luminosity. Bin thresholds count raw MC events.
@@ -177,7 +178,7 @@ counted in the edge bins. It gives two fractions:
 |---|---|---|
 | D_M sidebands | on-resonance run2 data + run1 μ / the matching MC | fake D from BB̄ events |
 | Off-resonance | run1 + run2 off-resonance data / MC; Mbc and ΔE recomputed at 10.58 GeV before the offline cut and the BDT | all qq̄ events (`B0_isContinuumEvent == 1`) |
-| Combinatorial | placeholder with hand-set n, δ; not active | `bkg_combinatorial` (comb); to be replaced by the Part B result (step B10), whose `applies_to` must then cover hadB (`bkg_hadronicB_secondaryL`) too (leftover A-3) |
+| Combinatorial | placeholder with hand-set n, δ; not active. Decision (user, 2026-12-01): Part A uses **no BBbar background control region** (CC-comb, WC-tight, WC-comb): the BBbar MC is badly modeled and would bias the SR tuning; to reconsider once the BBbar weights are tuned, most likely still no | `bkg_combinatorial` (comb); to be replaced by the Part B result (step B10), whose `applies_to` must then cover hadB (`bkg_hadronicB_secondaryL`) too (leftover A-3) |
 
 The regions partition the SR backgrounds by event origin, so no SR event is counted twice.
 
@@ -278,7 +279,7 @@ This is open item A-2 of section 8.
 | D5 | Nominal chain: MVA cut → BCS → D_M signal window | DONE | section 3.2 |
 | D6 | Unbiased (factorial-moment) FOM estimator; bins with ≥ 10 raw MC candidates | DONE | section 4.1 |
 | D7 | CR systematics n = max(\|R − 1\|, σ_R) and δ from the excess variance; low-count bins merged, not dropped | DONE; the merging rule STATED 2026-11-13 for all future code | section 4.2 |
-| D8 | CRs used: D_M sidebands and off-resonance; the comb CR is a placeholder, not active | DONE | section 4.2 |
+| D8 | CRs used: D_M sidebands and off-resonance; the combinatorial (BBbar) control region is a placeholder, not active; no BBbar background control region in the SR tuning (user, 2026-12-01: the BBbar MC would bias it; reconsider after the BBbar weights are tuned, likely no) | DONE | section 4.2 |
 | D9 | Search: coordinate descent, Optuna cross-check, Optuna Pareto front; tight = loosest within 1σ_Z, loose = loosest within 5 % | DONE | section 4.4 |
 | D10 | Optuna chosen on half B; final tight = new `lgb_tight` | DONE | sections 4.5, 5 |
 
@@ -291,7 +292,7 @@ these items do not block it. They are also independent of the Part B step table.
 |---|---|---|---|
 | A-1 | Sculpting check of the new working point (N−1 study on candidate-level components) and the q² < 3 data/MC check of the BDT outputs (notebook 7, section 13) | OPEN | Part A leftover |
 | A-2 | The BDT-output dependence of the data/MC ratio in the CRs (section 6) | OPEN | Part A leftover |
-| A-3 | Replace the combinatorial placeholder with the Part B result; its `applies_to` must then cover hadronicB_secondaryL (hadB) too | OPEN | Part B step B10 (hand-over to the SR), `docs/PLAN_B_BBBAR_MODEL.md`, section 5 'Steps' and section 7 'Open issues' |
+| A-3 | Replace the combinatorial placeholder with the Part B result; its `applies_to` must then cover hadronicB_secondaryL (hadB) too. Whether the BBbar background control regions then enter the SR tuning: reconsider at that point, most likely not (user, 2026-12-01) | OPEN | Part B step B10 (hand-over to the SR), `docs/PLAN_B_BBBAR_MODEL.md`, section 5 'Steps' and section 7 'Open issues' |
 | A-4 | Regenerate the PID weights with the Belle II systematics framework (the PID weights moved the optimum a lot), then re-check | OPEN | Part A leftover |
 | A-5 | Re-optimize on the total R(D) uncertainty once the full Asimov fit is ready | OPEN | after the full Asimov fit; step B10 also re-checks the SR optimum |
 | A-6 | A global K_L correction from Part C, if one is needed, would apply to all MC; with a correction, the D_M-sideband and off-resonance measurements are redone | OPEN (Part C not started) | Part C, step C3 (K3), `docs/PLAN_C_KL_CHECK.md` |

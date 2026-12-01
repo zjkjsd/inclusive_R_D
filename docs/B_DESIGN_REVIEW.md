@@ -1,4 +1,4 @@
-# Part B design review: combinatorial control region and BBbar background model
+# Part B design review: BBbar background control regions and BBbar background model
 
 *Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 

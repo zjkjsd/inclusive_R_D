@@ -1,4 +1,4 @@
-# Part B: combinatorial control region and BBbar background model (plan)
+# Part B: BBbar background control regions and BBbar background model (plan)
 
 *Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 
@@ -36,6 +36,7 @@ one at a time. A point becomes AGREED only after explicit agreement; the next st
 | SR | signal region, `lgb_tight` (Part A, `docs/PLAN_A_SR_BDT_CUT.md`) |
 | CR | control region (generic) |
 | CC / WC | correct-charge reconstruction (the regular one: D and ℓ of opposite charge, as for signal; formerly "RS", right sign) / wrong-charge (same-sign) reconstruction |
+| BBbar background control regions | the control regions of the BBbar background study, CC-comb, WC-tight and WC-comb together (user, 2026-12-01; also "combinatorial control regions") |
 | CC-comb | the tuning region: correct charge, a BDT cut that selects comb + hadB; today `lgb_comb`, later the tuned cut of step B7 (former "comb CR") |
 | WC-comb | wrong charge with the CC-comb cut (former "WC", "WC with the comb cut") |
 | WC-tight | wrong charge with the SR cut `lgb_tight` (former "WC with the SR cut"); data blind until step B9 |

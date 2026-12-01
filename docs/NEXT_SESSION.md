@@ -3,6 +3,12 @@
 *Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
 
 Last updated: 2026-12-01. Copy the block below into a new Claude Code session in this repository.
+
+**Before starting the new session (analyst):** commit and push the re-exported sample tables
+(`csv_output/bbbar_modes_<run>_<ch>_{SR,CC-comb,WC-tight,WC-comb}.csv`, 16 files) to the branch the new
+session will use (this session's work is on `claude/tender-meitner-g5nvri`; start the new session from it,
+or merge it first). No other file is needed now. Later: the recommended gap MC (for the M3 maps); Belle II
+notes (PDFs) only if a point asks for them, uploaded again (they are never committed).
 Replace this file when the work moves on; the plans and the review records (`docs/PLAN_B_BBBAR_MODEL.md`,
 `docs/B_DESIGN_REVIEW.md`, `docs/B1_PIECE*_REVIEW.md`, `docs/B1_PIECE2_RECORD.md`,
 `docs/B1_MODEL_CODE_REVIEW.md`, `docs/B2_COMPOSITION_REVIEW.md`) keep the history. The prompt of 2026-11-27 (start of the model code) is
@@ -33,10 +39,12 @@ in the git history of this file.
 > waiting for my re-export** of the sample tables: 16 files (WC-tight added) with the columns `dm_region`
 > (D_M window / sideband / gap) and `sig_bin` (`sig_prob` < 0.1, 0.1–0.3, ≥ 0.3; one band next to the SR
 > is chosen from it later, few slices because of the statistics); rule: keep a selection as a column
-> rather than cut on it. The `MC_*_loose` trees were regenerated without BCS (SR chain `lgb_tight` → BCS);
-> per the B2 review (B2.3) all trees are without BCS, the `MC_*_comb` trees included: the CC-comb export
-> cells now apply cut → BCS, and the tuning script needs the same BCS step (M6). After the re-export: rerun B2 on the
-> new tables. **Next: M4** (source model of the c and toy generator, 4.2), M5
+> rather than cut on it. All trees (`MC_*_loose`, `MC_*_comb`, the WC trees) were regenerated without BCS:
+> every chain is cut → BCS after loading (the SR `lgb_tight` → BCS; the CC-comb export cells apply
+> `lgb_comb` → BCS); the tuning script still needs that BCS step (M6). CC-comb, WC-tight and WC-comb
+> together are the "BBbar background control regions" (or "combinatorial control regions"). Part A (the SR
+> BDT cut) uses no BBbar background control region, because the BBbar MC would bias it; reconsider once the
+> BBbar weights are tuned, most likely still no. After the re-export: rerun B2 on the new tables. **Next: M4** (source model of the c and toy generator, 4.2), M5
 > (propagation through the linearized tuning into eigen-NPs for the SR prior) and M6 (loader hook and the
 > adapter for `5_BBbkg_weights_optuna_minuit.py`; drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut` there).
 >
@@ -83,6 +91,7 @@ in the git history of this file.
 > provided the same weights enter the SR templates); the inclusive D-decay composition for Part C / H3.
 >
 > How I want to work:
+> - Explain in plain words first and keep messages short; give details when I ask.
 > - PDF files made for me use the US Letter page size.
 > - Before the options of each point, explain the context briefly: what problem the point solves and
 >   where it sits in the model (also as a short context paragraph in the record).
