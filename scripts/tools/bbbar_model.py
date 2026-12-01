@@ -458,6 +458,7 @@ def class_shares(paths, model=None, weight='sum_w', with_c=False):
 #   ('halfgauss', sigma, upper)    (x / sigma)^2 on [0, upper]
 #   ('mvn', names, mu, cov)        joint Gaussian of several parameters (N2, r_s)
 NORMS_JSON = os.path.join(os.path.dirname(pm.DEFAULT_EXCEPTIONS), 'bbbar_model_norms.json')
+GAP_MAPS_JSON = os.path.join(os.path.dirname(pm.DEFAULT_EXCEPTIONS), 'bbbar_gap_shape_maps.json')
 
 D1_BF_2BODY = 0.5991          # decay file, D_1 -> D* pi (lines 9622-9623, 9633-9634)
 D1_BF_3BODY = 0.4009          # decay file, D_1 -> D pi pi (lines 9624-9626, 9635-9637)
@@ -477,6 +478,7 @@ PARAMETERS = {
     'nu_nonres': dict(start=0.0, prior=('halfgauss', 1.0, 1.0)),  # 0 <-> measured remainder
     'k_etapipi': dict(start=0.0, prior=('gauss', 0.0, 1.0)),      # 50 % of eta -> pi pi at k = 1
     'k_d1':      dict(start=0.0, prior=('gauss', 0.0, 1.0)),      # D1 table nuisance
+    's_gap':     dict(start=0.0, prior=('gauss', 0.0, 1.0)),      # gap shape: 0 = rel08 phase space, 1 = resonant (M3)
 }
 MVN_PRIOR = dict(names=('N2', 'r_s'), mu=(0.93, 1.00), sigma=(0.13, 0.25), rho=-0.6)
 
@@ -556,8 +558,13 @@ class ModelWeights:
     nuisance terms) are precomputed; `side_weight` is vectorized over candidates.
     """
 
-    def __init__(self, model=None, norms_json=None, nodes_csv=None):
+    def __init__(self, model=None, norms_json=None, nodes_csv=None, gap_maps_json=None):
         self.model = model or ModelTable()
+        path = gap_maps_json or GAP_MAPS_JSON
+        self.gap_maps = {}
+        if os.path.exists(path):              # written by scripts/mc_truth/gap_shape_toy.py (M3)
+            with open(path) as f:
+                self.gap_maps = json.load(f)['maps']
         with open(norms_json or NORMS_JSON) as f:
             self.norms = json.load(f)
         self.R = {int(b): v['R'] for b, v in self.norms['per_b'].items()}
@@ -627,6 +634,14 @@ class ModelWeights:
                     if bf[pipi].sum() > 0:
                         self.gap_add_etapipi[pipi] = 0.5 * s_eta / bf[pipi].sum()
         self.row_b_abs = b_abs
+        # gap-shape map key per row (M3): '<D|Dst>_<eta|pipi>|<e|mu>' for the eta and pi pi gap lines
+        keys = []
+        for cl, ty, l_ in zip(cls_, ctype, lep):
+            if cl in ('sl_gap_eta', 'sl_gap_pipi') and ty and l_ in (11, 13):
+                keys.append(f"{ty}_{'eta' if cl == 'sl_gap_eta' else 'pipi'}|{'e' if l_ == 11 else 'mu'}")
+            else:
+                keys.append('')
+        self.gap_shape_key = np.array(keys, dtype=object)
 
     # -- slope normalization --------------------------------------------------------------------
     def slope_norm(self, b_abs, cell, a):
@@ -637,8 +652,32 @@ class ModelWeights:
         n = np.arange(len(cnt))
         return float((cnt * np.exp(a * n)).sum() / cnt.sum())
 
+    # -- gap shape (M3) ------------------------------------------------------------------------
+    def gap_shape_ratio(self, key, var, pstar):
+        """Ratio w(p*) = f_resonant / f_phase-space of the gap-shape map `key`, variable 'pl' (lepton) or
+        'pD' (D+), at the momenta pstar (GeV, Upsilon(4S) frame)."""
+        mp = self.gap_maps[key][var]
+        i = np.searchsorted(np.asarray(mp['edges']), np.asarray(pstar, dtype=float), side='right')
+        return np.asarray(mp['ratio'])[i]
+
+    def gap_shape_factor(self, rows, pstar, var, s_gap):
+        """Shape factor g = 1 + s_gap (w(p*) - 1) of the eta / pi pi gap B decays (rows of the PDG table;
+        -1 or a non-gap row gives 1); pstar NaN gives 1 (e.g. a secondary lepton)."""
+        rows = np.asarray(rows, dtype=int)
+        pstar = np.asarray(pstar, dtype=float)
+        g = np.ones(len(rows))
+        if s_gap == 0:
+            return g
+        keys = np.where(rows >= 0, self.gap_shape_key[np.where(rows >= 0, rows, 0)], '')
+        for key in set(keys) - {''}:
+            if key not in self.gap_maps:
+                raise LookupError(f'gap-shape map {key!r} missing: run scripts/mc_truth/gap_shape_toy.py')
+            sel = (keys == key) & np.isfinite(pstar)
+            g[sel] = 1 + s_gap * (self.gap_shape_ratio(key, var, pstar[sel]) - 1)
+        return g
+
     # -- weights ------------------------------------------------------------------------------
-    def side_weight(self, classes, b_abs, params, use_c=True):
+    def side_weight(self, classes, b_abs, params, use_c=True, pstar=None, var='pl'):
         """Weight of one B decay per row.
 
         classes : DataFrame with the columns m_class, m_row, m_c, n_body (unprefixed; e.g. the output of
@@ -646,6 +685,9 @@ class ModelWeights:
         b_abs : array or scalar, 511 / 521 (0: weight 1).
         params : dict (see `start_params`). use_c : False sets every c to 1 (raw MC; masked lines stay 0
                   only through their class parameter 'zero').
+        pstar, var : momenta (GeV, Upsilon(4S) frame) of the particle this B made, 'pl' (lepton side) or
+                  'pD' (D side), for the gap-shape factor of M3; None: no shape factor (it needs
+                  per-candidate momenta, so the mode tables cannot evaluate it).
         """
         p = params
         cls_ = np.asarray(classes['m_class'])
@@ -693,6 +735,8 @@ class ModelWeights:
             if not use_c:
                 base = base - c[mg] + 1.0
             w[mg] = p['r_bg'] * (1 + p['k_dds'] * self.gap_dd[ri]) * base
+        if pstar is not None and p.get('s_gap', 0.0) != 0.0:
+            w *= self.gap_shape_factor(np.where(has_row, row, -1), pstar, var, p['s_gap'])
         w[b == 0] = 1.0
         return w
 
@@ -708,11 +752,22 @@ class ModelWeights:
     def event_weight(self, df, params, sides=('D', 'ell'), use_c=True, d1=True):
         """Event weight of candidates classified with `classify_side` / `classify_samples`: product of
         the side weights over `sides` (comb: both; hadB: ('D',)), times the D1 factor if the columns
-        D_genMotherPDG and D_genGMPDG are present and d1 is True."""
+        D_genMotherPDG and D_genGMPDG are present and d1 is True. The gap-shape factor (M3) uses
+        ell_CMS_p on the lepton side (primary leptons only: |ell_genMotherPDG| = 511 or 521) and D_CMS_p
+        on the D side, when those columns are present."""
         w = np.ones(len(df))
         for s_ in sides:
             cols = {c: df[f'{s_}_{c}'] for c in ('m_class', 'm_row', 'm_c', 'n_body')}
-            w *= self.side_weight(pd.DataFrame(cols), df[f'{s_}_b_abs'].to_numpy(), params, use_c)
+            pstar, var = None, 'pl'
+            if s_ == 'ell' and 'ell_CMS_p' in df:
+                pstar = df['ell_CMS_p'].to_numpy(dtype=float).copy()
+                if 'ell_genMotherPDG' in df:
+                    prim = np.isin(np.abs(df['ell_genMotherPDG'].to_numpy()), (511, 521))
+                    pstar[~prim] = np.nan
+            elif s_ == 'D' and 'D_CMS_p' in df:
+                pstar, var = df['D_CMS_p'].to_numpy(dtype=float), 'pD'
+            w *= self.side_weight(pd.DataFrame(cols), df[f'{s_}_b_abs'].to_numpy(), params, use_c,
+                                  pstar=pstar, var=var)
         if d1 and 'D_genMotherPDG' in df and 'D_genGMPDG' in df:
             w *= self.d1_weight(df['D_genMotherPDG'], df['D_genGMPDG'], params)
         return w

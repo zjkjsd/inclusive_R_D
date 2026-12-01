@@ -347,10 +347,41 @@ def test_first_order_effects():
     assert all(abs(v) < 3 for v in e.values()), e
 
 
+def test_gap_shape():
+    """M3: the gap-shape maps keep the rate (sum f_PHSP w = 1), make the lepton harder, and enter the
+    event weight only for eta / pi pi gap decays with a primary lepton (ell side) or the D (D side)."""
+    W = weights()
+    for key, mp in W.gap_maps.items():
+        for var in ('pl', 'pD'):
+            f = np.asarray(mp[var]['f_phsp'])
+            r = np.asarray(mp[var]['ratio'])
+            assert abs((f * r).sum() - 1) < 1e-9 and abs(f.sum() - 1) < 1e-9, (key, var)
+        assert mp['mean_pl'][1] > mp['mean_pl'][0] + 0.05, key        # resonant lepton harder
+    assert len(W.gap_maps) == 8
+    t = model().table
+    sel = ((t['m_class'] == 'sl_gap_eta') & (t['mother_pdg'] == 511)).to_numpy()
+    eta_e = [i for i in np.flatnonzero(sel) if 11 in np.abs(t['key'].iat[i]) and 411 in np.abs(t['key'].iat[i])]
+    assert len(eta_e) == 1 and W.gap_shape_key[eta_e[0]] == 'D_eta|e'
+    i = eta_e[0]
+    r15 = W.gap_shape_ratio('D_eta|e', 'pl', [1.5])[0]
+    assert r15 > 1.2
+    g = W.gap_shape_factor([i, i, i, 0, -1], [1.5, 0.3, np.nan, 1.5, 1.5], 'pl', 1.0)
+    assert abs(g[0] - r15) < 1e-12 and g[1] < 1 and g[2] == 1 and g[3] == 1 and g[4] == 1
+    assert (W.gap_shape_factor([i], [1.5], 'pl', 0.0) == 1).all()
+    # event weight: lepton side, primary vs secondary lepton
+    df = pd.DataFrame({'ell_m_class': ['sl_gap_eta'] * 2, 'ell_m_row': [i, i], 'ell_m_c': [t['c'].iat[i]] * 2,
+                       'ell_n_body': [4, 4], 'ell_b_abs': [511, 511], 'ell_CMS_p': [1.5, 1.5],
+                       'ell_genMotherPDG': [-511, 421]})
+    w0 = W.event_weight(df, bm.start_params(), sides=('ell',))
+    w1 = W.event_weight(df, bm.start_params(s_gap=1.0), sides=('ell',))
+    assert abs(w1[0] / w0[0] - r15) < 1e-12 and w1[1] == w0[1]
+
+
 TESTS = [test_every_row_has_a_class, test_theta_family, test_class_rules_on_lines, test_draw_rules,
          test_own_row_c_for_anti_b, test_flavor_ambiguous_same_c, test_pythia_eps_rule,
          test_classify_side_and_samples, test_share_table, test_d1_weights, test_norms_and_eps_rate,
-         test_rate_conservation_table, test_side_weight_rules, test_first_order_effects]
+         test_rate_conservation_table, test_side_weight_rules, test_first_order_effects,
+         test_gap_shape]
 
 
 def main():

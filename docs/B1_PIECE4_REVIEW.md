@@ -1035,7 +1035,15 @@ Kinematics: release 08 has only phase-space gap lines (the D₀\*, D₁′ table
 resonant model changes efficiencies by +40–80 % for D(\*)ππ and +11–19 % for D(\*)η at preselection (R(X)
 note Table 5.2), the q² > 4 GeV² loss 3 % against 15 % (D(\*)ηℓν note), M_X peak 2.1–2.2 against 2.6 GeV; the
 D(\*)η resonant model lives entirely in the broad Breit–Wigner tail (thresholds 2.41–2.56 GeV above the
-poles), so it depends on the lineshape treatment. The SLME MC16rd dedicated samples exist only as FEI-skimmed
+poles), so it depends on the lineshape treatment. *Correction (2026-12-01, model-code point M3,
+`docs/B1_MODEL_CODE_REVIEW.md`):* the two quotes in the middle of this sentence are not true-level
+kinematics. A generator-level toy of both models (release-08 phase space, and the dedicated files as EvtGen
+generates them) gives a true M_X median of 2.54 / 2.76 GeV (resonant Dη / D\*η, peaking at threshold) and
+2.42–2.46 GeV (resonant D(\*)ππ) against 3.20 / 3.30 and 3.64–3.71 GeV for phase space, i.e. a shift of
+0.5–0.6 GeV (η) and 1.2 GeV (ππ); the note's 2.1–2.2 against 2.6 GeV must be a reconstructed (tag-side)
+M_X or a mode mixture. The fraction with q² > 4 GeV² is larger in the resonant model (Dη 12 against 9 %,
+D(\*)ππ 16–18 against 2–3 %), so "3 % against 15 %" can only be read as phase space 3 % against resonant
+15 % (D(\*)ππ). The private notes could not be checked; the conclusion of this point is unchanged. The SLME MC16rd dedicated samples exist only as FEI-skimmed
 uDSTs (skim 11180500), not usable for this analysis without the unskimmed mdst; no MC16rd τ-gap samples
 exist. Our ntuples identify gap B decays by truth (ancestor-B daughter lists), so phase-space gap events can be
 removed, but they store no true kinematics of the comb B (B0_mcMomTransfer2 is the true q² of the
