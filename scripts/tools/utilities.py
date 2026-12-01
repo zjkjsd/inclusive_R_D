@@ -1868,7 +1868,7 @@ def classify_mc_KL(df):
 QUARK_LIKE_PDG = (set(range(-8, 9)) - {0}) | {91, 92, -91, -92}   # quarks, cluster, string
 
 
-def decay_mode_table(df, side, b_code, out_csv=None, verbose=True, weight_col=None):
+def decay_mode_table(df, side, b_code, out_csv=None, verbose=True, weight_col=None, group_col=None):
     """Distinct decay modes of the ancestor B of the D (side='D') or of the lepton (side='ell').
 
     Parameters
@@ -1879,6 +1879,8 @@ def decay_mode_table(df, side, b_code, out_csv=None, verbose=True, weight_col=No
     out_csv : optional path; the table is written there.
     weight_col : optional column of candidate weights; its sum per row is written to 'sum_w'.
         Without it, 'sum_w' equals 'n_candidates'.
+    group_col : optional column of df (e.g. 'dm_region'); the table is then made per value of it, and
+        the column is the first one of the output (mode_total and n_orders are per value).
 
     Returns
     -------
@@ -1916,15 +1918,20 @@ def decay_mode_table(df, side, b_code, out_csv=None, verbose=True, weight_col=No
     out['n_daughters'] = (d != -1).sum(axis=1)
     out['truncated'] = d[:, -1] != -1
     out['_w'] = w
+    gcols = []
+    if group_col is not None:
+        out.insert(0, group_col, df[group_col].to_numpy()[filled])
+        gcols = [group_col]
 
-    by = mode_cols + raw_cols + ['n_daughters', 'truncated']
+    by = gcols + mode_cols + raw_cols + ['n_daughters', 'truncated']
     counts = (out.groupby(by, sort=False)['_w'].agg(n_candidates='size', sum_w='sum').reset_index())
-    grp = counts.groupby(mode_cols)['n_candidates']
+    grp = counts.groupby(gcols + mode_cols)['n_candidates']
     counts['mode_total'] = grp.transform('sum')
     counts['n_orders'] = grp.transform('size')
-    # largest mode first; the rows of one mode stay together, its most frequent order first
-    counts = counts.sort_values(['mode_total'] + mode_cols + ['n_candidates'] + raw_cols,
-                                ascending=False, ignore_index=True)
+    # per group: largest mode first; the rows of one mode stay together, its most frequent order first
+    counts = counts.sort_values(gcols + ['mode_total'] + mode_cols + ['n_candidates'] + raw_cols,
+                                ascending=[True] * len(gcols) + [False] * (1 + len(mode_cols) + 1 + len(raw_cols)),
+                                ignore_index=True)
 
     if out_csv is not None:
         import os
@@ -1954,8 +1961,21 @@ import os as _os
 CSV_DIR = _os.path.normpath(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), '..', '..', 'csv_output'))
 
 
+D_MASS_WINDOW = (1.855, 1.885)     # GeV, the D_M signal window (D_MASS_SR)
+D_MASS_SIDEBANDS = (1.85, 1.9)     # GeV, sidebands below / above (D_MASS_SB)
+
+
+def dm_region(d_m):
+    """D_M region of candidates: 'window' (1.855 < D_M < 1.885), 'sideband' (D_M < 1.85 or 1.9 < D_M),
+    'gap' (the two strips in between)."""
+    d_m = np.asarray(d_m, dtype=float)
+    lo, hi = D_MASS_WINDOW
+    return np.where((d_m > lo) & (d_m < hi), 'window',
+                    np.where((d_m < D_MASS_SIDEBANDS[0]) | (d_m > D_MASS_SIDEBANDS[1]), 'sideband', 'gap'))
+
+
 def export_bbbar_decay_mode_tables(samples, tag, out_dir=CSV_DIR, selection='',
-                                   weight_col=None, overwrite=False):
+                                   weight_col=None, overwrite=False, d_mass_col='D_M'):
     """Write the decay-mode table of the BBbar background of one sample and run the sanity checks.
 
     One file per sample: '<out_dir>/bbbar_modes_<tag>.csv'. It holds up to six tables, told apart
@@ -1977,9 +1997,15 @@ def export_bbbar_decay_mode_tables(samples, tag, out_dir=CSV_DIR, selection='',
         `sum_w`; without it `sum_w` equals `n_candidates`.
     overwrite : by default an existing file is not replaced, so that two samples can't end up in
         one file name by mistake. Pass True when rerunning the same sample.
+    d_mass_col : column with the reconstructed D mass. Every table is split by the D_M region of the
+        candidates (`dm_region`: 'window', 'sideband', 'gap'), written to the column `dm_region`, so
+        that the signal window and the sidebands can be studied separately later (2026-12-01). If the
+        column is missing, `dm_region` is 'all'.
 
     Columns of the file: tag, selection, component ('comb' or 'hadB'), side ('D' or 'ell'),
-    b_abs (511 or 521), then the columns of `decay_mode_table`.
+    b_abs (511 or 521), dm_region ('window', 'sideband', 'gap'; 'all' without a D_M column), then the
+    columns of `decay_mode_table`. Files written before 2026-12-01 have no dm_region column (all
+    candidates, window and sidebands together).
 
     Returns {name: table} with the names comb_{charged,neutral}_{Dside,ellside} and
     hadB_{charged,neutral}.
@@ -2014,7 +2040,13 @@ def export_bbbar_decay_mode_tables(samples, tag, out_dir=CSV_DIR, selection='',
     tables, parts = {}, []
     for name, component, df, side, b in spec:
         print(f'{tag} {name}:')
-        t = decay_mode_table(df, side, b, weight_col=weight_col)
+        df = df.copy()
+        if d_mass_col in df:
+            df['dm_region'] = dm_region(df[d_mass_col])
+        else:
+            print(f'    no {d_mass_col!r} column: dm_region = all')
+            df['dm_region'] = 'all'
+        t = decay_mode_table(df, side, b, weight_col=weight_col, group_col='dm_region')
         tables[name] = t
         head = pd.DataFrame(dict(tag=tag, selection=selection, component=component, side=side, b_abs=b),
                             index=t.index)

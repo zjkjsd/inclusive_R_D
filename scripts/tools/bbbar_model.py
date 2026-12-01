@@ -424,12 +424,14 @@ def classify_mode_tables(tables, model=None):
 TABLE_LABELS = {('comb', 'D'): 'comb D', ('comb', 'ell'): 'comb ell', ('hadB', 'D'): 'hadB'}
 
 
-def class_shares(paths, model=None, weight='sum_w', with_c=False):
+def class_shares(paths, model=None, weight='sum_w', with_c=False, dm_region=None):
     """Yield share per class group (%), per region and table, summed over the given sample files.
 
     paths : list of `bbbar_modes_<tag>.csv` files (region from the tag: combCR, SR, WC).
     with_c : weight every decay with the nominal c of its own B (the comb product weight needs the
-             ntuples). Returns a DataFrame: rows `GROUPS`, columns (region, table).
+             ntuples). dm_region : keep only rows of this D_M region ('window', 'sideband', 'gap'; a
+             list is allowed); files without the dm_region column are kept whole. Returns a DataFrame:
+             rows `GROUPS`, columns (region, table).
     """
     model = model or ModelTable()
     acc = {}
@@ -437,6 +439,7 @@ def class_shares(paths, model=None, weight='sum_w', with_c=False):
         tag = os.path.basename(path)[len('bbbar_modes_'):-len('.csv')]
         region = pm._region(tag)
         for key, t in classify_mode_tables(dt.load_mode_tables(path), model).items():
+            t = _select_dm(t, dm_region)
             col = (region, TABLE_LABELS[key[:2]])
             w = t[weight] * (t['m_c'] if with_c else 1.0)
             g = t['m_class'].map(lambda c: CLASSES[c][2])
@@ -773,7 +776,14 @@ class ModelWeights:
         return w
 
 
-def load_classified(paths, model=None):
+def _select_dm(t, dm_region):
+    if dm_region is None or 'dm_region' not in t:
+        return t
+    keep = [dm_region] if isinstance(dm_region, str) else list(dm_region)
+    return t[t['dm_region'].isin(keep)].reset_index(drop=True)
+
+
+def load_classified(paths, model=None, dm_region=None):
     """Classified sample tables, once: {(region, component, side, b_abs, file tag): table} for
     `first_order_change` and studies that evaluate many parameter points."""
     model = model or ModelTable()
@@ -782,7 +792,7 @@ def load_classified(paths, model=None):
         tag = os.path.basename(path)[len('bbbar_modes_'):-len('.csv')]
         region = pm._region(tag)
         for key, t in classify_mode_tables(dt.load_mode_tables(path), model).items():
-            out[(region,) + key + (tag,)] = t
+            out[(region,) + key + (tag,)] = _select_dm(t, dm_region)
     return out
 
 

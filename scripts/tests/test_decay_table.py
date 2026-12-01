@@ -416,7 +416,7 @@ def _utilities_functions():
     import re
     src = open(os.path.join(ROOT, 'scripts', 'tools', 'utilities.py')).read()
     ns = {'np': np, 'pd': pd, 'CSV_DIR': CSV_DIR}
-    for start in ('QUARK_LIKE_PDG = ', 'def decay_mode_table', 'def b_ancestry_check',
+    for start in ('QUARK_LIKE_PDG = ', 'D_MASS_WINDOW = ', 'def dm_region', 'def decay_mode_table', 'def b_ancestry_check',
                   'def export_bbbar_decay_mode_tables'):
         a = src.index(start)
         exec(src[a:a + re.search(r'\n\n\n', src[a:]).start()], ns)
@@ -514,6 +514,28 @@ def test_export_and_long_format():
             pass
         else:
             raise AssertionError('empty sample accepted')
+        # without a D_M column every row is dm_region 'all'
+        assert set(t['dm_region']) == {'all'}
+        # with D_M: the tables are split into window / sideband / gap and add up to the unsplit ones
+        rng = np.random.default_rng(1)
+        comb_m, hadB_m = comb.copy(), hadB.copy()
+        comb_m['D_M'] = rng.uniform(1.80, 1.95, len(comb_m))
+        hadB_m['D_M'] = rng.uniform(1.80, 1.95, len(hadB_m))
+        with quiet:
+            tabs_m = export({'bkg_combinatorial': comb_m, 'bkg_hadronicB_secondaryL': hadB_m}, 'unit_dm',
+                            out_dir=out_dir, weight_col='w')
+        long_m = dt.load_mode_tables(os.path.join(out_dir, 'bbbar_modes_unit_dm.csv'))
+        tm = long_m[('comb', 'D', 511)]
+        assert set(tm['dm_region']) == {'window', 'sideband', 'gap'}
+        filled = comb_m['D_511_0_daughterPDG'] != -1
+        dm = comb_m.loc[filled, 'D_M']
+        n_win = ((dm > 1.855) & (dm < 1.885)).sum()
+        n_sb = ((dm < 1.85) | (dm > 1.9)).sum()
+        assert tm.loc[tm['dm_region'] == 'window', 'n_candidates'].sum() == n_win
+        assert tm.loc[tm['dm_region'] == 'sideband', 'n_candidates'].sum() == n_sb
+        assert tm['n_candidates'].sum() == t['n_candidates'].sum()
+        assert np.isclose(tm['sum_w'].sum(), t['sum_w'].sum())
+        assert ns['dm_region']([1.86, 1.80, 1.852, 1.95]).tolist() == ['window', 'sideband', 'gap', 'sideband']
 
 
 def test_classify_b_decays_ntuple():

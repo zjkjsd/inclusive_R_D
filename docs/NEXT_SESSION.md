@@ -26,7 +26,7 @@ in the git history of this file.
 > replaced by maps from the recommended gap MC the analyst will provide) is **DONE** (2026-12-01). **Next:
 > step B2** (the composition study, on the mode tables), then M4 (source model of the c and toy generator, 4.2), M5
 > (propagation through the linearized tuning into eigen-NPs for the SR prior) and M6 (loader hook and the
-> adapter for `5_BBbkg_weights_optuna_minuit.py`; drop the obsolete fakeD factors 0.87 / 1.0 there).
+> adapter for `5_BBbkg_weights_optuna_minuit.py`; drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut` there).
 >
 > Read first:
 > - `docs/README.md`: the index of the documents, the reading order and the status labels.

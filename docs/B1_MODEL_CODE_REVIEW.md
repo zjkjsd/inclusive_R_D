@@ -91,7 +91,7 @@ piece-3 and piece-4 records).
   (up to ≈ 0.5 % if the regions select differently in p\*_ℓ). 15 tests.
   ([3.3](#33-m3-gap-shape-proxy-opened-2026-12-01))
 - **Next:** B2 on the mode tables → M4 (source model and toys) → M5 (propagation, eigen-NPs) → M6 (loader
-  hook, tuning adapter, removal of the obsolete fakeD factors 0.87 / 1.0).
+  hook, tuning adapter, removal of the obsolete fakeD factors 0.87 / 1.0 and `common_cut`).
 
 ## Big-picture tables
 
@@ -180,7 +180,7 @@ First-order yield changes (comb + hadB, % of the region yield, CR / SR / WC; fro
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | OPEN | – | [section 1](#1-decisions-in-full) |
 | M5 | Propagation through the linearized tuning; eigen-NPs | OPEN | – | [section 1](#1-decisions-in-full) |
-| M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0) | [section 1](#1-decisions-in-full) |
+| M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut`) | [section 1](#1-decisions-in-full) |
 
 # Details
 
@@ -196,7 +196,7 @@ The decision table of the record, with the full text of each decision and its cu
 | M3 | Gap-shape proxy (4.7 d) | AGREED (2026-12-01); DONE (2026-12-01, `bbbar_model.ModelWeights.gap_shape_factor`, `scripts/mc_truth/gap_shape_toy.py` → `Samples/dec/bbbar_gap_shape_maps.json`, 1 more test), section 3.3 | option (a): one constrained nuisance **s_gap**, nominal 0 (release-08 phase-space shape, as 4.7 d), Gaussian prior 0 ± 1, s_gap = 1 = the Belle II resonant gap model; common to η and ππ, B⁰ and B⁺, both sides; the eta and ππ gap B decays get × (1 + s_gap (w(p\*) − 1)), w = generator-level ratio map resonant / phase space per (D or D\*, η or ππ, e or μ), in `ell_CMS_p` for a primary lepton (\|ell_genMotherPDG\| = 511, 521) and `D_CMS_p` on the D side; maps normalized over the full phase space, so the gap rate stays with r_broad+gap; maps from a toy now, to be replaced by maps from the recommended gap MC (the analyst will provide it; no basf2 generator job); the non-resonant lines get no shape factor |
 | M4 | Source model of the c and toy generator (4.2) | OPEN | – |
 | M5 | Propagation through the linearized tuning; eigen-NPs | OPEN | – |
-| M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0, user 2026-11-30) |
+| M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut`, user 2026-11-30) |
 
 ## 2. Input and output files
 

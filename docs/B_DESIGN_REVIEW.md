@@ -144,7 +144,7 @@ the analyst's original question numbers)
 
 | # | Item | Status | Decision | Details |
 |---|---|---|---|---|
-| I1 | Which BDT-sideband definition is current: `lgb_comb` + `common_cut`, or `combinatorial_prob>0.6, sig_prob<0.1, fakeD_prob<0.1, continuum_prob<0.4` (`docs/ANALYSIS_CONTEXT.md`, August slides) | OPEN | the context doc may need updating | [Inputs and baseline](#4-inputs-and-baseline) |
+| I1 | Which BDT-sideband definition is current: `lgb_comb` + `common_cut`, or `combinatorial_prob>0.6, sig_prob<0.1, fakeD_prob<0.1, continuum_prob<0.4` (`docs/ANALYSIS_CONTEXT.md`, August slides) | DECIDED (2026-12-01) | the user: the tuning region is `lgb_comb` (later the tuned BDT cut of B7) → BCS; `common_cut` is dropped; the context doc may need updating | [Inputs and baseline](#4-inputs-and-baseline) |
 | I2 | Old fakeD scale factors 0.87 (run1) / 1.0 (run2) in `5_BBbkg_weights_optuna_minuit.py` | AGREED (user, 2026-11-30) | obsolete; re-measure fakeD with the tuned SR cut (D_M sidebands), run1 and run2 alike; removal in M6 | [Target](#3-target-of-the-cr-cut-optimization) |
 | I3 | Single and double charm share one slope a? | OPEN | one a to start (M2-f); the step B4 Fisher run decides | [Reweighting model](#6-the-reweighting-model) |
 | I4 | Which parameters the data can determine | OPEN | Fisher run of step B4 (method AGREED, design topic 5) | [Reweighting model](#6-the-reweighting-model) |
@@ -288,7 +288,9 @@ the existing HESSE errors ([section 4](#4-inputs-and-baseline)).
   run1 + run2.
 - **Current CR (STATED).** The `MC_{e,mu}_comb` / `Data_{e,mu}_comb` trees are `lgb_comb`, then BCS.
   The tuning adds `common_cut = 1.855 < D_M < 1.885 and fakeD_prob < 0.1 and sig_prob < 0.1`.
-- **Baseline for comparisons (STATED):** `lgb_comb` + `common_cut`, then BCS.
+- **Baseline for comparisons (STATED):** `lgb_comb` + `common_cut`, then BCS. *Superseded (user, 2026-12-01):* the
+  baseline and tuning region is `lgb_comb` → BCS without `common_cut`; the D_M window is kept as a column of the
+  sample tables (`dm_region`) instead of a cut.
   - PROPOSED: for the check against the existing HESSE errors, reproduce the trees' exact chain
     instead (`lgb_comb` → BCS → `common_cut`).
 - **OPEN.** `docs/ANALYSIS_CONTEXT.md` and the August slides define the BDT sideband as

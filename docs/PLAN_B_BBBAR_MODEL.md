@@ -70,7 +70,7 @@ result); design topics: its table "Design topics and other items".
 
 | Region | Definition | Role |
 |---|---|---|
-| comb CR (RS, "pure corner") | today `lgb_comb` → BCS (+ `common_cut` in the tuning); to be replaced by the optimized cut (step B7) | tuning sample |
+| comb CR (RS, "pure corner") | `lgb_comb` → BCS (DECIDED by the user, 2026-12-01: `common_cut` is dropped; the tuning region is defined by `lgb_comb`, later by the tuned BDT cut of step B7, then BCS) | tuning sample |
 | RS band next to the SR | the comb CR cut plus an optional lower bound on `sig_prob`: a band just below the SR's `sig_prob>0.52` (PROPOSED cut direction) | more SR-like, more contaminated; cross-prediction with the corner |
 | WC with the comb cut | trees `B0_wc_e`, `B0_wc_mu`; same cut as the comb CR (PROPOSED), own BCS | AGREED: used in the tuning (different mix of the same physics) |
 | WC with the SR cut | `lgb_tight` on the WC trees | AGREED: blind check once the model is frozen (step B9) |
@@ -86,7 +86,7 @@ measured. The SR has no `combinatorial_prob` cut, so the comb CR is in effect a 
 | `lgb_tight` (SR) | `sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11` |
 | `lgb_loose` | `sig_prob>0.2 and fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob<0.6` |
 | `lgb_comb` | `fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5` |
-| `common_cut` (tuning) | `1.855 < D_M < 1.885 and fakeD_prob < 0.1 and sig_prob < 0.1` |
+| `common_cut` (former tuning cut; dropped 2026-12-01, still in `5_BBbkg_weights_optuna_minuit.py`, to remove in M6) | `1.855 < D_M < 1.885 and fakeD_prob < 0.1 and sig_prob < 0.1` |
 | D_M signal window | `1.855 < D_M < 1.885` |
 | D_M sidebands | `D_M < 1.85 or 1.9 < D_M` |
 
@@ -288,7 +288,7 @@ mode tables → M4 → M5 → M6.
 
 | Issue | Status | Where |
 |---|---|---|
-| Which BDT sideband definition is current: `lgb_comb` + `common_cut`, or `combinatorial_prob>0.6, sig_prob<0.1, fakeD_prob<0.1, continuum_prob<0.4` (ANALYSIS_CONTEXT, August slides) | OPEN | `docs/B_DESIGN_REVIEW.md`, section 4 |
+| Which BDT sideband definition is current: `lgb_comb` + `common_cut`, or `combinatorial_prob>0.6, sig_prob<0.1, fakeD_prob<0.1, continuum_prob<0.4` (ANALYSIS_CONTEXT, August slides) | DECIDED (2026-12-01): `lgb_comb` → BCS, no `common_cut` | `docs/B_DESIGN_REVIEW.md`, section 4 |
 | fakeD scale factors 0.87 (run1) / 1.0 (run2) obsolete (user, 2026-11-30); re-measure fakeD with the tuned SR cut (D_M sidebands), run1 and run2 alike; remove from `5_BBbkg_weights_optuna_minuit.py` | AGREED; to do in M6 | `docs/B_DESIGN_REVIEW.md`, section 3; `docs/B1_MODEL_CODE_REVIEW.md`, M6 |
 | Single and double charm share one slope a? Regularization vs smooth functions (design topic 2, revisit if needed) | OPEN (B4 decides a) | `docs/B_DESIGN_REVIEW.md`, section 6 |
 | To B4 (Fisher): r_SL, r_broad+gap, ε prior or free; comb FF size check (4.8); r_SL prior vs drawn σ_c overlap | carried forward | `docs/B1_PIECE4_REVIEW.md`, `docs/B1_MODEL_CODE_REVIEW.md` |
