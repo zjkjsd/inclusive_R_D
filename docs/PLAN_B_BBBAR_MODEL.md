@@ -230,7 +230,7 @@ Global effects are corrected globally: K_L is in Part C (`docs/PLAN_C_KL_CHECK.m
 | r_SL | D, D\*, narrow D\*\* (D₁, D₂\*) ℓν; τ lines follow their partner × R | Gaussian 1.00 ± 0.05 (B4 Fisher: prior or free) | AGREED; coded (M2) |
 | r_broad+gap | broad D\*\* (D₀\*, D₁′) ℓν and the gap modes | lognormal, median 1, σ_ln = ln 1.86 = 0.621 | AGREED; coded (M2) |
 | gap nuisances | per (flavor, lepton), rate-conserving: D/D\* (± 50 %); non-resonant D(\*)πℓν = ν × the node remainder, ν ∈ [0, 1] (half-Gaussian, nominal 0); η/ππ (± 50 %) | nuisances | AGREED; coded (M2) |
-| gap shape | gap-model shape nuisance from a proxy reweighting (4.7 d) | – | OPEN (M3) |
+| gap shape s_gap | D(\*)η, D(\*)ππ gap B decays reweighted by generator-level maps (recommended resonant ÷ release-08 phase space) in the reconstructed p\*_ℓ / p\*_D (4.7 d, M3) | nominal 0, Gaussian 0 ± 1 (1 = recommended shape) | DONE (M3, 2026-12-01; toy maps, to be replaced by the recommended gap MC) |
 | charmless | measured lines c, unmeasured c = 1 ± 1, PYTHIA weight 1 under a (≤ 0.17 % of the yield) | fixed | AGREED |
 | FF and lineshape | not a BBbar parameter: one global HAMMER + MCAmbulance weight set for every semileptonic B decay of the event, at B10 once both B truths are stored; meanwhile inside r_SL, r_broad+gap and the tuning | – | AGREED (4.8) |
 | p\*_D slope | PYTHIA decays | free | later, if needed |
@@ -248,7 +248,7 @@ final tuning in the new CR (B8). The step contents are PROPOSED unless marked ot
 | Step | What | Purpose | Inputs | Status | Details |
 |---|---|---|---|---|---|
 | B1 | Decay-table parser, PDG matching, model code | classify every B decay (exclusive measured / estimated / PYTHIA); BF_MC; c ± σ_c; class weights | decay file, PDG; no data | in progress: pieces 1–3 DONE; piece 4 AGREED (rates DONE, weights coded in M2, toys M4–M5); piece 5 AGREED; M1, M2 DONE (section 6) | `docs/B1_*.md` |
-| B2 | Composition study | model-class fractions in RS corner, RS band, WC (comb cut), WC (SR cut), SR comb; distances D(X, Y) | MC only; mode tables, class codes | PROPOSED; first share tables 2026-12-01 (section 3); next after M3 | `docs/B1_MODEL_CODE_REVIEW.md` |
+| B2 | Composition study | model-class fractions in RS corner, RS band, WC (comb cut), WC (SR cut), SR comb; distances D(X, Y) | MC only; mode tables, class codes | PROPOSED; first share tables 2026-12-01 (section 3); next (M3 DONE 2026-12-01) | `docs/B1_MODEL_CODE_REVIEW.md` |
 | B3 | Fingerprints of H1–H3 | which generator weakness matches the observed data/MC patterns | MC + existing data/MC plots | method AGREED (design topic 4); looking only, no fit | `docs/B_DESIGN_REVIEW.md`, section 9 |
 | B4 | Fisher model design (Use A) | which parameters are measurable: free, prior or merged | MC only | method AGREED (design topic 5); first: predicted vs HESSE errors of the existing JSON | `docs/B_DESIGN_REVIEW.md`, sections 3–4 |
 | B5 | Tuning code | priors, regularized parameters, Barlow–Beeston-lite, RS + WC joint fit, both fit models, CR definition read from file | code | PROPOSED; no results yet; adapter in M6 | `docs/B_DESIGN_REVIEW.md`, sections 3 and 7 |
@@ -279,7 +279,7 @@ mode tables → M4 → M5 → M6.
 | piece 5 | code layout: separate modules, merged into `utilities.py` at the end | AGREED | `docs/B1_MODEL_CODE_REVIEW.md` |
 | M1 | line lookup and model class per B decay | DONE (2026-11-30) | `docs/B1_MODEL_CODE_REVIEW.md` |
 | M2 | parameterized weights (`ModelWeights`, `bbbar_model_norms.json`) | DONE (2026-11-30) | same |
-| M3 | gap-shape proxy (4.7 d) | OPEN (next) | same |
+| M3 | gap-shape proxy (4.7 d) | DONE (2026-12-01) | same |
 | M4 | source model of the c and toy generator (4.2) | OPEN | same |
 | M5 | propagation through the linearized tuning; eigen-NPs | OPEN | same |
 | M6 | loader hook (class codes at load time); adapter for `5_BBbkg_weights_optuna_minuit.py`; drop the fakeD factors | OPEN | same |
@@ -307,7 +307,7 @@ mode tables → M4 → M5 → M6.
 |---|---|---|
 | `scripts/tools/decay_table.py` | piece 1: decay-file parser, generator classification | DONE |
 | `scripts/tools/pdg_match.py`, `scripts/tools/pdg_review_cases.py` | piece 2–4: PDG comparison, per-line c; review cases | DONE |
-| `scripts/tools/bbbar_model.py` | M1, M2 (M3 hook, B2 composition): classes, weights, share tables | DONE (M1, M2) |
+| `scripts/tools/bbbar_model.py` | M1, M2, M3 (gap-shape factor), B2 composition: classes, weights, share tables | DONE (M1–M3) |
 | `scripts/tools/bbbar_toys.py` | M4, M5 | to create |
 | `scripts/mc_truth/model_norms.py`, `truth_analysis.py` | generator constants; truth analysis | DONE |
 | `scripts/tools/utilities.py` (`decay_mode_table`, `export_bbbar_decay_mode_tables`, BBbar weights) | shared library; will hold the final model | DONE (current version) |

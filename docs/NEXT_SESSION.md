@@ -21,8 +21,10 @@ in the git history of this file.
 > tables → M4 → M5 → M6. **M1** (line lookup and model class per B decay) and **M2** (parameterized
 > weights: ε, θ, the D₁ table, r_SL, r_broad+gap, the gap nuisances, the slope a, N₁) are **DONE**
 > (2026-11-30, `scripts/tools/bbbar_model.py`, `scripts/mc_truth/model_norms.py` →
-> `Samples/dec/bbbar_model_norms.json`). **Next: M3** (gap-shape proxy, 4.7 d), **then step B2** (the
-> composition study, on the mode tables), then M4 (source model of the c and toy generator, 4.2), M5
+> `Samples/dec/bbbar_model_norms.json`). **M3** (gap-shape proxy: one nuisance s_gap with toy ratio maps in
+> p\*_ℓ / p\*_D, `scripts/mc_truth/gap_shape_toy.py` → `Samples/dec/bbbar_gap_shape_maps.json`; to be
+> replaced by maps from the recommended gap MC the analyst will provide) is **DONE** (2026-12-01). **Next:
+> step B2** (the composition study, on the mode tables), then M4 (source model of the c and toy generator, 4.2), M5
 > (propagation through the linearized tuning into eigen-NPs for the SR prior) and M6 (loader hook and the
 > adapter for `5_BBbkg_weights_optuna_minuit.py`; drop the obsolete fakeD factors 0.87 / 1.0 there).
 >
@@ -87,6 +89,6 @@ in the git history of this file.
 >   reachable). New directories with files to commit may need a whitelist line in `.gitignore` (it
 >   ignores everything by default).
 >
-> Start with an overview of what remains of step B1 (M3, the gap-shape proxy, which may be deferred; then
-> M4–M6) and of step B2 (composition study, on the mode tables, after M3): propose how to do M3 and B2,
-> with the facts that decide them, and wait for my agreement before the first point.
+> Start with an overview of step B2 (composition study, on the mode tables) and of what remains of step B1
+> (M4–M6): propose how to do B2, with the facts that decide it, and wait for my agreement before the first
+> point.

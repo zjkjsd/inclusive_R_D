@@ -7,7 +7,8 @@ in six coding points M1–M6: the line lookup and model classes (M1), the parame
 gap-shape proxy (M3), the source model and toys of the c (M4), their propagation into the SR prior (M5) and
 the loader hook (M6). Piece 5 of step B1 (code layout) is recorded here too.
 
-Last updated: 2026-11-30 (M1 and M2 decided and implemented; SLME reply on non-resonant D(\*)πℓν in 3.2).
+Last updated: 2026-12-01 (M3 decided and implemented, section 3.3). Before: 2026-11-30 (M1 and M2 decided and
+implemented; SLME reply on non-resonant D(\*)πℓν in 3.2).
 Restructured 2026-12-01 (summary, big-picture tables and point table added in front; the record itself,
 sections 1–3 of the details, is unchanged apart from the step names; piece 5 added from the old plan).
 
@@ -80,9 +81,17 @@ piece-3 and piece-4 records).
 - **Possible future changes (not issues now):** weights on every component in the tuning regions (if the
   same weights enter the SR templates at B10); reweighting the inclusive second B (it enters only the ROE
   and the BDT efficiency).
-- **Next:** M3 (gap-shape proxy, decision, probably deferred) → B2 on the mode tables → M4 (source model
-  and toys) → M5 (propagation, eigen-NPs) → M6 (loader hook, tuning adapter, removal of the obsolete fakeD
-  factors 0.87 / 1.0).
+- **M3, gap-shape proxy: DONE (2026-12-01).** The gap modes D(\*)ηℓν, D(\*)ππℓν are generated with flat
+  phase space in release 08 but through broad D\*\* in the Belle II recommendation, where the lepton is
+  harder (mean p\*_ℓ +0.18 to +0.21 GeV for η, +0.43 for ππ). **One shape nuisance s_gap** (0 = release 08,
+  1 = recommended model; Gaussian 0 ± 1) reweights the gap B by generator-level ratio maps in the
+  reconstructed p\*_ℓ (primary lepton) or p\*_D, normalized so the gap rate stays with r_broad+gap. Maps from
+  a toy (`scripts/mc_truth/gap_shape_toy.py` → `Samples/dec/bbbar_gap_shape_maps.json`), to be replaced by
+  maps from the recommended gap MC that the analyst will provide. Expected effect after the CR refit ≈ 0.1–0.2 %
+  (up to ≈ 0.5 % if the regions select differently in p\*_ℓ). 15 tests.
+  ([3.3](#33-m3-gap-shape-proxy-opened-2026-12-01))
+- **Next:** B2 on the mode tables → M4 (source model and toys) → M5 (propagation, eigen-NPs) → M6 (loader
+  hook, tuning adapter, removal of the obsolete fakeD factors 0.87 / 1.0).
 
 ## Big-picture tables
 
@@ -138,6 +147,7 @@ wired in at M6) fits the parameters; the Fisher run of step B4 tests which of th
 | gap D/D\* κ | gap lines per (flavor, lepton): D-type × (1 + 0.5κ), D\*-type × (1 − 0.5κ S_D/S_D\*) | nuisance | – | yes |
 | gap non-resonant ν | masked non-resonant D(\*)πℓν lines get ν × the node remainder; rate taken from the D(\*)η lines | ν ∈ [0, 1], half-Gaussian, nominal 0 | remainders S042.311 0.1924 %, S042.312 0.0422 %, S041.418 0.2012 %, S041.419 0.0016 % | yes |
 | gap η/ππ κ | 0.5κ of the η rate moved to the ππ lines, spread by BF_MC | nuisance | – | yes |
+| s_gap (M3) | D(\*)η and D(\*)ππ gap B decays: × (1 + s_gap (w(p\*) − 1)), p\* = `ell_CMS_p` (primary lepton) on the ℓ side, `D_CMS_p` on the D side | nominal 0 (release-08 shape), Gaussian 0 ± 1 (1 = recommended resonant shape) | ratio maps per (D/D\*, η/ππ, e/μ) in `Samples/dec/bbbar_gap_shape_maps.json` | yes (generator level, by construction) |
 | weight 1, no parameter | X_uℓν, charmless τ, X_s; D_s(\*)Kℓν (fixed PDG c) | – | not under the slope a | – |
 
 First-order yield changes (comb + hadB, % of the region yield, CR / SR / WC; from the M2 facts):
@@ -167,7 +177,7 @@ First-order yield changes (comb + hadB, % of the region yield, CR / SR / WC; fro
 | M2 | SL/ME reply on non-resonant D(\*)πℓν | DONE (checked 2026-11-30); two questions OPEN | stays at zero; consistent with M2-e; D₀\* rate and carrier of the leftover to raise with the group | [3.2](#32-m2-parameterized-weights-opened-2026-11-30) |
 | M2 | PYTHIA modes 43 vs 63/65 in conjugate blocks | DONE (checked 2026-11-30; no action) | no effect in truth; no action (decay-file issue 6e) | [3.2](#32-m2-parameterized-weights-opened-2026-11-30) |
 | M2 | Ntuple slot order | STATED (user, 2026-11-30) | taken equal to the generator order (first 7 daughters) | [3.2](#32-m2-parameterized-weights-opened-2026-11-30) |
-| M3 | Gap-shape proxy (4.7 d) | OPEN | – (next; decision, probably deferred) | [section 1](#1-decisions-in-full) |
+| M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | OPEN | – | [section 1](#1-decisions-in-full) |
 | M5 | Propagation through the linearized tuning; eigen-NPs | OPEN | – | [section 1](#1-decisions-in-full) |
 | M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0) | [section 1](#1-decisions-in-full) |
@@ -183,7 +193,7 @@ The decision table of the record, with the full text of each decision and its cu
 | – | Order and code layout | AGREED (2026-11-28), section 3.0 | order M1 → M2 → M3 (decision, probably deferred) → B2 on the mode tables → M4 → M5 → M6; modules `scripts/tools/bbbar_model.py` (M1, M2, M3 hook, B2 composition) and `scripts/tools/bbbar_toys.py` (M4, M5); inputs and outputs in section 2; tests `scripts/tests/test_bbbar_model.py`, `test_bbbar_toys.py`; merged into `utilities.py` once step B1 is complete (piece 5) |
 | M1 | Line lookup and model class per B decay | AGREED (2026-11-30); DONE (2026-11-30, `scripts/tools/bbbar_model.py`, 9 tests), section 3.1 | **(a)** key = (signed flavor, `mode_key` of the stored order without trailing photons) into `b_mode_pdg_table.csv`, c from the decay's **own** row (anti-B rows included; not from the partner, not `dmID`); precedence veto → semileptonic → inclusive → measured (by `how`) → θ family → N₂ D_s class → N₂ → N₁ → charmless; flavor-unknown exclusive decays (same order in both blocks) take the BF-weighted mean of the B⁰ and B̄⁰ rows (changed from "the B⁰ row" on 2026-11-30; the rows agree for 509 of 515 such final states and all 57 in the samples); truncated 7-slot lists classified by stored content and flagged; ψ(3770) lines in N₂ (593/594 stay measured, isospin); b → u W(→ cs̄) lines in N₁ by content; B⁰ → D_sD_s in the D_s class; D_s(\*)Kℓν fixed PDG c, no parameter; X_uℓν, charmless τ and X_s weight 1, no parameter, not under the slope a. **(b)** the toys draw by class: measured hadronic (exact, product, nonres, isospin, external; node lines through their inputs), the r_SL lines (D, D\*, D₁, D₂\* ℓν), τ lines (R and partner as separate sources), charmless lines (1 ± 1 or limit/2 ± limit/2, truncated at 0); not drawn: N₁/N₂ lines (half_limit and limit ones included; nominal weight N × c), broad D\*\* and all gap lines (the PDG π⁺π⁻ lines included), X_uℓν; N₁/N₂ lines feeding a remainder keep the remainder at its nominal value (0.012 % of the yield); r_SL prior vs drawn σ_c overlap revisited at B4. **(c)** charmonium-only decays stay in N₂; the N₂ prior was fitted to ≥ 2 open charm only (mismatch 0.71 % of B decays, 0.027 % of the yield; recorded). **(d)** weights act on comb (product over its two B decays) and hadB (its B) only; subject to change: applying them to every component in the tuning regions (user's point, 2026-11-30), provided the same weights enter the SR templates (B10); the component scope is a parameter of the code |
 | M2 | Parameterized weights | AGREED (2026-11-30); DONE (2026-11-30, `bbbar_model.ModelWeights`, `scripts/mc_truth/model_norms.py` → `Samples/dec/bbbar_model_norms.json`, 5 more tests), section 3.2 | **(a) ε**: R = N_same/N_other computed in code from truth with the M1 7-slot rule, **5.8504 (B⁰), 7.1885 (B⁺)** (rate kept exactly); prior 0.2 ± 0.2 kept; D-side rule: a D-side PYTHIA list (full or truncated) without stored charm → `n1_py_rest`. **(b) θ**: ratio Σ BF·c direct/rest per flavor from the table (0.833 B⁰, 0.310 B⁺), start −0.35, constrained parameter. **(c) D₁**: × w₃ if \|D_genMotherPDG\| ∈ {10413, 10423}, × w₂ if \|D_genMotherPDG\| = 413 and \|D_genGMPDG\| ∈ {10413, 10423}; w₂ = 0.6429/0.5991 = **1.07311** + 0.046 κ, w₃ = (1 − 0.5991 w₂)/0.4009 (**0.89075**; rate exact; σ(w₃) = 0.069 by conservation, the record's 0.076 superseded); candidate chain only; one toy source with the D₁-table c (M4). **(d)** r_SL Gaussian 1.00 ± 0.05; r_broad+gap lognormal, median 1, σ_ln = ln 1.86 = 0.621; both common to B⁰/B⁺. **(e)** gap nuisances per (flavor, lepton), rate-conserving: D/D\* κ: D-type gap lines × (1 + 0.5κ), D\*-type × (1 − 0.5κ S_D/S_D\*); non-resonant ν ∈ [0, 1] (half-Gaussian, nominal 0): masked lines get ν × the node remainder (charged pion; π⁰ half), the rate taken from the D(\*)η lines; η/ππ κ: 0.5κ of the η rate moved to the ππ lines, spread by BF_MC. **(f) a**: n = 7-slot n_body; w = exp(a n)/⟨exp(a n)⟩ per (\|B\|, PYTHIA cell) at generator level (rate kept per cell); one a; charmless PYTHIA under a. **(g)** one N₁ (free, start 1) for B⁰ and B⁺, compared with the unitarity values **1.134 / 1.170** (not k); N₂, r_s as decided. **(h)** code as listed; the tuning adapter and the removal of the old fakeD factors in M6 |
-| M3 | Gap-shape proxy (4.7 d) | OPEN | – |
+| M3 | Gap-shape proxy (4.7 d) | AGREED (2026-12-01); DONE (2026-12-01, `bbbar_model.ModelWeights.gap_shape_factor`, `scripts/mc_truth/gap_shape_toy.py` → `Samples/dec/bbbar_gap_shape_maps.json`, 1 more test), section 3.3 | option (a): one constrained nuisance **s_gap**, nominal 0 (release-08 phase-space shape, as 4.7 d), Gaussian prior 0 ± 1, s_gap = 1 = the Belle II resonant gap model; common to η and ππ, B⁰ and B⁺, both sides; the eta and ππ gap B decays get × (1 + s_gap (w(p\*) − 1)), w = generator-level ratio map resonant / phase space per (D or D\*, η or ππ, e or μ), in `ell_CMS_p` for a primary lepton (\|ell_genMotherPDG\| = 511, 521) and `D_CMS_p` on the D side; maps normalized over the full phase space, so the gap rate stays with r_broad+gap; maps from a toy now, to be replaced by maps from the recommended gap MC (the analyst will provide it; no basf2 generator job); the non-resonant lines get no shape factor |
 | M4 | Source model of the c and toy generator (4.2) | OPEN | – |
 | M5 | Propagation through the linearized tuning; eigen-NPs | OPEN | – |
 | M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0, user 2026-11-30) |
@@ -199,6 +209,7 @@ The decision table of the record, with the full text of each decision and its cu
 | `csv_output/bbbar_modes_*.csv` (12) | yes | yields per decay mode and side (comb CR, WC, SR); test data of M1–M5 and input of B2 |
 | `Samples/mc_truth/truth_{mixed,charged}.root` | yes | generator truth of B decays (12 slots, no kinematics): R for ε, class tests |
 | `Samples/dec/bbbar_model_norms.json` | yes (M2, 2026-11-30) | generator constants written by `scripts/mc_truth/model_norms.py`: R, n_body counts per PYTHIA cell, class rates |
+| `Samples/dec/bbbar_gap_shape_maps.json` | yes (M3, 2026-12-01) | gap-shape ratio maps written by `scripts/mc_truth/gap_shape_toy.py` |
 | `Samples/dec/c_common_sources.json` | to create (M4) | hand-written common components of 4.2 (BaBar ≈ 6 %, φπ rescaling, D-species BFs, f₀₀/f₊₋, B⁰/B⁺ semileptonic correlation, D_s0\* 20 %, r_s with the externals), each with rows, size and source |
 | `csv_output/b_mode_c_sources.csv` | to create (M4), written by `pdg_match.py` | each c as a sum of named sources (row, source, coefficient): e/μ, conjugates, shared PDG entries, isospin copies, node remainders, LHCb externals |
 | `csv_output/bbbar_composition_*.csv` | to create (B2) | model-class fractions per region and the distances D(X, Y) |
@@ -482,6 +493,65 @@ PYTHIA multiplicity distributions agree within 0.5 point per bin); listed in
 `docs/DECAY_FILE_ISSUES_FOR_BELLE2.md` (6e); no action for the model. (2) The ntuple slot order is taken equal
 to the generator order (first 7 daughters), as instructed by the user (2026-11-30). (3) The SLME questions
 above.
+
+### 3.3 M3: gap-shape proxy (opened 2026-12-01)
+
+*Context.* Decision 4.7 (d) corrects the gap modes (B → D(\*)ηℓν, D(\*)ππℓν) in rate only and keeps their
+release-08 kinematics, with "a gap-model shape nuisance from a proxy reweighting". Release 08 generates them
+with flat phase space; the Belle II recommendation generates them through broad D\*\* resonances, where the
+lepton is harder. The ntuples store no true kinematics of the comb B, so the shape can only be reweighted in
+reconstructed momenta, with maps "recommended model ÷ phase space" made at generator level: a proxy.
+
+*Facts (2026-12-01; four agents, the toy and the source reading checked by an independent fifth; scripts in
+the session scratchpad `m3/`).*
+- Release 08 (our decay file, byte-identical to basf2 release-08-01 to -03): gap lines 379–388, 403–412
+  (B⁰), 4011–4023, 4038–4050 (B⁺), all PHSP; no η or ππ channel in the D₀\*, D₁′ tables.
+- Recommended model: the dedicated decay files 1196708000/01, 1196700001–04 and 1296708000/01, 1296700001–04
+  (basf2 `decfiles/dec`, identical at main, light-2609-luna, release-08-03): B → D₀\*/D₁′ ℓν with LLSW 0.68
+  −0.2 0.3, D\*\* → D(\*)η or D(\*)ππ by phase space. No "D₀\*-gap" aliases exist in basf2. The D(\*)η
+  thresholds (2.42 / 2.56 GeV) lie above the D₀\*, D₁′ poles; EvtGen (R02-00 code, GitHub mirror) then draws
+  the D\*\* mass from a non-relativistic Breit–Wigner tail cut at threshold. LLSW is a basf2 model
+  (`generators/evtgen/models/src/EvtLLSWFF.cc`).
+- Toy of both models (generator level; LLSW transcribed; the release-08 side exact phase space), mean p\*_ℓ
+  (e): Dη 0.88 → 1.06, D\*η 0.85 → 1.05, Dππ 0.74 → 1.17, D\*ππ 0.71 → 1.15 GeV; leptons above 1.2 GeV
+  25 → 39 %, 21 → 40 %, 13 → 49 %, 11 → 47 %; mean p\*_D unchanged for η (narrower), +0.18 / +0.21 GeV for
+  ππ; true M_X median 3.20 / 3.30 → 2.54 / 2.76 GeV (η), 3.64–3.71 → 2.42–2.46 GeV (ππ).
+- Cross-check suggested by the user (the resonant gap should look like broad D\*\*ℓν with a heavier D\*\*):
+  same toy, broad D₀\* → Dπ ℓν and D₁′ → D\*π ℓν: mean p\*_ℓ 1.15 / 1.20 GeV, M_X median 2.36 / 2.48 GeV,
+  against the resonant gap 1.06 / 1.06 GeV at 2.54 / 2.76 GeV and the phase-space gap 0.89 / 0.85 GeV. The
+  resonant gap sits just below broad D\*\*ℓν (heavier D\*\* by 0.18–0.28 GeV, lepton softer by 0.09–0.15 GeV),
+  as expected.
+- Size: the gap is about 9 / 7 / 16 % of the CR / SR / WC yield with c, 99 % of the effect on the comb ℓ side.
+  With no p\* selection in the regions: CR +0.81 %, SR +0.53 %, WC +1.57 % at s_gap = 1; after r_broad+gap is
+  refitted in the CR: SR −0.07 %, WC +0.17 %. If CR and SR select differently in p\*_ℓ, CR → SR moves by about
+  0.85–1.3 % × the difference of their efficiency slopes per GeV (needs the ntuples).
+- Two 4.7 statements (M_X peak 2.1–2.2 against 2.6 GeV, q² > 4 GeV² 3 against 15 %) are not true-level
+  kinematics; corrected in `docs/B1_PIECE4_REVIEW.md`, point 4.7 (correction note of 2026-12-01).
+
+*Options (presented 2026-12-01).* (a) implement the hook now with toy maps, s_gap nominal 0, prior 0 ± 1,
+replace the maps later; (b) defer, the shape uncertainty only in the transfer term u; (c) as (a) with nominal
+s_gap = 1. The user asked for a simpler explanation first (given: same physics, fewer words).
+
+**Decision (2026-12-01, user): option (a), AGREED.** No basf2 generator job (a relatively minor effect); the
+analyst will provide the recommended signal MC of the gap modes later, whose maps replace the toy's.
+Correct the 4.7 statements (done).
+
+*Implemented (2026-12-01).*
+- `scripts/mc_truth/gap_shape_toy.py` (numpy; 200,000 events per sample, about 5 minutes) →
+  `Samples/dec/bbbar_gap_shape_maps.json`: ratio maps f_resonant / f_phase-space in p\*_ℓ and p\*_D per
+  (D or D\*, η or ππ, e or μ); 0.1 GeV bins merged until each holds ≥ 1000 phase-space events; densities
+  normalized over the full phase space (Σ f_PHSP w = 1). Means of the committed maps (e): Dη p\*_ℓ 0.884 →
+  1.060, D\*η 0.848 → 1.054, Dππ 0.736 → 1.171, D\*ππ 0.708 → 1.150 GeV.
+- `scripts/tools/bbbar_model.py`: parameter `s_gap` (start 0, Gaussian 0 ± 1); per-row map key;
+  `gap_shape_ratio`, `gap_shape_factor`; `side_weight(..., pstar, var)`; `event_weight` passes `ell_CMS_p`
+  (NaN, i.e. no factor, for a secondary lepton by `ell_genMotherPDG`) and `D_CMS_p`. The mode tables carry no
+  momenta, so the factor is evaluated only on the ntuples (M6). Without the map file the model runs and
+  refuses s_gap ≠ 0.
+- Test `test_gap_shape` (15 tests in total): every map keeps the rate, the resonant lepton is harder, the
+  factor applies only to η / ππ gap rows, primary leptons only on the ℓ side.
+- Limits: true p\* stands for reconstructed p\*; no PHOTOS; D\* unpolarised; B⁺ modes use the B⁰ maps; no
+  correction of the ROE or missing-mass effects of the η/π products (those need the event-level truth of
+  the next reprocessing).
 
 ## 4. Piece 5: code layout and committed inputs
 
