@@ -187,7 +187,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M2 | Ntuple slot order | STATED (user, 2026-11-30) | taken equal to the generator order (first 7 daughters) | [3.2](#32-m2-parameterized-weights-opened-2026-11-30) |
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
-| M5 | Propagation through the linearized tuning; eigen-NPs | IN PROGRESS: plan M5.1–M5.5 AGREED (2026-12-02); M5.1 OPEN | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
+| M5 | Propagation through the linearized tuning; eigen-NPs | IN PROGRESS: plan M5.1–M5.5 AGREED (2026-12-02); M5.1 AGREED (a, shared objective); M5.2 OPEN | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
 | M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut`) | [section 1](#1-decisions-in-full) |
 
 # Details
@@ -1036,7 +1036,7 @@ the SR fit variables enter only through the template shapes.
 
 *Plan (AGREED by the user 2026-12-02):* the five points above, in that order; M5 before M6.
 
-#### M5.1 What is linearized (OPEN, 2026-12-02)
+#### M5.1 What is linearized (AGREED 2026-12-02)
 
 *Context: what "linearized tuning" means.* The tuning finds the parameters θ (N₁, ε, r_SL, ...) that make the
 predicted control-region histograms ν(θ, c) agree best with the data n: it minimizes the Poisson deviance
@@ -1096,6 +1096,56 @@ tuned point at B8 with the same code; H in the expected (Gauss–Newton) form, e
 boundary (ν_nonres at 0) held fixed in the linearization, recorded as such; MC-statistics and contamination
 terms included exactly when the objective includes them; validation by a few full nonlinear refits with
 shifted c once the ntuples and the tuning exist.
+
+**Decision (user, 2026-12-02): option (a), AGREED, with the details of the recommendation.** One shared
+objective function (ν(θ, c) and the deviance for a configuration of regions, bins, parameters with priors and
+optional MC-statistics / contamination terms) is minimized by the tuning (M6) and differentiated by M5;
+linearization at the start values on Asimov MC now, recomputed at the tuned point at B8; H in the expected
+(Gauss–Newton) form; ν_nonres held fixed at its boundary; a few full refits with shifted c as the validation once
+the ntuples and the tuning exist. Reference configuration for the tests: CC-comb + WC-comb, the 2D kinematic bins
+of today, all M2 parameters with their priors.
+
+#### M5.2 Yield or shape (OPEN, 2026-12-02)
+
+*Context.* A c moves events of some decay modes, and those modes sit in different places of the SR fit plane
+(MissM2 × p_D_l): a semileptonic second B, for example, gives the lepton a different momentum than a hadronic
+one. So the SR miss of M5.1 can change the shape of the comb + hadB templates, not only their size. In pyhf a
+size-only uncertainty is a normsys (one factor per sample and channel), a shape uncertainty a histosys (an
+up and a down template per bin). This point decides which one M5 delivers, and in what form.
+
+*Facts (2026-12-02).*
+
+1. **The SR fit** (`scripts/tools/fitting.py`, `Notebooks/3_fitting_cabinetry_2d_SR.ipynb`): 2D B0_recMissM2 ×
+   p_D_l, fine binning (MissM2 10 + 30 bins, p_D_l about 50 bins), flattened over the bins whose total MC is at
+   least 10 (`bin_threshold`), so the bin list depends on the templates and is not returned; a D_M-sideband
+   channel next to the SR; e and μ separate workspaces, run1 + run2 merged; comb and hadB separate templates;
+   only normsys and staterror modifiers exist today.
+2. **The size of the shape effect is unknown here:** the mode tables have no kinematics; the per-bin
+   derivatives need the ntuples (M5 fact 6). The class compositions differ between regions and sides (pies of
+   2026-12-02), and r_broad+gap, ε and r_SL move the transfers by 1–7 % (B2), so shape effects are plausible
+   but not measured.
+3. **Per event, every NP is a weight factor:** for an eigen-NP k (a direction u_k in the sources), an event's
+   relative weight change is f_k = Σ over its B decays (A_b u_k)/c_b, plus the refit term
+   Σ_p (∂ ln w/∂θ_p) δθ_p,k (M5.1). Templates filled with w (1 ± f_k) are the up and down variations, in any
+   binning and mask, in the sidebands too. Linear, so up and down are symmetric.
+4. **Practice:** the Belle II R(D\*) note (BELLE2-NOTE-PH-2025-031, part 1) used normsys + histosys from a PCA
+   of 500 weight variations for its branching-fraction systematics (`docs/B1_PIECE4_REVIEW.md`, section 4).
+
+*Options.*
+
+- **(a) Shape and yield, delivered as per-event weight factors** (recommended): M5 returns, per eigen-NP, a
+  function (and the coefficients behind it) that gives f_k for any candidate table with the M1 class columns;
+  the SR code fills the up and down templates with its own binning and mask and enters them as histosys (with
+  the yield part as normsys, as pyhf does for histosys + normsys); M5 also writes a yield-only table per NP and
+  SR channel for checks.
+- **(b) Per-bin arrays on a fixed bin list:** simpler to read in, but tied to one binning and mask, which the SR
+  code chooses from the templates.
+- **(c) Yield only (normsys):** fits today's workspace code as it is, but drops any shape effect, which cannot
+  be shown to be small without the ntuples.
+
+*Recommendation:* (a): it carries the shape, is independent of the SR binning, and with the yield table it still
+gives the normsys numbers if the shape turns out negligible (decided then, from the ntuples).
+
 
 ## 4. Piece 5: code layout and committed inputs
 
