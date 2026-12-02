@@ -758,7 +758,17 @@ class ModelWeights:
         D_genMotherPDG and D_genGMPDG are present and d1 is True. The gap-shape factor (M3) uses
         ell_CMS_p on the lepton side (primary leptons only: |ell_genMotherPDG| = 511 or 521) and D_CMS_p
         on the D side, when those columns are present."""
-        w = np.ones(len(df))
+        side_w, d1w = self.side_weights(df, params, sides, use_c=use_c, d1=d1)
+        w = d1w.copy()
+        for s_ in sides:
+            w *= side_w[s_]
+        return w
+
+    def side_weights(self, df, params, sides=('D', 'ell'), use_c=True, d1=True):
+        """The factors of `event_weight`: ({side: weight of that side's B decay}, D1 factor). The event
+        weight is their product. With use_c False a side's weight is its weight per unit c (M5: the c
+        derivative of an event is the other sides' weights times this side's weight per unit c)."""
+        out = {}
         for s_ in sides:
             cols = {c: df[f'{s_}_{c}'] for c in ('m_class', 'm_row', 'm_c', 'n_body')}
             pstar, var = None, 'pl'
@@ -769,11 +779,12 @@ class ModelWeights:
                     pstar[~prim] = np.nan
             elif s_ == 'D' and 'D_CMS_p' in df:
                 pstar, var = df['D_CMS_p'].to_numpy(dtype=float), 'pD'
-            w *= self.side_weight(pd.DataFrame(cols), df[f'{s_}_b_abs'].to_numpy(), params, use_c,
-                                  pstar=pstar, var=var)
+            out[s_] = self.side_weight(pd.DataFrame(cols), df[f'{s_}_b_abs'].to_numpy(), params, use_c,
+                                       pstar=pstar, var=var)
+        d1w = np.ones(len(df))
         if d1 and 'D_genMotherPDG' in df and 'D_genGMPDG' in df:
-            w *= self.d1_weight(df['D_genMotherPDG'], df['D_genGMPDG'], params)
-        return w
+            d1w = np.asarray(self.d1_weight(df['D_genMotherPDG'], df['D_genGMPDG'], params), dtype=float)
+        return out, d1w
 
 
 def _select_dm(t, dm_region):

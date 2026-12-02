@@ -1,0 +1,318 @@
+"""Tests of the shared objective (scripts/tools/bbbar_fit.py) and of the M5 propagation (bbbar_toys.propagate,
+eigen_nps, event_factors) on synthetic samples (step B1 model code, M5; decisions of 2026-12-02).
+
+The synthetic samples draw B decays from the rows of the PDG table by model class (with the real c), give
+each class its own distribution in the fit variables, and mix the classes differently per region, so that
+the regions differ in composition and shape as the real ones do. No ntuples are read (Belle II rule: the
+user runs the driver on data and MC).
+
+Run: python3 scripts/tests/test_bbbar_fit.py   (about 3 minutes)
+"""
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
+import bbbar_fit as bf            # noqa: E402
+import bbbar_model as bm          # noqa: E402
+import bbbar_toys as bt           # noqa: E402
+
+_C = {}
+MM2 = np.linspace(-4.0, 10.0, 11)
+PDL = np.linspace(0.2, 4.0, 11)
+# class pools of the synthetic B decays, and the centre of each class in (MissM2, p_D_l)
+D_POOLS = {'meas': (2.0, 2.4), 'n2': (3.5, 1.8), 'n1_py_same': (4.5, 2.0), 'n1_py_other': (5.0, 1.9),
+           'n2_py': (3.0, 1.6)}
+L_POOLS = {'sl_rsl': (1.0, 2.8), 'meas': (3.0, 2.2), 'n1_py_same': (4.0, 2.1)}
+# region mixtures (fractions of the pools); SR also has its own binning
+MIX = {'CC-comb': ({'meas': .25, 'n2': .15, 'n1_py_same': .35, 'n1_py_other': .05, 'n2_py': .2},
+                   {'sl_rsl': .35, 'meas': .3, 'n1_py_same': .35}),
+       'WC-comb': ({'meas': .2, 'n2': .07, 'n1_py_same': .45, 'n1_py_other': .1, 'n2_py': .18},
+                   {'sl_rsl': .65, 'meas': .15, 'n1_py_same': .2}),
+       'SR': ({'meas': .3, 'n2': .18, 'n1_py_same': .28, 'n1_py_other': .04, 'n2_py': .2},
+              {'sl_rsl': .4, 'meas': .3, 'n1_py_same': .3})}
+
+
+def ctx():
+    if not _C:
+        mt = bm.ModelTable()
+        _C['mt'] = mt
+        _C['W'] = bm.ModelWeights(mt)
+        _C['model'] = bt.SourceModel(None, None, mt, components_json=bt.COMMON_JSON)
+    return _C
+
+
+def _pool_rows(t, pool):
+    cls = t['m_class'].astype(str)
+    sel = (t['mother_pdg'].abs().isin([511, 521])) & (t['bf_mc'] > 0) & (t['mother_pdg'] > 0)
+    if pool == 'meas':
+        sel &= cls.str.startswith('meas') & (t['c'] > 0)
+    elif pool == 'n2':
+        sel &= cls.isin(['n2_theta_direct', 'n2_theta_rest', 'n2_ds_excl', 'n2_excl'])
+    elif pool == 'sl_rsl':
+        sel &= cls.isin(['sl_rsl', 'sl_tau_rsl'])
+    else:
+        return None                                            # PYTHIA: no table row
+    return np.flatnonzero(sel.to_numpy())
+
+
+def _side(rng, t, pool, n, prefix):
+    rows = _pool_rows(t, pool)
+    out = {}
+    if rows is None:
+        out[f'{prefix}_m_class'] = np.full(n, pool)
+        out[f'{prefix}_m_row'] = np.full(n, -1)
+        out[f'{prefix}_m_c'] = np.ones(n)
+        out[f'{prefix}_n_body'] = rng.integers(3, 8, n)
+        out[f'{prefix}_b_abs'] = rng.choice([511, 521], n)
+    else:
+        p = t['bf_mc'].to_numpy()[rows]
+        r = rng.choice(rows, n, p=p / p.sum())
+        out[f'{prefix}_m_class'] = t['m_class'].to_numpy()[r]
+        out[f'{prefix}_m_row'] = r
+        out[f'{prefix}_m_c'] = t['c'].to_numpy()[r]
+        out[f'{prefix}_n_body'] = t['n_daughters'].to_numpy()[r]
+        out[f'{prefix}_b_abs'] = np.abs(t['mother_pdg'].to_numpy()[r])
+    return pd.DataFrame(out)
+
+
+def synthetic(region, n_comb=12000, n_hadb=3000, seed=1):
+    """{component: DataFrame} with the M1 class columns, the fit variables and a base weight w0."""
+    rng = np.random.default_rng(seed + hash(region) % 1000)
+    t = ctx()['mt'].table
+    mix_d, mix_l = MIX[region]
+    frames = []
+    for pool, f in mix_d.items():
+        k = int(n_comb * f)
+        d = _side(rng, t, pool, k, 'D')
+        lp = rng.choice(list(mix_l), k, p=np.array(list(mix_l.values())))
+        parts = []
+        for lpool in mix_l:
+            sel = lp == lpool
+            parts.append(_side(rng, t, lpool, int(sel.sum()), 'ell'))
+        ell = pd.concat(parts, ignore_index=True)
+        cm, cp = D_POOLS[pool]
+        lcm = np.concatenate([np.full(int((lp == q).sum()), L_POOLS[q][0]) for q in mix_l])
+        lcp = np.concatenate([np.full(int((lp == q).sum()), L_POOLS[q][1]) for q in mix_l])
+        df = pd.concat([d, ell], axis=1)
+        df['B0_recMissM2'] = rng.normal(0.5 * (cm + lcm), 1.5)
+        df['p_D_l'] = rng.normal(0.5 * (cp + lcp), 0.5)
+        frames.append(df)
+    comb = pd.concat(frames, ignore_index=True)
+    hd = []
+    for pool, f in mix_d.items():
+        k = int(n_hadb * f)
+        d = _side(rng, t, pool, k, 'D')
+        d['B0_recMissM2'] = rng.normal(D_POOLS[pool][0], 1.5, k)
+        d['p_D_l'] = rng.normal(D_POOLS[pool][1], 0.5, k)
+        hd.append(d)
+    hadb = pd.concat(hd, ignore_index=True)
+    other = pd.DataFrame({'B0_recMissM2': rng.uniform(-4, 10, 8000), 'p_D_l': rng.uniform(0.2, 4, 8000)})
+    for df in (comb, hadb, other):
+        df['w0'] = 1.0
+    return {'bkg_combinatorial': comb, 'bkg_hadronicB_secondaryL': hadb, 'bkg_continuum': other}
+
+
+def objective(regions, fitted=None, seed=1, samples=None):
+    W = ctx()['W']
+    terms, parts, fixed, raw = [], {}, {}, {}
+    for r in regions:
+        t = bf.Term(name=r, region=r, variables=('B0_recMissM2', 'p_D_l'), edges=(MM2, PDL))
+        s = samples[r] if samples is not None else synthetic(r, seed=seed)
+        parts[r] = bf.make_parts(t, s, 'w0')
+        fixed[r], raw[r] = bf.fixed_histogram(t, s, 'w0')
+        for p in parts[r]:
+            np.add.at(raw[r], p.bins, 1.0)
+        terms.append(t)
+    return bf.Objective(terms, parts, fixed, W, raw_mc=raw, fitted=fitted)
+
+
+FITTED = ['N1', 'N2', 'r_s', 'eps', 'theta', 'a', 'r_SL', 'r_bg']
+
+
+def shifted_samples(samples, model, z):
+    """The same candidates with every c moved by the source vector z (the truth of the M5 question)."""
+    dc = model.A @ z
+    out = {}
+    for comp, df in samples.items():
+        df = df.copy()
+        for s_ in ('D', 'ell'):
+            if f'{s_}_m_row' in df:
+                r = df[f'{s_}_m_row'].to_numpy()
+                ok = r >= 0
+                c = df[f'{s_}_m_c'].to_numpy(dtype=float).copy()
+                c[ok] = c[ok] + dc[r[ok]]
+                df[f'{s_}_m_c'] = c
+        out[comp] = df
+    return out
+
+
+# ------------------------------------------------------------------------------------------------
+def test_derivatives():
+    """d nu/d theta and d nu/d c against direct changes of the parameters and of one row's c."""
+    o = objective(['CC-comb'], fitted=FITTED)
+    p0 = o.theta0
+    Jt = o.jac_theta(p0)['CC-comb']
+    for j, n in enumerate(FITTED):
+        # central difference with a 10x larger step (a comb event with two PYTHIA B decays is quadratic in eps)
+        up, dn = dict(p0), dict(p0)
+        up[n] += 0.01
+        dn[n] -= 0.01
+        d = (o.nu(up)['CC-comb'] - o.nu(dn)['CC-comb']) / 0.02
+        assert np.allclose(d, Jt[:, j], rtol=5e-3, atol=1e-5 * np.abs(Jt).max()), n   # a: exp(a n), O(h^2 n^2)
+    Jr = o.jac_rows(p0)['CC-comb']
+    part = o.parts['CC-comb'][0]
+    row = int(pd.Series(part.df['D_m_row'][part.df['D_m_row'] >= 0]).mode()[0])
+    # central difference: exact also where one event has the row on both sides (weight ~ c^2)
+
+    def shift(h):
+        for p_ in o.parts['CC-comb']:
+            for s_ in p_.sides:
+                m = p_.df[f'{s_}_m_row'].to_numpy() == row
+                p_.df.loc[m, f'{s_}_m_c'] = p_.df.loc[m, f'{s_}_m_c'] + h
+    shift(0.1)
+    nu1 = o.nu(p0)['CC-comb']
+    shift(-0.2)
+    nu2 = o.nu(p0)['CC-comb']
+    shift(0.1)
+    assert np.allclose((nu1 - nu2) / 0.2, Jr[:, row], rtol=1e-9, atol=1e-9)
+
+
+def test_fit_recovers_truth():
+    """Gauss-Newton refit: Asimov data made at shifted parameters are fitted back (priors weak against the
+    data where the parameters are free)."""
+    o = objective(['CC-comb', 'WC-comb'], fitted=['N1', 'eps', 'a'])
+    truth = dict(o.theta0, N1=1.06, eps=0.26, a=0.05)
+    data = o.nu(truth)
+    fit = o.fit(data)
+    assert abs(fit['N1'] - 1.06) < 0.01 and abs(fit['a'] - 0.05) < 0.01, fit
+    assert o.deviance(fit, data) <= o.deviance(truth, data) + 1e-6
+
+
+def test_linearization_against_full_refit():
+    """M5.1: the linear refit Delta z and the SR miss agree with a full nonlinear refit for a few sources."""
+    m = ctx()['model']
+    s_tune = {r: synthetic(r, seed=3) for r in ('CC-comb', 'WC-comb')}
+    s_sr = {'SR': synthetic('SR', seed=4)}
+    tune = objective(['CC-comb', 'WC-comb'], fitted=FITTED, samples=s_tune)
+    sr = objective(['SR'], fitted=FITTED, samples=s_sr)
+    prop = bt.propagate([dict(channel='x', tune=tune, sr=sr)], m, use_rs_beta=False)
+    st = prop['setups'][0]
+    # the sources with the largest effect on the tuning data
+    G = np.abs(st['Delta']).sum(axis=0)
+    for k in np.argsort(-G)[:3]:
+        z = np.zeros(len(m.names))
+        z[k] = 1.0
+        data = {}
+        for r in ('CC-comb', 'WC-comb'):
+            o_true = objective([r], fitted=FITTED, samples={r: shifted_samples(s_tune[r], m, z)})
+            data[r] = o_true.nu()[r]
+        fit = tune.fit(data)
+        lin = st['Delta'] @ z
+        full = np.array([fit[n] - tune.theta0[n] for n in FITTED])
+        scale = np.abs(lin).max()
+        assert np.abs(full - lin).max() < 0.1 * scale + 1e-6, (m.names[k], full, lin)
+        # SR miss: truth - prediction
+        sr_true = objective(['SR'], fitted=FITTED, samples={'SR': shifted_samples(s_sr['SR'], m, z)})
+        miss_full = sr_true.nu()['SR'] - sr.nu(fit)['SR']
+        D = sum(d['D'] for (tn, _), d in st['terms'].items() if tn == 'SR') @ z
+        assert np.abs(miss_full - D).sum() < 0.1 * np.abs(D).sum() + 1e-6, m.names[k]
+
+
+def test_eigen_nps_and_event_factors(tmp=None):
+    """M5.4: orthonormal NPs, kept fraction, named sources out of the rotation; M5.2: the per-event factors
+    summed into the SR bins reproduce the NP's template change; the JSON round trip."""
+    m = ctx()['model']
+    s_tune = {r: synthetic(r, seed=5) for r in ('CC-comb', 'WC-comb')}
+    s_sr = {'SR': synthetic('SR', seed=6)}
+    tune = objective(['CC-comb', 'WC-comb'], fitted=FITTED, samples=s_tune)
+    sr = objective(['SR'], fitted=FITTED, samples=s_sr)
+    prop = bt.propagate([dict(channel='x', tune=tune, sr=sr)], m)
+    nps = bt.eigen_nps(prop, m)
+    U = np.array([d['u'] for d in nps['c_nps']])
+    assert np.allclose(U @ U.T, np.eye(len(U)), atol=1e-10)
+    assert nps['kept_fraction'] >= bt.KEEP_FRACTION or len(U) == bt.MAX_NPS
+    named = [m.names.index(d['source']) for d in nps['named_nps']]
+    assert len(named) > 0 and np.abs(U[:, named]).max() == 0
+    assert {d['source'] for d in nps['named_nps']} >= {'f00_fpm', 'D_Kpipi'}
+    # JSON round trip and event factors
+    path = os.path.join(ROOT, 'csv_output', '_test_m5.json')
+    try:
+        bt.write_np_outputs(prop, nps, m, path, path.replace('.json', '.csv'), config={'test': True})
+        doc = bt.load_np_outputs(path, m)
+    finally:
+        for f in (path, path.replace('.json', '.csv')):
+            if os.path.exists(f):
+                os.remove(f)
+    st = prop['setups'][0]
+    t = sr.terms[0]
+    for comp in bf.COMPONENT_SIDES:
+        part = [p_ for p_ in sr.parts['SR'] if p_.component == comp][0]
+        f = bt.event_factors(part.df, comp, 'x', doc, m, ctx()['W'])
+        for npd in (doc['c_nps'][0], doc['named_nps'][0], doc['par_nps'][0]):
+            h = np.zeros(t.n_bins)
+            np.add.at(h, part.bins, part.base * f[f'dw_{npd["name"]}'].to_numpy())
+            d = st['terms'][('SR', comp)]
+            ref = d['D'] @ npd['u'] if 'u' in npd else d['Jp'] @ np.array([npd['dtheta'][n] for n in st['fitted']])
+            assert np.allclose(h, ref, rtol=1e-3, atol=1e-6 * (np.abs(ref).max() + 1e-12)), (comp, npd['name'])
+    y = bt.np_yields(prop, nps)
+    assert set(y['component']) == set(bf.COMPONENT_SIDES) and np.isfinite(y['rel']).all()
+
+
+def test_rs_beta():
+    """M5.3: the r_s - LHCb term: negative for the LHCb normalization (more measured D_s -> lower r_s), zero for
+    sources without D_s lines."""
+    m = ctx()['model']
+    beta, ms = bt.rs_beta(m)
+    assert 4.5 < ms[511] < 6.5 and 4.5 < ms[521] < 6.5, ms
+    assert beta[m.col['pdg:S042.49']] < 0
+    # the B0 / B+ D* l nu input (after the isospin pairing its common part is iso:ovr:...): no D_s lines
+    k = [i for i, n in enumerate(m.names) if n.startswith(('ovr:511:-413', 'iso:ovr:511:-413'))]
+    assert k and np.allclose(beta[k], 0.0)
+
+
+def test_driver_pipeline_dry_run():
+    """The driver (scripts/5b_BBbkg_c_propagation.py) from step 3 on, with synthetic samples in place of the
+    ntuples: its terms, binning, mask, propagation, decomposition, outputs and validation run end to end."""
+    import importlib.util
+    import tempfile
+    spec = importlib.util.spec_from_file_location('drv', os.path.join(ROOT, 'scripts', '5b_BBbkg_c_propagation.py'))
+    drv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(drv)
+    samples = {}
+    for ch, seed in (('e', 11), ('mu', 12)):
+        samples[ch] = {}
+        for r in ('CC-comb', 'WC-comb', 'SR'):
+            s = synthetic(r, n_comb=8000, n_hadb=2000, seed=seed)
+            rng = np.random.default_rng(seed)
+            for df in s.values():
+                df[drv.BASE_COL] = 0.25
+                df['D_M'] = np.where(rng.random(len(df)) < 0.97, 1.87, 1.80)
+                df['p_D_l'] = np.clip(df['p_D_l'], 0.41, 4.79)
+            samples[ch][r] = s
+    with tempfile.TemporaryDirectory() as d:
+        prop, nps, summ = drv.run_pipeline(samples, 'dryrun', validate=2, model_table=ctx()['mt'], out_dir=d)
+        assert os.path.exists(os.path.join(d, 'bbbar_c_nps_dryrun.json'))
+        val = pd.read_csv(os.path.join(d, 'bbbar_c_nps_dryrun_validation_e.csv'))
+    assert set(summ['term']) == {'SR_e', 'SB_e', 'SR_mu', 'SB_mu'}
+    assert (summ['c_block_pct'] > 0).all() and (summ['parameter_block_pct'] > 0).all()
+    assert (val['max_dtheta_diff'] <= 0.1 * val['max_dtheta_lin'] + 1e-9).all(), val
+
+
+TESTS = [test_derivatives, test_fit_recovers_truth, test_linearization_against_full_refit,
+         test_eigen_nps_and_event_factors, test_rs_beta,
+         test_driver_pipeline_dry_run]
+
+
+def main():
+    for t in TESTS:
+        t()
+        print(f'ok  {t.__name__}')
+    print(f'{len(TESTS)} tests passed')
+
+
+if __name__ == '__main__':
+    main()

@@ -582,3 +582,378 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+# ============================================================================================
+# M5: propagation through the linearized tuning into eigen-NPs (decisions of 2026-12-02,
+# docs/B1_MODEL_CODE_REVIEW.md, section 3.5)
+# ============================================================================================
+# M5.4 S1: sources kept out of the rotation (they also act in the SR fit; B10 may tie them to its NPs)
+NAMED_SOURCE_COMPONENTS = ('f00_fpm', 'D_Kpipi', 'D0_modes', 'Dstp_D0pi', 'Dst0_modes', 'Ds_KKpi')
+_DLNU = {-411, -413, -421, -423}
+KEEP_FRACTION, MAX_NPS = 0.99, 20         # M5.4 K1
+# piece-3 inclusive D_s constraint (docs/B1_PIECE3_REVIEW.md, point 3.2; scripts/mc_truth/p32_prior_scan.py):
+# D_s+ X = M_s + N2 r_s (U_s + f_s P), % of B decays; f_s central 0.2 (N2 = 0.93 for B0), range 0-0.4
+RS_INPUTS = {511: dict(U_s=3.972, P=8.16), 521: dict(U_s=3.959, P=7.43)}
+RS_FS, RS_N2 = 0.2, 0.93
+
+
+def named_sources(names):
+    """Sources kept as their own NPs (M5.4 S1): f+-/f00, the D sub-decay BFs, the B0/B+ D(*) l nu inputs."""
+    out = []
+    for n in names:
+        if n in NAMED_SOURCE_COMPONENTS:
+            out.append(n)
+            continue
+        key = n[4:] if n.startswith('iso:') else n
+        if key.startswith('ovr:'):
+            codes = {int(c) for c in key.split(':', 2)[2].split('_')}
+            if len(codes) == 3 and codes & _DLNU and {-11, 12} <= codes:
+                out.append(n)
+    return out
+
+
+def _n_ds(names):
+    """D_s mesons of a final state that give an inclusive D_s (D_s1(2536) and D_s2* decay to D(*) K)."""
+    return sum(1 for x in str(names).split() if re.match(r"^(D_s[+-]|D_s\*[+-]|D_s0\*[+-]|D'_s1[+-])$", x))
+
+
+def rs_beta(model, f_s=RS_FS, n2=RS_N2):
+    """The r_s - LHCb correlation of M5.3: per source, the shift of the r_s prior centre,
+    delta r_s = - delta M_s / (N2 (U_s + f_s P)), averaged over B0 and B+ (r_s is common); M_s = the rate
+    (% of B decays) of the measured D_s-producing lines after c. Returns (beta over sources, {b: M_s})."""
+    t = model.table
+    meas = np.char.startswith(model.m_class.astype(str), 'meas')
+    beta = np.zeros(len(model.names))
+    ms = {}
+    for b, inp in RS_INPUTS.items():
+        sel = meas & (t['mother_pdg'].to_numpy() == b)
+        n = t['names'].map(_n_ds).to_numpy() * sel
+        bf = t['bf_mc'].to_numpy(dtype=float) * n
+        ms[b] = 100 * float((model.c * bf).sum())
+        dms = 100 * bf @ model.A                              # % per source sigma
+        beta += -dms / (n2 * (inp['U_s'] + f_s * inp['P'])) / len(RS_INPUTS)
+    return beta, ms
+
+
+def _masked(t, obj, arr):
+    return arr[obj.mask[t.name]]
+
+
+def propagate(setups, model, use_rs_beta=True, f_s=RS_FS):
+    """M5.1 + M5.3: the linearized tuning per fit channel and the SR miss per M4 source.
+
+    setups : list of dicts, one per independent tuning fit (today: per lepton channel), with keys
+      'channel' (label), 'tune' (bbbar_fit.Objective of the tuning regions), 'sr' (bbbar_fit.Objective
+      whose terms are the SR fit histograms; its parts are the comb + hadB candidates, its fixed histograms
+      the other components; only nu and the derivatives are used, never a fit), 'sr_mask' (optional
+      {term: bool array}, default bins with nu > 0).
+    Returns a dict with, per setup: F (Fisher), C (= F^-1, the parameter block), Delta (refit per source),
+    B (truth shift of the parameters per source: the r_s - LHCb term), and per SR term and component the
+    nominal histogram, D (truth - prediction per source, bins x sources) and Jp (d nu / d theta).
+    """
+    beta = rs_beta(model, f_s=f_s)[0] if use_rs_beta else np.zeros(len(model.names))
+    res = dict(setups=[])
+    for st in setups:
+        tune, sr = st['tune'], st['sr']
+        p0 = tune.theta0
+        nus, Jt, Jr = tune.nu(p0), tune.jac_theta(p0), tune.jac_rows(p0)
+        K = tune.fisher_parts(p0, Jt, nus)
+        F = K + tune.prior_half_hessian(p0)
+        G = np.zeros((len(tune.fitted), len(model.names)))
+        for t in tune.terms:
+            m = tune.mask[t.name]
+            v = nus[t.name][m][:, None]
+            Jth = tune._shape_jac(t, nus[t.name], Jt[t.name])[m]
+            Jz = tune._shape_jac(t, nus[t.name], Jr[t.name] @ model.A)[m]
+            G += t.alpha * Jth.T @ (Jz / v)
+        B = np.zeros_like(G)
+        if 'r_s' in tune.fitted:
+            B[tune.fitted.index('r_s')] = beta
+        Delta = np.linalg.solve(F, G + K @ B)
+        C = np.linalg.inv(F)
+        out = dict(channel=st['channel'], fitted=list(tune.fitted), theta0=dict(p0), F=F, C=C, Delta=Delta, B=B,
+                   terms={})
+        if list(sr.fitted) != list(tune.fitted):
+            raise ValueError('the SR objective must list the same fitted parameters as the tuning')
+        for t in sr.terms:
+            mask = st.get('sr_mask', {}).get(t.name)
+            for comp in sorted({p.component for p in sr.parts.get(t.name, ())}):
+                sub = Objective_view(sr, t, comp)
+                nu_c = sub.nu_term(t, p0) - sr.fixed[t.name]
+                Jp = sub.jac_theta(p0)[t.name]
+                Jz = sub.jac_rows(p0)[t.name] @ model.A
+                D = Jz - Jp @ (Delta - B)                      # truth - prediction, per source sigma
+                out['terms'][(t.name, comp)] = dict(nominal=nu_c, D=D, Jp=Jp)
+            tot = sr.nu_term(t, p0)
+            out.setdefault('stat', {})[t.name] = tot
+            out.setdefault('mask', {})[t.name] = (tot > 0) if mask is None else (np.asarray(mask) & (tot > 0))
+        res['setups'].append(out)
+    res['beta'] = beta
+    return res
+
+
+class Objective_view:
+    """The parts of one component of one term of an Objective (fixed histogram kept, so that nu_term minus
+    the fixed histogram is that component)."""
+
+    def __init__(self, obj, term, component):
+        self.o, self.t = obj, term
+        self.parts = {term.name: [p for p in obj.parts.get(term.name, ()) if p.component == component]}
+
+    def nu_term(self, t, p):
+        h = self.o.fixed[t.name].copy()
+        for part in self.parts[t.name]:
+            np.add.at(h, part.bins, part.base * self.o.event_weights(part, p))
+        return h
+
+    def jac_theta(self, p, step=None):
+        import bbbar_fit as bf
+        step = bf.FD_STEP if step is None else step
+        J = np.zeros((self.t.n_bins, len(self.o.fitted)))
+        for j, n in enumerate(self.o.fitted):
+            up, dn = dict(p), dict(p)
+            up[n] += step
+            dn[n] -= step
+            J[:, j] = (self.nu_term(self.t, up) - self.nu_term(self.t, dn)) / (2 * step)
+        return {self.t.name: J}
+
+    def jac_rows(self, p):
+        import bbbar_fit as bf
+        return {self.t.name: bf.jac_rows_term(self.parts[self.t.name], self.o.W, self.t, p, len(self.o.W.model.table))}
+
+
+def eigen_nps(prop, model, keep=KEEP_FRACTION, max_nps=MAX_NPS):
+    """M5.4: the c block over every SR term of every setup, in units of the expected statistical
+    uncertainty of each bin (M1), named sources kept out (S1), SVD of the rest, NPs kept up to `keep` of
+    the variance and at most `max_nps` (K1); the remainder's yield per SR term as one normsys each (R1);
+    one decomposition over all channels (P1). Also the parameter block per setup (eigenvectors of C)."""
+    names = model.names
+    named = named_sources(names)
+    idx_named = [names.index(n) for n in named]
+    rest = np.array([i for i in range(len(names)) if i not in set(idx_named)])
+    blocks, keys = [], []
+    for si, st in enumerate(prop['setups']):
+        for (tname, comp), d in st['terms'].items():
+            m = st['mask'][tname]
+            w = 1.0 / np.sqrt(st['stat'][tname][m])
+            blocks.append(d['D'][m] * w[:, None])
+            keys.append((si, tname, comp))
+    Mw = np.vstack(blocks)                                     # whitened bins x sources
+    U, S, Vt = np.linalg.svd(Mw[:, rest], full_matrices=False)
+    var = S ** 2
+    frac = np.cumsum(var) / var.sum() if var.sum() > 0 else np.ones_like(var)
+    k = int(min(max_nps, np.searchsorted(frac, keep) + 1, len(S)))
+    c_nps = []
+    for j in range(k):
+        u = np.zeros(len(names))
+        u[rest] = Vt[j]
+        c_nps.append(dict(name=f'bbbar_c_eig_{j}', u=u, variance=float(var[j]), fraction=float(var[j] / var.sum())))
+    named_nps = []
+    for i, n in zip(idx_named, named):
+        u = np.zeros(len(names))
+        u[i] = 1.0
+        named_nps.append(dict(name=f'bbbar_c_src_{_safe(n)}', source=n, u=u,
+                              variance=float((Mw[:, i] ** 2).sum())))
+    # remainder (R1): yield part per SR term, relative to the nominal comb + hadB yield of the term
+    P = np.eye(len(rest)) - Vt[:k].T @ Vt[:k]
+    remainder = {}
+    for si, st in enumerate(prop['setups']):
+        for tname in st['stat']:
+            m = st['mask'][tname]
+            y = np.zeros(len(rest))
+            nom = 0.0
+            for (tn, comp), d in st['terms'].items():
+                if tn == tname:
+                    y += d['D'][m][:, rest].sum(axis=0)
+                    nom += d['nominal'][m].sum()
+            r = P @ y
+            remainder[f'{st["channel"]}:{tname}'] = dict(sigma_rel=float(np.sqrt(r @ r) / nom) if nom > 0 else 0.0,
+                                                         nominal=float(nom))
+    par_nps = []
+    for st in prop['setups']:
+        lam, Q = np.linalg.eigh(st['C'])
+        order = np.argsort(lam)[::-1]
+        for j in order:
+            if lam[j] <= 1e-12 * lam.max():
+                continue
+            par_nps.append(dict(name=f'bbbar_par_eig_{st["channel"]}_{len(par_nps)}', channel=st['channel'],
+                                dtheta=dict(zip(st['fitted'], (Q[:, j] * np.sqrt(lam[j])).tolist())),
+                                variance=float(lam[j])))
+    return dict(c_nps=c_nps, named_nps=named_nps, par_nps=par_nps, remainder=remainder,
+                kept_fraction=float(frac[k - 1]) if len(frac) else 1.0, total_variance_rest=float(var.sum()),
+                n_bins=int(Mw.shape[0]))
+
+
+def _safe(name):
+    return re.sub(r'[^A-Za-z0-9]+', '_', name).strip('_')
+
+
+def np_yields(prop, nps):
+    """Yield change (absolute and relative) per NP, setup, SR term and component (the yield table of M5.2)."""
+    rows = []
+    allc = nps['named_nps'] + nps['c_nps']
+    for st in prop['setups']:
+        for (tname, comp), d in st['terms'].items():
+            m = st['mask'][tname]
+            nom = float(d['nominal'][m].sum())
+            for npd in allc:
+                dy = float(d['D'][m].sum(axis=0) @ npd['u'])
+                rows.append(dict(np=npd['name'], channel=st['channel'], term=tname, component=comp,
+                                 nominal=nom, delta=dy, rel=dy / nom if nom else np.nan))
+            for npd in nps['par_nps']:
+                if npd['channel'] != st['channel']:
+                    continue
+                v = np.array([npd['dtheta'][n] for n in st['fitted']])
+                dy = float(d['Jp'][m].sum(axis=0) @ v)
+                rows.append(dict(np=npd['name'], channel=st['channel'], term=tname, component=comp,
+                                 nominal=nom, delta=dy, rel=dy / nom if nom else np.nan))
+    return pd.DataFrame(rows)
+
+
+def fingerprint(model):
+    """Short hash of the source model (names and A), stored with the outputs; `event_factors` checks it."""
+    import hashlib
+    h = hashlib.sha256()
+    h.update('|'.join(model.names).encode())
+    h.update(np.round(model.A, 12).tobytes())
+    return h.hexdigest()[:16]
+
+
+def write_np_outputs(prop, nps, model, path_json, path_csv, config=None, date=None):
+    """M5.5 O1: the JSON (linearization, eigen-NPs, named NPs, remainder, parameter block) and the yield CSV.
+    Source-space vectors are stored by source name (entries above 1e-9 only)."""
+    def sparse(u):
+        return {model.names[i]: float(u[i]) for i in np.flatnonzero(np.abs(u) > 1e-9)}
+    doc = dict(meta=dict(written_by='scripts/tools/bbbar_toys.py (write_np_outputs)', date=date,
+                         decisions='docs/B1_MODEL_CODE_REVIEW.md, section 3.5 (M5.1-M5.5, 2026-12-02)',
+                         source_model=fingerprint(model), n_sources=len(model.names), config=config or {},
+                         convention='each NP is the truth minus the prediction of the SR comb + hadB '
+                                    'templates for its source direction u at +1 sigma (linear, symmetric)'),
+               setups=[dict(channel=st['channel'], fitted=st['fitted'], theta0=st['theta0'],
+                            fisher=st['F'].tolist(), covariance=st['C'].tolist(),
+                            sigma=dict(zip(st['fitted'], np.sqrt(np.diag(st['C'])).tolist())),
+                            delta={n: sparse(row) for n, row in zip(st['fitted'], st['Delta'])},
+                            truth_shift={n: sparse(row) for n, row in zip(st['fitted'], st['B']) if np.any(row)})
+                       for st in prop['setups']],
+               c_nps=[dict(name=d['name'], variance=d['variance'], fraction=d['fraction'], u=sparse(d['u']))
+                      for d in nps['c_nps']],
+               named_nps=[dict(name=d['name'], source=d['source'], variance=d['variance']) for d in nps['named_nps']],
+               par_nps=nps['par_nps'], remainder=nps['remainder'], kept_fraction=nps['kept_fraction'],
+               n_bins=nps['n_bins'])
+    os.makedirs(os.path.dirname(path_json) or '.', exist_ok=True)
+    with open(path_json, 'w') as f:
+        json.dump(doc, f, indent=1)
+    np_yields(prop, nps).to_csv(path_csv, index=False, float_format='%.6g')
+    return doc
+
+
+def load_np_outputs(path_json, model):
+    """Read the JSON of `write_np_outputs`; the source-space vectors back as arrays over model.names."""
+    doc = json.load(open(path_json))
+    if doc['meta']['source_model'] != fingerprint(model):
+        raise ValueError(f'{path_json} was made with another source model (rerun pdg_match.py / the driver)')
+    col = {n: i for i, n in enumerate(model.names)}
+
+    def dense(d):
+        u = np.zeros(len(model.names))
+        for n, v in d.items():
+            u[col[n]] = v
+        return u
+    for d in doc['c_nps']:
+        d['u'] = dense(d['u'])
+    for d in doc['named_nps']:
+        u = np.zeros(len(model.names))
+        u[col[d['source']]] = 1.0
+        d['u'] = u
+    for st in doc['setups']:
+        st['Delta'] = np.array([dense(st['delta'][n]) for n in st['fitted']])
+        st['B'] = np.array([dense(st['truth_shift'].get(n, {})) for n in st['fitted']])
+    return doc
+
+
+def event_factors(df, component, channel, doc, model, weights, step=1e-3):
+    """M5.2: per candidate of `component` ('bkg_combinatorial' or 'bkg_hadronicB_secondaryL') of SR channel
+    `channel`, the change of its model weight for every NP at +1 sigma: columns dw_<np>. The SR code fills the
+    up / down templates with base weight x (w +- dw), w = ModelWeights.event_weight at the start values.
+    doc : `load_np_outputs`. Rows of other channels get 0 for the parameter NPs of that channel."""
+    import bbbar_fit as bf
+    sides = bf.COMPONENT_SIDES[component]
+    st = next(s for s in doc['setups'] if s['channel'] == channel)
+    p0 = st['theta0']
+    sw, d1 = weights.side_weights(df, p0, sides, use_c=True)
+    sw1, _ = weights.side_weights(df, p0, sides, use_c=False)
+    dwdc = {}                                                  # per side: d w / d c of its row
+    for s_ in sides:
+        other = d1.copy()
+        for s2 in sides:
+            if s2 != s_:
+                other = other * sw[s2]
+        dwdc[s_] = other * sw1[s_]
+    dwdt = np.zeros((len(df), len(st['fitted'])))
+    for j, n in enumerate(st['fitted']):
+        up, dn = dict(p0), dict(p0)
+        up[n] += step
+        dn[n] -= step
+        dwdt[:, j] = (weights.event_weight(df, up, sides) - weights.event_weight(df, dn, sides)) / (2 * step)
+    rows = {s_: df[f'{s_}_m_row'].to_numpy(dtype=np.int64) for s_ in sides}
+    out = {}
+    for npd in doc['named_nps'] + doc['c_nps']:
+        dc = model.A @ npd['u']                                # change of every row's c
+        direct = np.zeros(len(df))
+        for s_ in sides:
+            ok = rows[s_] >= 0
+            direct[ok] += dwdc[s_][ok] * dc[rows[s_][ok]]
+        refit = dwdt @ ((st['Delta'] - st['B']) @ npd['u'])
+        out[f'dw_{npd["name"]}'] = direct - refit
+    for npd in doc['par_nps']:
+        v = np.array([npd['dtheta'][n] for n in st['fitted']]) if npd['channel'] == channel else np.zeros(len(st['fitted']))
+        out[f'dw_{npd["name"]}'] = dwdt @ v
+    return pd.DataFrame(out, index=df.index)
+
+
+def _shift_parts(parts, model, z):
+    """Copies of Parts with every c moved by the source vector z (the truth of the M5 question)."""
+    import bbbar_fit as bf
+    dc = model.A @ z
+    out = []
+    for p in parts:
+        df = p.df.copy()
+        for s_ in p.sides:
+            r = df[f'{s_}_m_row'].to_numpy()
+            ok = r >= 0
+            c = df[f'{s_}_m_c'].to_numpy(dtype=float).copy()
+            c[ok] = c[ok] + dc[r[ok]]
+            df[f'{s_}_m_c'] = c
+        out.append(bf.Part(p.component, df, p.base, p.bins, p.sides))
+    return out
+
+
+def validate_refits(prop, setups, model, n_sources=3, setup_index=0):
+    """M5.1 validation: for the sources with the largest refit, a full nonlinear refit of the tuning on data
+    made with the shifted c, against the linear Delta z and the linear SR miss. Returns a DataFrame."""
+    import bbbar_fit as bf
+    st, su = prop['setups'][setup_index], setups[setup_index]
+    tune, sr = su['tune'], su['sr']
+    rows = []
+    for k in np.argsort(-np.abs(st['Delta']).sum(axis=0))[:n_sources]:
+        z = np.zeros(len(model.names))
+        z[k] = 1.0
+        shifted = bf.Objective(tune.terms, {t.name: _shift_parts(tune.parts.get(t.name, ()), model, z) for t in tune.terms},
+                               tune.fixed, tune.W, fitted=tune.fitted, theta0=tune.theta0)
+        shifted.mask = tune.mask
+        data = shifted.nu()
+        fit = tune.fit(data)
+        lin = st['Delta'] @ z
+        full = np.array([fit[n] - tune.theta0[n] for n in tune.fitted])
+        sr_true = bf.Objective(sr.terms, {t.name: _shift_parts(sr.parts.get(t.name, ()), model, z) for t in sr.terms},
+                               sr.fixed, sr.W, fitted=sr.fitted, theta0=sr.theta0)
+        dev = []
+        for t in sr.terms:
+            m = st['mask'][t.name]
+            miss = (sr_true.nu_term(t, sr.theta0) - sr.nu_term(t, fit))[m]
+            D = sum(d['D'] for (tn, _), d in st['terms'].items() if tn == t.name)[m] @ z
+            dev.append(np.abs(miss - D).sum() / max(np.abs(D).sum(), 1e-12))
+        rows.append(dict(source=model.names[k], max_dtheta_lin=float(np.abs(lin).max()),
+                         max_dtheta_diff=float(np.abs(full - lin).max()), sr_miss_rel_diff=float(max(dev))))
+    return pd.DataFrame(rows)
