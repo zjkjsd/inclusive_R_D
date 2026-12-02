@@ -252,7 +252,7 @@ Global effects are corrected globally: K_L is in Part C (`docs/PLAN_C_KL_CHECK.m
 
 | Parameter | Acts on | Value / prior | Status |
 |---|---|---|---|
-| c (per line) | measured exclusive lines (exact, product, node, isospin, external); unmeasured lines c = 1 ± 1, limit lines limit/2 ± limit/2 | from PDG and externals; 166 hand corrections | DONE (rates); toys M4 OPEN |
+| c (per line) | measured exclusive lines (exact, product, node, isospin, external); unmeasured lines c = 1 ± 1, limit lines limit/2 ± limit/2 | from PDG and externals; 166 hand corrections | DONE (rates); source model and toys DONE (M4, 2026-12-02) |
 | N₁ | unmeasured b → c + light quarks (exclusive and PYTHIA, single charm) | free, start 1, one for B⁰ and B⁺; compare with unitarity values 1.134 / 1.170 | AGREED; coded (M2) |
 | ε | isospin of PYTHIA single charm: w_same = 1 − ε, w_other = 1 + ε·R; R = 5.8504 (B⁰), 7.1885 (B⁺) | prior 0.2 ± 0.2 | AGREED; coded (M2) |
 | N₂, r_s | unmeasured b → cc̄s(d) (two open charm or charmonium); D_s class × N₂·r_s | N₂ = 0.93 ± 0.13, r_s = 1.00 ± 0.25, correlation −0.6 | AGREED; coded (M2) |
@@ -279,7 +279,7 @@ final tuning in the new CC-comb (B8). The step contents are PROPOSED unless mark
 
 | Step | What | Purpose | Inputs | Status | Details |
 |---|---|---|---|---|---|
-| B1 | Decay-table parser, PDG matching, model code | classify every B decay (exclusive measured / estimated / PYTHIA); BF_MC; c ± σ_c; class weights | decay file, PDG; no data | in progress: pieces 1–3 DONE; piece 4 AGREED (rates DONE, weights coded in M2, toys M4–M5); piece 5 AGREED; M1, M2 DONE (section 6) | `docs/B1_*.md` |
+| B1 | Decay-table parser, PDG matching, model code | classify every B decay (exclusive measured / estimated / PYTHIA); BF_MC; c ± σ_c; class weights | decay file, PDG; no data | in progress: pieces 1–3 DONE; piece 4 AGREED (rates DONE, weights coded in M2, toys M4 DONE, M5 open); piece 5 AGREED; M1–M4 DONE (section 6) | `docs/B1_*.md` |
 | B2 | Composition study | model-class fractions in CC-comb, the CC-comb band, WC-comb, WC-tight, SR comb; distances D(X, Y) | MC only; mode tables, class codes | IN PROGRESS (decisions 2026-12-01, [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md)); first share tables 2026-12-01 (section 3); code done; rerun on the re-exported 16 tables (with `dm_region`, `sig_bin`) DONE 2026-12-02, numbers moved by ≤ 0.05 points (B2.9) | [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md), `docs/B1_MODEL_CODE_REVIEW.md` |
 | B3 | Fingerprints of H1–H3 | which generator weakness matches the observed data/MC patterns | MC + existing data/MC plots | method AGREED (design topic 4); looking only, no fit | `docs/B_DESIGN_REVIEW.md`, section 9 |
 | B4 | Fisher model design (Use A) | which parameters are measurable: free, prior or merged | MC only | method AGREED (design topic 5); first: predicted vs HESSE errors of the existing JSON | `docs/B_DESIGN_REVIEW.md`, sections 3–4 |
@@ -312,7 +312,7 @@ mode tables → M4 → M5 → M6.
 | M1 | line lookup and model class per B decay | DONE (2026-11-30) | `docs/B1_MODEL_CODE_REVIEW.md` |
 | M2 | parameterized weights (`ModelWeights`, `bbbar_model_norms.json`) | DONE (2026-11-30) | same |
 | M3 | gap-shape proxy (4.7 d) | DONE (2026-12-01) | same |
-| M4 | source model of the c and toy generator (4.2) | OPEN | same |
+| M4 | source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02): transfer σ from the c CC-comb → SR 0.384 %, → WC-comb 0.752 %, → WC-tight 1.057 % | same |
 | M5 | propagation through the linearized tuning; eigen-NPs | OPEN | same |
 | M6 | loader hook (class codes at load time); adapter for `5_BBbkg_weights_optuna_minuit.py`; drop the fakeD factors | OPEN | same |
 
@@ -341,7 +341,7 @@ mode tables → M4 → M5 → M6.
 | `scripts/tools/decay_table.py` | piece 1: decay-file parser, generator classification | DONE |
 | `scripts/tools/pdg_match.py`, `scripts/tools/pdg_review_cases.py` | piece 2–4: PDG comparison, per-line c; review cases | DONE |
 | `scripts/tools/bbbar_model.py` | M1, M2, M3 (gap-shape factor), B2 composition: classes, weights, share tables, composition, distance D, leverage | DONE (M1–M3; B2 code 2026-12-01) |
-| `scripts/tools/bbbar_toys.py` | M4, M5 | to create |
+| `scripts/tools/bbbar_toys.py` | M4 (DONE 2026-12-02), M5 | M4 done; M5 to add |
 | `scripts/mc_truth/model_norms.py`, `truth_analysis.py` | generator constants; truth analysis | DONE |
 | `scripts/tools/utilities.py` (`decay_mode_table`, `export_bbbar_decay_mode_tables`, BBbar weights) | shared library; will hold the final model | DONE (current version) |
 | `scripts/5_BBbkg_weights_optuna_minuit.py` | current BBbar weight tuning; to extend (B5) | DONE (current version) |
@@ -353,7 +353,7 @@ mode tables → M4 → M5 → M6.
 | `csv_output/b_mode_pdg_table.csv` (+ `_nodes`, `_review`, `b_mode_isospin_check.csv`) | one row per (B flavor, final state) | DONE |
 | `csv_output/bbbar_modes_*.csv` (16) | sample tables (section 2) | DONE (re-exported 2026-12-02 with WC-tight, `dm_region`, `sig_bin`) |
 | `csv_output/truth_b_decays_summary.csv` | truth summary | DONE |
-| `Samples/dec/c_common_sources.json`, `csv_output/b_mode_c_sources.csv` | source model of the c (M4) | to create |
+| `Samples/dec/c_common_sources.json`, `csv_output/b_mode_c_sources.csv`, `csv_output/b_mode_c_source_list.csv` | source model of the c (M4) | DONE (2026-12-02) |
 | `csv_output/bbbar_composition_{shares,distances,leverage}.csv` | class fractions, D(X, Y) and transfer leverage (B2, `bbbar_model.write_composition_tables`) | DONE; rerun on the 16 tables 2026-12-02 ([`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md)) |
 | notebook 8 (MC only: composition, CC-comb cut), tuning script, validation section or notebook 9 | Part B workflow | PROPOSED |
 

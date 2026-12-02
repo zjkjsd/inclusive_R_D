@@ -40,6 +40,12 @@ def model(name='full'):
     return _M[name]
 
 
+def model_components():
+    t = table()
+    e, s = pm.c_source_tables(t)
+    return bt.build_common_components(e, s, t)
+
+
 def rows_of(line):
     t = table()
     return [i for i, d in enumerate(t['dec_lines']) if str(line) in d.split()]
@@ -82,6 +88,12 @@ def test_shared_sources():
     # a node remainder moves against what it subtracts: 647 (D- D*0 K+) subtracts pdg:S042.489
     i = rows_of(647)[0]
     assert lin[i]['pdg:S042.261'] > 0 and lin[i]['pdg:S042.489'] < 0
+    # ... also the lines it subtracts as 1 +- 1 or limit/2 +- limit/2, through their own source
+    # (a few positive: a node that subtracts another remainder of the same line, minus times minus)
+    signs = [v < 0 for i, d in enumerate(lin) if t['how'].iat[i] == 'node'
+             for name, v in d.items() if name.startswith(('unm:', 'limit:'))]
+    assert len(signs) > 50 and np.mean(signs) > 0.95
+    assert not any(n.startswith('unset:') for d in lin for n in d)
     # the tau row carries the partner's source with the factor R x BF_MC(partner) / BF_MC
     k = rows_of(418)[0]
     assert 'ovr:511:-411_-11_12' in lin[k] and any(n.startswith('R:HFLAV 2023 SM R(D)') for n in lin[k])
@@ -124,33 +136,59 @@ def test_carve_keeps_sigma():
     # B0 / B+ D* l nu: the common part 2.24 % of 3.0 %
     i, j = rows_of(366)[0], rows_of(3998)[0]
     assert abs(C[i, j] / np.sqrt(C[i, i] * C[j, j]) - (0.0011 / 0.049) / (0.001585 / 0.052724)) < 1e-6
-    # the LHCb lines follow S042.49 (line 620, B0 -> D*- D_s+)
+    # the LHCb lines follow S042.49 (line 620, B0 -> D*- D_s+): rho = 0.098 / (sigma_c/c of 4184 and 620)
     i, j = rows_of(620)[0], rows_of(4184)[0]
-    assert C[i, j] > 0
+    rho = C[i, j] / np.sqrt(C[i, i] * C[j, j])
+    q = 0.098 / (t['sigma_c'].iat[j] / t['c'].iat[j])
+    assert abs(rho - q) < 1e-6, (rho, q)
+    # the 30 % composition of the D_s*+ mode is the same on the B+ line and its B0 copy
+    jc = m.col['LHCb_Dsstar_composition']
+    for line in (4183, 624, 4185, 626, 4187, 628):
+        r = rows_of(line)[0]
+        assert abs(m.A[r, jc] / t['c'].iat[r] - 0.30) < 1e-9, line
 
 
 def test_f00_added():
-    """M4.2: f+-/f00 is added on top of the PDG-based rows: sigma^2 grows by (f c)^2."""
+    """M4.2: f+-/f00 is added on top of the measured hadronic rows only: sigma^2 grows by (f c)^2, with
+    the sign + on B0 and - on B+ measurements; nothing on externals, overrides, tau ratios, semileptonic."""
     m, m0 = model('f00_only'), model('none')
     t = table()
+    j = m.col['f00_fpm']
     i = rows_of(4065)[0]                                   # B+ -> J/psi K+, exact
     c = t['c'].iat[i]
     assert abs(m.sigma()[i] ** 2 - m0.sigma()[i] ** 2 - (bt.F00['B+'] * c) ** 2) < 1e-12
-    j = rows_of(366)[0]                                    # HFLAV override: untouched
-    assert abs(m.sigma()[j] - m0.sigma()[j]) < 1e-12
+    assert abs(m.A[i, j] - bt.F00['B+'] * c) < 1e-12 and m.A[i, j] < 0
+    k = rows_of(428)[0]                                    # B0 -> J/psi K0, exact: positive
+    assert abs(m.A[k, j] - bt.F00['B0'] * t['c'].iat[k]) < 1e-12 and m.A[k, j] > 0
+    hit = np.flatnonzero(m.A[:, j])
+    assert set(t['how'].iloc[hit]) <= set(bt.F00_HOW)
+    assert not t['is_sl'].iloc[hit].astype(bool).any()
+    # in the full model too: not on the LHCb externals (they share pdg:S042.49) nor on the overrides
+    mf = model('full')
+    jf = mf.col['f00_fpm']
+    for line in (4184, 4183, 624, 366, 3998, 4019):
+        for r in rows_of(line):
+            assert mf.A[r, jf] == 0, line
 
 
 def test_ds0_one_sided():
-    """M4.3 D1: the four D_s0* lines share one one-sided source; toys never lower them through it."""
+    """M4.3 D1 / M4.4: the four D_s0* lines share one one-sided source, c / B with B = 1 - 0.2 |z|; the
+    analytic column is the second moment of c about the nominal (0.319 c); the toys reproduce it and only
+    raise these lines through it."""
     m = model('full')
     j = m.col['Ds0star_to_Dspi0']
     assert m.kind['Ds0star_to_Dspi0'] == 'one_sided'
     rows = np.flatnonzero(m.A[:, j])
     assert len(rows) == 8                                  # 4 lines and their conjugates
-    assert np.allclose(m.A[rows, j], 0.2 * m.c[rows])
-    z = np.zeros(len(m.names))
-    z[j] = -2.0
-    assert (m.delta_c(z)[rows] > 0).all()
+    assert abs(bt.DS0_RMS * 0.2 - 0.319) < 0.002
+    assert np.allclose(m.A[rows, j], bt.DS0_RMS * 0.2 * m.c[rows])
+    # toys of this source alone: c >= nominal, rms about the nominal = the analytic coefficient
+    only = bt.SourceModel(table=table(), components=[c for c in model_components() if c['name'] == 'Ds0star_to_Dspi0'])
+    only.A[:, [k for k, n in enumerate(only.names) if n != 'Ds0star_to_Dspi0']] = 0.0
+    c = only.toys(20000)[:, rows]
+    assert (c >= only.c[rows] - 1e-12).all()
+    rms = np.sqrt(((c - only.c[rows]) ** 2).mean(axis=0))
+    assert np.allclose(rms / only.A[rows, only.col['Ds0star_to_Dspi0']], 1, atol=0.03), rms
 
 
 def test_toys_match_analytic():

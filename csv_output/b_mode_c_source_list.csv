@@ -2376,37 +2376,3 @@ unm:521:443_20323,unm,1,1,line without a measurement (1 +- 1)
 unm:521:9000111_9000211,unm,1,1,line without a measurement (1 +- 1)
 unm:521:9000211_9010221,unm,1,1,line without a measurement (1 +- 1)
 unm:521:9000211_9020221,unm,1,1,line without a measurement (1 +- 1)
-unset:511:S042.211,unset,8.2212229e-05,1,B0 --> J/psi(1S) K0 pi+ pi-
-unset:511:S042.212,unset,1.4534442e-05,1,B0 --> J/psi(1S) K0 rho0
-unset:511:S042.213,unset,0.00010360532,1,B0 --> J/psi(1S) K^*(892)+ pi-
-unset:511:S042.214,unset,2.2519063e-05,1,B0 --> J/psi(1S) K^*(892)0 pi+ pi-
-unset:511:S042.228,unset,1.9025045e-06,1,B0 --> K0 K- pi+
-unset:511:S042.230,unset,9.2866386e-07,1,B0 --> K+ K- pi0
-unset:511:S042.239,unset,0.00035586378,1,B0 --> Dbar^*(2007)0 pi+ pi-
-unset:511:S042.241,unset,2.5423303e-05,1,B0 --> J/psi(1S) pi+ pi-
-unset:511:S042.276[e],unset,4.656e-09,1,B0 --> K^*(892)0 lepton+ lepton-
-unset:511:S042.4,unset,0.000167,1,B0 --> J/psi(1S) K+ pi-
-unset:511:S042.402,unset,8.4971852e-07,1,B0 --> K^*(892)0 K- pi+
-unset:511:S042.440,unset,1.4534442e-05,1,B0 --> J/psi(1S) omega K0
-unset:511:S042.550,unset,3.8333709e-10,1,B0 --> pi+ pi- mu+ mu-
-unset:511:S042.570,unset,2.7162816e-07,1,B0 --> phi pi+ pi-
-unset:511:S042.615,unset,0.00014212642,1,B0 --> psi(2S) K0 pi+ pi-
-unset:511:S042.84,unset,2.9239721e-05,1,B0 --> K^*(892)0 pi+ pi-
-unset:511:S042.85,unset,1.6446162e-05,1,B0 --> K^*(892)0 K+ K-
-unset:521:S041.144,unset,0.00014211333,1,B+ --> psi(2S) K+ pi+ pi-
-unset:521:S041.163,unset,2.7961197e-05,1,B+ --> K^*(892)+ pi+ pi-
-unset:521:S041.164,unset,1.6437372e-05,1,B+ --> K^*(892)+ K+ K-
-unset:521:S041.19,unset,8.2375172e-05,1,B+ --> J/psi(1S) K+ pi+ pi-
-unset:521:S041.21,unset,1.4e-07,1,B+ --> p pbar pi+
-unset:521:S041.346[e],unset,4.85e-09,1,B+ --> K^*(892)+ lepton+ lepton-
-unset:521:S041.347,unset,1.48e-09,1,B+ --> phi K+ gamma
-unset:521:S041.45,unset,4.92e-09,1,B+ --> p Lambdabar gamma
-unset:521:S041.493,unset,6.8310406e-07,1,B+ --> p Lambdabar pi0
-unset:521:S041.528,unset,1.4534442e-05,1,B+ --> J/psi(1S) omega K+
-unset:521:S041.584,unset,7.6179352e-07,1,B+ --> K+ pi0 pi0
-unset:521:S041.612,unset,0.000167,1,B+ --> J/psi(1S) K0 pi+
-unset:521:S041.632,unset,4.5235662e-10,1,B+ --> K+ pi+ pi- mu+ mu-
-unset:521:S041.633,unset,4.7000094e-10,1,B+ --> phi K+ mu+ mu-
-unset:521:S041.677,unset,7.99208e-06,1,B+ --> chi_c2() K0 pi+
-unset:521:S041.687,unset,1.46454e-07,1,B+ --> D+ K+ pi-
-unset:521:S041.73,unset,4.0115332e-07,1,B+ --> pi+ pi0 pi0

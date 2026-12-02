@@ -23,6 +23,7 @@ Run: python3 scripts/tools/bbbar_toys.py   (writes the JSON, prints the checks o
 """
 import json
 import os
+import re
 import sys
 
 import numpy as np
@@ -63,7 +64,8 @@ D_SPECIES = {'D+': ('D_Kpipi', 0.015, 'D+ -> K- pi+ pi+ 9.31 +- 0.14 % (S031.1)'
 
 
 def _d_species(tok):
-    """D species named by one token of a PDG description (a D* counts also as a D0)."""
+    """D species named by one token of a PDG description (a D* counts also as a D0; a D_1, D_2* as a D*+:
+    they are reconstructed through D*+ pi)."""
     if tok.startswith('D_s'):
         return ('D_s',)
     if '(2010)' in tok or tok in ('D^*()-', 'D^*()+', 'D^*()-+', 'D^*()+-'):
@@ -74,6 +76,8 @@ def _d_species(tok):
         return ('D+',)
     if tok in ('D0', 'Dbar0'):
         return ('D0',)
+    if re.match(r'^(Dbar|D)_[12]', tok):
+        return ('D*+', 'D0')
     return ()
 
 
@@ -81,8 +85,14 @@ def _d_species(tok):
 #    production moves by +1.51 % (B0) / -1.44 % (B+) per 1 sigma; not in the quoted errors (added). On PDG
 #    values only (the HFLAV overrides use the measured fractions; the externals are separate).
 F00 = {'B0': 0.031 / 2.052, 'B+': -0.031 / (1.052 * 2.052)}
+F00_HOW = ('exact', 'product', 'node', 'nonres', 'isospin')
 # 5. D_s0*(2317)+ -> D_s+ pi0 = (100 +0 -19.8) % (PDG M172.1): the 20 % extra_uncertainty of the four
 #    product lines, merged into one one-sided source (c can only rise).
+DS0_REL = 0.2                # the extra_uncertainty of the four lines (PDG: -19.8 %)
+# c ~ 1/B with B = 1 - DS0_REL |z|: second moment of (1/B - 1) about the nominal (M4.4), in units of DS0_REL
+_zz = np.abs(np.random.default_rng(1).standard_normal(2_000_000))
+DS0_RMS = float(np.sqrt(np.mean((1.0 / np.clip(1.0 - DS0_REL * _zz, 0.2, 1.0) - 1.0) ** 2)) / DS0_REL)
+del _zz
 DS0_KEYS = [(511, (-411, 10431)), (511, (-413, 10431)), (521, (-421, 10431)), (521, (-423, 10431))]
 # 6. LHCb externals (pdg_exceptions.json, arXiv:2405.00098 and 2212.02717): the parts named in each entry's
 #    reason. Keys of the B+ entries; the B0 entries are isospin copies with the same parts.
@@ -103,11 +113,35 @@ def _key(s):
     return tuple(int(x) for x in s.split('_'))
 
 
+def _stem(tok):
+    return re.sub(r'\(.*?\)', '', tok)
+
+
+def _final_tokens(description):
+    """Tokens of the measured final state of a PDG description: the B daughters, with a parent that the
+    description decays ('A B , A --> x y' or 'A B x B(A --> x y + z w)') replaced by the first alternative of
+    its decay."""
+    body = description.split('-->', 1)[1] if '-->' in description else description
+    m = re.split(r' , | x B\(', body, maxsplit=1)
+    top = m[0].split()
+    if len(m) > 1:
+        for sub in re.split(r' , ', m[1]):
+            if '-->' not in sub:
+                continue
+            parent, prods = sub.split('-->', 1)
+            prods = prods.strip().rstrip(')').split(' + ')[0].split()
+            ps = _stem(parent.strip())
+            for i, tok in enumerate(top):
+                if _stem(tok) == ps:
+                    top = top[:i] + prods + top[i + 1:]
+                    break
+    return top
+
+
 def _d_count(description):
-    """Number of each D species in the final state of a PDG description."""
+    """Number of each D species in the measured final state of a PDG description."""
     out = {k: 0 for k in D_SPECIES}
-    rhs = description.split('-->')[-1]
-    for tok in rhs.split():
+    for tok in _final_tokens(description):
         for s in _d_species(tok):
             out[s] += 1
     return out
@@ -145,14 +179,6 @@ def build_common_components(entries, sources, table):
     comps.append(dict(name='pdg:S042.49', mode='carve', kind='gaussian',
                       acts_on={n: S042_49_REL for n in lhcb.values()},
                       source='S042.49 (9.8 %): the normalization of the LHCb lines', note='component 6, linked'))
-    ff = {'LHCb_FF_D1prime': ([(-20423, 431), (-20423, 433)], np.sqrt(rel_of((-20423, 431)) ** 2 - S042_49_REL ** 2)),
-          'LHCb_FF_D1': ([(-10423, 431), (-10423, 433)],
-                         np.sqrt(rel_of((-10423, 431)) ** 2 - S042_49_REL ** 2 - D1_REL ** 2)),
-          'LHCb_FF_D2': ([(-425, 431), (-425, 433), (431, -411, 211), (431, -421, 111), (433, -411, 211),
-                          (433, -421, 111)], np.sqrt(rel_of((-425, 431)) ** 2 - S042_49_REL ** 2))}
-    for name, (keys, r) in ff.items():
-        comps.append(dict(name=name, mode='carve', kind='gaussian', acts_on={n: float(r) for n in both(keys)},
-                          source='LHCb fit fraction (arXiv:2405.00098, 2212.02717) and statistics', note='component 6'))
     comps.append(dict(name='LHCb_D1_Dpipi_fraction', mode='carve', kind='gaussian',
                       acts_on={n: D1_REL for n in both([(-10423, 431), (-10423, 433)])},
                       source='exception reason: extra 10 %', note='component 6'))
@@ -170,6 +196,16 @@ def build_common_components(entries, sources, table):
     comps.append(dict(name='LHCb_Dsstar_over_Ds', mode='carve', kind='gaussian',
                       acts_on={n: r_ds for n in both([(433, -411, 211), (433, -421, 111)])},
                       source='D_s*/D_s = 0.9 +- 0.4 (assumed)', note='component 6'))
+    ff = {'LHCb_FF_D1prime': ([(-20423, 431), (-20423, 433)], np.sqrt(rel_of((-20423, 431)) ** 2 - S042_49_REL ** 2)),
+          'LHCb_FF_D1': ([(-10423, 431), (-10423, 433)],
+                         np.sqrt(rel_of((-10423, 431)) ** 2 - S042_49_REL ** 2 - D1_REL ** 2)),
+          'LHCb_FF_D2': ([(-425, 431), (-425, 433), (431, -411, 211), (431, -421, 111), (433, -411, 211),
+                          (433, -421, 111)], np.sqrt(rel_of((-425, 431)) ** 2 - S042_49_REL ** 2))}
+    # carved after the named parts (S042.49, R*, composition, D1, bridge, D_s*/D_s): where an entry's
+    # quoted error is smaller than its parts in quadrature, the cap trims the fit fraction, not those parts
+    for name, (keys, r) in ff.items():
+        comps.append(dict(name=name, mode='carve', kind='gaussian', acts_on={n: float(r) for n in both(keys)},
+                          source='LHCb fit fraction (arXiv:2405.00098, 2212.02717) and statistics', note='component 6'))
     comps.append(dict(name='phi_pi_rescaling', mode='carve', kind='gaussian',
                       acts_on={f'pdg:{k}': v for k, v in PHI_PI.items() if f'pdg:{k}' in src.index},
                       source='B(D_s -> phi pi+) = 4.49 +- 0.40 % (S034.6)', note='component 2'))
@@ -187,8 +223,11 @@ def build_common_components(entries, sources, table):
     comps.append(dict(name='f00_fpm', mode='add', kind='gaussian',
                       acts_on={s: (F00['B0'] if s.startswith('pdg:S042') else F00['B+'])
                                for s in pdg_meas if s.startswith(('pdg:S042', 'pdg:S041'))},
-                      source='f+-/f00 = 1.052 +- 0.031 (PDG M047R10)', note='component 4, added'))
-    comps.append(dict(name='Ds0star_to_Dspi0', mode='merge', kind='one_sided',
+                      rows_how=list(F00_HOW), rows_hadronic=True,
+                      source='f+-/f00 = 1.052 +- 0.031 (PDG M047R10)',
+                      note='component 4, added; only on the rows of measured hadronic kinds (not on the '
+                           'externals, overrides, tau ratios or semileptonic rows, whatever source they share)'))
+    comps.append(dict(name='Ds0star_to_Dspi0', mode='merge', kind='one_sided', scale=DS0_RMS,
                       acts_on={f'erel:{m}:{pm._src_key(k)}': 1.0 for m, k in DS0_KEYS},
                       source='D_s0*(2317) -> D_s pi0 = 100 +0 -19.8 % (PDG M172.1)', note='component 5'))
     pairs = []
@@ -264,6 +303,7 @@ class SourceModel:
         self.A, self.names = A, names
         self.kind = {n: 'gaussian' for n in names}
         self.carve_overflow = []
+        self.one_sided_rel = {}
         for comp in components:
             self._apply(comp)
         used = np.abs(self.A).sum(axis=0) > 0
@@ -279,6 +319,15 @@ class SourceModel:
             self.kind[name] = kind
             self.A = np.hstack([self.A, np.zeros((len(self.A), 1))])
         return self.names.index(name)
+
+    def _row_mask(self, comp):
+        """Rows a component may act on (all, unless it names kinds of rows)."""
+        mask = np.ones(len(self.A), dtype=bool)
+        if comp.get('rows_how'):
+            mask &= self.table['how'].isin(comp['rows_how']).to_numpy()
+        if comp.get('rows_hadronic'):
+            mask &= ~self.table['is_sl'].astype(bool).to_numpy()
+        return mask
 
     def _rel(self, name):
         return float(self.sources.loc[name, 'rel']) if name in self.sources.index else np.nan
@@ -304,10 +353,11 @@ class SourceModel:
             return
         if mode == 'merge':
             j = self._column(comp['name'], comp['kind'])
+            self.one_sided_rel[comp['name']] = DS0_REL
             for s in comp['acts_on']:
                 if s in self.kind and s != comp['name']:
                     i = self.names.index(s)
-                    self.A[:, j] += self.A[:, i]
+                    self.A[:, j] += float(comp.get('scale', 1.0)) * self.A[:, i]
                     self.A[:, i] = 0.0
             return
         j = self._column(comp['name'], comp['kind'])
@@ -321,7 +371,8 @@ class SourceModel:
             q = r / rel                                 # the component as a fraction of the source's sigma
             left = self._left.get(s, 1.0)
             if mode == 'add':                           # on top: q x the source's original column
-                self.A[:, j] += q * self.A[:, i] / left
+                mask = self._row_mask(comp)
+                self.A[mask, j] += q * self.A[mask, i] / left
                 continue
             if q >= left:                               # more than what is left of the quoted error
                 self.carve_overflow.append((comp['name'], s, round(q, 4), round(left, 4)))
@@ -348,7 +399,8 @@ class SourceModel:
         return A @ A.T
 
     def delta_c(self, z):
-        """Linear change of every c for a source vector z (one-sided sources enter with |z|)."""
+        """Linear change of every c for a source vector z (one-sided sources enter with |z|; their column is
+        scaled to the second moment of c about the nominal, so this is a linear stand-in, used for checks)."""
         z = np.asarray(z, dtype=float).copy()
         one = np.array([self.kind[n] == 'one_sided' for n in self.names])
         z[one] = np.abs(z[one])
@@ -365,8 +417,8 @@ class SourceModel:
         c = self.a0[None, :] + zl @ self.A.T
         for j in np.flatnonzero(one):
             rows = np.flatnonzero(self.A[:, j])
-            r = self.A[rows, j] / np.where(self.c[rows] > 0, self.c[rows], np.nan)
-            b = np.clip(1.0 - np.abs(z[:, j])[:, None] * r[None, :], 0.2, 1.0)
+            r = self.one_sided_rel.get(self.names[j], DS0_REL)
+            b = np.clip(1.0 - r * np.abs(z[:, j]), 0.2, 1.0)[:, None]
             c[:, rows] = c[:, rows] / b
         c = np.clip(c, 0.0, None)
         return np.where(self.drawn[None, :], c, self.c[None, :])
@@ -387,12 +439,12 @@ def yield_gradients(classified, weights, params=None, n_rows=None):
         ch = bm._tag_parts(tag)[1]
         y = t['sum_w'].to_numpy()
         w = weights.side_weight(t, b_abs, params, True)
-        c = t['m_c'].to_numpy(dtype=float)
+        w1 = weights.side_weight(t, b_abs, params, False)          # weight per unit c (c set to 1)
         rows = t['m_row'].to_numpy()
-        ok = (rows >= 0) & (c > 0)
+        ok = rows >= 0
         for key in ((region, ch), (region, 'all')):
             g, Y = out.get(key, (np.zeros(n), 0.0))
-            np.add.at(g, rows[ok], (y * w)[ok] / c[ok])
+            np.add.at(g, rows[ok], (y * w1)[ok])
             if comp == 'hadB' or side == 'D':
                 Y += float((y * w).sum())
             out[key] = (g, Y)

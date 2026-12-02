@@ -769,7 +769,8 @@ def _new_result():
 #   limit:<mother>:<key>        a half_limit c (limit/2 +- limit/2)
 #   unm:<mother>:<key>          the 1 +- 1 of a line without a measurement
 #   interf:<mother>:<node uid>  the interference term of a node remainder (uid: PDG id, [e]/[mu] for lepton nodes)
-#   unset:<mother>:<node uid>   the lines without a c (1 +- 1, limit/2 +- limit/2) subtracted in a node
+# A node subtracts the lines without a c with their own unm: or limit: source (the same source as the
+# line's own row, so that the remainder moves against them; review of 2026-12-02).
 # a0 is the c before the clamp at 0 of a node remainder (equal to c elsewhere).
 LEPTON_AGNOSTIC = {13: 11, -13: -11, 14: 12, -14: -12}
 
@@ -1272,14 +1273,14 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None, src_me
                 if k not in n['targets']:
                     results[k]['flags'].add('exception_applied')
             num, var, sub = n['value'], n['err'] ** 2, 0.0
-            lin_sub, var_unset = {}, 0.0                # linear source expression of the subtracted part
+            lin_sub = {}                                # linear source expression of the subtracted part
             for k in f:
                 if k in free:
                     continue
                 r = results[k]
                 if capped_no_c(k):
                     part, s2 = 0.5 * cap[k] * f[k], (0.5 * cap[k] * f[k]) ** 2
-                    var_unset += s2
+                    _lin_add(lin_sub, limit_source(k), f[k])    # the line's own limit/2 source
                 elif r['how'] and np.isfinite(r['sigma_c']):
                     part, s2 = r['c'] * f[k], (r['sigma_c'] * f[k]) ** 2
                     if not (r['a0'] < 0):           # a clamped remainder is flat at its nominal (c = 0)
@@ -1288,7 +1289,7 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None, src_me
                     part, s2 = r['c'] * f[k], 0.0
                 else:                               # no c of its own: c = 1 +- 1
                     part, s2 = f[k], f[k] ** 2
-                    var_unset += s2
+                    _lin_add(lin_sub, unm_source(k), f[k])      # the line's own 1 +- 1 source
                     if n['pdgid'] in direct_extra:
                         stand_in_unset.setdefault(n['pdgid'], set()).add(k)
                 num -= part
@@ -1299,10 +1300,6 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None, src_me
             sigma = float(np.hypot(np.sqrt(var), F_INTERFERENCE * sub)) / den
             c = max(c_raw, 0.0)
             lin = _lin_add(pdg_source(n, n['err'] / den), lin_sub, -1.0 / den)
-            if var_unset > 0:
-                name = f'unset:{mother}:{n["uid"]}'
-                _register(src_meta, name, 'unset', np.sqrt(var_unset), 1.0, n['description'])
-                lin[name] = np.sqrt(var_unset) / den
             if sub > 0:
                 name = f'interf:{mother}:{n["uid"]}'
                 _register(src_meta, name, 'interf', sub, F_INTERFERENCE, n['description'])
