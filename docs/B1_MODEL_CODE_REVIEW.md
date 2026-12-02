@@ -187,7 +187,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M2 | Ntuple slot order | STATED (user, 2026-11-30) | taken equal to the generator order (first 7 daughters) | [3.2](#32-m2-parameterized-weights-opened-2026-11-30) |
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
-| M5 | Propagation through the linearized tuning; eigen-NPs | OPEN (opened 2026-12-02; plan of five points proposed) | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
+| M5 | Propagation through the linearized tuning; eigen-NPs | IN PROGRESS: plan M5.1–M5.5 AGREED (2026-12-02); M5.1 OPEN | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
 | M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut`) | [section 1](#1-decisions-in-full) |
 
 # Details
@@ -1033,6 +1033,69 @@ the SR fit variables enter only through the template shapes.
 | M5.3 | Combination with the tuned parameters | two blocks: the c block (from the M4 sources, refit included) and the parameter block (the tuned parameters' covariance); independent by construction; the r_s–LHCb correlation as a joint prior |
 | M5.4 | Truncation and split | one eigen-decomposition over all SR channels (e, μ; run1, run2 if the SR fit splits them), NPs kept up to 99 % of the variance, the rest lumped into one; the sources shared with the SR fit kept named |
 | M5.5 | Output and tests | a file per eigen-NP and SR sample (comb, hadB), the code in `bbbar_toys.py`, tests on the mode tables and synthetic templates |
+
+*Plan (AGREED by the user 2026-12-02):* the five points above, in that order; M5 before M6.
+
+#### M5.1 What is linearized (OPEN, 2026-12-02)
+
+*Context: what "linearized tuning" means.* The tuning finds the parameters θ (N₁, ε, r_SL, ...) that make the
+predicted control-region histograms ν(θ, c) agree best with the data n: it minimizes the Poisson deviance
+D = 2 Σ_bins [ν − n + n ln(n/ν)] plus the prior penalty. M5 asks: if the true c were c₀ + δc instead of the
+nominal c₀ (which the tuning keeps fixed), how far would the fitted θ move, and how wrong would the SR
+prediction be? Answering it exactly would need one full refit per source (about 2000). For small δc the
+answer is linear: the data move by J_c δc (J_c = ∂ν/∂c, from the events of each decay line), the fit
+compensates by δθ = H⁻¹ J_θᵀ V⁻¹ J_c δc, with J_θ = ∂ν/∂θ, V = diag(ν) (the Poisson variances) and
+H = J_θᵀ V⁻¹ J_θ + the prior precision (the curvature of the fit, the inverse of its covariance). The SR
+prediction made with the nominal c and the refitted θ then misses the truth by
+δY_SR = J_θ,SR δθ − J_c,SR δc. With δc = A z (M4), every source z gets its SR miss, and the covariance of the
+misses over all sources is the c block of the SR prior. Everything is evaluated on MC (Asimov: n = ν at the
+nominal point), as decided for the target ("only MC enters"); nothing depends on the data. The same
+J_θ and H also give the uncertainty of the tuned parameters themselves (J_θ,SR H⁻¹ J_θ,SRᵀ, the parameter
+block of M5.3).
+
+*The question of M5.1:* which objective is linearized: regions, bins and variables, parameters (free or with a
+prior), and the other ingredients of the tuning fit (MC statistics, contamination nuisances).
+
+*Facts (2026-12-02; illustration on the region totals, no bins: scratchpad `m5/lin_demo.py`; σ of the SR
+comb + hadB yield from the c, e / μ).*
+
+1. **The answer depends on the fit.** No tuning: 1.92 / 2.13 %. A free overall normalization in CC-comb:
+   0.36 / 0.62 %. N₁ alone: 0.66 / 1.04 %. All M2 parameters with their priors (k_d1 and s_gap need the
+   ntuples; a and ν held fixed, below), CC-comb alone or CC-comb + WC-comb: 0.66 / 1.03–1.04 %, i.e. the same
+   as N₁ alone: with only totals, the data can move only the free parameter, the others stay at their priors.
+2. **On totals the parameters stay prior-dominated:** the parameter block on the SR yield is 1.74 / 2.08 %,
+   larger than the c block. The constraining power must come from the shapes (the bins), which only the
+   ntuples give; the totals illustration is a lower limit of what M5 has to handle, not an estimate.
+3. **Degeneracies and boundaries:** with totals only, N₁ and the slope a are degenerate (both free; the
+   matrix H is singular); bins separate them (a changes the multiplicity, hence the shapes). ν_nonres sits on
+   the boundary of its half-Gaussian prior (nominal 0): a linear expansion is not defined there.
+4. **The tuning today** (`scripts/5_BBbkg_weights_optuna_minuit.py`): CC-comb only, per lepton channel, run1 +
+   run2 together; 2D B0_recMissM2 (20 bins, −4 to 10) × p_D_l (20 bins, 0.2 to 4) with a fixed mask of bins with
+   raw MC ≥ 1, plus α × a shape-only nROE deviance (15 bins); 5 class weights, no priors, no MC-statistics
+   term; Optuna then Minuit. M6 replaces the weights by `ModelWeights` and `prior_penalty`.
+5. **What the design leaves to B4/B5:** the joint CC-comb + WC-comb fit (AGREED in principle), the fit model
+   (kinematic-2d, kinematic-2d-plus-roe or missm2-roe-2d, all allowed, I10), contamination nuisances θ_k and
+   Barlow–Beeston-lite (PROPOSED), which parameters are free or constrained (B4 Fisher run).
+6. **Per event the derivatives are exact:** an event's weight is a product over its B decays, linear in each
+   c, so ∂w/∂c_row = w / c_row for each of its B decays of that row (w with c = 1 where c = 0); and J_θ follows
+   from `ModelWeights.event_weight` (analytic, or a small finite step).
+
+*Options.*
+
+- **(a) One shared objective** (recommended): one function builds ν(θ, c) and the deviance from per-event
+  inputs for a given configuration (regions, variables and bins, parameters and priors, optional MC-statistics
+  and contamination terms); the M6 adapter minimizes it, M5 differentiates the same function. M5 then works
+  for whatever B4/B5 choose and is rerun when they change; reference configuration for tests: CC-comb +
+  WC-comb, the 2D kinematic bins of today, all M2 parameters with their priors.
+- **(b) A frozen reference configuration in M5 only**, revisited at B5: quicker now, but two codes that must be
+  kept equal.
+- **(c) Region totals only:** possible now on the mode tables, but fact 2 shows it misses what matters.
+
+*Recommendation:* (a), with: the linearization point at the start values on Asimov MC now, recomputed at the
+tuned point at B8 with the same code; H in the expected (Gauss–Newton) form, exact on Asimov; a parameter at a
+boundary (ν_nonres at 0) held fixed in the linearization, recorded as such; MC-statistics and contamination
+terms included exactly when the objective includes them; validation by a few full nonlinear refits with
+shifted c once the ntuples and the tuning exist.
 
 ## 4. Piece 5: code layout and committed inputs
 
