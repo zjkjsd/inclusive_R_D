@@ -187,7 +187,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M2 | Ntuple slot order | STATED (user, 2026-11-30) | taken equal to the generator order (first 7 daughters) | [3.2](#32-m2-parameterized-weights-opened-2026-11-30) |
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
-| M5 | Propagation through the linearized tuning; eigen-NPs | IN PROGRESS: plan M5.1–M5.5 AGREED (2026-12-02); M5.1 AGREED (a, shared objective); M5.2 AGREED (a, per-event weight factors, histosys + normsys); M5.3 AGREED (a, two blocks); M5.4 OPEN | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
+| M5 | Propagation through the linearized tuning; eigen-NPs | IN PROGRESS: plan M5.1–M5.5 AGREED (2026-12-02); M5.1 AGREED (a, shared objective); M5.2 AGREED (a, per-event weight factors, histosys + normsys); M5.3 AGREED (a, two blocks); M5.4 AGREED (M1, K1, R1, S1, P1); M5.5 OPEN | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
 | M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut`) | [section 1](#1-decisions-in-full) |
 
 # Details
@@ -1216,7 +1216,7 @@ range as a check).
 as a shift of the r_s prior centre, δr_s = −δM_s / (N₂ (U_s + f_s P)) per source, f_s at its piece-3 central
 value, its range as a check. Open for M5.4 / B5: the e–μ correlation of the parameter block (fact 6).
 
-#### M5.4 Truncation and split (OPEN, 2026-12-02)
+#### M5.4 Truncation and split (AGREED 2026-12-02)
 
 *Context.* The c block is a covariance over every bin of every SR channel (MissM2 × p_D_l, SR and D_M sidebands,
 e and μ, comb and hadB): thousands of bins, driven by about 2000 sources. The SR fit needs a handful of NPs.
@@ -1256,6 +1256,58 @@ sources stay named instead of being rotated, and over which channels one decompo
 
 *Recommendation:* M1, K1, R1, S1, P1; the parameter block (at most 13 directions) kept whole. The truncation is
 redone when the tuning configuration changes (B5) and at the tuned point (B8).
+
+**Decision (user, 2026-12-02): M1, K1, R1, S1, P1, AGREED.** The c block is decomposed in units of the expected
+statistical uncertainty of each SR bin (all components, Asimov); eigen-NPs kept until 99 % of that variance, at
+most 20; the rest: its yield part as one normsys per SR channel, its shape part dropped and the dropped fraction
+recorded; f₊₋/f₀₀, the D sub-decay BFs and the B⁰/B⁺ D(\*)ℓν sources kept out of the rotation as their own NPs
+(`bbbar_c_src_<name>`); one decomposition over all SR channels (e and μ, SR and sidebands, comb and hadB, runs if
+split); the parameter block kept whole; the truncation redone when B5 changes the configuration and at B8.
+
+#### M5.5 Output, code and tests (OPEN, 2026-12-02)
+
+*Context.* The last point of M5: what the code is, where it lives, what it writes, and how it is tested here
+without the ntuples (Belle II rule of M5.2: the user runs it on data and MC).
+
+*Facts (2026-12-02).*
+
+1. **Code layout agreed in 3.0:** `bbbar_model.py` (M1–M3, B2), `bbbar_toys.py` (M4, M5). The shared objective
+   of M5.1 is used by M5 and by the tuning (M6), so it is not M5-only code.
+2. **What the run needs on the user's machine:** the classified candidates (`bbbar_model.classify_samples`) of the
+   tuning regions and of the SR channels, with the columns listed in M5.2; the tuning configuration (regions,
+   variables, bins, parameters, priors); the source model of M4 (in the repository). Only comb + hadB enter per
+   event; the other MC components of the tuning regions enter as fixed histograms (c and θ do not act on them).
+3. **What it produces** is aggregated numbers only, no events: the linearization (H, C_θ, the refit δθ per
+   source), the eigen-NPs (eigenvalues, source-space vectors, kept fraction, the remainder per channel), the
+   named-source NPs, and a yield table per NP, SR channel and sample. The SR template code then needs one
+   function that turns these into the per-event factors f_k for its own candidates.
+4. **The tuning outputs today** go to `BBbkg_weights/*.json` (whitelisted in `.gitignore`), written by
+   `scripts/5_BBbkg_weights_optuna_minuit.py`.
+5. **What can be tested here:** synthetic candidate tables (B decays drawn from the table rows, random
+   kinematics), on which a full nonlinear refit can be compared with the linearization; the mode-table totals,
+   which must reproduce the M5.1 facts; the eigen-decomposition (orthogonality, kept fraction, named sources
+   excluded); the per-event factors against the linear prediction. scipy is not installed here, so the test
+   refit is a small Newton (Gauss–Newton) loop in numpy.
+
+*Options.*
+
+- **Code:** (C1) the shared objective in a new module `scripts/tools/bbbar_fit.py` (used by M5 and the M6
+  adapter), the propagation in `bbbar_toys.py` (`propagate`, `eigen_nps`, `event_factors`), and a driver the user
+  runs, `scripts/5b_BBbkg_c_propagation.py`, that loads the trees as the tuning script does (cut → BCS, PID
+  weights, classification) and writes the outputs; at M6 the tuning script and the driver share the loader;
+  (C2) everything in `bbbar_toys.py` and the driver folded into the tuning script at once (M6 work done now).
+- **Outputs:** (O1) `BBbkg_weights/bbbar_c_nps_<config>.json` (linearization, eigen-NPs, named NPs, remainder) and
+  `BBbkg_weights/bbbar_c_nps_<config>_yields.csv`; (O2) the same under `csv_output/`.
+- **Tests:** (T1) `scripts/tests/test_bbbar_fit.py` (objective, its derivatives against finite differences,
+  the Newton refit) and more tests in `test_bbbar_toys.py` (linearization against full refits on synthetic
+  samples, the totals of M5.1, eigen-NPs, named sources, factors).
+
+*Recommendation:* C1, O1, T1.
+
+*Question for the user:* the outputs are aggregated numbers (no candidates), like the sample tables already in
+`csv_output/`. May they be committed and read by the agent (to check them and to write the record), or should
+they stay on the user's machine with only a summary passed on?
+
 
 
 ## 4. Piece 5: code layout and committed inputs
