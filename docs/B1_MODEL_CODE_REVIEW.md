@@ -206,7 +206,7 @@ The decision table of the record, with the full text of each decision and its cu
 | `Samples/dec/pdg_bf_B_2026.json`, `pdg_exceptions.json` | yes | cached PDG values and the 166 hand corrections; `pdg_match.py` turns them into the c |
 | `csv_output/b_mode_pdg_table.csv` | yes | one row per (B flavor, final state): c, σ_c, class, PDG ids, decay-file lines; M1 looks every exclusive B decay up here |
 | `csv_output/b_mode_pdg_nodes.csv`, `b_mode_isospin_check.csv`, `b_mode_pdg_review.csv` | yes | node totals and feeders (M4 remainders), isospin pairs, review list |
-| `csv_output/bbbar_modes_*.csv` (12) | yes | yields per decay mode and side (CC-comb, WC-comb, SR; 16 files with WC-tight once the analyst re-exports, then with the `dm_region` and `sig_bin` columns); test data of M1–M5 and input of B2 |
+| `csv_output/bbbar_modes_*.csv` (16) | yes | yields per decay mode and side (SR, CC-comb, WC-tight, WC-comb; re-exported 2026-12-02 with the `dm_region` and `sig_bin` columns; the share table above is of the 12 tables of 2026-11-13); test data of M1–M5 and input of B2 |
 | `Samples/mc_truth/truth_{mixed,charged}.root` | yes | generator truth of B decays (12 slots, no kinematics): R for ε, class tests |
 | `Samples/dec/bbbar_model_norms.json` | yes (M2, 2026-11-30) | generator constants written by `scripts/mc_truth/model_norms.py`: R, n_body counts per PYTHIA cell, class rates |
 | `Samples/dec/bbbar_gap_shape_maps.json` | yes (M3, 2026-12-01) | gap-shape ratio maps written by `scripts/mc_truth/gap_shape_toy.py` |

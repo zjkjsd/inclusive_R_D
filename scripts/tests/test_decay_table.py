@@ -290,9 +290,11 @@ def test_classify_synthetic():
 
 
 def test_classify_csv_tables():
-    """Reference numbers of the run1 e CC-comb tables (former comb CR) (scouting, docs/B1_PIECE1_REVIEW.md section 5)."""
-    ref_excl = {'comb_charged_Dside': 17842, 'comb_charged_ellside': 24149, 'comb_neutral_Dside': 56756,
-                'comb_neutral_ellside': 81145, 'hadB_charged': 6748, 'hadB_neutral': 19272}
+    """Reference numbers of the run1 e CC-comb tables (former comb CR), re-export of 2026-12-02 (lgb_comb
+    -> BCS). The scouting numbers of docs/B1_PIECE1_REVIEW.md section 5 were on the earlier export
+    (17842, 24149, 56756, 81145, 6748, 19272), which had about 1.2 % more candidates."""
+    ref_excl = {'comb_charged_Dside': 17676, 'comb_charged_ellside': 23884, 'comb_neutral_Dside': 56188,
+                'comb_neutral_ellside': 80080, 'hadB_charged': 6684, 'hadB_neutral': 19074}
     ref_wrong_order = {'comb_neutral_ellside': 8}
     for name, b in CSVS.items():
         c = ref_table(name)

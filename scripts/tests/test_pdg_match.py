@@ -1211,9 +1211,9 @@ def test_csv_round_trip():
 def test_review_report():
     review, summary = pm.review_report(TABLE, mode_table=MODES)
     files = [f for f in os.listdir(pm.CSV_DIR) if f.startswith('bbbar_modes_')]
-    assert len(files) == 12
+    assert len(files) == 16                                   # 4 regions x 2 channels x 2 runs (2026-12-02)
     # summary: percent of the yield per region, component and side
-    assert set(summary['region']) == {'SR', 'CC-comb', 'WC-comb'}
+    assert set(summary['region']) == {'SR', 'CC-comb', 'WC-tight', 'WC-comb'}
     assert np.allclose(summary[pm.SUMMARY_CLASSES].sum(axis=1), 100.0)
     s = summary.set_index(['region', 'component', 'side'])
     assert s.loc[('WC-comb', 'comb', 'ell'), 'excl_sl'] > 70 and s.loc[('SR', 'hadB', 'D'), 'excl_sl'] < 2

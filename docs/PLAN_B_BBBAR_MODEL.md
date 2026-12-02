@@ -115,17 +115,19 @@ accepted but measured. The SR has no `combinatorial_prob` cut, so CC-comb is in 
 | current CC-comb (tuning input) | `MC_{e,mu}_comb`, `Data_{e,mu}_comb` in `Samples/4S_{run}_deimos_BDT_{e,mu}_3.root` (without BCS since the regeneration; `lgb_comb` → BCS applied after loading, user 2026-12-01) |
 | input of the SR sample tables | `MC_{e,mu}_loose` in the same files: regenerated without BCS (user, 2026-12-01); the SR chain is `lgb_tight` → BCS (cut, then BCS) |
 
-**Sample tables (DONE, 2026-11-13; re-export pending).** `csv_output/bbbar_modes_<run>_<ch>_<region>.csv`;
+**Sample tables (DONE, 2026-11-13; re-exported 2026-12-02).** `csv_output/bbbar_modes_<run>_<ch>_<region>.csv`;
 per decay mode and side, PID-weighted yield in `sum_w`. They are the test data of the model code and the
 input of step B2.
-- *Existing (2026-11-13):* 12 files, {run1, run2} × {e, μ} × {CC-comb, WC-comb, SR}
+- *First export (2026-11-13, replaced 2026-12-02):* 12 files, {run1, run2} × {e, μ} × {CC-comb, WC-comb, SR}
   (`bbbar_modes_<run>_<ch>_CC-comb.csv`, `..._WC-comb.csv`, `..._SR.csv`; former names `..._combCR.csv`,
   `..._wc_combCR.csv`). All 72 tables pass `validation_report`. They predate the `dm_region` and `sig_bin`
   columns and are read as 'all' for both.
-- *After the user's re-export (2026-12-01 decision):* 16 files, WC-tight added (MC only; its data stay
+- *Re-export by the user (DONE 2026-12-02; decision of 2026-12-01):* 16 files, WC-tight added (MC only; its data stay
   blind until B9). New columns instead of cuts: `dm_region` ('window' 1.855 < D_M < 1.885; 'sideband'
   D_M < 1.85 or > 1.9; 'gap' in between) and `sig_bin` (`sig_prob` < 0.1, 0.1–0.3, ≥ 0.3; for the CC-comb
   band). The SR tables follow `lgb_tight` → BCS (the `MC_*_loose` trees were regenerated without BCS).
+  No candidate is in the D_M gap and only `run1_e_CC-comb` changed in yield (−1.25 %): two questions to the
+  user, `docs/B2_COMPOSITION_REVIEW.md`, B2.9.
 
 **Luminosity (STATED).** run1 ≈ 365/fb, run2 (partial) ≈ 125/fb, total ≈ 490/fb; generic MC is 4 × data.
 
@@ -148,7 +150,9 @@ What to take from them: the B of the D is over 90 % hadronic in every region. It
 PYTHIA single charm (N₁; raw about 37 % in CC-comb and 51 % in WC-comb), except in the SR, where the
 measured exclusive lines (33 %) come before PYTHIA single charm (26 %). The B of the lepton is 61–67 %
 hadronic in CC-comb and SR but 75 % semileptonic in WC-comb. That different mix is why WC-comb adds
-information. WC-tight is not in these tables yet (its MC comes with the re-export of section 2).
+information. WC-tight is not in these tables (12 tables of 2026-12-01); its shares per channel are in
+`csv_output/bbbar_composition_shares.csv` since the re-export (2026-12-02): it resembles WC-comb (D = 4.2 %),
+not the SR (D = 19.7 %); `docs/B2_COMPOSITION_REVIEW.md`, B2.9.
 
 **Table 1: both B decays of every event (comb: two, hadB: one)**
 
@@ -276,7 +280,7 @@ final tuning in the new CC-comb (B8). The step contents are PROPOSED unless mark
 | Step | What | Purpose | Inputs | Status | Details |
 |---|---|---|---|---|---|
 | B1 | Decay-table parser, PDG matching, model code | classify every B decay (exclusive measured / estimated / PYTHIA); BF_MC; c ± σ_c; class weights | decay file, PDG; no data | in progress: pieces 1–3 DONE; piece 4 AGREED (rates DONE, weights coded in M2, toys M4–M5); piece 5 AGREED; M1, M2 DONE (section 6) | `docs/B1_*.md` |
-| B2 | Composition study | model-class fractions in CC-comb, the CC-comb band, WC-comb, WC-tight, SR comb; distances D(X, Y) | MC only; mode tables, class codes | IN PROGRESS (decisions 2026-12-01, [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md)); first share tables 2026-12-01 (section 3); code done on the existing 12 tables, waiting for the re-export (16 tables with `dm_region`, `sig_bin`) | [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md), `docs/B1_MODEL_CODE_REVIEW.md` |
+| B2 | Composition study | model-class fractions in CC-comb, the CC-comb band, WC-comb, WC-tight, SR comb; distances D(X, Y) | MC only; mode tables, class codes | IN PROGRESS (decisions 2026-12-01, [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md)); first share tables 2026-12-01 (section 3); code done; rerun on the re-exported 16 tables (with `dm_region`, `sig_bin`) DONE 2026-12-02, numbers moved by ≤ 0.05 points; two questions on the export OPEN (B2.9) | [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md), `docs/B1_MODEL_CODE_REVIEW.md` |
 | B3 | Fingerprints of H1–H3 | which generator weakness matches the observed data/MC patterns | MC + existing data/MC plots | method AGREED (design topic 4); looking only, no fit | `docs/B_DESIGN_REVIEW.md`, section 9 |
 | B4 | Fisher model design (Use A) | which parameters are measurable: free, prior or merged | MC only | method AGREED (design topic 5); first: predicted vs HESSE errors of the existing JSON | `docs/B_DESIGN_REVIEW.md`, sections 3–4 |
 | B5 | Tuning code | priors, regularized parameters, Barlow–Beeston-lite, CC-comb + WC-comb joint fit, both fit models, CC-comb definition read from file | code | PROPOSED; no results yet; adapter in M6 | `docs/B_DESIGN_REVIEW.md`, sections 3 and 7 |
@@ -347,10 +351,10 @@ mode tables → M4 → M5 → M6.
 | `Samples/dec/bbbar_model_norms.json` | R, n_body counts, class rates | DONE |
 | `Samples/mc_truth/truth_{mixed,charged}.root` | generator truth of B decays | DONE |
 | `csv_output/b_mode_pdg_table.csv` (+ `_nodes`, `_review`, `b_mode_isospin_check.csv`) | one row per (B flavor, final state) | DONE |
-| `csv_output/bbbar_modes_*.csv` (12; 16 after the re-export) | sample tables (section 2) | DONE (re-export with WC-tight, `dm_region`, `sig_bin` pending) |
+| `csv_output/bbbar_modes_*.csv` (16) | sample tables (section 2) | DONE (re-exported 2026-12-02 with WC-tight, `dm_region`, `sig_bin`) |
 | `csv_output/truth_b_decays_summary.csv` | truth summary | DONE |
 | `Samples/dec/c_common_sources.json`, `csv_output/b_mode_c_sources.csv` | source model of the c (M4) | to create |
-| `csv_output/bbbar_composition_{shares,distances,leverage}.csv` | class fractions, D(X, Y) and transfer leverage (B2, `bbbar_model.write_composition_tables`) | DONE on the existing 12 tables; to rerun after the re-export ([`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md)) |
+| `csv_output/bbbar_composition_{shares,distances,leverage}.csv` | class fractions, D(X, Y) and transfer leverage (B2, `bbbar_model.write_composition_tables`) | DONE; rerun on the 16 tables 2026-12-02 ([`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md)) |
 | notebook 8 (MC only: composition, CC-comb cut), tuning script, validation section or notebook 9 | Part B workflow | PROPOSED |
 
 Docs: this plan; `docs/B_DESIGN_REVIEW.md` (design); `docs/B2_COMPOSITION_REVIEW.md` (step B2); `docs/B1_PIECE1_REVIEW.md` … `docs/B1_MODEL_CODE_REVIEW.md`

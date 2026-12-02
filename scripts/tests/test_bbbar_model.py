@@ -219,10 +219,11 @@ def test_classify_side_and_samples():
 def test_share_table():
     """Reproduces the M1 share table of docs/B1_MODEL_CODE_REVIEW.md (raw shares, 0.1 % rounding)."""
     paths = sorted(glob.glob(os.path.join(CSV_DIR, 'bbbar_modes_*.csv')))
-    assert len(paths) == 12
+    assert len(paths) == 16                                   # 4 regions x 2 channels x 2 runs (2026-12-02)
     s = bm.class_shares(paths, model())
     assert np.allclose(s.sum(), 100)
-    ref = {('measured hadronic', 'CC-comb', 'comb D'): 23.8, ('N1 PYTHIA same', 'CC-comb', 'comb D'): 39.7,
+    # CC-comb values of the re-export of 2026-12-02 (before: 23.8 and 39.7)
+    ref = {('measured hadronic', 'CC-comb', 'comb D'): 23.9, ('N1 PYTHIA same', 'CC-comb', 'comb D'): 39.6,
            ('N1 PYTHIA other', 'WC-comb', 'comb D'): 7.3, ('N2 exclusive theta', 'CC-comb', 'hadB'): 14.1,
            ('N2 PYTHIA', 'SR', 'comb D'): 17.1, ('r_SL', 'WC-comb', 'comb ell'): 60.3,
            ('gap eta', 'WC-comb', 'comb ell'): 2.8, ('measured hadronic', 'SR', 'hadB'): 60.4,
@@ -383,18 +384,19 @@ def test_b2_composition():
     comp = bm.composition(classified(), with_c=False, level='group')
     tot = comp.groupby(['region', 'channel', 'view'])['share'].sum()
     assert np.allclose(tot, 1)
-    assert set(comp['region']) == {'SR', 'CC-comb', 'WC-comb'}
+    assert set(comp['region']) == {'SR', 'CC-comb', 'WC-tight', 'WC-comb'}
     # the 'D' view of the old M1 table: comb D side + hadB is not one of its columns; check 'both' against
     # the per-table class_shares by recombining yields
     s = bm.class_shares(sorted(glob.glob(os.path.join(CSV_DIR, 'bbbar_modes_*.csv'))), model())
-    assert abs(s.loc['N1 PYTHIA same', ('CC-comb', 'comb D')] - 39.66) < 0.05
+    assert abs(s.loc['N1 PYTHIA same', ('CC-comb', 'comb D')] - 39.60) < 0.05     # 39.66 before 2026-12-02
     cc = bm.composition(classified(), with_c=True, level='class')
     for cs in bm.CLASS_SETS:
         assert bm.distance(cc, 'SR', 'SR', cs) == 0
         assert abs(bm.distance(cc, 'SR', 'CC-comb', cs) - bm.distance(cc, 'CC-comb', 'SR', cs)) < 1e-15
     d = [bm.distance(cc, 'SR', 'CC-comb', cs) for cs in ('all', 'no_N1N2', 'no_model')]
     assert d[0] > d[1] > d[2] > 0
-    assert abs(d[0] - 0.0712) < 0.001 and abs(d[2] - 0.0167) < 0.001     # docs/B2_COMPOSITION_REVIEW.md
+    # all D_M regions together (the docs quote the D_M window: 7.07 %, 1.65 %); before 2026-12-02: 0.0712, 0.0167
+    assert abs(d[0] - 0.0709) < 0.001 and abs(d[2] - 0.0166) < 0.001
     assert set(bm.CLASS_SETS['no_model']) < set(bm.CLASS_SETS['no_N1N2']) < set(bm.CLASS_SETS['all'])
 
 
