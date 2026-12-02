@@ -183,7 +183,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M2 | PYTHIA modes 43 vs 63/65 in conjugate blocks | DONE (checked 2026-11-30; no action) | no effect in truth; no action (decay-file issue 6e) | [3.2](#32-m2-parameterized-weights-opened-2026-11-30) |
 | M2 | Ntuple slot order | STATED (user, 2026-11-30) | taken equal to the generator order (first 7 daughters) | [3.2](#32-m2-parameterized-weights-opened-2026-11-30) |
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
-| M4 | Source model of the c and toy generator (4.2) | IN PROGRESS: plan M4.1–M4.5 AGREED (2026-12-02); M4.1–M4.3 AGREED (2026-12-02), not implemented; M4.4 OPEN | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
+| M4 | Source model of the c and toy generator (4.2) | IN PROGRESS: plan M4.1–M4.5 AGREED (2026-12-02); M4.1–M4.4 AGREED (2026-12-02), not implemented; M4.5 OPEN | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
 | M5 | Propagation through the linearized tuning; eigen-NPs | OPEN | – | [section 1](#1-decisions-in-full) |
 | M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut`) | [section 1](#1-decisions-in-full) |
 
@@ -199,7 +199,7 @@ The decision table of the record, with the full text of each decision and its cu
 | M1 | Line lookup and model class per B decay | AGREED (2026-11-30); DONE (2026-11-30, `scripts/tools/bbbar_model.py`, 9 tests), section 3.1 | **(a)** key = (signed flavor, `mode_key` of the stored order without trailing photons) into `b_mode_pdg_table.csv`, c from the decay's **own** row (anti-B rows included; not from the partner, not `dmID`); precedence veto → semileptonic → inclusive → measured (by `how`) → θ family → N₂ D_s class → N₂ → N₁ → charmless; flavor-unknown exclusive decays (same order in both blocks) take the BF-weighted mean of the B⁰ and B̄⁰ rows (changed from "the B⁰ row" on 2026-11-30; the rows agree for 509 of 515 such final states and all 57 in the samples); truncated 7-slot lists classified by stored content and flagged; ψ(3770) lines in N₂ (593/594 stay measured, isospin); b → u W(→ cs̄) lines in N₁ by content; B⁰ → D_sD_s in the D_s class; D_s(\*)Kℓν fixed PDG c, no parameter; X_uℓν, charmless τ and X_s weight 1, no parameter, not under the slope a. **(b)** the toys draw by class: measured hadronic (exact, product, nonres, isospin, external; node lines through their inputs), the r_SL lines (D, D\*, D₁, D₂\* ℓν), τ lines (R and partner as separate sources), charmless lines (1 ± 1 or limit/2 ± limit/2, truncated at 0); not drawn: N₁/N₂ lines (half_limit and limit ones included; nominal weight N × c), broad D\*\* and all gap lines (the PDG π⁺π⁻ lines included), X_uℓν; N₁/N₂ lines feeding a remainder keep the remainder at its nominal value (0.012 % of the yield); r_SL prior vs drawn σ_c overlap revisited at B4. **(c)** charmonium-only decays stay in N₂; the N₂ prior was fitted to ≥ 2 open charm only (mismatch 0.71 % of B decays, 0.027 % of the yield; recorded). **(d)** weights act on comb (product over its two B decays) and hadB (its B) only; subject to change: applying them to every component in the tuning regions (user's point, 2026-11-30), provided the same weights enter the SR templates (B10); the component scope is a parameter of the code |
 | M2 | Parameterized weights | AGREED (2026-11-30); DONE (2026-11-30, `bbbar_model.ModelWeights`, `scripts/mc_truth/model_norms.py` → `Samples/dec/bbbar_model_norms.json`, 5 more tests), section 3.2 | **(a) ε**: R = N_same/N_other computed in code from truth with the M1 7-slot rule, **5.8504 (B⁰), 7.1885 (B⁺)** (rate kept exactly); prior 0.2 ± 0.2 kept; D-side rule: a D-side PYTHIA list (full or truncated) without stored charm → `n1_py_rest`. **(b) θ**: ratio Σ BF·c direct/rest per flavor from the table (0.833 B⁰, 0.310 B⁺), start −0.35, constrained parameter. **(c) D₁**: × w₃ if \|D_genMotherPDG\| ∈ {10413, 10423}, × w₂ if \|D_genMotherPDG\| = 413 and \|D_genGMPDG\| ∈ {10413, 10423}; w₂ = 0.6429/0.5991 = **1.07311** + 0.046 κ, w₃ = (1 − 0.5991 w₂)/0.4009 (**0.89075**; rate exact; σ(w₃) = 0.069 by conservation, the record's 0.076 superseded); candidate chain only; one toy source with the D₁-table c (M4). **(d)** r_SL Gaussian 1.00 ± 0.05; r_broad+gap lognormal, median 1, σ_ln = ln 1.86 = 0.621; both common to B⁰/B⁺. **(e)** gap nuisances per (flavor, lepton), rate-conserving: D/D\* κ: D-type gap lines × (1 + 0.5κ), D\*-type × (1 − 0.5κ S_D/S_D\*); non-resonant ν ∈ [0, 1] (half-Gaussian, nominal 0): masked lines get ν × the node remainder (charged pion; π⁰ half), the rate taken from the D(\*)η lines; η/ππ κ: 0.5κ of the η rate moved to the ππ lines, spread by BF_MC. **(f) a**: n = 7-slot n_body; w = exp(a n)/⟨exp(a n)⟩ per (\|B\|, PYTHIA cell) at generator level (rate kept per cell); one a; charmless PYTHIA under a. **(g)** one N₁ (free, start 1) for B⁰ and B⁺, compared with the unitarity values **1.134 / 1.170** (not k); N₂, r_s as decided. **(h)** code as listed; the tuning adapter and the removal of the old fakeD factors in M6 |
 | M3 | Gap-shape proxy (4.7 d) | AGREED (2026-12-01); DONE (2026-12-01, `bbbar_model.ModelWeights.gap_shape_factor`, `scripts/mc_truth/gap_shape_toy.py` → `Samples/dec/bbbar_gap_shape_maps.json`, 1 more test), section 3.3 | option (a): one constrained nuisance **s_gap**, nominal 0 (release-08 phase-space shape, as 4.7 d), Gaussian prior 0 ± 1, s_gap = 1 = the Belle II resonant gap model; common to η and ππ, B⁰ and B⁺, both sides; the eta and ππ gap B decays get × (1 + s_gap (w(p\*) − 1)), w = generator-level ratio map resonant / phase space per (D or D\*, η or ππ, e or μ), in `ell_CMS_p` for a primary lepton (\|ell_genMotherPDG\| = 511, 521) and `D_CMS_p` on the D side; maps normalized over the full phase space, so the gap rate stays with r_broad+gap; maps from a toy now, to be replaced by maps from the recommended gap MC (the analyst will provide it; no basf2 generator job); the non-resonant lines get no shape factor |
-| M4 | Source model of the c and toy generator (4.2) | plan AGREED (2026-12-02), section 3.4 | done in five points M4.1–M4.5, one at a time. **M4.1 AGREED (2026-12-02): option (b)**, a linear source table frozen at the nominal construction, `csv_output/b_mode_c_sources.csv` (row, source, coefficient) written by `pdg_match.py`, with a per-row step (clamp at 0; × R for the τ rows); sources `pdg:<id>`, `ext:`/`ovr:<entry>`, `R:<pair>`, `interf:<node>`, `unset:<node>`, `erel:<entry>` and the M4.2 components; node chain resolved in the nominal order; τ rows drawn as R × partner; checks: reproduces every c and σ_c, about 20 full rebuilds agree. **M4.2 AGREED (2026-12-02): A1 with L1**: the eight common components of 3.4 (BaBar 2011 per mode, φπ, D species, f₊₋/f₀₀, D_s0\* one-sided, LHCb parts, PDG fit matrices left out, B⁰/B⁺ semileptonic); components inside a quoted error are taken out of it (table σ_c kept), f₊₋/f₀₀ added on top. **M4.3 AGREED (2026-12-02): S1, P1, D1**: Gaussian sources with the symmetrized σ, c < 0 clipped at 0, D_s0\* one-sided with the nominal at the PDG central value, fixed seed. Not implemented yet |
+| M4 | Source model of the c and toy generator (4.2) | plan AGREED (2026-12-02), section 3.4 | done in five points M4.1–M4.5, one at a time. **M4.1 AGREED (2026-12-02): option (b)**, a linear source table frozen at the nominal construction, `csv_output/b_mode_c_sources.csv` (row, source, coefficient) written by `pdg_match.py`, with a per-row step (clamp at 0; × R for the τ rows); sources `pdg:<id>`, `ext:`/`ovr:<entry>`, `R:<pair>`, `interf:<node>`, `unset:<node>`, `erel:<entry>` and the M4.2 components; node chain resolved in the nominal order; τ rows drawn as R × partner; checks: reproduces every c and σ_c, about 20 full rebuilds agree. **M4.2 AGREED (2026-12-02): A1 with L1**: the eight common components of 3.4 (BaBar 2011 per mode, φπ, D species, f₊₋/f₀₀, D_s0\* one-sided, LHCb parts, PDG fit matrices left out, B⁰/B⁺ semileptonic); components inside a quoted error are taken out of it (table σ_c kept), f₊₋/f₀₀ added on top. **M4.3 AGREED (2026-12-02): S1, P1, D1**: Gaussian sources with the symmetrized σ, c < 0 clipped at 0, D_s0\* one-sided with the nominal at the PDG central value, fixed seed. **M4.4 AGREED (2026-12-02): (a)**, the analytic covariance is the result, 1000 toys check it. Not implemented yet |
 | M5 | Propagation through the linearized tuning; eigen-NPs | OPEN | – |
 | M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut`, user 2026-11-30) |
 
@@ -806,7 +806,7 @@ row with c < 0 clipped at 0 after the map, the D_s0\* source one-sided (B = 1 �
 nominal c at the PDG central value; fixed seed. Reasons: facts 1 and 3 (shape and asymmetries < 2 % of the
 transfer variance), and the clip follows the conventions of the table. Not implemented yet.
 
-#### M4.4 Analytic covariance or toys (OPEN, 2026-12-02)
+#### M4.4 Analytic covariance or toys (AGREED 2026-12-02)
 
 *Context.* Two ways give the covariance of the c and, through M5, of the SR prediction: the linear
 covariance A Σ Aᵀ from the source table (exact to first order, no noise), or toys (draws, then the spread).
@@ -842,6 +842,53 @@ This point decides which is the result handed to M5 and which is the check, and 
 
 *Recommendation:* (a): the non-linear parts are below 2 % of the variance, so the exact form loses nothing
 and gives noise-free eigen-NPs; the toys keep a check on it and on the code.
+
+**Decision (user, 2026-12-02): option (a), AGREED.** The analytic covariance J A Σ Aᵀ Jᵀ is the result
+handed to M5; 1000 toys (fixed seed) check it (every yield and transfer σ within about 3 %, the toy mean
+shift reported, larger differences investigated); D_s0\* enters the analytic form with its second moment
+about the nominal (0.198); the 20 full rebuilds of M4.1 stay as the structural check. Not implemented yet.
+
+#### M4.5 What M4 hands to M5 (OPEN, 2026-12-02)
+
+*Context.* M5 propagates the c uncertainties through the linearized tuning into the SR prediction and
+turns the result into eigen-NPs for the SR prior. This point fixes what M4 delivers for that: in which
+form, at which level (sources, rows, or already reduced), and where any truncation happens.
+
+*Facts (2026-12-02).*
+
+1. **What M5 needs** (from the tuning reader, 3.4 fact 4 and `docs/B_DESIGN_REVIEW.md`, section 3): per
+   region and bin, the derivative of the predicted yield with respect to each source, ∂ν_i/∂s =
+   Σ_row (∂ν_i/∂c_row) A_row,s, and the same for the tuning parameters (from `ModelWeights`). ∂ν_i/∂c_row
+   needs the ntuples: one weighted histogram per row (an event enters through its D-side row and, for comb,
+   its ℓ-side row), filled in one pass over the events by the row index `m_row` of M1. On the mode tables
+   only region totals exist (as in `leverage`).
+2. **Size:** 614 table rows (350 physical BFs) appear in the samples; about 850 sources (565 PDG ids in
+   the table, 32 override and 22 external entries, 6 R, one interference and one 1 ± 1 source per node
+   (89 each), the extra relative errors and about 40 common components). A dense rows × sources matrix in
+   σ units is below 40 MB; `scipy` is not installed here, so dense numpy (or a list of (row, source,
+   coefficient) entries) is the simple form.
+3. **The sources are independent and of unit variance** after M4.1–M4.3 (all correlations are in A), so
+   Cov(c) = A Aᵀ with A in σ units; a source vector maps to δc by one product (plus the clip of P1 in toys).
+4. **Concentration:** 13 / 48 BFs carry 90 / 99 % of the CC-comb → SR variance (region totals); per bin of
+   the tuning variables other rows can matter, which only the ntuples show.
+5. **Shared NPs at B10:** decision 4.2 keeps the sources that also act in the SR fit (f₊₋/f₀₀, the D
+   branching fractions, the D(\*)ℓν inputs) shareable with it; that needs named sources, not eigenvectors.
+
+*Options.*
+
+- **(a) The full source model, truncation in M5** (recommended): M4 hands `b_mode_c_sources.csv` and a
+  `bbbar_toys.SourceModel` with the nominal c per row (keyed by `m_row`), A in σ units, the source names
+  and kinds, `delta_c(source_vector)` and `toys(n, seed)`; M5 builds the per-row templates, projects to
+  sources and decides how many eigen-NPs to keep, at the level of the SR prediction where it matters.
+- **(b) Truncate in M4:** keep the leading K sources by their effect on the region totals, lump the rest
+  into one source per region; smaller input to M5, but the ranking uses totals, not the bins, and the
+  lumped part loses its correlations.
+- **(c) Hand only the row covariance** (614 × 614): M5 decomposes it; simple, but the source names are
+  lost, so nothing can be shared with the SR fit at B10.
+
+*Recommendation:* (a): exact, small, and it keeps the named sources needed at B10; every reduction is
+then made once, in M5, on the quantity that enters the SR prior.
+
 
 
 ## 4. Piece 5: code layout and committed inputs
