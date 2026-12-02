@@ -155,6 +155,8 @@ DEFAULT_TABLE_CSV = os.path.join(CSV_DIR, 'b_mode_pdg_table.csv')
 DEFAULT_REVIEW_CSV = os.path.join(CSV_DIR, 'b_mode_pdg_review.csv')
 DEFAULT_ISOSPIN_CSV = os.path.join(CSV_DIR, 'b_mode_isospin_check.csv')
 DEFAULT_NODES_CSV = os.path.join(CSV_DIR, 'b_mode_pdg_nodes.csv')
+DEFAULT_C_SOURCES_CSV = os.path.join(CSV_DIR, 'b_mode_c_sources.csv')          # M4.1: c as sums of sources
+DEFAULT_C_SOURCE_LIST_CSV = os.path.join(CSV_DIR, 'b_mode_c_source_list.csv')  # M4.1: the sources
 
 PDG_PARENTS = {'B0': ('S042', 511), 'B+': ('S041', 521)}
 
@@ -748,8 +750,54 @@ def _new_result():
                 sigma_c=np.nan, flags=set(), f_res_mc=np.nan, f_res_pdg=np.nan, res_node='',
                 p_node=np.nan, c_prod=np.nan, sigma_c_prod=np.nan, chi2_prod=np.nan, n_prod=0,
                 prod_pdgids=[], alt_pdgids=[], unclosed_nodes=[], twin_pdgids=[], direct_node='', extra_rel=0.0,
-                fed_nodes=[], node_info=[],
+                fed_nodes=[], node_info=[], lin={}, a0=np.nan,
                 _diff=-np.inf)
+
+
+# --------------------------------------------------------------------------------------------
+# Source model of the c (step B1 model code, M4.1, decided 2026-12-02)
+# --------------------------------------------------------------------------------------------
+# Every c is also written as a linear expression in named, independent sources: c = a0 + sum_s
+# lin[s] z_s, with z_s the source in units of its own uncertainty (mean 0, sigma 1) and the
+# construction frozen at the nominal values (node order, product choice). The toys and the
+# covariance of bbbar_toys.py read it. Source names:
+#   pdg:<PDG id>                one PDG value (shared by e/mu, the four blocks and every row that uses it)
+#   ovr:<mother>:<key>          one override entry (e/mu share it: lepton-agnostic key)
+#   ext:<mother>:<key>          one external entry
+#   R:<source>                  the ratio R of a tau_ratio exception (B0 and B+ share it)
+#   erel:<mother>:<key>         an extra_uncertainty exception
+#   limit:<mother>:<key>        a half_limit c (limit/2 +- limit/2)
+#   unm:<mother>:<key>          the 1 +- 1 of a line without a measurement
+#   interf:<mother>:<node uid>  the interference term of a node remainder (uid: PDG id, [e]/[mu] for lepton nodes)
+#   unset:<mother>:<node uid>   the lines without a c (1 +- 1, limit/2 +- limit/2) subtracted in a node
+# a0 is the c before the clamp at 0 of a node remainder (equal to c elsewhere).
+LEPTON_AGNOSTIC = {13: 11, -13: -11, 14: 12, -14: -12}
+
+
+def _src_key(codes):
+    """Key of a source: the collapsed key with mu replaced by e, as one string."""
+    return '_'.join(str(c) for c in sorted(LEPTON_AGNOSTIC.get(int(c), int(c)) for c in codes))
+
+
+def _register(meta, name, kind, value, rel, info=''):
+    """Record a source (value and relative uncertainty of what it stands for). A source met twice
+    must describe the same value (e.g. the e and mu entries of one override)."""
+    if meta is None:
+        return
+    old = meta.get(name)
+    if old is not None:
+        if not (np.isclose(old['value'], value, rtol=1e-9, equal_nan=True)
+                and np.isclose(old['rel'], rel, rtol=1e-9, equal_nan=True)):
+            raise ValueError(f'source {name}: met with two values ({old["value"]}, {old["rel"]}) and ({value}, {rel})')
+        return
+    meta[name] = dict(name=name, kind=kind, value=float(value), rel=float(rel), info=info)
+
+
+def _lin_add(out, lin, f):
+    """out += f x lin (dicts source -> coefficient)."""
+    for k, v in lin.items():
+        out[k] = out.get(k, 0.0) + f * v
+    return out
 
 
 def _sub_signature(node):
@@ -776,12 +824,13 @@ def _independent_products(meas):
     return [it for s, it in best.items() if not any(part_of(s, t) for t in best)]
 
 
-def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
+def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None, src_meta=None):
     """Match the exclusive lines of one B block with the PDG nodes of that B.
 
     lines : rows of `parse_dec` for this mother (exclusive lines only).
-    preset : {collapsed key: (c, sigma_c, PDG identifiers, inherited flags, extra_rel)} for the lines that take the c of their
-             isospin partner in the other B block ('isospin' exceptions).
+    preset : {collapsed key: (c, sigma_c, PDG identifiers, inherited flags, extra_rel, lin)} for the lines that take the c
+             of their isospin partner in the other B block ('isospin' exceptions).
+    src_meta : dict that collects the sources of the linear source expressions (`lin`, M4.1).
     Returns (results, node_table):
       results    : {collapsed key: result dict} for every final state of the block;
       node_table : DataFrame, one row per node.
@@ -877,17 +926,36 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
     measured = [n for n in final_state if n['uid'] in feed and n['usable'] and not n['is_limit']
                 and feed[n['uid']]]
 
-    def assign(k, how, node, c, sigma, p_node=np.nan):
+    def assign(k, how, node, c, sigma, p_node=np.nan, lin=None, a0=None):
         r = results[k]
         r.update(pdg_class='measured', how=how, pdgids=[node['pdgid']], bf_pdg=node['value'],
-                 bf_pdg_err=node['err'], c=c, sigma_c=sigma, p_node=p_node)
+                 bf_pdg_err=node['err'], c=c, sigma_c=sigma, p_node=p_node,
+                 lin=dict(lin or {}), a0=c if a0 is None else a0)
+
+    def pdg_source(node, coef):
+        """{pdg:<id>: coef} and the source registered (value with the K_S factor)."""
+        name = f'pdg:{node["pdgid"]}'
+        _register(src_meta, name, 'pdg', node['value'], node['err'] / node['value'] if node['value'] else np.nan,
+                  node['description'])
+        return {name: coef}
+
+    def unm_source(k):
+        name = f'unm:{mother}:{_src_key(k)}'
+        _register(src_meta, name, 'unm', 1.0, UNMEASURED_SIGMA, 'line without a measurement (1 +- 1)')
+        return {name: UNMEASURED_SIGMA}
+
+    def limit_source(k):
+        name = f'limit:{mother}:{_src_key(k)}'
+        _register(src_meta, name, 'limit', 0.5 * cap[k], 1.0, f'half limit of {cap_id[k]}')
+        return {name: 0.5 * cap[k]}
 
     # lines fixed by an 'isospin' exception: the c of the partner line of the other B block
-    for k, (c, sigma, ids, inherited, extra_rel) in (preset or {}).items():
+    for k, (c, sigma, ids, inherited, extra_rel, lin) in (preset or {}).items():
         if cmode_bf.get(k, 0.0) <= 0:
             raise ValueError(f'exceptions: isospin target {k} of {mother} is not a line with BF > 0')
         results[k].update(pdg_class='measured', how='isospin', pdgids=list(ids),
-                          bf_pdg=c * cmode_bf[k], bf_pdg_err=sigma * cmode_bf[k], c=c, sigma_c=sigma)
+                          bf_pdg=c * cmode_bf[k], bf_pdg_err=sigma * cmode_bf[k], c=c, sigma_c=sigma,
+                          lin=dict(lin), a0=c)
         results[k]['flags'].update(('isospin', 'exception_applied', *inherited))
         results[k]['extra_rel'] = extra_rel
 
@@ -912,7 +980,7 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
         if results[k]['how']:
             raise ValueError(f'exceptions: nonres_direct {e["pdgid"]}: {e["key"]} of {mother} has a c already')
         c = n['value'] / cmode_bf[k]
-        assign(k, 'nonres', n, c, n['err'] / cmode_bf[k], 1.0)
+        assign(k, 'nonres', n, c, n['err'] / cmode_bf[k], 1.0, lin=pdg_source(n, n['err'] / cmode_bf[k]))
         results[k]['flags'].update(('nonres_source', 'exception_applied'))
         rows[n['uid']].update(role='nonres_direct', c_assigned=c, bf_mc=cmode_bf[k], n_feeders=1, ratio=c)
 
@@ -926,8 +994,11 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
         if results[k]['how']:
             raise ValueError(f'exceptions: external on {e["key"]} of {mother}, which has a c already')
         v, err = float(e['value']), float(e['error'])
+        name = f'ext:{mother}:{_src_key(k)}'
+        _register(src_meta, name, 'ext', v, err / v if v else np.nan, e['source'])
         results[k].update(pdg_class='measured', how='external', pdgids=[f'external:{e["source"]}'],
-                          bf_pdg=v, bf_pdg_err=err, c=v / cmode_bf[k], sigma_c=err / cmode_bf[k], p_node=1.0)
+                          bf_pdg=v, bf_pdg_err=err, c=v / cmode_bf[k], sigma_c=err / cmode_bf[k], p_node=1.0,
+                          lin={name: err / cmode_bf[k]} if err > 0 else {}, a0=v / cmode_bf[k])
         results[k]['flags'].update(('external', 'exception_applied'))
 
     # 'override': an external target replaces the PDG c of a line (4.6); the PDG nodes of the line
@@ -941,8 +1012,12 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
         if results[k]['how']:
             raise ValueError(f'exceptions: override on {e["key"]} of {mother}, which has a c already ({results[k]["how"]})')
         v, err = float(e['value']), float(e['error'])
+        name = f'ovr:{mother}:{_src_key(k)}'
+        if err > 0:
+            _register(src_meta, name, 'ovr', v, err / v if v else np.inf, e['source'])
         results[k].update(pdg_class='measured', how='override', pdgids=[f'override:{e["source"]}'],
-                          bf_pdg=v, bf_pdg_err=err, c=v / cmode_bf[k], sigma_c=err / cmode_bf[k], p_node=1.0)
+                          bf_pdg=v, bf_pdg_err=err, c=v / cmode_bf[k], sigma_c=err / cmode_bf[k], p_node=1.0,
+                          lin={name: err / cmode_bf[k]} if err > 0 else {}, a0=v / cmode_bf[k])
         results[k]['flags'].update(('override', 'exception_applied'))
 
     # 'tau_ratio': a semitauonic line = R x its light-lepton partner after the partner's c (4.6); the
@@ -957,10 +1032,15 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
             raise ValueError(f'exceptions: tau_ratio partner {e["from_key"]} of {mother} needs an override or external c')
         if results[k]['how']:
             raise ValueError(f'exceptions: tau_ratio on {e["key"]} of {mother}, which has a c already')
-        c = float(e['ratio']) * results[kp]['c'] * cmode_bf[kp] / cmode_bf[k]
+        scale = float(e['ratio']) * cmode_bf[kp] / cmode_bf[k]
+        c = scale * results[kp]['c']
+        name = f'R:{e["source"]}'
+        _register(src_meta, name, 'R', float(e['ratio']), float(e['relative']), e['source'])
+        # c = R x partner: the R source and the partner's sources (the table's sigma_c has R only)
+        lin = _lin_add({name: float(e['relative']) * c}, results[kp]['lin'], scale)
         results[k].update(pdg_class='measured', how='ratio', pdgids=[f'ratio:{e["source"]}'],
                           bf_pdg=c * cmode_bf[k], bf_pdg_err=float(e['relative']) * c * cmode_bf[k],
-                          c=c, sigma_c=float(e['relative']) * c, p_node=1.0)
+                          c=c, sigma_c=float(e['relative']) * c, p_node=1.0, lin=lin, a0=c)
         results[k]['flags'].update(('ratio', 'exception_applied'))
         if e.get('flag'):
             results[k]['flags'].add(str(e['flag']))
@@ -983,7 +1063,7 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
             results[k]['pdgids'].append(n['pdgid'])
             continue
         c = n['value'] / cmode_bf[k]
-        assign(k, 'exact', n, c, n['err'] / cmode_bf[k], 1.0)
+        assign(k, 'exact', n, c, n['err'] / cmode_bf[k], 1.0, lin=pdg_source(n, n['err'] / cmode_bf[k]))
         rows[n['uid']]['c_assigned'] = c
 
     # product nodes: prediction of the decay file = BF_line x BF_sub
@@ -1029,10 +1109,13 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
             if meas:
                 cs = np.array([n['value'] / pred for n, pred in meas])
                 ss = np.array([n['err'] / pred for n, pred in meas])
+                lin = {}
                 if np.all(ss > 0):
                     w = 1.0 / ss ** 2
                     c, sigma = float((w * cs).sum() / w.sum()), float(1.0 / np.sqrt(w.sum()))
                     chi2 = float((w * (cs - c) ** 2).sum())
+                    for (n, pred), wi, si in zip(meas, w, ss):
+                        _lin_add(lin, pdg_source(n, si), wi / w.sum())
                 else:
                     c, sigma, chi2 = float(cs.mean()), np.nan, np.nan
                 r.update(c_prod=c, sigma_c_prod=sigma, chi2_prod=chi2, n_prod=len(meas),
@@ -1042,7 +1125,7 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
                 if not r['how'] and k not in forced:
                     best = min(meas, key=lambda x: x[0]['err'] / x[0]['value'] if x[0]['value'] > 0 else np.inf)[0]
                     r.update(pdg_class='measured', how='product', pdgids=[n['pdgid'] for n, _ in meas],
-                             bf_pdg=best['value'], bf_pdg_err=best['err'], c=c, sigma_c=sigma)
+                             bf_pdg=best['value'], bf_pdg_err=best['err'], c=c, sigma_c=sigma, lin=lin, a0=c)
 
     def assign_product_limits():
         for k, lst in prod.items():
@@ -1082,7 +1165,7 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
         r = results[k]
         if r['how'] and r['how'] != 'isospin' and e['class'] != 'measured':
             r.update(how='', c=1.0, sigma_c=np.nan, pdgids=[], bf_pdg=np.nan, bf_pdg_err=np.nan,
-                     p_node=np.nan)
+                     p_node=np.nan, lin={}, a0=np.nan)
         r['pdg_class'] = e['class']
         r['flags'].add('exception_applied')
         forced.add(k)
@@ -1096,7 +1179,8 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
         if k not in results or cmode_bf.get(k, 0.0) <= 0:
             raise ValueError(f'exceptions: veto on {e["key"]} of {mother}: no line with BF > 0')
         r = results[k]
-        r.update(pdg_class='none', how='veto', pdgids=[], c=0.0, sigma_c=0.0, bf_pdg=np.nan, bf_pdg_err=np.nan)
+        r.update(pdg_class='none', how='veto', pdgids=[], c=0.0, sigma_c=0.0, bf_pdg=np.nan, bf_pdg_err=np.nan,
+                 lin={}, a0=0.0)
         r['flags'].add('exception_applied')
         forced.add(k)
 
@@ -1114,7 +1198,7 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
             raise ValueError(f'exceptions: half_limit on {e["key"]} of {mother}: the decay file is not above the limit')
         r = results[k]
         r.update(pdg_class='limit', how='half_limit', pdgids=[cap_id[k]], c=0.5 * cap[k], sigma_c=0.5 * cap[k],
-                 bf_pdg=cap[k] * cmode_bf[k], bf_pdg_err=0.0)
+                 bf_pdg=cap[k] * cmode_bf[k], bf_pdg_err=0.0, lin=limit_source(k), a0=0.5 * cap[k])
         r['flags'].add('exception_applied')
 
     def capped_no_c(k):
@@ -1144,6 +1228,10 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
                     raise ValueError(f'exceptions: extra_uncertainty on {e["key"]} of {mother}, which has no c')
                 continue
             r['sigma_c'] = float(np.hypot(r['sigma_c'], float(e['relative']) * r['c']))
+            name = f'erel:{mother}:{_src_key(k)}'
+            _register(src_meta, name, 'erel', 1.0, float(e['relative']), e.get('flag', 'extra_uncertainty'))
+            r['lin'] = dict(r['lin'])
+            r['lin'][name] = r['lin'].get(name, 0.0) + float(e['relative']) * r['c']
             r['extra_rel'] = float(np.hypot(r['extra_rel'], float(e['relative'])))
             r['flags'].add('exception_applied')
             if e.get('flag'):
@@ -1184,18 +1272,23 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
                 if k not in n['targets']:
                     results[k]['flags'].add('exception_applied')
             num, var, sub = n['value'], n['err'] ** 2, 0.0
+            lin_sub, var_unset = {}, 0.0                # linear source expression of the subtracted part
             for k in f:
                 if k in free:
                     continue
                 r = results[k]
                 if capped_no_c(k):
                     part, s2 = 0.5 * cap[k] * f[k], (0.5 * cap[k] * f[k]) ** 2
+                    var_unset += s2
                 elif r['how'] and np.isfinite(r['sigma_c']):
                     part, s2 = r['c'] * f[k], (r['sigma_c'] * f[k]) ** 2
+                    if not (r['a0'] < 0):           # a clamped remainder is flat at its nominal (c = 0)
+                        _lin_add(lin_sub, r['lin'], f[k])
                 elif r['how']:
                     part, s2 = r['c'] * f[k], 0.0
                 else:                               # no c of its own: c = 1 +- 1
                     part, s2 = f[k], f[k] ** 2
+                    var_unset += s2
                     if n['pdgid'] in direct_extra:
                         stand_in_unset.setdefault(n['pdgid'], set()).add(k)
                 num -= part
@@ -1205,9 +1298,18 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
             c_raw = num / den
             sigma = float(np.hypot(np.sqrt(var), F_INTERFERENCE * sub)) / den
             c = max(c_raw, 0.0)
+            lin = _lin_add(pdg_source(n, n['err'] / den), lin_sub, -1.0 / den)
+            if var_unset > 0:
+                name = f'unset:{mother}:{n["uid"]}'
+                _register(src_meta, name, 'unset', np.sqrt(var_unset), 1.0, n['description'])
+                lin[name] = np.sqrt(var_unset) / den
+            if sub > 0:
+                name = f'interf:{mother}:{n["uid"]}'
+                _register(src_meta, name, 'interf', sub, F_INTERFERENCE, n['description'])
+                lin[name] = F_INTERFERENCE * sub / den
             rows[n['uid']].update(role='node', c_assigned=c)
             for k in free:
-                assign(k, 'node', n, c, sigma, f[k] / cmode_bf[k])
+                assign(k, 'node', n, c, sigma, f[k] / cmode_bf[k], lin=lin, a0=c_raw)
                 apply_extra(final=False, only=k)    # before any later node subtracts this line
                 used_nb[k] = n['n_bodies']
                 if c_raw < 0:
@@ -1341,6 +1443,7 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
             if r['pdg_class'] == 'none':
                 r['flags'].add('unmeasured')
                 r['sigma_c'] = UNMEASURED_SIGMA
+                r['lin'], r['a0'] = unm_source(k), r['c']
             elif r['pdg_class'] == 'limit' and cap.get(k, np.inf) < 1.0 - REL_TOL:
                 r['flags'].add('limit_capped')      # counted as limit/2 +- limit/2 in the remainders
 
@@ -1355,10 +1458,12 @@ def _match_block(mother, lines, nodes, graph, exceptions=(), preset=None):
         if cmode_bf.get(k, 0.0) <= 0 or is_sl_k:
             continue                                    # semileptonic lines: gap modes, not N1
         if r['pdg_class'] == 'limit' and cap.get(k, np.inf) < 1.0 - REL_TOL:
-            r.update(how='half_limit', c=0.5 * cap[k], sigma_c=0.5 * cap[k], pdgids=r['pdgids'] or [cap_id[k]])
+            r.update(how='half_limit', c=0.5 * cap[k], sigma_c=0.5 * cap[k], pdgids=r['pdgids'] or [cap_id[k]],
+                     lin=limit_source(k), a0=0.5 * cap[k])
             r['flags'].add('limit_auto')
         else:
             r['sigma_c'] = UNMEASURED_SIGMA
+            r['lin'], r['a0'] = unm_source(k), r['c']
 
     # own limits against the corrected BF: max(1, c) x BF_MC above any limit of the line
     for k, c_max in cap.items():
@@ -1514,11 +1619,12 @@ def build_mode_pdg_table(mode_table=None, pdg_table=None, exceptions=None, dec_a
 
     dec_b = mode_table.dec
     results, node_tables = {}, {}
+    src_meta = {}
     block_lines = {m: dec_b[(dec_b['mother_pdg'] == m) & ~dec_b['is_pythia']] for m in (511, 521)}
     for mother in (511, 521):
         if len(block_lines[mother]):
             results[mother], node_tables[mother] = _match_block(mother, block_lines[mother], nodes, graph,
-                                                                 exceptions)
+                                                                 exceptions, src_meta=src_meta)
     # 'isospin' exceptions: the line takes c and sigma_c of its partner in the other block, which
     # must have a c of its own (exact or product); the block of the line is then matched again
     preset = {}
@@ -1537,10 +1643,14 @@ def build_mode_pdg_table(mode_table=None, pdg_table=None, exceptions=None, dec_a
         preset.setdefault(int(e['mother']), {})[collapse_key(e['key'])] = (src['c'] * scale, src['sigma_c'] * scale,
                                                                              src['pdgids'],
                                                                              src['flags'] & {'measurement_conflict'},
-                                                                             src['extra_rel'])
+                                                                             src['extra_rel'],
+                                                                             {s_: v * scale for s_, v in src['lin'].items()})
     for mother, pre in preset.items():
+        # the block is matched again: its own sources (named with its mother) are made afresh
+        for name in [k for k in src_meta if k.split(':')[1:2] == [str(mother)]]:
+            del src_meta[name]
         results[mother], node_tables[mother] = _match_block(mother, block_lines[mother], nodes, graph,
-                                                             exceptions, preset=pre)
+                                                             exceptions, preset=pre, src_meta=src_meta)
     for mother in results:
         _flag_twins(results[mother], pdl)
     node_tables = [node_tables[m] for m in (511, 521) if m in node_tables]
@@ -1564,7 +1674,7 @@ def build_mode_pdg_table(mode_table=None, pdg_table=None, exceptions=None, dec_a
     def differ(a, b):
         return abs(a - b) > 1e-6 * max(abs(a), abs(b))
 
-    rows = []
+    rows, lins, a0s = [], [], []
     modes = mode_table.modes
     for mother, key, bf, nd, is_sl, n_charm, incl, orders, dec_lines in zip(
             modes['mother_pdg'], modes['key'], modes['bf_mc'], modes['n_daughters'], modes['is_sl'],
@@ -1593,6 +1703,9 @@ def build_mode_pdg_table(mode_table=None, pdg_table=None, exceptions=None, dec_a
             r.pop('_diff')
             if bf > 0 and not is_sl:
                 r['sigma_c'] = UNMEASURED_SIGMA        # N1 convention (point 3.3): c = 1 +- 1
+                name = f'unm:{mother}:{_src_key(key)}'
+                _register(src_meta, name, 'unm', 1.0, UNMEASURED_SIGMA, 'line without a measurement (1 +- 1)')
+                r['lin'], r['a0'] = {name: UNMEASURED_SIGMA}, 1.0
         flags = set(r['flags'])
         if asym or bf_mismatch:
             flags.add('block_asymmetric')
@@ -1601,7 +1714,8 @@ def build_mode_pdg_table(mode_table=None, pdg_table=None, exceptions=None, dec_a
             # (CP symmetry), i.e. c x BF(conjugate) / BF(own block)
             own = csum[(mother, collapse_key(key))]
             scale = r['bf_mc_sum'] / own if own > 0 else np.nan
-            r = dict(r, c=r['c'] * scale, sigma_c=r['sigma_c'] * scale, bf_mc_sum=own)
+            r = dict(r, c=r['c'] * scale, sigma_c=r['sigma_c'] * scale, bf_mc_sum=own,
+                     lin={s_: v * scale for s_, v in r['lin'].items()}, a0=r['a0'] * scale)
             flags.add('cp_transfer')
         tau = any(abs(c) == 15 for c in key)
         if tau:
@@ -1617,8 +1731,12 @@ def build_mode_pdg_table(mode_table=None, pdg_table=None, exceptions=None, dec_a
         row['pdgids'] = ';'.join(r['pdgids'])
         for c in ('prod_pdgids', 'alt_pdgids', 'unclosed_nodes', 'twin_pdgids', 'fed_nodes', 'node_info'):
             row[c] = ';'.join(r[c])
+        lin, a0 = dict(r.get('lin', {})), r.get('a0', np.nan)
         if incl:
             row.update(pdg_class='inclusive', how='', c=1.0, sigma_c=np.nan)
+            lin, a0 = {}, np.nan
+        lins.append(lin)
+        a0s.append(a0 if np.isfinite(a0) else row['c'])
         if row['how'] and row['how'] != 'veto' and not (1.0 / C_EXTREME <= row['c'] <= C_EXTREME):
             flags.add('c_extreme')
         s, c = row['sigma_c'], row['c']
@@ -1627,9 +1745,34 @@ def build_mode_pdg_table(mode_table=None, pdg_table=None, exceptions=None, dec_a
         rows.append(row)
     out = pd.DataFrame(rows, columns=TABLE_COLUMNS)
     out.attrs['pdg_meta'] = dict(pdg_table.get('meta', {}))
+    # source model (M4.1): per row the linear expression of c and its constant; the sources used
+    out.attrs['c_lin'] = lins
+    out.attrs['c_a0'] = a0s
+    used = {k for lin in lins for k in lin}
+    out.attrs['c_sources'] = {k: v for k, v in src_meta.items() if k in used}
     if return_nodes:
         return out, (pd.concat(node_tables, ignore_index=True) if node_tables else pd.DataFrame())
     return out
+
+
+def c_source_tables(table):
+    """The source model of `build_mode_pdg_table` (M4.1) as two tables:
+    entries : one row per (table row, source): row (position in the mode table), mother_pdg, key,
+              a0 (c before the clamp of a node remainder), source, coef (dc per 1 sigma of the source);
+              rows without any source are listed once with an empty source and coef 0;
+    sources : one row per source: name, kind, value (what it stands for: a BF, a ratio, ...), rel
+              (its relative uncertainty), info."""
+    lins, a0s = table.attrs['c_lin'], table.attrs['c_a0']
+    rec = []
+    for i, (m, key, lin, a0) in enumerate(zip(table['mother_pdg'], table['key'], lins, a0s)):
+        ks = ' '.join(str(c) for c in key)
+        if not lin:
+            rec.append(dict(row=i, mother_pdg=int(m), key=ks, a0=a0, source='', coef=0.0))
+        for name, v in sorted(lin.items()):
+            rec.append(dict(row=i, mother_pdg=int(m), key=ks, a0=a0, source=name, coef=v))
+    src = pd.DataFrame(sorted(table.attrs['c_sources'].values(), key=lambda d: d['name']),
+                       columns=['name', 'kind', 'value', 'rel', 'info'])
+    return pd.DataFrame(rec), src
 
 
 def node_report(nodes, table, pdl=None):
@@ -1995,6 +2138,11 @@ def main(argv=None):
     table, nodes = build_mode_pdg_table(mode_table, pdl=pdl, return_nodes=True)
     write_table(table, DEFAULT_TABLE_CSV)
     print(f'wrote {DEFAULT_TABLE_CSV}: {len(table)} final states')
+    entries, sources = c_source_tables(table)
+    entries.to_csv(DEFAULT_C_SOURCES_CSV, index=False, float_format='%.8g')
+    sources.to_csv(DEFAULT_C_SOURCE_LIST_CSV, index=False, float_format='%.8g')
+    print(f'wrote {DEFAULT_C_SOURCES_CSV} ({len(entries)} entries) and {DEFAULT_C_SOURCE_LIST_CSV} '
+          f'({len(sources)} sources)')
     nrep = node_report(nodes, table, pdl)
     nrep.to_csv(DEFAULT_NODES_CSV, index=False, float_format='%.6g')
     print(f'wrote {DEFAULT_NODES_CSV}: {len(nrep)} PDG entries fed by decay-file lines')
