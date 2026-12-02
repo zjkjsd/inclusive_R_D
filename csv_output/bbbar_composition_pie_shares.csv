@@ -1,0 +1,181 @@
+channel,region,side,slice,sum_w,share
+all,CC-comb,D,Broad D** and gap ℓν,7015.11,0.0214431
+all,CC-comb,D,"D(*), D₁, D₂* ℓν (+ τ)",16044.2,0.0490424
+all,CC-comb,D,D(*)D̄(*)K* family,31815.6,0.0972508
+all,CC-comb,D,"Double charm, PYTHIA",53975,0.164985
+all,CC-comb,D,Measured hadronic,75900,0.232004
+all,CC-comb,D,"Other double charm, excl.",13768.2,0.0420854
+all,CC-comb,D,"Single charm, unmeasured",128632,0.393189
+all,CC-comb,ell,Broad D** and gap ℓν,28196.5,0.10027
+all,CC-comb,ell,"D(*), D₁, D₂* ℓν (+ τ)",103540,0.3682
+all,CC-comb,ell,D(*)D̄(*)K* family,7238.98,0.0257427
+all,CC-comb,ell,"Double charm, PYTHIA",14200.7,0.0504992
+all,CC-comb,ell,Measured hadronic,37321.4,0.132719
+all,CC-comb,ell,Other,2787.15,0.00991143
+all,CC-comb,ell,"Other double charm, excl.",4834.38,0.0171917
+all,CC-comb,ell,"Single charm, unmeasured",83086.4,0.295465
+all,SR,D,Broad D** and gap ℓν,2736.22,0.0222555
+all,SR,D,"D(*), D₁, D₂* ℓν (+ τ)",8969,0.072951
+all,SR,D,D(*)D̄(*)K* family,13198.3,0.107351
+all,SR,D,"Double charm, PYTHIA",23771,0.193345
+all,SR,D,Measured hadronic,34953.4,0.2843
+all,SR,D,"Other double charm, excl.",5106.86,0.0415376
+all,SR,D,"Single charm, unmeasured",34210.8,0.27826
+all,SR,ell,Broad D** and gap ℓν,6926.15,0.0841488
+all,SR,ell,"D(*), D₁, D₂* ℓν (+ τ)",35304.7,0.428932
+all,SR,ell,D(*)D̄(*)K* family,2120.84,0.025767
+all,SR,ell,"Double charm, PYTHIA",4335.76,0.0526771
+all,SR,ell,Measured hadronic,8484.82,0.103086
+all,SR,ell,Other,746.915,0.0090746
+all,SR,ell,"Other double charm, excl.",1301.61,0.0158138
+all,SR,ell,"Single charm, unmeasured",23087.5,0.280501
+all,WC-comb,D,Broad D** and gap ℓν,7793.36,0.0243808
+all,WC-comb,D,"D(*), D₁, D₂* ℓν (+ τ)",15313.6,0.0479072
+all,WC-comb,D,D(*)D̄(*)K* family,16885.3,0.052824
+all,WC-comb,D,"Double charm, PYTHIA",34060.4,0.106555
+all,WC-comb,D,Measured hadronic,56791.2,0.177666
+all,WC-comb,D,"Other double charm, excl.",14624.9,0.0457526
+all,WC-comb,D,"Single charm, unmeasured",174183,0.544915
+all,WC-comb,ell,Broad D** and gap ℓν,52123.4,0.159263
+all,WC-comb,ell,"D(*), D₁, D₂* ℓν (+ τ)",202054,0.617377
+all,WC-comb,ell,D(*)D̄(*)K* family,5238.15,0.0160051
+all,WC-comb,ell,"Double charm, PYTHIA",10963.6,0.0334993
+all,WC-comb,ell,Measured hadronic,22090.7,0.0674981
+all,WC-comb,ell,Other,5039.06,0.0153968
+all,WC-comb,ell,"Other double charm, excl.",3214.61,0.00982224
+all,WC-comb,ell,"Single charm, unmeasured",26555,0.0811387
+all,WC-tight,D,Broad D** and gap ℓν,3119.15,0.028259
+all,WC-tight,D,"D(*), D₁, D₂* ℓν (+ τ)",8165.05,0.0739741
+all,WC-tight,D,D(*)D̄(*)K* family,6199.1,0.056163
+all,WC-tight,D,"Double charm, PYTHIA",13139.5,0.119042
+all,WC-tight,D,Measured hadronic,14519.6,0.131545
+all,WC-tight,D,"Other double charm, excl.",4974.34,0.0450668
+all,WC-tight,D,"Single charm, unmeasured",60260.4,0.54595
+all,WC-tight,ell,Broad D** and gap ℓν,14747.5,0.13244
+all,WC-tight,ell,"D(*), D₁, D₂* ℓν (+ τ)",76082.2,0.683258
+all,WC-tight,ell,D(*)D̄(*)K* family,1648.86,0.0148077
+all,WC-tight,ell,"Double charm, PYTHIA",3587.8,0.0322203
+all,WC-tight,ell,Measured hadronic,5652.59,0.0507632
+all,WC-tight,ell,Other,1458.33,0.0130966
+all,WC-tight,ell,"Other double charm, excl.",907.267,0.00814773
+all,WC-tight,ell,"Single charm, unmeasured",7267.58,0.0652667
+e,CC-comb,D,Broad D** and gap ℓν,5387.32,0.0228209
+e,CC-comb,D,"D(*), D₁, D₂* ℓν (+ τ)",12385.1,0.0524639
+e,CC-comb,D,D(*)D̄(*)K* family,21942.2,0.0929479
+e,CC-comb,D,"Double charm, PYTHIA",37500.5,0.158853
+e,CC-comb,D,Measured hadronic,55421.6,0.234768
+e,CC-comb,D,"Other double charm, excl.",10158.3,0.0430309
+e,CC-comb,D,"Single charm, unmeasured",93274.6,0.395115
+e,CC-comb,ell,Broad D** and gap ℓν,18493.3,0.0930028
+e,CC-comb,ell,"D(*), D₁, D₂* ℓν (+ τ)",61418.2,0.308873
+e,CC-comb,ell,D(*)D̄(*)K* family,5920.48,0.0297741
+e,CC-comb,ell,"Double charm, PYTHIA",11784.9,0.0592664
+e,CC-comb,ell,Measured hadronic,28353.2,0.142588
+e,CC-comb,ell,Other,1766.3,0.00888274
+e,CC-comb,ell,"Other double charm, excl.",3909.65,0.0196616
+e,CC-comb,ell,"Single charm, unmeasured",67200.5,0.337951
+e,SR,D,Broad D** and gap ℓν,2155.17,0.0245064
+e,SR,D,"D(*), D₁, D₂* ℓν (+ τ)",7385.74,0.0839832
+e,SR,D,D(*)D̄(*)K* family,9129.28,0.103809
+e,SR,D,"Double charm, PYTHIA",16617.8,0.18896
+e,SR,D,Measured hadronic,23792.3,0.270542
+e,SR,D,"Other double charm, excl.",3596.59,0.0408968
+e,SR,D,"Single charm, unmeasured",25266.2,0.287302
+e,SR,ell,Broad D** and gap ℓν,4696.19,0.0800949
+e,SR,ell,"D(*), D₁, D₂* ℓν (+ τ)",21342.5,0.364002
+e,SR,ell,D(*)D̄(*)K* family,1748.91,0.0298281
+e,SR,ell,"Double charm, PYTHIA",3603.5,0.0614588
+e,SR,ell,Measured hadronic,6658.38,0.113561
+e,SR,ell,Other,457.055,0.00779522
+e,SR,ell,"Other double charm, excl.",1051.76,0.0179381
+e,SR,ell,"Single charm, unmeasured",19074.5,0.325321
+e,WC-comb,D,Broad D** and gap ℓν,4991.67,0.0246951
+e,WC-comb,D,"D(*), D₁, D₂* ℓν (+ τ)",10175.8,0.0503425
+e,WC-comb,D,D(*)D̄(*)K* family,11008.6,0.0544623
+e,WC-comb,D,"Double charm, PYTHIA",22050.3,0.109089
+e,WC-comb,D,Measured hadronic,36995.7,0.183028
+e,WC-comb,D,"Other double charm, excl.",8960.38,0.0443294
+e,WC-comb,D,"Single charm, unmeasured",107950,0.534055
+e,WC-comb,ell,Broad D** and gap ℓν,33402.8,0.162257
+e,WC-comb,ell,"D(*), D₁, D₂* ℓν (+ τ)",115175,0.559474
+e,WC-comb,ell,D(*)D̄(*)K* family,4259.17,0.0206893
+e,WC-comb,ell,"Double charm, PYTHIA",9036.36,0.0438948
+e,WC-comb,ell,Measured hadronic,16699.1,0.081117
+e,WC-comb,ell,Other,2984.57,0.0144978
+e,WC-comb,ell,"Other double charm, excl.",2461.79,0.0119583
+e,WC-comb,ell,"Single charm, unmeasured",21844.7,0.106112
+e,WC-tight,D,Broad D** and gap ℓν,2107.96,0.0303041
+e,WC-tight,D,"D(*), D₁, D₂* ℓν (+ τ)",5796.45,0.0833298
+e,WC-tight,D,D(*)D̄(*)K* family,3995.6,0.0574406
+e,WC-tight,D,"Double charm, PYTHIA",8360.44,0.12019
+e,WC-tight,D,Measured hadronic,9399.27,0.135124
+e,WC-tight,D,"Other double charm, excl.",3047.2,0.0438065
+e,WC-tight,D,"Single charm, unmeasured",36853.5,0.529806
+e,WC-tight,ell,Broad D** and gap ℓν,9501.77,0.136525
+e,WC-tight,ell,"D(*), D₁, D₂* ℓν (+ τ)",43665.5,0.627404
+e,WC-tight,ell,D(*)D̄(*)K* family,1377.93,0.0197987
+e,WC-tight,ell,"Double charm, PYTHIA",2960.34,0.0425354
+e,WC-tight,ell,Measured hadronic,4414.3,0.0634264
+e,WC-tight,ell,Other,822.228,0.0118141
+e,WC-tight,ell,"Other double charm, excl.",727.346,0.0104508
+e,WC-tight,ell,"Single charm, unmeasured",6127.74,0.0880458
+mu,CC-comb,D,Broad D** and gap ℓν,1627.79,0.017872
+mu,CC-comb,D,"D(*), D₁, D₂* ℓν (+ τ)",3659.09,0.0401743
+mu,CC-comb,D,D(*)D̄(*)K* family,9873.44,0.108404
+mu,CC-comb,D,"Double charm, PYTHIA",16474.5,0.180879
+mu,CC-comb,D,Measured hadronic,20478.4,0.224839
+mu,CC-comb,D,"Other double charm, excl.",3609.96,0.0396349
+mu,CC-comb,D,"Single charm, unmeasured",35357.2,0.388198
+mu,CC-comb,ell,Broad D** and gap ℓν,9703.22,0.117817
+mu,CC-comb,ell,"D(*), D₁, D₂* ℓν (+ τ)",42121.5,0.51144
+mu,CC-comb,ell,D(*)D̄(*)K* family,1318.5,0.0160092
+mu,CC-comb,ell,"Double charm, PYTHIA",2415.74,0.0293319
+mu,CC-comb,ell,Measured hadronic,8968.2,0.108892
+mu,CC-comb,ell,Other,1020.84,0.0123951
+mu,CC-comb,ell,"Other double charm, excl.",924.734,0.0112281
+mu,CC-comb,ell,"Single charm, unmeasured",15886,0.192887
+mu,SR,D,Broad D** and gap ℓν,581.05,0.0166003
+mu,SR,D,"D(*), D₁, D₂* ℓν (+ τ)",1583.26,0.0452328
+mu,SR,D,D(*)D̄(*)K* family,4068.99,0.116249
+mu,SR,D,"Double charm, PYTHIA",7153.2,0.204363
+mu,SR,D,Measured hadronic,11161.1,0.318866
+mu,SR,D,"Other double charm, excl.",1510.27,0.0431475
+mu,SR,D,"Single charm, unmeasured",8944.61,0.255542
+mu,SR,ell,Broad D** and gap ℓν,2229.96,0.0941883
+mu,SR,ell,"D(*), D₁, D₂* ℓν (+ τ)",13962.2,0.589732
+mu,SR,ell,D(*)D̄(*)K* family,371.929,0.0157094
+mu,SR,ell,"Double charm, PYTHIA",732.26,0.0309289
+mu,SR,ell,Measured hadronic,1826.44,0.0771444
+mu,SR,ell,Other,289.861,0.012243
+mu,SR,ell,"Other double charm, excl.",249.853,0.0105532
+mu,SR,ell,"Single charm, unmeasured",4013.04,0.169501
+mu,WC-comb,D,Broad D** and gap ℓν,2801.69,0.0238401
+mu,WC-comb,D,"D(*), D₁, D₂* ℓν (+ τ)",5137.78,0.0437184
+mu,WC-comb,D,D(*)D̄(*)K* family,5876.69,0.050006
+mu,WC-comb,D,"Double charm, PYTHIA",12010.2,0.102197
+mu,WC-comb,D,Measured hadronic,19795.5,0.168444
+mu,WC-comb,D,"Other double charm, excl.",5664.5,0.0482004
+mu,WC-comb,D,"Single charm, unmeasured",66233.5,0.563594
+mu,WC-comb,ell,Broad D** and gap ℓν,18720.5,0.154187
+mu,WC-comb,ell,"D(*), D₁, D₂* ℓν (+ τ)",86879,0.715554
+mu,WC-comb,ell,D(*)D̄(*)K* family,978.975,0.00806305
+mu,WC-comb,ell,"Double charm, PYTHIA",1927.24,0.0158732
+mu,WC-comb,ell,Measured hadronic,5391.62,0.0444065
+mu,WC-comb,ell,Other,2054.49,0.0169212
+mu,WC-comb,ell,"Other double charm, excl.",752.821,0.0062004
+mu,WC-comb,ell,"Single charm, unmeasured",4710.29,0.038795
+mu,WC-tight,D,Broad D** and gap ℓν,1011.18,0.0247738
+mu,WC-tight,D,"D(*), D₁, D₂* ℓν (+ τ)",2368.59,0.0580301
+mu,WC-tight,D,D(*)D̄(*)K* family,2203.51,0.0539855
+mu,WC-tight,D,"Double charm, PYTHIA",4779.1,0.117087
+mu,WC-tight,D,Measured hadronic,5120.28,0.125446
+mu,WC-tight,D,"Other double charm, excl.",1927.14,0.0472145
+mu,WC-tight,D,"Single charm, unmeasured",23406.8,0.573463
+mu,WC-tight,ell,Broad D** and gap ℓν,5245.7,0.125631
+mu,WC-tight,ell,"D(*), D₁, D₂* ℓν (+ τ)",32416.7,0.776356
+mu,WC-tight,ell,D(*)D̄(*)K* family,270.931,0.00648859
+mu,WC-tight,ell,"Double charm, PYTHIA",627.453,0.0150271
+mu,WC-tight,ell,Measured hadronic,1238.29,0.0296562
+mu,WC-tight,ell,Other,636.103,0.0152342
+mu,WC-tight,ell,"Other double charm, excl.",179.92,0.00430896
+mu,WC-tight,ell,"Single charm, unmeasured",1139.85,0.0272985
