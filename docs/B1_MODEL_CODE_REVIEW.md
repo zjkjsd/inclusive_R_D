@@ -7,7 +7,7 @@ in six coding points M1–M6: the line lookup and model classes (M1), the parame
 gap-shape proxy (M3), the source model and toys of the c (M4), their propagation into the SR prior (M5) and
 the loader hook (M6). Piece 5 of step B1 (code layout) is recorded here too.
 
-Last updated: 2026-12-02 (M4 decided and implemented, section 3.4; M5 opened, section 3.5). Before: 2026-12-01 (M3 decided and implemented, section 3.3); 2026-11-30 (M1 and M2 decided and
+Last updated: 2026-12-02 (M4 decided and implemented, section 3.4; M5 decided and coded, section 3.5). Before: 2026-12-01 (M3 decided and implemented, section 3.3); 2026-11-30 (M1 and M2 decided and
 implemented; SLME reply on non-resonant D(\*)πℓν in 3.2).
 Restructured 2026-12-01 (summary, big-picture tables and point table added in front; the record itself,
 sections 1–3 of the details, is unchanged apart from the step names; piece 5 added from the old plan).
@@ -187,7 +187,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M2 | Ntuple slot order | STATED (user, 2026-11-30) | taken equal to the generator order (first 7 daughters) | [3.2](#32-m2-parameterized-weights-opened-2026-11-30) |
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
-| M5 | Propagation through the linearized tuning; eigen-NPs | IN PROGRESS: plan M5.1–M5.5 AGREED (2026-12-02); M5.1 AGREED (a, shared objective); M5.2 AGREED (a, per-event weight factors, histosys + normsys); M5.3 AGREED (a, two blocks); M5.1–M5.5 AGREED (2026-12-02), not implemented | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
+| M5 | Propagation through the linearized tuning; eigen-NPs | IN PROGRESS: plan M5.1–M5.5 AGREED (2026-12-02); M5.1 AGREED (a, shared objective); M5.2 AGREED (a, per-event weight factors, histosys + normsys); M5.3 AGREED (a, two blocks); M5.1–M5.5 AGREED, code DONE (2026-12-02); first run on the ntuples by the user pending | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
 | M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut`) | [section 1](#1-decisions-in-full) |
 
 # Details
@@ -203,7 +203,7 @@ The decision table of the record, with the full text of each decision and its cu
 | M2 | Parameterized weights | AGREED (2026-11-30); DONE (2026-11-30, `bbbar_model.ModelWeights`, `scripts/mc_truth/model_norms.py` → `Samples/dec/bbbar_model_norms.json`, 5 more tests), section 3.2 | **(a) ε**: R = N_same/N_other computed in code from truth with the M1 7-slot rule, **5.8504 (B⁰), 7.1885 (B⁺)** (rate kept exactly); prior 0.2 ± 0.2 kept; D-side rule: a D-side PYTHIA list (full or truncated) without stored charm → `n1_py_rest`. **(b) θ**: ratio Σ BF·c direct/rest per flavor from the table (0.833 B⁰, 0.310 B⁺), start −0.35, constrained parameter. **(c) D₁**: × w₃ if \|D_genMotherPDG\| ∈ {10413, 10423}, × w₂ if \|D_genMotherPDG\| = 413 and \|D_genGMPDG\| ∈ {10413, 10423}; w₂ = 0.6429/0.5991 = **1.07311** + 0.046 κ, w₃ = (1 − 0.5991 w₂)/0.4009 (**0.89075**; rate exact; σ(w₃) = 0.069 by conservation, the record's 0.076 superseded); candidate chain only; one toy source with the D₁-table c (M4). **(d)** r_SL Gaussian 1.00 ± 0.05; r_broad+gap lognormal, median 1, σ_ln = ln 1.86 = 0.621; both common to B⁰/B⁺. **(e)** gap nuisances per (flavor, lepton), rate-conserving: D/D\* κ: D-type gap lines × (1 + 0.5κ), D\*-type × (1 − 0.5κ S_D/S_D\*); non-resonant ν ∈ [0, 1] (half-Gaussian, nominal 0): masked lines get ν × the node remainder (charged pion; π⁰ half), the rate taken from the D(\*)η lines; η/ππ κ: 0.5κ of the η rate moved to the ππ lines, spread by BF_MC. **(f) a**: n = 7-slot n_body; w = exp(a n)/⟨exp(a n)⟩ per (\|B\|, PYTHIA cell) at generator level (rate kept per cell); one a; charmless PYTHIA under a. **(g)** one N₁ (free, start 1) for B⁰ and B⁺, compared with the unitarity values **1.134 / 1.170** (not k); N₂, r_s as decided. **(h)** code as listed; the tuning adapter and the removal of the old fakeD factors in M6 |
 | M3 | Gap-shape proxy (4.7 d) | AGREED (2026-12-01); DONE (2026-12-01, `bbbar_model.ModelWeights.gap_shape_factor`, `scripts/mc_truth/gap_shape_toy.py` → `Samples/dec/bbbar_gap_shape_maps.json`, 1 more test), section 3.3 | option (a): one constrained nuisance **s_gap**, nominal 0 (release-08 phase-space shape, as 4.7 d), Gaussian prior 0 ± 1, s_gap = 1 = the Belle II resonant gap model; common to η and ππ, B⁰ and B⁺, both sides; the eta and ππ gap B decays get × (1 + s_gap (w(p\*) − 1)), w = generator-level ratio map resonant / phase space per (D or D\*, η or ππ, e or μ), in `ell_CMS_p` for a primary lepton (\|ell_genMotherPDG\| = 511, 521) and `D_CMS_p` on the D side; maps normalized over the full phase space, so the gap rate stays with r_broad+gap; maps from a toy now, to be replaced by maps from the recommended gap MC (the analyst will provide it; no basf2 generator job); the non-resonant lines get no shape factor |
 | M4 | Source model of the c and toy generator (4.2) | plan AGREED (2026-12-02), section 3.4 | done in five points M4.1–M4.5, one at a time. **M4.1 AGREED (2026-12-02): option (b)**, a linear source table frozen at the nominal construction, `csv_output/b_mode_c_sources.csv` (row, source, coefficient) written by `pdg_match.py`, with a per-row step (clamp at 0; × R for the τ rows); sources `pdg:<id>`, `ext:`/`ovr:<entry>`, `R:<pair>`, `interf:<node>`, `unset:<node>`, `erel:<entry>` and the M4.2 components; node chain resolved in the nominal order; τ rows drawn as R × partner; checks: reproduces every c and σ_c, about 20 full rebuilds agree. **M4.2 AGREED (2026-12-02): A1 with L1**: the eight common components of 3.4 (BaBar 2011 per mode, φπ, D species, f₊₋/f₀₀, D_s0\* one-sided, LHCb parts, PDG fit matrices left out, B⁰/B⁺ semileptonic); components inside a quoted error are taken out of it (table σ_c kept), f₊₋/f₀₀ added on top. **M4.3 AGREED (2026-12-02): S1, P1, D1**: Gaussian sources with the symmetrized σ, c < 0 clipped at 0, D_s0\* one-sided with the nominal at the PDG central value, fixed seed. **M4.4 AGREED (2026-12-02): (a)**, the analytic covariance is the result, 1000 toys check it. **M4.5 AGREED (2026-12-02): (a)**, the full source model goes to M5, truncation there. **DONE (2026-12-02)**: `pdg_match.py` (linear expressions, `c_source_tables`), `scripts/tools/bbbar_toys.py` (`SourceModel`, components, toys, checks), `Samples/dec/c_common_sources.json`, 8 tests; transfer σ CC-comb → SR / WC-comb / WC-tight 0.384 / 0.752 / 1.057 % (construction only: 0.370 / 0.601 / 0.872 %); details in 3.4 "Implementation" |
-| M5 | Propagation through the linearized tuning; eigen-NPs | AGREED (2026-12-02), section 3.5 | M5.1 (a) one shared objective, minimized by the tuning and differentiated by M5, Asimov at the start values (B8: tuned point), Gauss–Newton H, ν_nonres fixed at its boundary; M5.2 (a) per-event weight factors f_k, histosys + normsys, yield table; M5.3 (a) two blocks, `bbbar_c_eig_k` and `bbbar_par_eig_k`, r_s–LHCb as a shift of the r_s prior centre; M5.4 whitened by the SR bin statistics, 99 % (at most 20), remainder yield as a normsys per channel, f₊₋/f₀₀, D BFs and B⁰/B⁺ D(\*)ℓν kept as named NPs, one decomposition over all SR channels; M5.5 C1, O1, T1, outputs committed. Not implemented yet |
+| M5 | Propagation through the linearized tuning; eigen-NPs | AGREED (2026-12-02), section 3.5 | M5.1 (a) one shared objective, minimized by the tuning and differentiated by M5, Asimov at the start values (B8: tuned point), Gauss–Newton H, ν_nonres fixed at its boundary; M5.2 (a) per-event weight factors f_k, histosys + normsys, yield table; M5.3 (a) two blocks, `bbbar_c_eig_k` and `bbbar_par_eig_k`, r_s–LHCb as a shift of the r_s prior centre; M5.4 whitened by the SR bin statistics, 99 % (at most 20), remainder yield as a normsys per channel, f₊₋/f₀₀, D BFs and B⁰/B⁺ D(\*)ℓν kept as named NPs, one decomposition over all SR channels; M5.5 C1, O1, T1, outputs committed. **Code DONE (2026-12-02)**: `scripts/tools/bbbar_fit.py`, the M5 part of `bbbar_toys.py`, driver `scripts/5b_BBbkg_c_propagation.py` (run by the user), 6 tests; see 3.5 "M5 implementation" |
 | M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut`, user 2026-11-30) |
 
 ## 2. Input and output files
@@ -1316,6 +1316,68 @@ tests `scripts/tests/test_bbbar_fit.py` and more in `test_bbbar_toys.py`. With t
 decided; implementation when the user says so.
 
 
+
+#### M5 implementation (code DONE 2026-12-02; first run by the user pending)
+
+*What was coded (the user said "implement M5", 2026-12-02).*
+
+- **`scripts/tools/bbbar_fit.py`** (M5.1): `Term` (one histogram: region, variables and edges, cut, kind
+  'poisson' or 'shape', weight α), `Part` (the comb or hadB candidates of a term), `Objective`: ν(θ, c), the
+  deviance (Poisson + `prior_penalty`), `jac_theta` (central differences), `jac_rows` (exact per event: an
+  event's weight is linear in the c of each B decay; the same row on both sides gives c², also exact), the
+  expected Fisher F = Σ α Jᵀ V⁻¹ J + ½ ∇² prior (covariance = F⁻¹), and a Gauss–Newton `fit`. Fitted by default:
+  every M2 parameter but ν_nonres (held at its boundary). `bbbar_model.ModelWeights.side_weights` returns the
+  per-side factors (event weight unchanged, to 1e-15).
+- **`scripts/tools/bbbar_toys.py`** (M5.1–M5.5): `propagate` (per tuning fit: F, C = F⁻¹, the refit
+  Δ = F⁻¹ (G + K B), the r_s truth shift B, and per SR term and component D = J_z − J_θ (Δ − B), "truth minus
+  prediction" per source); `rs_beta` (M5.3); `eigen_nps` (M5.4: whitening by √(total expected events), named
+  sources out, SVD, 99 % or 20, remainder per SR term, parameter block per channel); `np_yields`;
+  `write_np_outputs` / `load_np_outputs` (JSON with a fingerprint of the source model); `event_factors` (M5.2:
+  dw per candidate and NP; the SR code fills base × (w ± dw)); `validate_refits` (full nonlinear refits).
+- **Driver `scripts/5b_BBbkg_c_propagation.py`** (run by the user): loads each region as its notebook does (CC-comb:
+  `MC_<ch>_comb`, derived variables, `lgb_comb` → BCS on the stored probabilities; WC-comb: `B0_wc_<ch>`, BDT
+  evaluated, `lgb_comb` → BCS; SR: `MC_<ch>_loose` with the D\* veto of the SR fit notebook, BDT evaluated,
+  `lgb_tight` → BCS, π⁰ correction), PID weights, MC × 0.25, run1 + run2; reference configuration of M5.1; SR terms
+  D_M window and sidebands with the SR fit binning, the bins the fit keeps (templates × 0.25 ≥ 10); writes
+  `BBbkg_weights/bbbar_c_nps_<tag>.json`, `..._yields.csv` and the validation CSVs.
+- **Tests** `scripts/tests/test_bbbar_fit.py` (6, about 2 minutes): derivatives against finite differences;
+  the refit recovers the truth; the linearization against full nonlinear refits (parameters and SR miss within
+  10 %, the r_s–LHCb path within 5 %); eigen-NPs (orthonormal, kept fraction, named sources out), JSON round
+  trip, event factors reproduce the template change; β and M_s; a dry run of the driver pipeline on synthetic
+  samples. Other suites: bbbar_model 16, bbbar_toys 8 pass (pdg_match, decay_table unchanged).
+
+*Facts from the implementation.*
+
+1. **M_s reconciled with piece 3:** counting the upper-vertex D_s⁺ of the measured lines (D_s⁺, D_s\*⁺, D_s0\*⁺,
+   D_s1(2460)⁺; not D_s1(2536)⁺, which decays to D(\*)K), M_s = 6.650 % (B⁰) / 6.815 % (B⁺); without the LHCb
+   lines (moved into "measured" on 2026-11-20) 5.683 / 5.779 %, the piece-3 inputs of 2026-11-19 (5.683 / 5.784).
+   σ(r_s) from the c sources through β: 0.092 (f_s = 0.2; the JSON lists f_s = 0 and 0.4 too); the largest single
+   source is the φπ rescaling.
+2. **Synthetic dry run** (not representative of the real samples): SR c block 0.5–0.7 % of the comb + hadB yield,
+   parameter block about 2.4 %; the 20-NP cap binds (random kinematics spread the variance); the validation
+   refits agree with the linearization to better than 0.4 %.
+
+*Independent review (2026-12-02, two readers) and what changed.* Fixed before this record: the validation refit
+built its truth at θ₀ instead of θ₀ + B z (36 % "disagreement" for sources with β ≠ 0, 0.7 % once fixed);
+`rs_beta` counted D_s1(2536) instead of D_s1(2460) (evt.pdl names); the driver's SR mask used raw counts instead
+of the fit's weighted rule; the driver's SR lacked the D\* veto of the SR fit notebook; minor: a warning when r_s
+is not fitted, the parameter-NP numbering per channel, reproducible seeds in the tests, stricter test assertions
+(the r_s–LHCb path against a refit, the SR miss in the dry run). Checked correct by the reviewers: the Fisher and
+deviance conventions (F equals ½ of the Hessian of the deviance to 3·10⁻⁷), the shape-term Jacobian, the c
+derivatives (5·10⁻¹³), propagate against full refits, eigen_nps against a brute-force decomposition, the
+side_weights refactor.
+
+*Questions and to-do items for the user (2026-12-02; the SR fit is preliminary, so these are not anomalies).*
+
+1. **BCS in the SR fit notebook:** `Notebooks/3_fitting_cabinetry_2d_SR.ipynb` (cell 5) selects the SR with
+   `query(lgb_tight)` only; since the `MC_*_loose` trees are without BCS (2026-12-01), its templates have several
+   candidates per event, unlike the decided SR chain (`lgb_tight` → BCS, B2.3) and the exported SR tables. The
+   driver follows the decided chain. Is the notebook still to be updated?
+2. **SR fit weights and samples:** the fit uses neither PID nor π⁰ weights, scales D\*\*ℓν broad by 1.435 and the
+   gap by 0, and its e and μ cells exclude different templates (e excludes D\*\*ℓν, D\*τν, D\*\*τν, the gap; μ does
+   not). The driver's SR mask approximates the fit (all generic MC × 0.25); B10 must use the fit's own mask.
+3. **π⁰ efficiency correction:** applied to the SR MC (3_Plot_norm), not to CC-comb or WC (6_Plot_BBbkg, 5_Plot_WC);
+   the driver follows the notebooks. For the tuning (M6/B5) the regions should be treated alike.
 
 ## 4. Piece 5: code layout and committed inputs
 

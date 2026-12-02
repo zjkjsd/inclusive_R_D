@@ -614,8 +614,11 @@ def named_sources(names):
 
 
 def _n_ds(names):
-    """D_s mesons of a final state that give an inclusive D_s (D_s1(2536) and D_s2* decay to D(*) K)."""
-    return sum(1 for x in str(names).split() if re.match(r"^(D_s[+-]|D_s\*[+-]|D_s0\*[+-]|D'_s1[+-])$", x))
+    """Upper-vertex D_s+ of a final state of a B (mother +511 / +521: b-bar -> c-bar W+, W+ -> c s-bar), counted
+    as the piece-3 truth does: D_s+, D_s*+, D_s0*+ and D_s1(2460)+ (evt.pdl 'D_s1+', 20433) give a D_s+;
+    D_s1(2536)+ (evt.pdl "D'_s1+", 10433) decays to D(*) K and is not counted. With this definition the
+    measured rate minus the LHCb lines (added on 2026-11-20) is the piece-3 M_s of 2026-11-19 (5.683 / 5.78 %)."""
+    return sum(1 for x in str(names).split() if re.match(r"^(D_s|D_s\*|D_s0\*|D_s1)\+$", x))
 
 
 def rs_beta(model, f_s=RS_FS, n2=RS_N2):
@@ -654,6 +657,7 @@ def propagate(setups, model, use_rs_beta=True, f_s=RS_FS):
     """
     beta = rs_beta(model, f_s=f_s)[0] if use_rs_beta else np.zeros(len(model.names))
     res = dict(setups=[])
+    import warnings
     for st in setups:
         tune, sr = st['tune'], st['sr']
         p0 = tune.theta0
@@ -670,6 +674,8 @@ def propagate(setups, model, use_rs_beta=True, f_s=RS_FS):
         B = np.zeros_like(G)
         if 'r_s' in tune.fitted:
             B[tune.fitted.index('r_s')] = beta
+        elif np.any(beta):
+            warnings.warn('r_s is not fitted: the r_s - LHCb correlation (M5.3) is left out')
         Delta = np.linalg.solve(F, G + K @ B)
         C = np.linalg.inv(F)
         out = dict(channel=st['channel'], fitted=list(tune.fitted), theta0=dict(p0), F=F, C=C, Delta=Delta, B=B,
@@ -774,10 +780,12 @@ def eigen_nps(prop, model, keep=KEEP_FRACTION, max_nps=MAX_NPS):
     for st in prop['setups']:
         lam, Q = np.linalg.eigh(st['C'])
         order = np.argsort(lam)[::-1]
+        k_ch = 0
         for j in order:
             if lam[j] <= 1e-12 * lam.max():
                 continue
-            par_nps.append(dict(name=f'bbbar_par_eig_{st["channel"]}_{len(par_nps)}', channel=st['channel'],
+            k_ch += 1
+            par_nps.append(dict(name=f'bbbar_par_eig_{st["channel"]}_{k_ch - 1}', channel=st['channel'],
                                 dtheta=dict(zip(st['fitted'], (Q[:, j] * np.sqrt(lam[j])).tolist())),
                                 variance=float(lam[j])))
     return dict(c_nps=c_nps, named_nps=named_nps, par_nps=par_nps, remainder=remainder,
@@ -840,7 +848,10 @@ def write_np_outputs(prop, nps, model, path_json, path_csv, config=None, date=No
                       for d in nps['c_nps']],
                named_nps=[dict(name=d['name'], source=d['source'], variance=d['variance']) for d in nps['named_nps']],
                par_nps=nps['par_nps'], remainder=nps['remainder'], kept_fraction=nps['kept_fraction'],
-               n_bins=nps['n_bins'])
+               total_variance_rest=nps['total_variance_rest'], n_bins=nps['n_bins'],
+               rs_beta=dict(f_s=RS_FS, M_s=rs_beta(model)[1],
+                            sigma_rs={str(fs): float(np.sqrt((rs_beta(model, f_s=fs)[0] ** 2).sum()))
+                                      for fs in (0.0, RS_FS, 0.4)}))
     os.makedirs(os.path.dirname(path_json) or '.', exist_ok=True)
     with open(path_json, 'w') as f:
         json.dump(doc, f, indent=1)
@@ -929,20 +940,26 @@ def _shift_parts(parts, model, z):
     return out
 
 
-def validate_refits(prop, setups, model, n_sources=3, setup_index=0):
-    """M5.1 validation: for the sources with the largest refit, a full nonlinear refit of the tuning on data
-    made with the shifted c, against the linear Delta z and the linear SR miss. Returns a DataFrame."""
+def validate_refits(prop, setups, model, n_sources=3, setup_index=0, sources=None):
+    """M5.1 validation: for the sources with the largest refit (or the named `sources`), a full nonlinear
+    refit of the tuning on data made with the shifted c and the truth parameters theta0 + B z (the r_s - LHCb
+    term), against the linear Delta z and the linear SR miss. Returns a DataFrame."""
     import bbbar_fit as bf
     st, su = prop['setups'][setup_index], setups[setup_index]
     tune, sr = su['tune'], su['sr']
     rows = []
-    for k in np.argsort(-np.abs(st['Delta']).sum(axis=0))[:n_sources]:
+    ks = ([model.names.index(s) for s in sources] if sources else
+          np.argsort(-np.abs(st['Delta']).sum(axis=0))[:n_sources])
+    for k in ks:
         z = np.zeros(len(model.names))
         z[k] = 1.0
+        truth = dict(tune.theta0)
+        for n, b in zip(tune.fitted, st['B'] @ z):
+            truth[n] += b
         shifted = bf.Objective(tune.terms, {t.name: _shift_parts(tune.parts.get(t.name, ()), model, z) for t in tune.terms},
                                tune.fixed, tune.W, fitted=tune.fitted, theta0=tune.theta0)
         shifted.mask = tune.mask
-        data = shifted.nu()
+        data = shifted.nu(truth)
         fit = tune.fit(data)
         lin = st['Delta'] @ z
         full = np.array([fit[n] - tune.theta0[n] for n in tune.fitted])
@@ -951,9 +968,9 @@ def validate_refits(prop, setups, model, n_sources=3, setup_index=0):
         dev = []
         for t in sr.terms:
             m = st['mask'][t.name]
-            miss = (sr_true.nu_term(t, sr.theta0) - sr.nu_term(t, fit))[m]
+            miss = (sr_true.nu_term(t, truth) - sr.nu_term(t, fit))[m]
             D = sum(d['D'] for (tn, _), d in st['terms'].items() if tn == t.name)[m] @ z
             dev.append(np.abs(miss - D).sum() / max(np.abs(D).sum(), 1e-12))
-        rows.append(dict(source=model.names[k], max_dtheta_lin=float(np.abs(lin).max()),
+        rows.append(dict(source=model.names[k], beta=float(prop['beta'][k]), max_dtheta_lin=float(np.abs(lin).max()),
                          max_dtheta_diff=float(np.abs(full - lin).max()), sr_miss_rel_diff=float(max(dev))))
     return pd.DataFrame(rows)

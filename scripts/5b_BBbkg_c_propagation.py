@@ -14,8 +14,8 @@ What it does, per lepton channel (one tuning fit each, as today):
      histogram;
   3. builds the shared objective (bbbar_fit) of the reference configuration of M5.1: CC-comb + WC-comb,
      B0_recMissM2 (20 bins, -4..10) x p_D_l (20 bins, 0.2..4), D_M window, all M2 parameters but nu_nonres, the
-     M2 priors; and the SR terms: D_M window and D_M sidebands with the binning of the SR fit notebook, the bins
-     with at least 10 raw MC events;
+     M2 priors; and the SR terms: D_M window and D_M sidebands with the binning of the SR fit notebook, the SR
+     with the D* veto of the fit notebook, the bins the fit keeps (sum of templates x 0.25 >= 10);
   4. linearizes at the start values (Asimov), propagates every M4 source (bbbar_toys.propagate), decomposes
      (eigen_nps), and writes BBbkg_weights/bbbar_c_nps_<tag>.json and <tag>_yields.csv (aggregated numbers
      only; may be committed);
@@ -51,11 +51,14 @@ SR_MM2 = np.concatenate((np.linspace(-2.5, 2.5, 11), np.linspace(2.8, 10, 31)))
 SR_PDL = np.concatenate(([0.4, 0.6, 0.8], np.linspace(1, 3, 41), [3.1, 3.2, 3.3, 3.4, 3.6, 3.8, 4, 4.2, 4.4, 4.6, 4.8]))
 SB_MM2 = np.linspace(-2.5, 10, 21)
 SB_PDL = np.linspace(0.4, 4.8, 21)
-SR_MIN_MC = 10                    # fitting.create_templates_new(bin_threshold=10) in the SR notebook
+SR_MIN_MC = 10                    # fitting.create_templates_new(bin_threshold=10) in the SR notebook: a bin enters
+                                  # when the sum of all templates (MC x 0.25, no PID weight) is at least 10
+SR_MASK_EXCLUDE = ('bkg_other_TDTl', 'bkg_other_signal')   # create_templates_new's default sample_to_exclude
 
 
-def _load(paths, tree, util, uproot):
-    return uproot.concatenate([f'{p}:{tree}' for p in paths], library='pd', cut=util.offline_cut,
+def _load(paths, tree, util, uproot, extra_cut=None):
+    cut = util.offline_cut if not extra_cut else f'{util.offline_cut} & {extra_cut}'
+    return uproot.concatenate([f'{p}:{tree}' for p in paths], library='pd', cut=cut,
                               filter_branch=lambda b: b.name in util.all_relevant_variables)
 
 
@@ -71,9 +74,9 @@ def load_region(region, run, ch, args, util, uproot):
         df = _load(paths, f'B0_wc_{ch}', util, uproot)
         util.add_derived_variables([df])
         df = util.apply_mva_bcs(df, util.training_variables, util.lgb_comb, library='lgbm', model='multiclass')
-    elif region == 'SR':                                      # 3_Plot_norm_*: BDT evaluated, pi0 correction
-        df = _load([bdt_file], f'MC_{ch}_loose', util, uproot)
-        util.add_derived_variables([df])
+    elif region == 'SR':                                      # 3_Plot_norm_*: BDT evaluated, pi0 correction;
+        # the D* veto of the SR fit notebook (3_fitting_cabinetry_2d_SR, cell 4); no extra derived variables
+        df = _load([bdt_file], f'MC_{ch}_loose', util, uproot, extra_cut=util.Dst_veto_cut)
         df = util.apply_mva_bcs(df, util.training_variables, util.lgb_tight, library='lgbm', model='multiclass')
         if args.pi0_table:
             df = util.apply_pi0_eff_correction(df, args.pi0_table)
@@ -106,6 +109,20 @@ def build_objective(terms_samples, W, min_mc):
     return bf.Objective(terms, parts, fixed, W, raw_mc=raw, min_mc=min_mc), raw
 
 
+def sr_fit_mask(term, samples):
+    """The bins the SR fit keeps: sum of all templates at the fit's weight (MC x 0.25, no PID) >= SR_MIN_MC,
+    without SR_MASK_EXCLUDE (fitting.create_templates_new). Approximate where the fit replaces samples by the
+    signal MC or excludes more (the e notebook excludes D** l nu, D* tau nu, D** tau nu, D l nu gap)."""
+    h = np.zeros(term.n_bins)
+    for comp, df in samples.items():
+        if comp in SR_MASK_EXCLUDE or df is None or not len(df):
+            continue
+        d = df.query(term.cut) if term.cut else df
+        b = term.bin_index(d)
+        np.add.at(h, b[b >= 0], MC_SCALE)
+    return h >= SR_MIN_MC
+
+
 def summary(prop, nps):
     out = []
     for st in prop['setups']:
@@ -114,6 +131,10 @@ def summary(prop, nps):
             D = sum(d['D'] for (tn, _), d in st['terms'].items() if tn == tname)[m]
             Jp = sum(d['Jp'] for (tn, _), d in st['terms'].items() if tn == tname)[m]
             nom = sum(d['nominal'] for (tn, _), d in st['terms'].items() if tn == tname)[m].sum()
+            if not m.any() or nom <= 0:
+                out.append(dict(channel=st['channel'], term=tname, comb_hadB_yield=0.0, c_block_pct=np.nan,
+                                parameter_block_pct=np.nan, n_bins=0))
+                continue
             c_block = np.sqrt((D.sum(axis=0) ** 2).sum()) / nom
             g = Jp.sum(axis=0)
             par_block = np.sqrt(g @ st['C'] @ g) / nom
@@ -158,10 +179,11 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
         sr_terms = [(bf.Term(f'SR_{ch}', 'SR', ('B0_recMissM2', 'p_D_l'), (SR_MM2, SR_PDL), cut=D_WINDOW), s['SR']),
                     (bf.Term(f'SB_{ch}', 'SR', ('B0_recMissM2', 'p_D_l'), (SB_MM2, SB_PDL), cut=D_SIDEBANDS), s['SR'])]
         tune, _ = build_objective(tune_terms, W, min_mc=1)
-        sr, raw_sr = build_objective(sr_terms, W, min_mc=SR_MIN_MC)
-        setups.append(dict(channel=ch, tune=tune, sr=sr, sr_mask={k: v >= SR_MIN_MC for k, v in raw_sr.items()}))
+        sr, _ = build_objective(sr_terms, W, min_mc=0)
+        sr_mask = {t.name: sr_fit_mask(t, samp) for t, samp in sr_terms}
+        setups.append(dict(channel=ch, tune=tune, sr=sr, sr_mask=sr_mask))
         print(f'  {ch}: tuning bins in the fit {[int(m.sum()) for m in tune.mask.values()]}; SR bins '
-              f'{[int((v >= SR_MIN_MC).sum()) for v in raw_sr.values()]}')
+              f'{[int(m.sum()) for m in sr_mask.values()]}')
     print('propagating')
     prop = bt.propagate(setups, model)
     nps = bt.eigen_nps(prop, model)
@@ -170,7 +192,9 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
     out_csv = out_json.replace('.json', '_yields.csv')
     config = dict(channels=list(samples), tuning_regions=['CC-comb', 'WC-comb'],
                   tuning_variables=['B0_recMissM2', 'p_D_l'], tuning_bins=[b.tolist() for b in TUNE_BINS],
-                  d_window=D_WINDOW, sr_terms=['SR (D_M window)', 'SB (D_M sidebands)'], sr_min_mc=SR_MIN_MC,
+                  d_window=D_WINDOW, sr_terms=['SR (D_M window)', 'SB (D_M sidebands)'],
+                  sr_mask=f'sum of templates x {MC_SCALE} >= {SR_MIN_MC} (without {list(SR_MASK_EXCLUDE)})',
+                  sr_selection='offline_cut & D* veto, lgb_tight -> BCS',
                   fitted=list(bf.DEFAULT_FITTED), mc_scale=MC_SCALE, **(extra_config or {}))
     bt.write_np_outputs(prop, nps, model, out_json, out_csv, config=config, date=datetime.date.today().isoformat())
     print(f'wrote {out_json} and {out_csv}')

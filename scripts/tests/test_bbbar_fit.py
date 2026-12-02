@@ -10,6 +10,7 @@ Run: python3 scripts/tests/test_bbbar_fit.py   (about 3 minutes)
 """
 import os
 import sys
+import zlib
 
 import numpy as np
 import pandas as pd
@@ -81,7 +82,7 @@ def _side(rng, t, pool, n, prefix):
 
 def synthetic(region, n_comb=12000, n_hadb=3000, seed=1):
     """{component: DataFrame} with the M1 class columns, the fit variables and a base weight w0."""
-    rng = np.random.default_rng(seed + hash(region) % 1000)
+    rng = np.random.default_rng(seed + zlib.crc32(region.encode()) % 1000)   # reproducible across processes
     t = ctx()['mt'].table
     mix_d, mix_l = MIX[region]
     frames = []
@@ -220,6 +221,11 @@ def test_linearization_against_full_refit():
         miss_full = sr_true.nu()['SR'] - sr.nu(fit)['SR']
         D = sum(d['D'] for (tn, _), d in st['terms'].items() if tn == 'SR') @ z
         assert np.abs(miss_full - D).sum() < 0.1 * np.abs(D).sum() + 1e-6, m.names[k]
+    # with the r_s - LHCb term (M5.3): a source with beta != 0, truth at theta0 + B z, through validate_refits
+    prop_b = bt.propagate([dict(channel='x', tune=tune, sr=sr)], m, use_rs_beta=True)
+    v = bt.validate_refits(prop_b, [dict(channel='x', tune=tune, sr=sr)], m, sources=['phi_pi_rescaling', 'pdg:S042.49'])
+    assert (v['beta'] != 0).all()
+    assert (v['max_dtheta_diff'] < 0.05 * v['max_dtheta_lin']).all() and (v['sr_miss_rel_diff'] < 0.05).all(), v
 
 
 def test_eigen_nps_and_event_factors(tmp=None):
@@ -267,7 +273,13 @@ def test_rs_beta():
     sources without D_s lines."""
     m = ctx()['model']
     beta, ms = bt.rs_beta(m)
-    assert 4.5 < ms[511] < 6.5 and 4.5 < ms[521] < 6.5, ms
+    # M_s minus the LHCb lines (added 2026-11-20) is the piece-3 input of 2026-11-19 (p32_prior_scan.py: 5.683, 5.784)
+    t = m.table
+    for b, ref in ((511, 5.683), (521, 5.784)):
+        sel = (t['mother_pdg'].to_numpy() == b) & (m.m_class == 'meas_external')
+        ext = 100 * float((m.c * t['bf_mc'].to_numpy() * t['names'].map(bt._n_ds).to_numpy() * sel).sum())
+        assert abs(ms[b] - ext - ref) < 0.01, (b, ms[b], ext)
+    assert bt._n_ds('D_s1+ D-') == 1 and bt._n_ds("D'_s1+ D-") == 0 and bt._n_ds('D_s- D+') == 0
     assert beta[m.col['pdg:S042.49']] < 0
     # the B0 / B+ D* l nu input (after the isospin pairing its common part is iso:ovr:...): no D_s lines
     k = [i for i, n in enumerate(m.names) if n.startswith(('ovr:511:-413', 'iso:ovr:511:-413'))]
@@ -282,6 +294,7 @@ def test_driver_pipeline_dry_run():
     spec = importlib.util.spec_from_file_location('drv', os.path.join(ROOT, 'scripts', '5b_BBbkg_c_propagation.py'))
     drv = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(drv)
+    drv.SR_MIN_MC = 2                     # the synthetic samples are small: a lower fit threshold
     samples = {}
     for ch, seed in (('e', 11), ('mu', 12)):
         samples[ch] = {}
@@ -290,7 +303,7 @@ def test_driver_pipeline_dry_run():
             rng = np.random.default_rng(seed)
             for df in s.values():
                 df[drv.BASE_COL] = 0.25
-                df['D_M'] = np.where(rng.random(len(df)) < 0.97, 1.87, 1.80)
+                df['D_M'] = np.where(rng.random(len(df)) < 0.7, 1.87, 1.80)
                 df['p_D_l'] = np.clip(df['p_D_l'], 0.41, 4.79)
             samples[ch][r] = s
     with tempfile.TemporaryDirectory() as d:
@@ -298,8 +311,10 @@ def test_driver_pipeline_dry_run():
         assert os.path.exists(os.path.join(d, 'bbbar_c_nps_dryrun.json'))
         val = pd.read_csv(os.path.join(d, 'bbbar_c_nps_dryrun_validation_e.csv'))
     assert set(summ['term']) == {'SR_e', 'SB_e', 'SR_mu', 'SB_mu'}
+    assert (summ['n_bins'] > 0).all(), summ
     assert (summ['c_block_pct'] > 0).all() and (summ['parameter_block_pct'] > 0).all()
-    assert (val['max_dtheta_diff'] <= 0.1 * val['max_dtheta_lin'] + 1e-9).all(), val
+    assert (val['max_dtheta_diff'] <= 0.05 * val['max_dtheta_lin'] + 1e-9).all(), val
+    assert (val['sr_miss_rel_diff'] < 0.05).all(), val
 
 
 TESTS = [test_derivatives, test_fit_recovers_truth, test_linearization_against_full_refit,
