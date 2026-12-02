@@ -7,7 +7,7 @@ in six coding points M1–M6: the line lookup and model classes (M1), the parame
 gap-shape proxy (M3), the source model and toys of the c (M4), their propagation into the SR prior (M5) and
 the loader hook (M6). Piece 5 of step B1 (code layout) is recorded here too.
 
-Last updated: 2026-12-02 (M4 decided in five points and implemented, section 3.4). Before: 2026-12-01 (M3 decided and implemented, section 3.3); 2026-11-30 (M1 and M2 decided and
+Last updated: 2026-12-02 (M4 decided and implemented, section 3.4; M5 opened, section 3.5). Before: 2026-12-01 (M3 decided and implemented, section 3.3); 2026-11-30 (M1 and M2 decided and
 implemented; SLME reply on non-resonant D(\*)πℓν in 3.2).
 Restructured 2026-12-01 (summary, big-picture tables and point table added in front; the record itself,
 sections 1–3 of the details, is unchanged apart from the step names; piece 5 added from the old plan).
@@ -187,7 +187,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M2 | Ntuple slot order | STATED (user, 2026-11-30) | taken equal to the generator order (first 7 daughters) | [3.2](#32-m2-parameterized-weights-opened-2026-11-30) |
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
-| M5 | Propagation through the linearized tuning; eigen-NPs | OPEN | – | [section 1](#1-decisions-in-full) |
+| M5 | Propagation through the linearized tuning; eigen-NPs | OPEN (opened 2026-12-02; plan of five points proposed) | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
 | M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut`) | [section 1](#1-decisions-in-full) |
 
 # Details
@@ -762,7 +762,7 @@ ratio source. The r_s–external correlation (c) is left to M5, where the r_s pr
 symmetric 20 % by one common one-sided source; component 3 does not act on the 22 BaBar rows; component 7
 is not included (< 0.01 % on every transfer); component 8 is one shared override source plus a 2 % ratio
 source; the r_s–external correlation goes to M5. Reasons: it keeps the quoted errors without double
-counting, and the full list costs little once the source table of M4.1 exists. Not implemented yet.
+counting, and the full list costs little once the source table of M4.1 exists. Implemented 2026-12-02 (see "M4 implementation").
 
 #### M4.3 How each source is drawn (AGREED 2026-12-02)
 
@@ -808,7 +808,7 @@ stays the nominal, as for every other line. Toys: a fixed seed, the number of to
 **Decision (user, 2026-12-02): S1, P1 and D1, AGREED.** Every source Gaussian with the symmetrized σ, a
 row with c < 0 clipped at 0 after the map, the D_s0\* source one-sided (B = 1 − |N(0, 0.198)|) with the
 nominal c at the PDG central value; fixed seed. Reasons: facts 1 and 3 (shape and asymmetries < 2 % of the
-transfer variance), and the clip follows the conventions of the table. Not implemented yet.
+transfer variance), and the clip follows the conventions of the table. Implemented 2026-12-02.
 
 #### M4.4 Analytic covariance or toys (AGREED 2026-12-02)
 
@@ -850,7 +850,7 @@ and gives noise-free eigen-NPs; the toys keep a check on it and on the code.
 **Decision (user, 2026-12-02): option (a), AGREED.** The analytic covariance J A Σ Aᵀ Jᵀ is the result
 handed to M5; 1000 toys (fixed seed) check it (every yield and transfer σ within about 3 %, the toy mean
 shift reported, larger differences investigated); D_s0\* enters the analytic form with its second moment
-about the nominal (0.198); the 20 full rebuilds of M4.1 stay as the structural check. Not implemented yet.
+about the nominal (0.198; for c ∝ 1/B this is 0.319 c, see the implementation); the 20 full rebuilds of M4.1 stay as the structural check. Implemented 2026-12-02.
 
 #### M4.5 What M4 hands to M5 (AGREED 2026-12-02)
 
@@ -897,7 +897,7 @@ then made once, in M5, on the quantity that enters the SR prior.
 and `bbbar_toys.SourceModel`: nominal c per row keyed by `m_row`, A in σ units, source names and kinds,
 `delta_c`, `toys(n, seed)`); every truncation into eigen-NPs is made in M5. With this, all five points of
 M4 are decided; implementation when the user says so. The user asked on the same day what M5 means, since
-the BBbar study works in the control regions (answer in the session; to be recorded with M5).
+the BBbar study works in the control regions (answer recorded in 3.5, context).
 
 #### M4 implementation (DONE 2026-12-02)
 
@@ -979,6 +979,60 @@ moment 0.319 c; rows clamped at 0 had no yield gradient; three tests could not f
 (now strict). Effect of the fixes on the transfers: at most 0.003 percentage points.
 
 
+
+### 3.5 M5: propagation into the SR prior (opened 2026-12-02)
+
+*Context (also the answer to the user's question of 2026-12-02).* Every fit of Part B happens in the control
+regions; nothing is fitted in the SR and no SR data are looked at. But the purpose of the tuning is the SR:
+(1) the model parameters (N₁, ε, r_broad+gap, ...) are fitted in CC-comb (and WC-comb), with every decay line
+at its nominal c; (2) the same per-decay weights are applied to the comb + hadB MC that makes the SR
+templates (B10); (3) the weights are not exact, so the SR comb + hadB templates get a prior, a few NPs in the
+pyhf fit. M5 computes the part of that prior that comes from the c: when a c moves by its uncertainty, the
+control-region prediction changes, the tuning refits and the parameters absorb most of it, and the SR template
+changes directly and through the refitted parameters. What survives is the "transfer" (CC-comb → SR 0.384 %
+on the totals, M4). M5 linearizes this for every M4 source and condenses it into eigen-NPs. It uses MC only;
+the SR fit variables enter only through the template shapes.
+
+*Facts (2026-12-02; two readers in the session scratchpad `m5/`, numbers recomputed here).*
+
+1. **Region totals** (mode tables, D_M window, nominal c; script `m5/yield_level.py`): σ of the SR comb + hadB
+   yield from the c before any tuning 1.90 / 2.14 / 1.96 / 2.13 % (run1 e / run1 μ / run2 e / run2 μ); after a
+   free normalization fitted in CC-comb 0.34 / 0.67 / 0.40 / 0.51 %; after a refit of N₁ alone 0.64 / 1.07 /
+   0.69 / 0.99 % (N₁ moves the SR yield by only 0.65–0.75 of its CC-comb change). So what the tuning fits
+   decides what survives.
+2. **Correlations** of the surviving SR change (after a free normalization): run1–run2 0.96 (e), 0.95 (μ);
+   e–μ 0.42–0.72. Eigenvalues of the 4 × 4 covariance: 81.5 %, 17.3 %, 0.9 %, 0.3 %: on the totals two NPs
+   carry 99 %. Per bin of the SR fit variables more can matter; only the ntuples show it.
+3. **What the documents fix:** 4.1 (b3): the c are fixed in the tuning, their uncertainty goes through the
+   linearized tuning into the SR prior as "a few eigen-NPs", shared with the SR physics templates at B10; the
+   linearization is the Fisher-gradient form of `docs/B_DESIGN_REVIEW.md` section 3 (σ_B/B = √(gᵀCg)/B_SR);
+   M4.5: the full source model is the input, every truncation is made in M5; M4.2: the r_s–LHCb correlation
+   (ρ ≈ −0.3) enters here; 4.2: the sources also present in the SR fit (f₊₋/f₀₀, D branching fractions,
+   D(\*)ℓν) stay shareable. The design review proposes one normsys per eigenvector; the 4.8 SR to-do list names
+   "the BBbar eigen-NPs of 4.1" without a modifier type.
+4. **Not decided anywhere:** which fit is linearized (CC-comb alone or joint with WC-comb) and which
+   parameters are free or constrained (B4/B5); yield or shape (normsys or histosys); how the c block combines
+   with the uncertainty of the tuned parameters (the HESSE block); the number of NPs and their split per
+   channel, run or region; where u × D (B6) goes; the output file.
+5. **The SR fit today** (`scripts/tools/fitting.py`, `Notebooks/3_fitting_cabinetry_2d_SR.ipynb`): 2D
+   B0_recMissM2 × p_D_l, SR (D_M window) and D_M-sideband channels; e and μ in separate workspaces, run1 and
+   run2 merged; comb and hadB are separate templates with only a staterror; only normsys and staterror
+   modifiers exist; bins with MC below a threshold are dropped, so the bin list depends on the templates.
+   To-do items for B10 (not M5 anomalies; the SR fit is preliminary): the tuned BBbar weights and the PID
+   weights are not applied to the SR templates yet; `create_workspace` has no hook for extra modifiers.
+6. **Needs the ntuples:** every per-bin derivative (one weighted histogram per decay row and per parameter);
+   on the mode tables only region totals exist. The code can be written and tested on the mode tables and on
+   small synthetic templates; the user runs it on the ntuples.
+
+*Proposed plan (2026-12-02; to agree).*
+
+| # | Point | Proposal |
+|---|---|---|
+| M5.1 | What is linearized | the tuning objective as M6/B5 will define it (regions, bins, parameters, priors), through one shared function, so M5 and the tuning cannot diverge; tested with CC-comb + WC-comb and the current parameter set |
+| M5.2 | Yield or shape | per bin of the SR fit (shape and yield), delivered as per-event weight variations so that the SR templates are rebuilt with their own bin mask; a yield-only summary beside it |
+| M5.3 | Combination with the tuned parameters | two blocks: the c block (from the M4 sources, refit included) and the parameter block (the tuned parameters' covariance); independent by construction; the r_s–LHCb correlation as a joint prior |
+| M5.4 | Truncation and split | one eigen-decomposition over all SR channels (e, μ; run1, run2 if the SR fit splits them), NPs kept up to 99 % of the variance, the rest lumped into one; the sources shared with the SR fit kept named |
+| M5.5 | Output and tests | a file per eigen-NP and SR sample (comb, hadB), the code in `bbbar_toys.py`, tests on the mode tables and synthetic templates |
 
 ## 4. Piece 5: code layout and committed inputs
 
