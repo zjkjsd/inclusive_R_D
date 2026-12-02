@@ -187,7 +187,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M2 | Ntuple slot order | STATED (user, 2026-11-30) | taken equal to the generator order (first 7 daughters) | [3.2](#32-m2-parameterized-weights-opened-2026-11-30) |
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
-| M5 | Propagation through the linearized tuning; eigen-NPs | IN PROGRESS: plan M5.1–M5.5 AGREED (2026-12-02); M5.1 AGREED (a, shared objective); M5.2 AGREED (a, per-event weight factors, histosys + normsys); M5.3 OPEN | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
+| M5 | Propagation through the linearized tuning; eigen-NPs | IN PROGRESS: plan M5.1–M5.5 AGREED (2026-12-02); M5.1 AGREED (a, shared objective); M5.2 AGREED (a, per-event weight factors, histosys + normsys); M5.3 AGREED (a, two blocks); M5.4 OPEN | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
 | M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut`) | [section 1](#1-decisions-in-full) |
 
 # Details
@@ -1161,7 +1161,7 @@ mode tables, truth tables and synthetic samples, and the user runs it on the ntu
 it runs is settled by this rule).
 
 
-#### M5.3 Combination with the uncertainty of the tuned parameters (OPEN, 2026-12-02)
+#### M5.3 Combination with the uncertainty of the tuned parameters (AGREED 2026-12-02)
 
 *Context.* The SR comb + hadB prior has two parts. (1) The **parameter block**: the tuned parameters θ are known
 only to their fit uncertainty (data statistics, priors, later MC statistics and contamination terms):
@@ -1209,6 +1209,54 @@ no refit is needed, only f_s enters (its piece-3 range).
 
 *Recommendation:* (a), with β computed per source from this relation (f_s at its piece-3 central value, the
 range as a check).
+
+**Decision (user, 2026-12-02): option (a), AGREED.** Two blocks, each rotated to its own eigen-NPs:
+`bbbar_c_eig_k` (the c block, refit included; its named sources stay available for B10) and `bbbar_par_eig_k`
+(the covariance of the tuned parameters, at most one per parameter); the r_s–LHCb correlation enters the c block
+as a shift of the r_s prior centre, δr_s = −δM_s / (N₂ (U_s + f_s P)) per source, f_s at its piece-3 central
+value, its range as a check. Open for M5.4 / B5: the e–μ correlation of the parameter block (fact 6).
+
+#### M5.4 Truncation and split (OPEN, 2026-12-02)
+
+*Context.* The c block is a covariance over every bin of every SR channel (MissM2 × p_D_l, SR and D_M sidebands,
+e and μ, comb and hadB): thousands of bins, driven by about 2000 sources. The SR fit needs a handful of NPs.
+This point decides how the block is decomposed, how many eigen-NPs are kept, what happens to the rest, which
+sources stay named instead of being rotated, and over which channels one decomposition runs.
+
+*Facts (2026-12-02).*
+
+1. **Rank:** the c block is (bins × sources) · (bins × sources)ᵀ, so its rank is at most the number of sources
+   (about 2160); an SVD of the bins × sources matrix gives the eigen-NPs directly. The parameter block has at
+   most 13 directions.
+2. **Concentration on the totals** (M5 fact 2): after a free normalization, two eigenvalues carry 99 % of the
+   4 × 4 (run × lepton) covariance (81.5 %, 17.3 %); run1 and run2 are 0.95–0.96 correlated, e and μ 0.42–0.72.
+   Per bin, unknown until the ntuples are run.
+3. **What matters for the fit is the size compared with the statistical precision of each bin:** a direction
+   of 1 % on a bin with 10 % statistical error is irrelevant, the same on a bin with 0.5 % is not. A
+   decomposition of the raw covariance ranks directions by their size in events, not by their effect on the fit.
+4. **The SR fit today** has e and μ as separate workspaces and run1 + run2 merged; an NP name used in both
+   workspaces is correlated only in a combined fit. The decomposition can run over all channels together; each
+   workspace then uses its part of every NP (correct variance in each channel; the e–μ correlation needs the
+   combined fit).
+5. **Sources that also act in the SR fit** (4.2, M4.5): f₊₋/f₀₀, the D sub-decay BFs, the B⁰/B⁺ D(\*)ℓν inputs. In
+   the c block they carry: CC-comb → SR transfer variance f₊₋/f₀₀ 0.2 %, D species below 0.3 %, the B⁰/B⁺ pairs
+   2.3 % (M4); CC-comb → WC-comb much more (pairs 46 %). Whether the SR fit gets NPs for them is a B10 question.
+
+*Options.*
+
+- **Metric:** (M1) decompose the covariance in units of the expected statistical uncertainty of each SR bin
+  (all components, Asimov), so the eigenvalues rank the effect on the fit; (M2) the raw covariance in events.
+- **How many:** (K1) keep eigen-NPs until 99 % of the (whitened) variance, at most 20; (K2) a fixed number.
+- **The rest:** (R1) its yield part as one normsys per SR channel, its shape part dropped and the dropped fraction
+  recorded; (R2) dropped, fraction recorded; (R3) one extra NP along the remainder's largest direction.
+- **Named sources:** (S1) the sources of fact 5 kept out of the rotation, delivered as their own NPs
+  (`bbbar_c_src_<name>`), so B10 can tie them to the SR fit's own NPs; (S2) everything rotated.
+- **Split:** (P1) one decomposition over all SR channels (e, μ; SR and sidebands; comb and hadB; runs if the SR
+  fit splits them); (P2) one per lepton channel.
+
+*Recommendation:* M1, K1, R1, S1, P1; the parameter block (at most 13 directions) kept whole. The truncation is
+redone when the tuning configuration changes (B5) and at the tuned point (B8).
+
 
 ## 4. Piece 5: code layout and committed inputs
 
