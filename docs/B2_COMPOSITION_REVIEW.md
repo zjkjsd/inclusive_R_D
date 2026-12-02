@@ -41,10 +41,9 @@ yield of the sample tables (e and μ, run1 and run2 summed unless stated), in th
   WC-tight columns. **WC-tight is close to WC-comb (D = 4.2 %) and far from the SR (D = 19.7 %; 8.2 %
   after the full model):** as a check of the SR its composition is that of a wrong-charge sample, not of
   the SR. ([B2.9](#b29-rerun-on-the-re-exported-tables-2026-12-02))
-- **Two questions for the user (OPEN, 2026-12-02):** (1) no candidate of any table is in the D_M `gap`
-  (1.85–1.855 and 1.885–1.9 GeV), while 0.8–1.0 % are in the sidebands; (2) after the BCS step was added
-  to the CC-comb export cells, three of the four CC-comb tables are identical in yield to the old ones and
-  only `run1_e_CC-comb` lost 1.25 % of its candidates. ([B2.9](#b29-rerun-on-the-re-exported-tables-2026-12-02))
+- **D_M regions:** the tables hold the window and the sidebands only; the gap was never in the ntuples
+  (the reconstruction keeps 1.79–1.82, 1.855–1.885 and 1.92–1.95 GeV, `Recon_scripts/2_Reconstruction.py:137`).
+  ([B2.9](#b29-rerun-on-the-re-exported-tables-2026-12-02))
 
 ## Big-picture tables
 
@@ -96,7 +95,7 @@ WC-tight is not in them); per channel and D_M region: `csv_output/bbbar_composit
 | B2.6 | Definition of D | AGREED (2026-12-01); in the D_M window since 2026-12-02 | fine classes, both B, with c, D_M window; three class sets now, fixed at B6 | [B2.6](#b26-the-distance-d) |
 | B2.7 | Band next to the SR | AGREED (2026-12-01) | one band, from merged `sig_bin` bins | [B2.7](#b27-band-next-to-the-sr) |
 | B2.8 | Missing inputs | re-export DONE (2026-12-02); rest OPEN | joint D × ℓ table and p\* per class (proposal); Σw² per mode | [B2.8](#b28-what-still-needs-the-ntuples) |
-| B2.9 | Rerun on the re-exported tables | DONE (2026-12-02); two questions OPEN | numbers before/after; no `gap` candidates; BCS changed only `run1_e_CC-comb` | [B2.9](#b29-rerun-on-the-re-exported-tables-2026-12-02) |
+| B2.9 | Rerun on the re-exported tables | DONE (2026-12-02) | numbers before/after; WC-tight close to WC-comb, far from the SR | [B2.9](#b29-rerun-on-the-re-exported-tables-2026-12-02) |
 
 # Details
 
@@ -190,9 +189,13 @@ of the tables; a band touching the SR is a question for B7 (CC-comb cut optimiza
 
 ### B2.9 Rerun on the re-exported tables (2026-12-02)
 
+*Correction (user, 2026-12-02).* A first version of this record listed the missing gap candidates and the
+unchanged CC-comb yields as questions; neither is abnormal (reconstruction script and notebooks, as
+above). Rule taken from it: read the reconstruction script and the notebooks before calling a file abnormal.
+
 *Context.* B2 was coded on the 12 old tables (no D_M split, no WC-tight). The user re-exported all 16
 tables (4 regions × 2 channels × 2 runs) with `dm_region` and `sig_bin`, with every chain cut → BCS. This
-point records what changed and what looks abnormal.
+point records what changed.
 
 *What was run (2026-12-02).* `python3 scripts/tools/bbbar_model.py` (`write_composition_tables`: shares
 for each `dm_region`, distances and leverage in the D_M window), then the three test suites. Tests:
@@ -207,13 +210,14 @@ for each `dm_region`, distances and leverage in the D_M window), then the three 
 
 1. **Yields.** The 12 old tables have the same comb and hadB yields (candidates and Σw) in the new
    export, except `run1_e_CC-comb`: comb 171457 → 169314 candidates (−1.25 %), hadB 37762 → 37347
-   (−1.10 %). The four WC-tight tables are new: comb + hadB Σw 73.2k (e) / 43.1k (μ) in the window.
-2. **D_M regions.** 99.0–99.2 % of every table is in the window, 0.8–1.0 % in the sidebands, **none in
-   the gap** (1.85 < D_M < 1.855 or 1.885 < D_M < 1.9). The code (`utilities.dm_region`) assigns 'gap'
-   correctly, so the candidates in the gap seem to be removed before the export (by a D_M cut at ntuple or
-   tree level?). Since the true-D peak is narrow, the gap strips, next to the window, should hold more
-   candidates than the far sidebands. The window and the sideband compositions differ by D = 0.9–3.0 %
-   (statistics of the sidebands are small).
+   (−1.10 %). All tables, old and new, were exported with cut → BCS (the notebooks apply BCS right before
+   the export; the trees themselves are without BCS). The four WC-tight tables are new: comb + hadB Σw 73.2k (e) / 43.1k (μ) in the window.
+2. **D_M regions.** 99.0–99.2 % of every table is in the window, 0.8–1.0 % in the sidebands, none in the
+   gap. This is by construction: the reconstruction keeps only 1.79 < M < 1.82, 1.855 < M < 1.885 and
+   1.92 < M < 1.95 GeV (`Recon_scripts/2_Reconstruction.py:137`, `DMcut2`), so the gap
+   (1.82–1.855, 1.885–1.92 GeV) was never in the ntuples; the 'gap' label of `utilities.dm_region` is
+   never used. The window and the sideband compositions differ by D = 0.9–3.0 % (statistics of the
+   sidebands are small).
 3. **`sig_bin`.** SR and WC-tight are all in '≥ 0.3' (as `lgb_tight` requires); CC-comb (e, run1):
    64 % '< 0.1', 29 % '0.1–0.3', 7 % '≥ 0.3' of Σw.
 4. **hadB fraction** (window): CC-comb 17.9 % (e) / 10.8 % (μ), SR 35.4 / 34.8 %, WC-comb 2.1 / 0.1 %,
@@ -243,16 +247,4 @@ step), i.e. through the multiplicity and the semileptonic gap modes; its distanc
 the full model) is larger than that of CC-comb (1.65 %). For B9 this means: WC-tight tests the
 extrapolation of the frozen model in the BDT (lgb_comb → lgb_tight) on wrong-charge events, not the SR
 composition itself.
-
-*Questions for the user (OPEN, 2026-12-02).*
-
-1. **No D_M gap candidates.** Is there a D_M cut that removes 1.85–1.855 and 1.885–1.9 GeV before the
-   export (reconstruction, tree production, or `offline_cut`; `offline_cut` in `utilities.py:85` has no
-   D_M term)? If the gap is removed on purpose, `dm_region` only needs 'window' and 'sideband'; nothing in
-   B2 changes.
-2. **BCS in CC-comb.** The CC-comb export cells now apply `lgb_comb` → BCS (2026-12-01). If the
-   `MC_*_comb` trees carry several candidates per event, every CC-comb table should have lost candidates;
-   only `run1_e_CC-comb` did (−1.25 %), the three others are identical. Possible reasons: the other three
-   old tables had been exported with BCS already, or only the run1 e tree was regenerated without BCS.
-   This decides whether the BCS step in the tuning script (M6) changes anything for run1 μ and run2.
 

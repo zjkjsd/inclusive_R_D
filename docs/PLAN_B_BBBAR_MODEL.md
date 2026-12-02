@@ -126,8 +126,8 @@ input of step B2.
   blind until B9). New columns instead of cuts: `dm_region` ('window' 1.855 < D_M < 1.885; 'sideband'
   D_M < 1.85 or > 1.9; 'gap' in between) and `sig_bin` (`sig_prob` < 0.1, 0.1–0.3, ≥ 0.3; for the CC-comb
   band). The SR tables follow `lgb_tight` → BCS (the `MC_*_loose` trees were regenerated without BCS).
-  No candidate is in the D_M gap and only `run1_e_CC-comb` changed in yield (−1.25 %): two questions to the
-  user, `docs/B2_COMPOSITION_REVIEW.md`, B2.9.
+  The gap is not in the tables: the reconstruction keeps only 1.79–1.82, 1.855–1.885 and 1.92–1.95 GeV
+  (`Recon_scripts/2_Reconstruction.py:137`); old and new tables were exported with cut → BCS.
 
 **Luminosity (STATED).** run1 ≈ 365/fb, run2 (partial) ≈ 125/fb, total ≈ 490/fb; generic MC is 4 × data.
 
@@ -280,7 +280,7 @@ final tuning in the new CC-comb (B8). The step contents are PROPOSED unless mark
 | Step | What | Purpose | Inputs | Status | Details |
 |---|---|---|---|---|---|
 | B1 | Decay-table parser, PDG matching, model code | classify every B decay (exclusive measured / estimated / PYTHIA); BF_MC; c ± σ_c; class weights | decay file, PDG; no data | in progress: pieces 1–3 DONE; piece 4 AGREED (rates DONE, weights coded in M2, toys M4–M5); piece 5 AGREED; M1, M2 DONE (section 6) | `docs/B1_*.md` |
-| B2 | Composition study | model-class fractions in CC-comb, the CC-comb band, WC-comb, WC-tight, SR comb; distances D(X, Y) | MC only; mode tables, class codes | IN PROGRESS (decisions 2026-12-01, [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md)); first share tables 2026-12-01 (section 3); code done; rerun on the re-exported 16 tables (with `dm_region`, `sig_bin`) DONE 2026-12-02, numbers moved by ≤ 0.05 points; two questions on the export OPEN (B2.9) | [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md), `docs/B1_MODEL_CODE_REVIEW.md` |
+| B2 | Composition study | model-class fractions in CC-comb, the CC-comb band, WC-comb, WC-tight, SR comb; distances D(X, Y) | MC only; mode tables, class codes | IN PROGRESS (decisions 2026-12-01, [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md)); first share tables 2026-12-01 (section 3); code done; rerun on the re-exported 16 tables (with `dm_region`, `sig_bin`) DONE 2026-12-02, numbers moved by ≤ 0.05 points (B2.9) | [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md), `docs/B1_MODEL_CODE_REVIEW.md` |
 | B3 | Fingerprints of H1–H3 | which generator weakness matches the observed data/MC patterns | MC + existing data/MC plots | method AGREED (design topic 4); looking only, no fit | `docs/B_DESIGN_REVIEW.md`, section 9 |
 | B4 | Fisher model design (Use A) | which parameters are measurable: free, prior or merged | MC only | method AGREED (design topic 5); first: predicted vs HESSE errors of the existing JSON | `docs/B_DESIGN_REVIEW.md`, sections 3–4 |
 | B5 | Tuning code | priors, regularized parameters, Barlow–Beeston-lite, CC-comb + WC-comb joint fit, both fit models, CC-comb definition read from file | code | PROPOSED; no results yet; adapter in M6 | `docs/B_DESIGN_REVIEW.md`, sections 3 and 7 |
