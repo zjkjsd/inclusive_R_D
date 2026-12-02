@@ -101,6 +101,8 @@ in the git history of this file.
 > - After each decision, record it (status, decision, reason) in the record file, with a decision
 >   table with current values at the top and a dated record below. Implement only when I say so, rerun
 >   the scripts and the tests, and tell me what changed (before/after for every value that moved).
+> - Before calling a file or a number abnormal, read the reconstruction script (`Recon_scripts/2_Reconstruction.py`)
+>   and the notebooks that produced it (user, 2026-12-02).
 > - Raise anything abnormal instead of fixing it silently. The pyhf workspace and the SR fit are
 >   preliminary: a missing systematic or modifier there is a to-do item to list, not an anomaly.
 >   Add decay-file problems to `docs/DECAY_FILE_ISSUES_FOR_BELLE2.md` and critical references to
