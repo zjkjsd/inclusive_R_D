@@ -1201,8 +1201,14 @@ M5.1: the miss caused by the c, after the refit. This point decides how the two 
 - **(c) As (a), with the r_s–LHCb correlation neglected and recorded** (its effect is below 0.6 % of the
   transfer variance).
 
-*Recommendation:* (a), with β from a rerun of the piece-3 refit if `p32_prior_scan.py` can do it on the truth
-tables, otherwise the 4.2 estimate.
+*Addendum to fact 4 (2026-12-02, from `scripts/mc_truth/p32_prior_scan.py`):* the piece-3 constraint is
+r_s = (D_s X − M_s) / (N₂ (U_s + f_s P)), with M_s the rate of the measured D_s-producing lines after c (the LHCb
+lines among them; B⁰: M_s = 5.68 %, U_s = 3.97 %, P = 8.16 % of B decays; f_s scanned 0–0.4). So β follows
+analytically for every M4 source: δr_s = −δM_s / (N₂ (U_s + f_s P)), with δM_s the source's change of M_s;
+no refit is needed, only f_s enters (its piece-3 range).
+
+*Recommendation:* (a), with β computed per source from this relation (f_s at its piece-3 central value, the
+range as a check).
 
 ## 4. Piece 5: code layout and committed inputs
 
