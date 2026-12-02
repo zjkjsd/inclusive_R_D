@@ -101,6 +101,8 @@ in the git history of this file.
 > - After each decision, record it (status, decision, reason) in the record file, with a decision
 >   table with current values at the top and a dated record below. Implement only when I say so, rerun
 >   the scripts and the tests, and tell me what changed (before/after for every value that moved).
+> - Belle II rule (user, 2026-12-02): analysts run data and MC themselves; ntuples are not passed to agents.
+>   Toys and truth CSV tables are allowed. Code that needs the ntuples is written and tested here, the user runs it.
 > - Before calling a file or a number abnormal, read the reconstruction script (`Recon_scripts/2_Reconstruction.py`)
 >   and the notebooks that produced it (user, 2026-12-02).
 > - Raise anything abnormal instead of fixing it silently. The pyhf workspace and the SR fit are

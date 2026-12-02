@@ -187,7 +187,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M2 | Ntuple slot order | STATED (user, 2026-11-30) | taken equal to the generator order (first 7 daughters) | [3.2](#32-m2-parameterized-weights-opened-2026-11-30) |
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
-| M5 | Propagation through the linearized tuning; eigen-NPs | IN PROGRESS: plan M5.1–M5.5 AGREED (2026-12-02); M5.1 AGREED (a, shared objective); M5.2 OPEN | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
+| M5 | Propagation through the linearized tuning; eigen-NPs | IN PROGRESS: plan M5.1–M5.5 AGREED (2026-12-02); M5.1 AGREED (a, shared objective); M5.2 AGREED (a, per-event weight factors, histosys + normsys); M5.3 OPEN | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
 | M6 | Loader hook (class codes at load time), adapter for `5_BBbkg_weights_optuna_minuit.py` | OPEN | – (to do there: drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut`) | [section 1](#1-decisions-in-full) |
 
 # Details
@@ -1105,7 +1105,7 @@ linearization at the start values on Asimov MC now, recomputed at the tuned poin
 the ntuples and the tuning exist. Reference configuration for the tests: CC-comb + WC-comb, the 2D kinematic bins
 of today, all M2 parameters with their priors.
 
-#### M5.2 Yield or shape (OPEN, 2026-12-02)
+#### M5.2 Yield or shape (AGREED 2026-12-02)
 
 *Context.* A c moves events of some decay modes, and those modes sit in different places of the SR fit plane
 (MissM2 × p_D_l): a semileptonic second B, for example, gives the lepton a different momentum than a hadronic
@@ -1146,6 +1146,63 @@ up and a down template per bin). This point decides which one M5 delivers, and i
 *Recommendation:* (a): it carries the shape, is independent of the SR binning, and with the yield table it still
 gives the normsys numbers if the shape turns out negligible (decided then, from the ntuples).
 
+**Decision (user, 2026-12-02): option (a), AGREED.** M5 delivers, per eigen-NP, the per-event weight factor f_k
+(c shift of the candidate's B decays plus the refit term); the SR code fills the up / down templates w (1 ± f_k)
+with its own binning, mask and sideband channel, entered as histosys + normsys with one name per NP in every
+channel; plus a yield-only table per NP and SR channel. The user asked how the shape is evaluated: on the SR
+candidates themselves, by filling the SR histograms with those weights (shape = bin ratio up / nominal); the
+refit term needs the same weighted histograms in the tuning regions. No new ntuple variables are needed (the
+daughter slots of both B, D_genMotherPDG, D_genGMPDG, D_CMS_p, ell_CMS_p, ell_genMotherPDG, the fit variables,
+total_PIDweight, B_D_ReChi2 are all in the variable lists of `utilities.py`).
+
+**Rule (stated by the user, 2026-12-02): Belle II requires that analysts run data and MC themselves; they are
+not passed to agents. Toys and truth CSV tables are allowed.** So the M5 code is written and tested here on the
+mode tables, truth tables and synthetic samples, and the user runs it on the ntuples (the M5.5 question of where
+it runs is settled by this rule).
+
+
+#### M5.3 Combination with the uncertainty of the tuned parameters (OPEN, 2026-12-02)
+
+*Context.* The SR comb + hadB prior has two parts. (1) The **parameter block**: the tuned parameters θ are known
+only to their fit uncertainty (data statistics, priors, later MC statistics and contamination terms):
+C_θ = H⁻¹ from the tuning fit, propagated to the SR templates as J_θ,SR C_θ J_θ,SRᵀ; this is the "HESSE block of
+the model parameters is the prior for the SR" of `docs/B_DESIGN_REVIEW.md` section 3. (2) The **c block** of
+M5.1: the miss caused by the c, after the refit. This point decides how the two are combined into NPs.
+
+*Facts (2026-12-02).*
+
+1. **Independent by construction:** the c are fixed in the tuning (4.1 b3), so the c block depends on the
+   sources z only, and the parameter block on the data fluctuations and the priors only; their covariances
+   add. One exception: the r_s–LHCb correlation (fact 4).
+2. **Sizes on the region totals** (M5.1 fact 2, prior-dominated, so upper values): parameter block 1.74 / 2.08 %
+   of the SR yield (e / μ), c block 0.66 / 1.04 %. With the bins both shrink, the parameter block most.
+3. **Where each block is evaluated:** the parameter block on Asimov MC now (expected), on the data fit at B8;
+   the c block on Asimov MC always (it is the effect of the c, not of the data).
+4. **The r_s–LHCb correlation** (decision 4.2 and M4.2): the piece-3 refit of N₂, r_s held the 20 LHCb
+   externals fixed; through the inclusive D_s X constraint r_s is anti-correlated with them, estimated
+   σ(r_s) ≈ 0.07 from this, ρ ≈ −0.3 (4.2 facts; the refit was not re-run; `scripts/mc_truth/p32_prior_scan.py`
+   is the piece-3 script). The LHCb parts carry at most 0.6 % of any transfer variance (M4).
+5. **pyhf:** a normsys or histosys has an independent unit-Gaussian constraint; correlated parameters must
+   therefore enter as eigenvectors (rotations) of their covariance, whichever option is chosen.
+6. **The tuning is per lepton channel** (B2.5; today's script too), but most parameters are the same physics
+   for e and μ (r_SL, N₂, θ, ε, ...). Fitted separately, the prior-dominated directions would look independent
+   between e and μ in the SR, although they are one physical quantity. This is a point for M5.4 and B5 (joint
+   e + μ tuning with shared parameters, or a correlated treatment), recorded here because it decides what C_θ is.
+
+*Options.*
+
+- **(a) Two blocks, each rotated to its own eigen-NPs** (recommended): `bbbar_c_eig_k` from the c block
+  (M5.4 truncation; its named sources stay available for sharing at B10) and `bbbar_par_eig_k` from C_θ (at most
+  one per tuned parameter); the r_s–LHCb correlation entered as a shift of the r_s prior centre with the LHCb
+  sources (r_s → r_s + β z_LHCb, β from a rerun of the piece-3 refit, or from the 4.2 estimate), which puts its
+  effect into the c block.
+- **(b) One combined covariance and one set of eigen-NPs:** fewest NPs, but mixes data-driven and c-driven
+  directions, so the block from the data fit (B8) and the c block can no longer be updated or shared separately.
+- **(c) As (a), with the r_s–LHCb correlation neglected and recorded** (its effect is below 0.6 % of the
+  transfer variance).
+
+*Recommendation:* (a), with β from a rerun of the piece-3 refit if `p32_prior_scan.py` can do it on the truth
+tables, otherwise the 4.2 estimate.
 
 ## 4. Piece 5: code layout and committed inputs
 
