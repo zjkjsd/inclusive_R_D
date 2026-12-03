@@ -1336,9 +1336,10 @@ decided; implementation when the user says so.
   dw per candidate and NP; the SR code fills base × (w ± dw)); `validate_refits` (full nonlinear refits).
 - **Driver `scripts/5b_BBbkg_c_propagation.py`** (run by the user): loads each region as its notebook does (CC-comb:
   `MC_<ch>_comb`, derived variables, `lgb_comb` → BCS on the stored probabilities; WC-comb: `B0_wc_<ch>`, BDT
-  evaluated, `lgb_comb` → BCS; SR: `MC_<ch>_loose` with the D\* veto of the SR fit notebook, BDT evaluated,
-  `lgb_tight` → BCS, π⁰ correction), PID weights, MC × 0.25, run1 + run2; reference configuration of M5.1; SR terms
-  D_M window and sidebands with the SR fit binning, the bins the fit keeps (templates × 0.25 ≥ 10); writes
+  evaluated, `lgb_comb` → BCS; SR: `MC_<ch>_loose`, BDT evaluated, `lgb_tight` → BCS, no D\* veto, as Part A),
+  PID weights in every region, no π⁰ weights, MC × 0.25, run1 + run2; reference configuration of M5.1; SR terms
+  D_M window and sidebands with the binning of the preliminary SR fit, the bins with at least 10 expected events
+  (M5's own rule; changed 2026-12-03, see the answers below); writes
   `BBbkg_weights/bbbar_c_nps_<tag>.json`, `..._yields.csv` and the validation CSVs.
 - **Tests** `scripts/tests/test_bbbar_fit.py` (6, about 2 minutes): derivatives against finite differences;
   the refit recovers the truth; the linearization against full nonlinear refits (parameters and SR miss within
@@ -1378,6 +1379,19 @@ side_weights refactor.
    not). The driver's SR mask approximates the fit (all generic MC × 0.25); B10 must use the fit's own mask.
 3. **π⁰ efficiency correction:** applied to the SR MC (3_Plot_norm), not to CC-comb or WC (6_Plot_BBbkg, 5_Plot_WC);
    the driver follows the notebooks. For the tuning (M6/B5) the regions should be treated alike.
+
+*Answers of the user (2026-12-03) and what changed in the driver (same day).*
+
+1. The SR fit notebook is outdated; the correct SR chain is `lgb_tight` → BCS (as the driver does).
+2. `Notebooks/3_fitting_cabinetry_2d_SR.ipynb` is very preliminary (Asimov only, most systematics missing): an
+   incomplete reference, not a template. The SR is blind and studied on MC only, so far without correction
+   weights; the control-region study compares data and MC and needs the corrections (as in Part A).
+   *Changed:* the driver no longer copies the notebook: the SR has no D\* veto (as Part A,
+   `bdt_cut_optimization.load_candidates`, and the SR sample tables) and the SR bins are M5's own rule (at least 10
+   expected events, all MC, base weights). PID weights are kept in every region, the SR included, so that CR and SR
+   predictions carry the same MC weighting in the transfer (to revisit if the user prefers the SR without them).
+3. The π⁰ weights are not ready and are only needed for the D\* veto region, not part of this work. *Changed:* no π⁰
+   weights in the driver.
 
 ## 4. Piece 5: code layout and committed inputs
 

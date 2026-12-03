@@ -103,6 +103,9 @@ in the git history of this file.
 >   the scripts and the tests, and tell me what changed (before/after for every value that moved).
 > - Belle II rule (user, 2026-12-02): analysts run data and MC themselves; ntuples are not passed to agents.
 >   Toys and truth CSV tables are allowed. Code that needs the ntuples is written and tested here, the user runs it.
+> - The SR fit notebook `Notebooks/3_fitting_cabinetry_2d_SR.ipynb` is preliminary (Asimov only): a reference, not a
+>   template (user, 2026-12-03). The SR chain is lgb_tight -> BCS; SR studies are MC only so far; control-region
+>   studies need the data/MC corrections. pi0 weights: not ready, only for the D* veto region.
 > - Before calling a file or a number abnormal, read the reconstruction script (`Recon_scripts/2_Reconstruction.py`)
 >   and the notebooks that produced it (user, 2026-12-02).
 > - Raise anything abnormal instead of fixing it silently. The pyhf workspace and the SR fit are

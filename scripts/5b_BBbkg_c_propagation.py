@@ -8,14 +8,15 @@ Run by the analyst on the ntuples (Belle II rule: data and MC are not passed to 
 
 What it does, per lepton channel (one tuning fit each, as today):
   1. loads MC of CC-comb (MC_<ch>_comb tree, lgb_comb -> BCS), WC-comb (B0_wc_<ch> tree, lgb_comb -> BCS) and the
-     SR (MC_<ch>_loose tree, lgb_tight -> BCS), each exactly as its plotting notebook does
+     SR (MC_<ch>_loose tree, lgb_tight -> BCS), each as its plotting notebook does (PID weights everywhere,
+     no pi0 weights)
      (Notebooks/Plotting/6_Plot_BBbkg_*, 5_Plot_WC_*, 3_Plot_norm_*), run1 and run2 together;
   2. classifies every comb and hadB B decay with bbbar_model (M1) and keeps every other MC component as a fixed
      histogram;
   3. builds the shared objective (bbbar_fit) of the reference configuration of M5.1: CC-comb + WC-comb,
      B0_recMissM2 (20 bins, -4..10) x p_D_l (20 bins, 0.2..4), D_M window, all M2 parameters but nu_nonres, the
      M2 priors; and the SR terms: D_M window and D_M sidebands with the binning of the SR fit notebook, the SR
-     with the D* veto of the fit notebook, the bins the fit keeps (sum of templates x 0.25 >= 10);
+     selected as in Part A (offline cut, lgb_tight -> BCS, no D* veto), the bins with at least 10 expected events;
   4. linearizes at the start values (Asimov), propagates every M4 source (bbbar_toys.propagate), decomposes
      (eigen_nps), and writes BBbkg_weights/bbbar_c_nps_<tag>.json and <tag>_yields.csv (aggregated numbers
      only; may be committed);
@@ -51,9 +52,8 @@ SR_MM2 = np.concatenate((np.linspace(-2.5, 2.5, 11), np.linspace(2.8, 10, 31)))
 SR_PDL = np.concatenate(([0.4, 0.6, 0.8], np.linspace(1, 3, 41), [3.1, 3.2, 3.3, 3.4, 3.6, 3.8, 4, 4.2, 4.4, 4.6, 4.8]))
 SB_MM2 = np.linspace(-2.5, 10, 21)
 SB_PDL = np.linspace(0.4, 4.8, 21)
-SR_MIN_MC = 10                    # fitting.create_templates_new(bin_threshold=10) in the SR notebook: a bin enters
-                                  # when the sum of all templates (MC x 0.25, no PID weight) is at least 10
-SR_MASK_EXCLUDE = ('bkg_other_TDTl', 'bkg_other_signal')   # create_templates_new's default sample_to_exclude
+SR_MIN_MC = 10                    # M5's own SR bin rule: total expected events (all MC, base weights) >= 10;
+                                  # the SR fit is preliminary (user, 2026-12-03), B10 uses the fit's final mask
 
 
 def _load(paths, tree, util, uproot, extra_cut=None):
@@ -74,19 +74,16 @@ def load_region(region, run, ch, args, util, uproot):
         df = _load(paths, f'B0_wc_{ch}', util, uproot)
         util.add_derived_variables([df])
         df = util.apply_mva_bcs(df, util.training_variables, util.lgb_comb, library='lgbm', model='multiclass')
-    elif region == 'SR':                                      # 3_Plot_norm_*: BDT evaluated, pi0 correction;
-        # the D* veto of the SR fit notebook (3_fitting_cabinetry_2d_SR, cell 4); no extra derived variables
-        df = _load([bdt_file], f'MC_{ch}_loose', util, uproot, extra_cut=util.Dst_veto_cut)
+    elif region == 'SR':                                      # 3_Plot_norm_* and Part A: offline cut, BDT evaluated,
+        # lgb_tight -> BCS (the decided chain; no D* veto, as Part A and the SR sample tables; user, 2026-12-03)
+        df = _load([bdt_file], f'MC_{ch}_loose', util, uproot)
         df = util.apply_mva_bcs(df, util.training_variables, util.lgb_tight, library='lgbm', model='multiclass')
-        if args.pi0_table:
-            df = util.apply_pi0_eff_correction(df, args.pi0_table)
     else:
         raise ValueError(region)
     df = util.apply_pid_corrections(df=df, run=run, channel=ch, corr_col_name=PID_COL)
-    w = df[PID_COL].to_numpy(dtype=float)
-    if 'pi0_eff_weight' in df:
-        w = w * df['pi0_eff_weight'].to_numpy(dtype=float)
-    df[BASE_COL] = w * MC_SCALE
+    # PID weights in every region (the control regions compare data and MC; the SR uses the same MC weighting so
+    # that the transfer is consistent); no pi0 weights (not ready, only for the D* veto region; user, 2026-12-03)
+    df[BASE_COL] = df[PID_COL].to_numpy(dtype=float) * MC_SCALE
     return df
 
 
@@ -110,16 +107,15 @@ def build_objective(terms_samples, W, min_mc):
 
 
 def sr_fit_mask(term, samples):
-    """The bins the SR fit keeps: sum of all templates at the fit's weight (MC x 0.25, no PID) >= SR_MIN_MC,
-    without SR_MASK_EXCLUDE (fitting.create_templates_new). Approximate where the fit replaces samples by the
-    signal MC or excludes more (the e notebook excludes D** l nu, D* tau nu, D** tau nu, D l nu gap)."""
+    """M5's SR bins: total expected events of all MC components (base weights) >= SR_MIN_MC."""
     h = np.zeros(term.n_bins)
     for comp, df in samples.items():
-        if comp in SR_MASK_EXCLUDE or df is None or not len(df):
+        if df is None or not len(df):
             continue
         d = df.query(term.cut) if term.cut else df
         b = term.bin_index(d)
-        np.add.at(h, b[b >= 0], MC_SCALE)
+        ok = b >= 0
+        np.add.at(h, b[ok], d[BASE_COL].to_numpy(dtype=float)[ok])
     return h >= SR_MIN_MC
 
 
@@ -149,8 +145,6 @@ def main(argv=None):
     ap.add_argument('--runs', nargs='+', default=['run1', 'run2'])
     ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
     ap.add_argument('--wc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_{run}_deimos_1')
-    ap.add_argument('--pi0-table', default='/home/belle/zhangboy/inclusive_R_D/MC16_sys_tables/pi0_eff50_corr.csv',
-                    help='pi0 efficiency table, applied to the SR MC as in 3_Plot_norm_* (empty string: off)')
     ap.add_argument('--tag', default='kinematic-2d_CC+WC_run1+run2')
     ap.add_argument('--validate', type=int, default=3, help='full nonlinear refits per channel (0: none)')
     args = ap.parse_args(argv)
@@ -163,7 +157,7 @@ def main(argv=None):
         print(f'channel {ch}: loading')
         samples[ch] = {r: samples_of(r, ch, args, util, uproot, model_table) for r in ('CC-comb', 'WC-comb', 'SR')}
     run_pipeline(samples, args.tag, args.validate, model_table,
-                 extra_config=dict(runs=args.runs, pi0_table=args.pi0_table or None))
+                 extra_config=dict(runs=args.runs))
 
 
 def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra_config=None):
@@ -193,8 +187,8 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
     config = dict(channels=list(samples), tuning_regions=['CC-comb', 'WC-comb'],
                   tuning_variables=['B0_recMissM2', 'p_D_l'], tuning_bins=[b.tolist() for b in TUNE_BINS],
                   d_window=D_WINDOW, sr_terms=['SR (D_M window)', 'SB (D_M sidebands)'],
-                  sr_mask=f'sum of templates x {MC_SCALE} >= {SR_MIN_MC} (without {list(SR_MASK_EXCLUDE)})',
-                  sr_selection='offline_cut & D* veto, lgb_tight -> BCS',
+                  sr_mask=f'total expected events (all MC, base weights) >= {SR_MIN_MC}',
+                  sr_selection='offline_cut, lgb_tight -> BCS (no D* veto)', weights='PID x 0.25, no pi0 weights',
                   fitted=list(bf.DEFAULT_FITTED), mc_scale=MC_SCALE, **(extra_config or {}))
     bt.write_np_outputs(prop, nps, model, out_json, out_csv, config=config, date=datetime.date.today().isoformat())
     print(f'wrote {out_json} and {out_csv}')
