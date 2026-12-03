@@ -1393,6 +1393,43 @@ side_weights refactor.
 3. The π⁰ weights are not ready and are only needed for the D\* veto region, not part of this work. *Changed:* no π⁰
    weights in the driver.
 
+#### M5 addendum: binning, MC statistics, the other components (2026-12-03)
+
+*Context.* After M5 was coded, the user asked (2026-12-03) to use the automatic binning of Part A and why the
+MC statistics were missing, and whether the BBbar model applies to the other components. In the reference
+configuration of M5.1 every component other than comb and hadB was a fixed histogram.
+
+**Decisions (user, 2026-12-03), AGREED, not implemented yet.**
+
+1. **Binning:** the automatic rule of Part A (`bdt_cut_optimization.auto_cr_bins`: BCS candidates of the
+   region in the D_M window, data and MC together, unweighted; each axis from the 0.1 % to the 99.9 % quantile,
+   rounded outward to 0.5 (MissM2) and 0.1 (p_D_l), 20 bins per axis, overflow folded into the edge bins) for
+   CC-comb and WC-comb; the same rule on MC only for the SR (blind). Every binning is written to the outputs.
+2. **MC statistics:** Barlow–Beeston-lite: bin variance ν + Σw² in the linearization; the closed-form factor per
+   bin in the tuning fit (no extra parameters). With MC at 4 × data it adds about 25 % to each bin's variance.
+3. **The other components, in the control regions** (in the SR the model stays on comb + hadB only). The model
+   applies to every BB̄ event whose B decays are known:
+
+   | Component | B decay weighted by the model | Normalization |
+   |---|---|---|
+   | comb | both B | model |
+   | hadB, signal and normalization modes (Dτν, D(\*)ℓν, D\*\*ℓν, gap; other signal) | the one B that made the D and the lepton | model (no separate contamination prior: r_SL, r_broad+gap and the c carry it) |
+   | other TDTl | by truth: one common B (\|B0_mcPDG\| = 511, 521) once, otherwise each side whose B is known | model |
+   | fakeL (real D, misidentified lepton) | the B of the D | no extra prior; the misidentification systematic comes later from the PID fake-rate uncertainty of the Belle II framework (to-do) |
+   | fakeD from BB̄ (`B0_isContinuumEvent == 0`) | the lepton's B, when the lepton is real | free, one per region and channel, fitted with D_M-sideband histograms of each region in the same fit (as in the SR fit) |
+   | fakeTracks (BB̄) | none (one can't tell which particle is real) | prior 20 % |
+   | every qq̄ event (`B0_isContinuumEvent == 1`: continuum, qq̄ fake D, qq̄ fakeTracks) | none (no B) | prior from the off-resonance sample (Part A's partition by event origin) |
+
+4. **Fact stated by the user:** the daughter-slot columns are filled for every candidate whose D or lepton is real
+   and comes from a B decay; they are empty for fakeTracks and for particles matched to the Υ(4S) or to Geant4
+   secondaries. An empty side gets the class `no_b` and weight 1 in `bbbar_model`, so no special case is needed.
+
+*Continuum prior (proposal of the user, 2026-12-03, under discussion):* measure it once from the off-resonance
+sample and store it for fast use, rather than rerunning the off-resonance sample in every fit. Fact: Part A
+(`bdt_cut_optimization.offres_cr`, with the beam-energy correction) found the off-resonance data/MC ratio to
+depend on the BDT output (1.10 → 1.56 across `continuum_prob` slices; R = 1.07 ± 0.03 at the SR cut), so the prior
+depends on each region's cut and must be stored per selection.
+
 ## 4. Piece 5: code layout and committed inputs
 
 *Context.* Step B1 was split into five pieces (old plan B.13; the list is now in `docs/B1_PIECE1_REVIEW.md`,
