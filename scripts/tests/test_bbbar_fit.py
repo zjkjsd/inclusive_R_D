@@ -323,6 +323,31 @@ def test_cr_assignment_and_auto_edges():
     assert got['$D\\ell\\nu$'] == [(('D',), 'model')]
     assert got['bkg_fakeD'] == [(('ell',), 'fakeD')] and got['bkg_fakeL'] == [(('D',), 'model')]
     assert got['bkg_fakeTracks'] == [(None, 'fakeTracks')] and got['bkg_continuum'] == [(None, 'qq')]
+    # other TDTl: one common B (|B0_mcPDG| = 511, 521) once, otherwise each side; qq events of any component
+    o = s['bkg_combinatorial'].iloc[:10].copy()
+    o['B0_mcPDG'] = [511, -521, 300553, 0, 511, 421, -511, 521, 22, 511]
+    o.loc[o.index[-1], 'B0_isContinuumEvent'] = 1
+    a = drv.cr_assignment('bkg_other_TDTl', o)
+    assert [(len(x), sides, g) for x, sides, g in a] == [(1, None, 'qq'), (5, ('D',), 'model'), (4, ('D', 'ell'), 'model')]
+    # priors: read with the real lgb_comb string (combinatorial_prob > 0.5), a stale cut stops the fit
+    import tempfile
+    import types
+    util = types.SimpleNamespace(lgb_comb='fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5',
+                                 lgb_tight='sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11')
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, 'p.json')
+        json.dump({'entries': {'CC-comb|e': dict(selection='fakeD_prob<0.15  and continuum_prob<0.5 and combinatorial_prob>0.5',
+                                                 n=0.07, delta=0.02),
+                               'WC-comb|e': dict(selection='fakeD_prob<0.2 and combinatorial_prob>0.5', n=0.1, delta=0)}},
+                  open(path, 'w'))
+        pr = drv.read_continuum_priors(path, util, ['e'], placeholder=0.15)
+        assert pr[('CC-comb', 'e')]['n'] == 0.07 and pr[('WC-comb', 'e')].get('placeholder')
+        try:
+            drv.read_continuum_priors(path, util, ['e'])
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError('a stale continuum prior did not stop the fit')
     x = np.random.default_rng(1).normal(2.0, 1.5, 50000)
     e = bf.auto_edges([pd.DataFrame({'a': x, 'b': x / 10})], ('a', 'b'))
     lo, hi = np.quantile(x, (0.001, 0.999))
@@ -331,7 +356,7 @@ def test_cr_assignment_and_auto_edges():
     # small samples: at least 5 candidates beyond each edge
     y = np.arange(100.0)
     ey = bf.auto_edges([pd.DataFrame({'a': y, 'b': y})], ('a', 'b'))[0]
-    assert (y < ey[0]).sum() >= 4 and (y > ey[-1]).sum() >= 0
+    assert (y < ey[0]).sum() >= 5 and (y > ey[-1]).sum() >= 5
 
 
 def test_mc_statistics_widen():
@@ -345,6 +370,29 @@ def test_mc_statistics_widen():
     o_off.mask = o_on.mask
     c_on, c_off = np.diag(np.linalg.inv(o_on.fisher())), np.diag(np.linalg.inv(o_off.fisher()))
     assert (c_on >= c_off * (1 - 1e-9)).all() and (c_on > c_off * 1.01).any()
+
+
+def test_deviance_curvature_is_the_fisher():
+    """The tuning minimizes `deviance`, M5 uses `fisher`: at Asimov data 1/2 of the deviance's Hessian must equal the
+    Fisher information, with MC statistics and a Norm with a shape term (review of 2026-12-03)."""
+    t = bf.Term('t', 'r', ('x',), (np.linspace(0, 5, 6),))
+    fixed = {'t': {'a': np.array([50., 80., 120., 90., 40.]), 'q': np.array([30., 20., 25., 35., 30.])}}
+    fixed_w2 = {'t': {'a': np.array([20., 30., 40., 30., 10.]), 'q': np.array([5., 4., 6., 7., 5.])}}
+    norms = [bf.Norm('s_a', ('a',), 'free'), bf.Norm('th_q', ('q',), 'normsys', width=0.2, shape=0.3)]
+    o = bf.Objective([t], {}, fixed, ctx()['W'], fitted=['s_a', 'th_q'], norms=norms, fixed_w2=fixed_w2)
+    p0 = o.theta0
+    data = o.nu(p0)
+    h, x0 = 1e-3, o.vector(p0)
+    H = np.zeros((2, 2))
+    for i in range(2):
+        for j in range(2):
+            def f(di, dj):
+                x = x0.copy(); x[i] += di; x[j] += dj
+                return o.deviance(o.params(x), data)
+            H[i, j] = (f(h, h) - f(h, -h) - f(-h, h) + f(-h, -h)) / (4 * h * h)
+    assert np.allclose(0.5 * H, o.fisher(), rtol=2e-3), (0.5 * H, o.fisher())
+    # linear normsys: 1 sigma is exactly the width
+    assert abs(norms[1].scale(1.0) - 1.2) < 1e-12 and abs(norms[1].scale(-1.0) - 0.8) < 1e-12
 
 
 def test_driver_pipeline_dry_run():
@@ -367,7 +415,7 @@ def test_driver_pipeline_dry_run():
     for n in ('norm_fakeD_CC-comb_e', 'norm_fakeD_WC-comb_e', 'theta_qq_CC-comb_e', 'theta_fakeTracks_e'):
         assert n in st['fitted']
     sig = dict(zip(st['fitted'], np.sqrt(np.diag(st['C']))))
-    assert sig['theta_fakeTracks_e'] <= 1.0 + 1e-9 and sig['norm_fakeD_CC-comb_e'] < 0.5
+    assert sig['theta_fakeTracks_e'] < 0.999 and sig['norm_fakeD_CC-comb_e'] < 0.5
     assert set(doc['meta']['config']['binning']['e']) == {f'{r}_{k}' for r in ('CC-comb', 'WC-comb', 'SR')
                                                            for k in ('win', 'sb')}
     assert set(summ['term']) == {f'SR_{k}_{c}' for k in ('win', 'sb') for c in ('e', 'mu')}
@@ -377,7 +425,7 @@ def test_driver_pipeline_dry_run():
     assert (val['sr_miss_rel_diff'] < 0.05).all(), val
 
 
-TESTS = [test_derivatives, test_cr_assignment_and_auto_edges, test_mc_statistics_widen, test_fit_recovers_truth, test_linearization_against_full_refit,
+TESTS = [test_derivatives, test_cr_assignment_and_auto_edges, test_mc_statistics_widen, test_deviance_curvature_is_the_fisher, test_fit_recovers_truth, test_linearization_against_full_refit,
          test_eigen_nps_and_event_factors, test_rs_beta,
          test_driver_pipeline_dry_run]
 

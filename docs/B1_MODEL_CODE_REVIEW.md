@@ -1427,6 +1427,19 @@ configuration of M5.1 every component other than comb and hadB was a fixed histo
 5. **PID corrections (user, 2026-12-03):** applied in every region, the SR included (the user first asked for the
    control regions only, then corrected it the same day).
 
+*Implemented (2026-12-03):* `bbbar_fit.py` (groups, `Norm` free / normsys with a shape term, Barlow–Beeston-lite,
+`auto_edges` = Part A's rule, overflow folded), the driver (every component assigned as in the table; fakeD
+normalizations with the D_M-sideband terms; priors read from the stored file, checked against the current cut),
+`scripts/5a_continuum_priors.py`; tests `test_bbbar_fit.py` 9 (bbbar_model 16, bbbar_toys 8). *Independent review
+(2026-12-03) and fixes:* Part A's cut parser only cuts `combinatorial_prob` from above, so `lgb_comb`
+(`combinatorial_prob > 0.5`) could not be passed to it: 5a now applies the region cut itself and measures at the open
+cut (BCS on the surviving candidates, so still cut → BCS), and the driver compares the selection strings directly; the
+deviance now includes the shape term in its per-bin factor, so its curvature equals the Fisher information (checked to
+0.2 %); the MC statistics scale with the group normalizations; normsys is linear (1σ = the width exactly; with
+(1 + w)^θ it was ln(1.2) = 18.2 % for 20 %); weak test assertions made strict. Checked correct by the reviewer:
+`auto_edges` equals `auto_cr_bins` on the same samples, `bin_index` equals Part A's, the API calls of the driver and of
+5a exist with the signatures used, the file paths and trees match the notebooks.
+
 *Continuum prior (proposal of the user, 2026-12-03; AGREED the same day with the details below):* measure it once from the off-resonance
 sample and store it for fast use, rather than rerunning the off-resonance sample in every fit. Fact: Part A
 (`bdt_cut_optimization.offres_cr`, with the beam-energy correction) found the off-resonance data/MC ratio to

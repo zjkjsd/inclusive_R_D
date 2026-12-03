@@ -119,14 +119,13 @@ def samples_of(region, ch, args, util, uproot, model):
 
 def read_continuum_priors(path, util, channels, regions=CR_REGIONS, placeholder=None):
     """{(region, channel): entry} from 5a_continuum_priors.py, checked against the regions' current cuts."""
-    import bdt_cut_optimization as bco
     doc = json.load(open(path)) if os.path.exists(path) else {'entries': {}}
     out = {}
     for region in regions:
-        cut = bco.theta_to_cut(bco.as_theta(region_cut(region, util)))
+        cut = ' '.join(str(region_cut(region, util)).split())
         for ch in channels:
             e = doc['entries'].get(f'{region}|{ch}')
-            if e is not None and bco.theta_to_cut(bco.as_theta(e['selection'])) == cut:
+            if e is not None and ' '.join(str(e['selection']).split()) == cut:
                 out[(region, ch)] = e
             elif placeholder is not None:
                 print(f'WARNING: no continuum prior for {region} {ch} at the cut {cut}: placeholder width {placeholder}')

@@ -86,8 +86,8 @@ class Part:
 @dataclass
 class Norm:
     """A normalization parameter of the groups it names: 'free' (value = scale, start 1, no prior) or 'normsys'
-    (value theta, start 0, prior theta^2, scale (1 + width)^theta, as a pyhf normsys); shape = relative per-bin
-    shape uncertainty delta of these groups (added to the bin variance)."""
+    (value theta, start 0, prior theta^2, scale 1 + width theta: linear, so 1 sigma is exactly the width);
+    shape = relative per-bin shape uncertainty delta of these groups (added to the bin variance)."""
     name: str
     groups: tuple
     kind: str = 'free'
@@ -99,7 +99,7 @@ class Norm:
         return 1.0 if self.kind == 'free' else 0.0
 
     def scale(self, x):
-        return x if self.kind == 'free' else (1.0 + self.width) ** x
+        return x if self.kind == 'free' else max(1.0 + self.width * x, 1e-6)
 
 
 def auto_edges(frames, variables, quantiles=AUTO_QUANTILES, steps=AUTO_STEPS, n=AUTO_NBINS, min_tail=AUTO_MIN_TAIL):
@@ -224,7 +224,7 @@ class Objective:
                 self.mask[t.name] = np.asarray(raw_mc[t.name]) >= min_mc
             else:
                 self.mask[t.name] = self.nu_term(t, self.theta0) > 0
-        self.sumw2 = {t.name: self._sumw2(t) for t in self.terms}
+        self.sumw2_groups = {t.name: self._sumw2(t) for t in self.terms}
 
     # ---------------------------------------------------------------------------------------------
     def params(self, x=None):
@@ -274,21 +274,29 @@ class Objective:
         return {t.name: self.nu_term(t, p) for t in self.terms}
 
     def _sumw2(self, t):
-        """MC statistics of a term at the start values: sum over candidates of (base x model weight)^2."""
-        s = np.zeros(t.n_bins)
-        for f in self.fixed_w2[t.name].values():
-            s += f
+        """MC statistics of a term per group at the start values: sum over candidates of (base x model weight)^2
+        (the model weights are frozen at the start values; the group's normalization scales it, see sumw2)."""
+        s = {g: np.asarray(f, dtype=float).copy() for g, f in self.fixed_w2[t.name].items()}
         for part in self.parts.get(t.name, ()):
             w = part.base * self.event_weights(part, self.theta0)
-            np.add.at(s, part.bins, w * w)
+            s.setdefault(part.group, np.zeros(t.n_bins))
+            np.add.at(s[part.group], part.bins, w * w)
+        return s
+
+    def sumw2(self, t, p=None):
+        """MC statistics of a term at p: sum over groups of scale^2 x their sum w^2 (start-value model weights)."""
+        p = self.theta0 if p is None else p
+        s = np.zeros(t.n_bins)
+        for g, v in self.sumw2_groups[t.name].items():
+            s += self.group_scale(g, p) ** 2 * v
         return s
 
     def variance(self, t, nu, p=None):
         """Bin variance: nu (Poisson) + sum w^2 (MC statistics, if mc_stat) + (delta nu_norm)^2 per shaped Norm."""
         v = np.asarray(nu, dtype=float).copy()
-        if self.mc_stat:
-            v = v + self.sumw2[t.name]
         p = self.theta0 if p is None else p
+        if self.mc_stat:
+            v = v + self.sumw2(t, p)
         for nm in self.norms:
             if nm.shape > 0:
                 v = v + (nm.shape * self.nu_group(t, p, nm.groups)) ** 2
@@ -313,8 +321,9 @@ class Objective:
         return nu
 
     def deviance(self, p, data):
-        """Poisson deviance over the masked bins of every term (alpha-weighted), with the Barlow-Beeston-lite
-        factor per bin profiled in closed form (if mc_stat), plus the priors."""
+        """Poisson deviance over the masked bins of every term (alpha-weighted), with one factor per bin profiled
+        in closed form (Barlow-Beeston-lite) whose prior width is the extra variance of `variance` (MC statistics if
+        mc_stat, and the Norm shape terms), so that its curvature equals the Fisher information; plus the priors."""
         d = 0.0
         nus = self.nu(p)
         for t in self.terms:
@@ -324,8 +333,9 @@ class Objective:
             if (nu <= 0).any():
                 return np.inf
             gamma, pen = np.ones_like(nu), np.zeros_like(nu)
-            if self.mc_stat:
-                d2 = self.sumw2[t.name][m] / nu ** 2
+            extra = (self.variance(t, nus[t.name], p) - nus[t.name])[m]   # MC statistics + shape terms
+            if extra.any():
+                d2 = extra / nu ** 2
                 b = 1.0 - nu * d2
                 gamma = np.where(d2 > 0, 0.5 * (b + np.sqrt(b * b + 4.0 * n * d2)), 1.0)
                 pen = np.where(d2 > 0, (gamma - 1.0) ** 2 / np.where(d2 > 0, d2, 1.0), 0.0)

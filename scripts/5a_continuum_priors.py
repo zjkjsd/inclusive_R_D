@@ -37,6 +37,11 @@ REGIONS = {'CC-comb': ('CC', 'lgb_comb'), 'WC-comb': ('WC', 'lgb_comb'), 'SR': (
            'WC-tight': ('WC', 'lgb_tight')}
 
 
+def normalize_cut(cut):
+    """The selection string as stored and compared (whitespace normalized)."""
+    return ' '.join(str(cut).split())
+
+
 def load(bco, files, ch, tree, is_data, run=None, cache=None, tag=''):
     path = os.path.join(cache, f'{tag}_{tree}.pkl') if cache else None
     if path and os.path.exists(path):
@@ -81,12 +86,17 @@ def main(argv=None):
                 d = load(bco, data_files, ch, tree, True, cache=args.cache, tag='data_offres')
                 m = pd.concat([load(bco, f, ch, tree, False, run=run, cache=args.cache, tag=f'mc_offres_{run}')
                                for run, f in mc_files.items()], ignore_index=True)
-                loaded[tree] = (bco.FOMInput({ch: d}),
-                                bco.FOMInput({ch: m}, weight_col=bco.MC_WEIGHT, lumi_scale=LUMI_SCALE))
-            data_in, mc_in = loaded[tree]
+                loaded[tree] = (d, m)
+            d_all, m_all = loaded[tree]
+            # the region cut is applied here (Part A's cut parser only cuts combinatorial_prob from above, lgb_comb
+            # needs combinatorial_prob > 0.5); measure() at the open cut then does BCS on the surviving candidates,
+            # i.e. cut -> BCS, the D_M window and Part A's automatic binning of the region
+            data_in = bco.FOMInput({ch: d_all.query(cut).reset_index(drop=True)})
+            mc_in = bco.FOMInput({ch: m_all.query(cut).reset_index(drop=True)}, weight_col=bco.MC_WEIGHT,
+                                 lumi_scale=LUMI_SCALE)
             cr = bco.offres_cr(data_in, mc_in)
-            r = cr.measure(cut)
-            entry = dict(region=region, charge=charge, channel=ch, selection=bco.theta_to_cut(bco.as_theta(cut)),
+            r = cr.measure(bco.OPEN_CUT)
+            entry = dict(region=region, charge=charge, channel=ch, selection=normalize_cut(cut),
                          R=float(r['R']), R_err=float(r['R_err']), n=float(r['n']), delta=float(r['delta']),
                          shape_dim=r.get('shape_dim'), chi2=float(r.get('chi2', np.nan)), ndf=int(r.get('ndf', 0)),
                          n_data=float(r['n_data']), n_mc=float(r['n_mc']),
