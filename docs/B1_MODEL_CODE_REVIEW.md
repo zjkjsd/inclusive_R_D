@@ -1424,8 +1424,8 @@ configuration of M5.1 every component other than comb and hadB was a fixed histo
    and comes from a B decay; they are empty for fakeTracks and for particles matched to the Υ(4S) or to Geant4
    secondaries. An empty side gets the class `no_b` and weight 1 in `bbbar_model`, so no special case is needed.
 
-5. **PID corrections (user, 2026-12-03):** applied in every control region, not in the SR (the SR is studied on MC
-   only so far). This replaces the choice of 2026-12-03 to keep them in the SR too.
+5. **PID corrections (user, 2026-12-03):** applied in every region, the SR included (the user first asked for the
+   control regions only, then corrected it the same day).
 
 *Continuum prior (proposal of the user, 2026-12-03; AGREED the same day with the details below):* measure it once from the off-resonance
 sample and store it for fast use, rather than rerunning the off-resonance sample in every fit. Fact: Part A

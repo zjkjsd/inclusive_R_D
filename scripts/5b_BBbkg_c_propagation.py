@@ -10,8 +10,8 @@ Run by the analyst on the ntuples (Belle II rule: data and MC are not passed to 
 Per lepton channel (one tuning fit each, as today):
   1. loads CC-comb (MC_<ch>_comb / Data_<ch>_comb, lgb_comb -> BCS on the stored probabilities), WC-comb
      (B0_wc_<ch>, BDT evaluated, lgb_comb -> BCS) and the SR (MC_<ch>_loose, BDT evaluated, lgb_tight -> BCS, MC
-     only), as the plotting notebooks do; PID corrections in the control regions, none in the SR (user,
-     2026-12-03); MC x 0.25; run1 + run2;
+     only), as the plotting notebooks do; PID corrections in every region (user, 2026-12-03); MC x 0.25;
+     run1 + run2;
   2. binning (addendum 1): Part A's automatic rule (bbbar_fit.auto_edges) per region from the BCS candidates of
      its tree without a BDT cut, data and MC together (SR: MC only), D_M window and D_M sidebands separately;
      events beyond the edges in the edge bins. The binning is written to the outputs;
@@ -93,11 +93,9 @@ def load_region(region, run, ch, args, util, uproot, data=False):
     sel = util.apply_mva_bcs(df, util.training_variables, region_cut(region, util), library=lib, **kw)
     opn = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library=None)
     if not data:                                               # the open sample stays unweighted (binning only)
-        if region == 'SR':                                     # SR: MC only, no corrections (user, 2026-12-03)
-            sel[BASE_COL] = MC_SCALE
-        else:                                                  # control regions: PID corrections (user, 2026-12-03)
-            sel = util.apply_pid_corrections(df=sel, run=run, channel=ch, corr_col_name=PID_COL)
-            sel[BASE_COL] = sel[PID_COL].to_numpy(dtype=float) * MC_SCALE
+        # PID corrections in every region, the SR included (user, 2026-12-03)
+        sel = util.apply_pid_corrections(df=sel, run=run, channel=ch, corr_col_name=PID_COL)
+        sel[BASE_COL] = sel[PID_COL].to_numpy(dtype=float) * MC_SCALE
     return sel, opn
 
 
