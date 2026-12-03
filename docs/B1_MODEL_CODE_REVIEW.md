@@ -1480,8 +1480,26 @@ N₂ 0.080 / 0.089 (0.13), θ 0.21 / 0.24 (0.35), r_SL 0.013 / 0.015 (0.05), r_b
 s_gap 0.13 (1), k_dds 0.26 / 0.28 (1), k_etapipi 0.23 / 0.27 (1), r_s 0.21 / 0.22 (0.25), k_d1 1.0 (1, no power),
 fakeD normalizations 1.2–1.8 %. The binned shapes constrain most parameters well beyond their priors (on the totals they
 stayed at the priors, M5.1 fact 2); this is the statistical expectation on MC and assumes the model describes the
-shapes, which the validation (design topic 7) must test. Still to see: the SR yield sizes of both blocks (printed by
-the driver, in the yields CSV) and the validation refits.
+shapes, which the validation (design topic 7) must test.
+
+*SR yield sizes (yields CSV committed by the user 2026-12-04; each NP's change of the SR comb + hadB yield, summed in
+quadrature per block; the c block includes the remainder):*
+
+| SR term | comb + hadB yield | c block | parameter block |
+|---|---|---|---|
+| D_M window, e | 19 719 | 1.06 % | 1.07 % |
+| D_M window, μ | 7 826 | 1.46 % | 1.53 % |
+| D_M sidebands, e | 176 | 1.19 % | 1.32 % |
+| D_M sidebands, μ | 78 | 1.55 % | 1.90 % |
+
+The leading c eigen-NP (67 % of the whitened c variance; +0.9 % (e) / +1.3 % (μ) of the SR window yield) is the
+B⁰ → D(\*)D_s(\*) family: the D_s → φπ rescaling, B⁰ → D⁻D_s\*⁺ (S042.103, ±21 %), S042.254, S042.98, S042.49, the
+D_s0\* source; it moves the SR hadB by +3.0 % and comb by −0.2 %. These measured modes make hadB events (the D from the
+B, the lepton from the D_s); hadB is 35 % of the SR comb + hadB but 18 % (e) / 11 % (μ) of CC-comb, and no model
+parameter acts on measured lines, so the tuning cannot absorb them: this is why the c block is larger than the
+region-total estimate of M5.1 (0.66 / 1.04 % for an N₁ refit). The second NP (13 %) is the same family against the
+BaBar 2011 D D̄ K common part; the third (8 %) the τ ratios R(D\*), R(D). Not run yet: the validation refits
+(`--validate 3`).
 
 ## 4. Piece 5: code layout and committed inputs
 
