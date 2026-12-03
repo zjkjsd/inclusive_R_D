@@ -1424,11 +1424,20 @@ configuration of M5.1 every component other than comb and hadB was a fixed histo
    and comes from a B decay; they are empty for fakeTracks and for particles matched to the Υ(4S) or to Geant4
    secondaries. An empty side gets the class `no_b` and weight 1 in `bbbar_model`, so no special case is needed.
 
-*Continuum prior (proposal of the user, 2026-12-03, under discussion):* measure it once from the off-resonance
+5. **PID corrections (user, 2026-12-03):** applied in every control region, not in the SR (the SR is studied on MC
+   only so far). This replaces the choice of 2026-12-03 to keep them in the SR too.
+
+*Continuum prior (proposal of the user, 2026-12-03; AGREED the same day with the details below):* measure it once from the off-resonance
 sample and store it for fast use, rather than rerunning the off-resonance sample in every fit. Fact: Part A
 (`bdt_cut_optimization.offres_cr`, with the beam-energy correction) found the off-resonance data/MC ratio to
 depend on the BDT output (1.10 → 1.56 across `continuum_prob` slices; R = 1.07 ± 0.03 at the SR cut), so the prior
-depends on each region's cut and must be stored per selection.
+depends on each region's cut and must be stored per selection. Agreed (user, 2026-12-03): a small script measures it
+once per region cut (`scripts/5a_continuum_priors.py`, Part A's `offres_cr` with the beam-energy correction) and stores
+R, R_err, n = max(|R − 1|, R_err) and δ with the selection in `BBbkg_weights/continuum_priors.json`; the fits use n
+as the prior width and δ as a per-bin shape variance; an entry whose selection differs from the region's current cut
+(`lgb_comb` is still to be tuned, B7) stops the fit until the script is rerun. The wrong-charge off-resonance trees
+exist but were never checked: the script reports their statistics and flags entries with fewer than 100 data
+candidates.
 
 ## 4. Piece 5: code layout and committed inputs
 
