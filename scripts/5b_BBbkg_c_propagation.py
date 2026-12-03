@@ -16,8 +16,8 @@ Per lepton channel (one tuning fit each, as today):
      its tree without a BDT cut, data and MC together (SR: MC only), D_M window and D_M sidebands separately;
      events beyond the edges in the edge bins. The binning is written to the outputs;
   3. the tuning objective (addendum 3): in CC-comb and WC-comb the BBbar model weights every BB event whose B
-     decays are known (comb: both B; hadB, signal and normalization modes, other signal: their one B; other TDTl:
-     by truth; fakeL: the D's B; fakeD: the lepton's B), all qq events (B0_isContinuumEvent == 1) get the
+     decays are known (comb: both B; hadB, signal and normalization modes, other signal: their one B; fakeL: the
+     D's B; fakeD: the lepton's B; bkg_other_TDTl must be empty, a classification check), all qq events (B0_isContinuumEvent == 1) get the
      continuum prior of their region (from 5a_continuum_priors.py), BB fakeTracks a 20 % prior, BB fakeD a free
      normalization per region fitted with the region's D_M sidebands; Barlow-Beeston-lite MC statistics
      (addendum 2); all M2 parameters but nu_nonres; in the SR the model acts on comb + hadB only;
@@ -157,9 +157,8 @@ def cr_assignment(comp, df):
     elif comp == 'bkg_fakeL':
         out.append((bb, ('D',), 'model'))
     elif comp == 'bkg_other_TDTl':
-        one = np.isin(np.abs(bb['B0_mcPDG'].to_numpy()), (511, 521)) if 'B0_mcPDG' in bb else np.ones(len(bb), bool)
-        out.append((bb[one], ('D',), 'model'))
-        out.append((bb[~one], ('D', 'ell'), 'model'))
+        # a check category that must be empty (user, 2026-12-03); run_pipeline stops before this is reached
+        raise ValueError(f'bkg_other_TDTl has {len(df)} candidates: the truth classification is incomplete')
     else:                                                       # hadB, signal and normalization modes, other signal
         out.append((bb, ('D',), 'model'))
     return out
@@ -218,6 +217,11 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
     variables). edges: {channel: {(region, 'win'|'sb'): edges}}; default: Part A's rule on open_samples
     {channel: {region: DataFrame}} or, without them, on the samples themselves. priors: {(region, channel):
     {'n', 'delta', ...}}; default a placeholder width 0.15. Separate from the loading so that it is tested."""
+    bad = {(ch, r): len(s[r]['bkg_other_TDTl']) for ch, s in samples.items() for r in s
+           if s[r].get('bkg_other_TDTl') is not None and len(s[r]['bkg_other_TDTl'])}
+    if bad:                                    # must be empty: a check of the classification (user, 2026-12-03)
+        raise SystemExit(f'bkg_other_TDTl is not empty {bad}: the truth classification misses some candidates; '
+                         f'fix utilities.classify_mc_dict before running M5')
     model_table = model_table or bm.ModelTable()
     W = bm.ModelWeights(model_table)
     model = bt.SourceModel(None, None, model_table, components_json=bt.COMMON_JSON)

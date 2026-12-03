@@ -1414,7 +1414,7 @@ configuration of M5.1 every component other than comb and hadB was a fixed histo
    |---|---|---|
    | comb | both B | model |
    | hadB, signal and normalization modes (Dτν, D(\*)ℓν, D\*\*ℓν, gap; other signal) | the one B that made the D and the lepton | model (no separate contamination prior: r_SL, r_broad+gap and the c carry it) |
-   | other TDTl | by truth: one common B (\|B0_mcPDG\| = 511, 521) once, otherwise each side whose B is known | model |
+   | other TDTl | none: a check category that must contain no candidate (user, 2026-12-03); the driver stops if it is not empty | – |
    | fakeL (real D, misidentified lepton) | the B of the D | no extra prior; the misidentification systematic comes later from the PID fake-rate uncertainty of the Belle II framework (to-do) |
    | fakeD from BB̄ (`B0_isContinuumEvent == 0`) | the lepton's B, when the lepton is real | free, one per region and channel, fitted with D_M-sideband histograms of each region in the same fit (as in the SR fit) |
    | fakeTracks (BB̄) | none (one can't tell which particle is real) | prior 20 % |

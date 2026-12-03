@@ -323,12 +323,21 @@ def test_cr_assignment_and_auto_edges():
     assert got['$D\\ell\\nu$'] == [(('D',), 'model')]
     assert got['bkg_fakeD'] == [(('ell',), 'fakeD')] and got['bkg_fakeL'] == [(('D',), 'model')]
     assert got['bkg_fakeTracks'] == [(None, 'fakeTracks')] and got['bkg_continuum'] == [(None, 'qq')]
-    # other TDTl: one common B (|B0_mcPDG| = 511, 521) once, otherwise each side; qq events of any component
+    # qq events inside any component go to the continuum group
     o = s['bkg_combinatorial'].iloc[:10].copy()
-    o['B0_mcPDG'] = [511, -521, 300553, 0, 511, 421, -511, 521, 22, 511]
-    o.loc[o.index[-1], 'B0_isContinuumEvent'] = 1
-    a = drv.cr_assignment('bkg_other_TDTl', o)
-    assert [(len(x), sides, g) for x, sides, g in a] == [(1, None, 'qq'), (5, ('D',), 'model'), (4, ('D', 'ell'), 'model')]
+    o.loc[o.index[-3:], 'B0_isContinuumEvent'] = 1
+    a = drv.cr_assignment('bkg_combinatorial', o)
+    assert [(len(x), sides, g) for x, sides, g in a] == [(3, None, 'qq'), (7, ('D', 'ell'), 'model')]
+    # bkg_other_TDTl is a check category that must be empty (user, 2026-12-03): the pipeline stops otherwise
+    bad = {ch: {r: dict(_cr_samples(drv, r, 22, n_comb=400, n_hadb=100)) for r in ('CC-comb', 'WC-comb', 'SR')}
+           for ch in ('e',)}
+    bad['e']['CC-comb']['bkg_other_TDTl'] = o.iloc[:2]
+    try:
+        drv.run_pipeline(bad, 'x', model_table=ctx()['mt'])
+    except SystemExit as err:
+        assert 'bkg_other_TDTl' in str(err)
+    else:
+        raise AssertionError('a non-empty bkg_other_TDTl did not stop the pipeline')
     # priors: read with the real lgb_comb string (combinatorial_prob > 0.5), a stale cut stops the fit
     import tempfile
     import types
