@@ -1452,6 +1452,37 @@ as the prior width and δ as a per-bin shape variance; an entry whose selection 
 exist but were never checked: the script reports their statistics and flags entries with fewer than 100 data
 candidates.
 
+#### M5 first run on the ntuples (user, 2026-12-04; checked 2026-12-04)
+
+*Inputs committed by the user:* `BBbkg_weights/continuum_priors.json` (5a) and
+`BBbkg_weights/bbbar_c_nps_kinematic-2d_CC+WC_run1+run2.json` (5b). The yields CSV was not committed because
+`.gitignore` did not whitelist CSV files in `BBbkg_weights/` (line added 2026-12-04).
+
+*Continuum priors (off-resonance data / MC, Part A's measurement, at each region's cut):*
+
+| Region | e: R ± R_err, n, δ, data | μ: R ± R_err, n, δ, data |
+|---|---|---|
+| CC-comb | 1.085 ± 0.032, 0.085, 0.195, 1496 | 0.909 ± 0.046, 0.091, 0.168, 490 |
+| WC-comb | 1.095 ± 0.054, 0.095, 0.160, 577 | 1.036 ± 0.087, 0.087, 0.249, 186 |
+| SR | 1.111 ± 0.042, 0.111, 0.108, 969 | 0.969 ± 0.052, 0.052, 0.000, 449 |
+| WC-tight | 1.238 ± 0.081, 0.238, 0.295, 357 | 1.032 ± 0.099, 0.099, 0.151, 156 |
+
+The wrong-charge off-resonance trees have enough statistics for a normalization prior (WC-comb: 577 / 186 data
+candidates, R_err 5.4 / 8.7 %; none flagged `low_stat`); the μ shape term rests on 14 degrees of freedom. The
+off-resonance MissM2 extends to about −15 (known from Part A).
+
+*M5 result (Asimov, reference configuration with the addendum):* binning per region from Part A's rule (e.g. CC-comb
+window e: MissM2 −11.0 … 9.5, p_D_l 0.4 … 4.1, 20 × 20); 1018 whitened SR bins; 20 c eigen-NPs kept (the cap binds:
+97.6 % of the whitened variance; the first three carry 67 %, 13 %, 8 %), 10 named NPs, 34 parameter NPs (17 per
+channel); remainder yield below 0.05 % in the SR window, 0.25–0.37 % in the SR sidebands. Expected uncertainty of the
+tuned parameters (e / μ; prior in brackets): N₁ 0.037 / 0.045 (free), ε 0.050 / 0.058 (0.2), a 0.040 / 0.044 (free),
+N₂ 0.080 / 0.089 (0.13), θ 0.21 / 0.24 (0.35), r_SL 0.013 / 0.015 (0.05), r_broad+gap 0.056 / 0.078 (σ_ln 0.62),
+s_gap 0.13 (1), k_dds 0.26 / 0.28 (1), k_etapipi 0.23 / 0.27 (1), r_s 0.21 / 0.22 (0.25), k_d1 1.0 (1, no power),
+fakeD normalizations 1.2–1.8 %. The binned shapes constrain most parameters well beyond their priors (on the totals they
+stayed at the priors, M5.1 fact 2); this is the statistical expectation on MC and assumes the model describes the
+shapes, which the validation (design topic 7) must test. Still to see: the SR yield sizes of both blocks (printed by
+the driver, in the yields CSV) and the validation refits.
+
 ## 4. Piece 5: code layout and committed inputs
 
 *Context.* Step B1 was split into five pieces (old plan B.13; the list is now in `docs/B1_PIECE1_REVIEW.md`,

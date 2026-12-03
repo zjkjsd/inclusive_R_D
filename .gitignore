@@ -2,6 +2,7 @@
 *
 # Whitelist all directories
 !BBbkg_weights/
+!BBbkg_weights/*.csv
 !BDTs/
 !BDTs/LightGBM/
 !docs/
