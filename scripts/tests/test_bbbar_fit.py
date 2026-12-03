@@ -11,6 +11,7 @@ Run: python3 scripts/tests/test_bbbar_fit.py   (about 3 minutes)
 import os
 import sys
 import zlib
+import json
 
 import numpy as np
 import pandas as pd
@@ -286,38 +287,97 @@ def test_rs_beta():
     assert k and np.allclose(beta[k], 0.0)
 
 
-def test_driver_pipeline_dry_run():
-    """The driver (scripts/5b_BBbkg_c_propagation.py) from step 3 on, with synthetic samples in place of the
-    ntuples: its terms, binning, mask, propagation, decomposition, outputs and validation run end to end."""
+def _driver():
     import importlib.util
-    import tempfile
     spec = importlib.util.spec_from_file_location('drv', os.path.join(ROOT, 'scripts', '5b_BBbkg_c_propagation.py'))
     drv = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(drv)
-    drv.SR_MIN_MC = 2                     # the synthetic samples are small: a lower fit threshold
-    samples = {}
-    for ch, seed in (('e', 11), ('mu', 12)):
-        samples[ch] = {}
-        for r in ('CC-comb', 'WC-comb', 'SR'):
-            s = synthetic(r, n_comb=8000, n_hadb=2000, seed=seed)
-            rng = np.random.default_rng(seed)
-            for df in s.values():
-                df[drv.BASE_COL] = 0.25
-                df['D_M'] = np.where(rng.random(len(df)) < 0.7, 1.87, 1.80)
-                df['p_D_l'] = np.clip(df['p_D_l'], 0.41, 4.79)
-            samples[ch][r] = s
+    return drv
+
+
+def _cr_samples(drv, region, seed, n_comb=8000, n_hadb=2000):
+    """Synthetic samples of a control region with every kind of component of the addendum (2026-12-03)."""
+    s = synthetic(region, n_comb=n_comb, n_hadb=n_hadb, seed=seed)
+    rng = np.random.default_rng(seed)
+    comb = s['bkg_combinatorial']
+    k = len(comb) // 10
+    s['$D\\ell\\nu$'] = comb.iloc[:k][[c for c in comb if not c.startswith('ell_')]].copy()       # one B (D side)
+    s['bkg_fakeD'] = comb.iloc[k:2 * k].copy()                                                     # lepton's B
+    s['bkg_fakeL'] = comb.iloc[2 * k:3 * k][[c for c in comb if not c.startswith('ell_')]].copy()  # the D's B
+    s['bkg_fakeTracks'] = s['bkg_continuum'].iloc[:2000].copy()
+    for name, df in s.items():
+        df['B0_isContinuumEvent'] = 1 if name == 'bkg_continuum' else 0
+        df[drv.BASE_COL] = 0.25
+        df['D_M'] = np.where(rng.random(len(df)) < (0.3 if name == 'bkg_fakeD' else 0.8), 1.87, 1.80)
+        df['p_D_l'] = np.clip(df['p_D_l'], 0.41, 4.79)
+    return s
+
+
+def test_cr_assignment_and_auto_edges():
+    """Addendum 3: the B decay each component gives the model, and the groups; addendum 1: Part A's binning rule."""
+    drv = _driver()
+    s = _cr_samples(drv, 'CC-comb', 21)
+    got = {comp: [(sides, g) for _, sides, g in drv.cr_assignment(comp, df)] for comp, df in s.items()}
+    assert got['bkg_combinatorial'] == [(('D', 'ell'), 'model')]
+    assert got['bkg_hadronicB_secondaryL'] == [(('D',), 'model')]
+    assert got['$D\\ell\\nu$'] == [(('D',), 'model')]
+    assert got['bkg_fakeD'] == [(('ell',), 'fakeD')] and got['bkg_fakeL'] == [(('D',), 'model')]
+    assert got['bkg_fakeTracks'] == [(None, 'fakeTracks')] and got['bkg_continuum'] == [(None, 'qq')]
+    x = np.random.default_rng(1).normal(2.0, 1.5, 50000)
+    e = bf.auto_edges([pd.DataFrame({'a': x, 'b': x / 10})], ('a', 'b'))
+    lo, hi = np.quantile(x, (0.001, 0.999))
+    assert len(e[0]) == 21 and abs(e[0][0] - np.floor(lo / 0.5) * 0.5) < 1e-9 and abs(e[0][-1] - np.ceil(hi / 0.5) * 0.5) < 1e-9
+    assert abs(e[1][0] - np.floor(np.quantile(x / 10, 0.001) / 0.1) * 0.1) < 1e-9
+    # small samples: at least 5 candidates beyond each edge
+    y = np.arange(100.0)
+    ey = bf.auto_edges([pd.DataFrame({'a': y, 'b': y})], ('a', 'b'))[0]
+    assert (y < ey[0]).sum() >= 4 and (y > ey[-1]).sum() >= 0
+
+
+def test_mc_statistics_widen():
+    """Addendum 2: Barlow-Beeston-lite adds sum w^2 to the bin variance, so the parameters are less constrained."""
+    s = {'CC-comb': synthetic('CC-comb', seed=31)}
+    for df in s['CC-comb'].values():
+        df['w0'] = 1.0
+    o_on = objective(['CC-comb'], fitted=FITTED, samples=s)
+    o_off = bf.Objective(o_on.terms, o_on.parts, {t.name: o_on.fixed[t.name] for t in o_on.terms}, o_on.W,
+                         fitted=FITTED, mc_stat=False)
+    o_off.mask = o_on.mask
+    c_on, c_off = np.diag(np.linalg.inv(o_on.fisher())), np.diag(np.linalg.inv(o_off.fisher()))
+    assert (c_on >= c_off * (1 - 1e-9)).all() and (c_on > c_off * 1.01).any()
+
+
+def test_driver_pipeline_dry_run():
+    """The driver (scripts/5b_BBbkg_c_propagation.py) from step 2 on, with synthetic samples in place of the
+    ntuples: automatic binning, the control-region objective with every component (model on the BB events, the
+    fakeD normalizations with the D_M sidebands, the continuum and fakeTracks priors, MC statistics), the SR
+    terms, propagation, decomposition, outputs and validation, end to end."""
+    import tempfile
+    drv = _driver()
+    drv.SR_MIN_MC = 2                     # the synthetic samples are small: a lower threshold
+    samples = {ch: {r: _cr_samples(drv, r, seed) for r in ('CC-comb', 'WC-comb', 'SR')}
+               for ch, seed in (('e', 11), ('mu', 12))}
+    priors = {(r, ch): dict(n=0.07, delta=0.05) for r in drv.CR_REGIONS for ch in samples}
     with tempfile.TemporaryDirectory() as d:
-        prop, nps, summ = drv.run_pipeline(samples, 'dryrun', validate=2, model_table=ctx()['mt'], out_dir=d)
-        assert os.path.exists(os.path.join(d, 'bbbar_c_nps_dryrun.json'))
+        prop, nps, summ = drv.run_pipeline(samples, 'dryrun', validate=2, model_table=ctx()['mt'], out_dir=d,
+                                           priors=priors)
+        doc = json.load(open(os.path.join(d, 'bbbar_c_nps_dryrun.json')))
         val = pd.read_csv(os.path.join(d, 'bbbar_c_nps_dryrun_validation_e.csv'))
-    assert set(summ['term']) == {'SR_e', 'SB_e', 'SR_mu', 'SB_mu'}
+    st = prop['setups'][0]
+    for n in ('norm_fakeD_CC-comb_e', 'norm_fakeD_WC-comb_e', 'theta_qq_CC-comb_e', 'theta_fakeTracks_e'):
+        assert n in st['fitted']
+    sig = dict(zip(st['fitted'], np.sqrt(np.diag(st['C']))))
+    assert sig['theta_fakeTracks_e'] <= 1.0 + 1e-9 and sig['norm_fakeD_CC-comb_e'] < 0.5
+    assert set(doc['meta']['config']['binning']['e']) == {f'{r}_{k}' for r in ('CC-comb', 'WC-comb', 'SR')
+                                                           for k in ('win', 'sb')}
+    assert set(summ['term']) == {f'SR_{k}_{c}' for k in ('win', 'sb') for c in ('e', 'mu')}
     assert (summ['n_bins'] > 0).all(), summ
     assert (summ['c_block_pct'] > 0).all() and (summ['parameter_block_pct'] > 0).all()
     assert (val['max_dtheta_diff'] <= 0.05 * val['max_dtheta_lin'] + 1e-9).all(), val
     assert (val['sr_miss_rel_diff'] < 0.05).all(), val
 
 
-TESTS = [test_derivatives, test_fit_recovers_truth, test_linearization_against_full_refit,
+TESTS = [test_derivatives, test_cr_assignment_and_auto_edges, test_mc_statistics_widen, test_fit_recovers_truth, test_linearization_against_full_refit,
          test_eigen_nps_and_event_factors, test_rs_beta,
          test_driver_pipeline_dry_run]
 

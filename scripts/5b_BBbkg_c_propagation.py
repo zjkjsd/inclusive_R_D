@@ -1,29 +1,30 @@
 """M5 driver: propagate the uncertainties of the decay-line corrections c through the linearized BBbar tuning
 into eigen-NPs for the SR comb + hadB templates (step B1 model code, point M5; docs/B1_MODEL_CODE_REVIEW.md,
-section 3.5, decisions M5.1-M5.5 of 2026-12-02).
+section 3.5: decisions M5.1-M5.5 of 2026-12-02 and the addendum of 2026-12-03).
 
 Run by the analyst on the ntuples (Belle II rule: data and MC are not passed to agents):
 
-    python3 scripts/5b_BBbkg_c_propagation.py --channels e mu --runs run1 run2
+    python3 scripts/5a_continuum_priors.py                      # once per region cut (stored, reused)
+    python3 scripts/5b_BBbkg_c_propagation.py --channels e mu --runs run1 run2 --validate 0
 
-What it does, per lepton channel (one tuning fit each, as today):
-  1. loads MC of CC-comb (MC_<ch>_comb tree, lgb_comb -> BCS), WC-comb (B0_wc_<ch> tree, lgb_comb -> BCS) and the
-     SR (MC_<ch>_loose tree, lgb_tight -> BCS), each as its plotting notebook does (PID weights everywhere,
-     no pi0 weights)
-     (Notebooks/Plotting/6_Plot_BBbkg_*, 5_Plot_WC_*, 3_Plot_norm_*), run1 and run2 together;
-  2. classifies every comb and hadB B decay with bbbar_model (M1) and keeps every other MC component as a fixed
-     histogram;
-  3. builds the shared objective (bbbar_fit) of the reference configuration of M5.1: CC-comb + WC-comb,
-     B0_recMissM2 (20 bins, -4..10) x p_D_l (20 bins, 0.2..4), D_M window, all M2 parameters but nu_nonres, the
-     M2 priors; and the SR terms: D_M window and D_M sidebands with the binning of the SR fit notebook, the SR
-     selected as in Part A (offline cut, lgb_tight -> BCS, no D* veto), the bins with at least 10 expected events;
-  4. linearizes at the start values (Asimov), propagates every M4 source (bbbar_toys.propagate), decomposes
-     (eigen_nps), and writes BBbkg_weights/bbbar_c_nps_<tag>.json and <tag>_yields.csv (aggregated numbers
-     only; may be committed);
-  5. with --validate N, does N full nonlinear refits with shifted c per channel (the agreed validation).
+Per lepton channel (one tuning fit each, as today):
+  1. loads CC-comb (MC_<ch>_comb / Data_<ch>_comb, lgb_comb -> BCS on the stored probabilities), WC-comb
+     (B0_wc_<ch>, BDT evaluated, lgb_comb -> BCS) and the SR (MC_<ch>_loose, BDT evaluated, lgb_tight -> BCS, MC
+     only), as the plotting notebooks do; PID weights, MC x 0.25, run1 + run2;
+  2. binning (addendum 1): Part A's automatic rule (bbbar_fit.auto_edges) per region from the BCS candidates of
+     its tree without a BDT cut, data and MC together (SR: MC only), D_M window and D_M sidebands separately;
+     events beyond the edges in the edge bins. The binning is written to the outputs;
+  3. the tuning objective (addendum 3): in CC-comb and WC-comb the BBbar model weights every BB event whose B
+     decays are known (comb: both B; hadB, signal and normalization modes, other signal: their one B; other TDTl:
+     by truth; fakeL: the D's B; fakeD: the lepton's B), all qq events (B0_isContinuumEvent == 1) get the
+     continuum prior of their region (from 5a_continuum_priors.py), BB fakeTracks a 20 % prior, BB fakeD a free
+     normalization per region fitted with the region's D_M sidebands; Barlow-Beeston-lite MC statistics
+     (addendum 2); all M2 parameters but nu_nonres; in the SR the model acts on comb + hadB only;
+  4. linearizes at the start values (Asimov), propagates every M4 source, decomposes, writes
+     BBbkg_weights/bbbar_c_nps_<tag>.json and <tag>_yields.csv (aggregated numbers only; may be committed);
+  5. with --validate N: N full nonlinear refits with shifted c per channel.
 
-Needs: uproot, numpy, pandas, lightgbm (the WC and SR notebooks evaluate the BDT); the paths of the notebooks
-are the defaults (--samples-dir, --wc-dir).
+Needs: uproot, numpy, pandas, lightgbm.
 """
 import argparse
 import datetime
@@ -41,82 +42,234 @@ import bbbar_fit as bf            # noqa: E402
 import bbbar_model as bm          # noqa: E402
 import bbbar_toys as bt           # noqa: E402
 
-MC_SCALE = 0.25                   # MC luminosity is 4x data (5_BBbkg_weights_optuna_minuit.py LUMINOSITY_SCALE)
+MC_SCALE = 0.25                   # MC luminosity is 4x data
 PID_COL = 'total_PIDweight'
 BASE_COL = 'm5_base_weight'
 D_WINDOW = '1.855 < D_M < 1.885'
 D_SIDEBANDS = '(D_M < 1.85) or (1.9 < D_M)'
-TUNE_BINS = (np.linspace(-4.0, 10.0, 21), np.linspace(0.2, 4.0, 21))
-# the SR fit binning (Notebooks/3_fitting_cabinetry_2d_SR.ipynb, Notebooks/Plotting/3_Plot_norm_*)
-SR_MM2 = np.concatenate((np.linspace(-2.5, 2.5, 11), np.linspace(2.8, 10, 31)))
-SR_PDL = np.concatenate(([0.4, 0.6, 0.8], np.linspace(1, 3, 41), [3.1, 3.2, 3.3, 3.4, 3.6, 3.8, 4, 4.2, 4.4, 4.6, 4.8]))
-SB_MM2 = np.linspace(-2.5, 10, 21)
-SB_PDL = np.linspace(0.4, 4.8, 21)
-SR_MIN_MC = 10                    # M5's own SR bin rule: total expected events (all MC, base weights) >= 10;
-                                  # the SR fit is preliminary (user, 2026-12-03), B10 uses the fit's final mask
+VARIABLES = ('B0_recMissM2', 'p_D_l')
+SR_MIN_MC = 10                    # M5's SR bin rule: total expected events (all MC, base weights) >= 10
+CR_REGIONS = ('CC-comb', 'WC-comb')
+CHARGE = {'CC-comb': 'CC', 'WC-comb': 'WC', 'SR': 'CC', 'WC-tight': 'WC'}
+FAKE_TRACKS_WIDTH = 0.20          # addendum 3 (user, 2026-12-03)
+PRIORS_JSON = os.path.join(ROOT, 'BBbkg_weights', 'continuum_priors.json')
+QQ_COL = 'B0_isContinuumEvent'
 
 
-def _load(paths, tree, util, uproot, extra_cut=None):
-    cut = util.offline_cut if not extra_cut else f'{util.offline_cut} & {extra_cut}'
-    return uproot.concatenate([f'{p}:{tree}' for p in paths], library='pd', cut=cut,
+# ------------------------------------------------------------------------------------------------
+# loading (on the analyst's machine)
+# ------------------------------------------------------------------------------------------------
+def _load(paths, tree, util, uproot):
+    return uproot.concatenate([f'{p}:{tree}' for p in paths], library='pd', cut=util.offline_cut,
                               filter_branch=lambda b: b.name in util.all_relevant_variables)
 
 
-def load_region(region, run, ch, args, util, uproot):
-    """MC of one region, run and channel, as the plotting notebooks load and select it (cut -> BCS)."""
+def region_cut(region, util):
+    return util.lgb_tight if region in ('SR', 'WC-tight') else util.lgb_comb
+
+
+def load_region(region, run, ch, args, util, uproot, data=False):
+    """(selected, open) candidates of one region, run and channel: the region's cut -> BCS, and BCS without a
+    BDT cut (the reference sample of the automatic binning). MC gets BASE_COL; data None for the SR."""
     bdt_file = os.path.join(args.samples_dir, f'4S_{run}_deimos_BDT_{ch}_3.root')
-    if region == 'CC-comb':                                   # 6_Plot_BBbkg_*: stored probabilities
-        df = _load([bdt_file], f'MC_{ch}_comb', util, uproot)
+    if region == 'CC-comb':
+        df = _load([bdt_file], f'{"Data" if data else "MC"}_{ch}_comb', util, uproot)
         util.add_derived_variables([df])
-        df = util.apply_mva_bcs(df, util.training_variables, util.lgb_comb, library=None)
-    elif region == 'WC-comb':                                 # 5_Plot_WC_*: BDT evaluated on the WC tree
-        paths = sorted(glob.glob(os.path.join(args.wc_dir.format(run=run), '*.root')))
+        lib, kw = None, {}
+    elif region == 'WC-comb':
+        paths = ([os.path.join(args.samples_dir, 'Data', f'4S_{run}_deimos_1.root')] if data else
+                 sorted(glob.glob(os.path.join(args.wc_dir.format(run=run), '*.root'))))
         df = _load(paths, f'B0_wc_{ch}', util, uproot)
         util.add_derived_variables([df])
-        df = util.apply_mva_bcs(df, util.training_variables, util.lgb_comb, library='lgbm', model='multiclass')
-    elif region == 'SR':                                      # 3_Plot_norm_* and Part A: offline cut, BDT evaluated,
-        # lgb_tight -> BCS (the decided chain; no D* veto, as Part A and the SR sample tables; user, 2026-12-03)
+        lib, kw = 'lgbm', dict(model='multiclass')
+    elif region == 'SR':
+        if data:
+            return None, None                                  # blind
         df = _load([bdt_file], f'MC_{ch}_loose', util, uproot)
-        df = util.apply_mva_bcs(df, util.training_variables, util.lgb_tight, library='lgbm', model='multiclass')
+        lib, kw = 'lgbm', dict(model='multiclass')
     else:
         raise ValueError(region)
-    df = util.apply_pid_corrections(df=df, run=run, channel=ch, corr_col_name=PID_COL)
-    # PID weights in every region (the control regions compare data and MC; the SR uses the same MC weighting so
-    # that the transfer is consistent); no pi0 weights (not ready, only for the D* veto region; user, 2026-12-03)
-    df[BASE_COL] = df[PID_COL].to_numpy(dtype=float) * MC_SCALE
-    return df
+    sel = util.apply_mva_bcs(df, util.training_variables, region_cut(region, util), library=lib, **kw)
+    opn = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library=None)
+    if not data:                                               # the open sample stays unweighted (binning only)
+        sel = util.apply_pid_corrections(df=sel, run=run, channel=ch, corr_col_name=PID_COL)
+        sel[BASE_COL] = sel[PID_COL].to_numpy(dtype=float) * MC_SCALE
+    return sel, opn
 
 
 def samples_of(region, ch, args, util, uproot, model):
-    frames = [load_region(region, run, ch, args, util, uproot) for run in args.runs]
-    df = pd.concat(frames, ignore_index=True)
+    """Classified MC samples {component: DataFrame} of a region (every component classified with both sides) and
+    the open reference candidates (MC and, outside the SR, data) for the binning."""
+    mc, opn = [], []
+    for run in args.runs:
+        s, o = load_region(region, run, ch, args, util, uproot)
+        mc.append(s)
+        opn.append(o[list(VARIABLES) + ['D_M']])
+        if region != 'SR' and not args.no_data_binning:
+            _, od = load_region(region, run, ch, args, util, uproot, data=True)
+            opn.append(od[list(VARIABLES) + ['D_M']])
+    df = pd.concat(mc, ignore_index=True)
     samples = util.classify_mc_dict(df, ch, template=False)
-    bm.classify_samples(samples, model)
-    return samples
+    scope = {comp: ('D', 'ell') for comp in samples if comp != 'bkg_continuum'} if region != 'SR' else None
+    bm.classify_samples(samples, model, scope=scope)
+    return samples, pd.concat(opn, ignore_index=True)
 
 
-def build_objective(terms_samples, W, min_mc):
-    terms, parts, fixed, raw = [], {}, {}, {}
-    for term, samples in terms_samples:
-        parts[term.name] = bf.make_parts(term, samples, BASE_COL)
-        fixed[term.name], raw[term.name] = bf.fixed_histogram(term, samples, BASE_COL)
-        for p in parts[term.name]:
-            np.add.at(raw[term.name], p.bins, 1.0)
-        terms.append(term)
-    return bf.Objective(terms, parts, fixed, W, raw_mc=raw, min_mc=min_mc), raw
+def read_continuum_priors(path, util, channels, regions=CR_REGIONS, placeholder=None):
+    """{(region, channel): entry} from 5a_continuum_priors.py, checked against the regions' current cuts."""
+    import bdt_cut_optimization as bco
+    doc = json.load(open(path)) if os.path.exists(path) else {'entries': {}}
+    out = {}
+    for region in regions:
+        cut = bco.theta_to_cut(bco.as_theta(region_cut(region, util)))
+        for ch in channels:
+            e = doc['entries'].get(f'{region}|{ch}')
+            if e is not None and bco.theta_to_cut(bco.as_theta(e['selection'])) == cut:
+                out[(region, ch)] = e
+            elif placeholder is not None:
+                print(f'WARNING: no continuum prior for {region} {ch} at the cut {cut}: placeholder width {placeholder}')
+                out[(region, ch)] = dict(n=placeholder, delta=0.0, selection=cut, placeholder=True)
+            else:
+                raise SystemExit(f'no continuum prior for {region} {ch} at the current cut {cut} in {path}: run '
+                                 f'scripts/5a_continuum_priors.py (or pass --continuum-placeholder WIDTH)')
+    return out
 
 
-def sr_fit_mask(term, samples):
-    """M5's SR bins: total expected events of all MC components (base weights) >= SR_MIN_MC."""
-    h = np.zeros(term.n_bins)
-    for comp, df in samples.items():
-        if df is None or not len(df):
-            continue
-        d = df.query(term.cut) if term.cut else df
-        b = term.bin_index(d)
-        ok = b >= 0
-        np.add.at(h, b[ok], d[BASE_COL].to_numpy(dtype=float)[ok])
-    return h >= SR_MIN_MC
+# ------------------------------------------------------------------------------------------------
+# objectives (testable without the ntuples)
+# ------------------------------------------------------------------------------------------------
+def cr_assignment(comp, df):
+    """[(sub-frame, sides, group)] of one component of a control region (addendum 3); sides None = fixed."""
+    qq = df[QQ_COL].to_numpy() == 1 if QQ_COL in df else np.full(len(df), comp == 'bkg_continuum')
+    out = []
+    if qq.any():
+        out.append((df[qq], None, 'qq'))
+    bb = df[~qq]
+    if not len(bb):
+        return out
+    if comp == 'bkg_fakeTracks':
+        out.append((bb, None, 'fakeTracks'))
+    elif comp == 'bkg_combinatorial':
+        out.append((bb, ('D', 'ell'), 'model'))
+    elif comp == 'bkg_fakeD':
+        out.append((bb, ('ell',), 'fakeD'))
+    elif comp == 'bkg_fakeL':
+        out.append((bb, ('D',), 'model'))
+    elif comp == 'bkg_other_TDTl':
+        one = np.isin(np.abs(bb['B0_mcPDG'].to_numpy()), (511, 521)) if 'B0_mcPDG' in bb else np.ones(len(bb), bool)
+        out.append((bb[one], ('D',), 'model'))
+        out.append((bb[~one], ('D', 'ell'), 'model'))
+    else:                                                       # hadB, signal and normalization modes, other signal
+        out.append((bb, ('D',), 'model'))
+    return out
+
+
+def build_cr_objective(ch, samples_by_region, edges, priors, W):
+    """The tuning objective of one channel: per CC-comb / WC-comb a D_M-window and a D_M-sideband term."""
+    terms, parts, fixed, fixed_w2, raw, norms = [], {}, {}, {}, {}, []
+    for region in CR_REGIONS:
+        s = samples_by_region[region]
+        for kind, cut in (('win', D_WINDOW), ('sb', D_SIDEBANDS)):
+            t = bf.Term(f'{region}_{kind}_{ch}', region, VARIABLES, edges[(region, kind)], cut=cut, fold_overflow=True)
+            parts[t.name], fixed[t.name], fixed_w2[t.name], raw[t.name] = [], {}, {}, np.zeros(t.n_bins)
+            for comp, df in s.items():
+                if df is None or not len(df):
+                    continue
+                for sub, sides, group in cr_assignment(comp, df):
+                    g = f'{group}_{region}' if group in ('qq', 'fakeD') else group
+                    if sides is None or any(f'{x}_m_class' not in sub for x in sides):
+                        h, w2, rr = bf.histogram(t, sub, BASE_COL)
+                        fixed[t.name][g] = fixed[t.name].get(g, 0) + h
+                        fixed_w2[t.name][g] = fixed_w2[t.name].get(g, 0) + w2
+                    else:
+                        p = bf.make_part(t, sub, BASE_COL, comp, sides, g)
+                        parts[t.name].append(p)
+                        rr = np.bincount(p.bins, minlength=t.n_bins).astype(float)
+                    raw[t.name] += rr
+            terms.append(t)
+        pr = priors[(region, ch)]
+        norms.append(bf.Norm(f'norm_fakeD_{region}_{ch}', (f'fakeD_{region}',), 'free'))
+        norms.append(bf.Norm(f'theta_qq_{region}_{ch}', (f'qq_{region}',), 'normsys', width=float(pr['n']),
+                             shape=float(pr.get('delta', 0.0) or 0.0)))
+    norms.append(bf.Norm(f'theta_fakeTracks_{ch}', ('fakeTracks',), 'normsys', width=FAKE_TRACKS_WIDTH))
+    return bf.Objective(terms, parts, fixed, W, raw_mc=raw, min_mc=1, norms=norms, fixed_w2=fixed_w2)
+
+
+def build_sr_objective(ch, sr_samples, edges, tune, W):
+    """The SR terms (D_M window and sidebands): the model on comb + hadB only; the rest fixed (statistics)."""
+    terms, parts, fixed, masks = [], {}, {}, {}
+    for kind, cut in (('win', D_WINDOW), ('sb', D_SIDEBANDS)):
+        t = bf.Term(f'SR_{kind}_{ch}', 'SR', VARIABLES, edges[('SR', kind)], cut=cut, fold_overflow=True)
+        parts[t.name] = bf.make_parts(t, sr_samples, BASE_COL)
+        fixed[t.name], _ = bf.fixed_histogram(t, sr_samples, BASE_COL)
+        total = fixed[t.name].copy()
+        for p in parts[t.name]:
+            np.add.at(total, p.bins, p.base)
+        masks[t.name] = total >= SR_MIN_MC
+        terms.append(t)
+    sr = bf.Objective(terms, parts, fixed, W, min_mc=0, fitted=tune.fitted, theta0=tune.theta0, mc_stat=False)
+    return sr, masks
+
+
+def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra_config=None, edges=None,
+                 priors=None, open_samples=None):
+    """Steps 2-5 on classified samples {channel: {region: {component: DataFrame}}} (with BASE_COL, D_M and the fit
+    variables). edges: {channel: {(region, 'win'|'sb'): edges}}; default: Part A's rule on open_samples
+    {channel: {region: DataFrame}} or, without them, on the samples themselves. priors: {(region, channel):
+    {'n', 'delta', ...}}; default a placeholder width 0.15. Separate from the loading so that it is tested."""
+    model_table = model_table or bm.ModelTable()
+    W = bm.ModelWeights(model_table)
+    model = bt.SourceModel(None, None, model_table, components_json=bt.COMMON_JSON)
+    setups, all_edges = [], {}
+    for ch, s in samples.items():
+        e = (edges or {}).get(ch)
+        if e is None:
+            e = {}
+            for region in CR_REGIONS + ('SR',):
+                ref = (open_samples or {}).get(ch, {}).get(region)
+                frames = [ref] if ref is not None else [d for d in s[region].values() if d is not None and len(d)]
+                for kind, cut in (('win', D_WINDOW), ('sb', D_SIDEBANDS)):
+                    e[(region, kind)] = bf.auto_edges([f.query(cut) for f in frames], VARIABLES)
+        all_edges[ch] = e
+        pr = priors or {(r, ch): dict(n=0.15, delta=0.0, placeholder=True) for r in CR_REGIONS}
+        tune = build_cr_objective(ch, s, e, pr, W)
+        sr, masks = build_sr_objective(ch, s['SR'], e, tune, W)
+        setups.append(dict(channel=ch, tune=tune, sr=sr, sr_mask=masks))
+        print(f'  {ch}: tuning bins in the fit {[int(m.sum()) for m in tune.mask.values()]}; SR bins '
+              f'{[int(m.sum()) for m in masks.values()]}')
+    print('propagating')
+    prop = bt.propagate(setups, model)
+    nps = bt.eigen_nps(prop, model)
+    out_dir = out_dir or os.path.join(ROOT, 'BBbkg_weights')
+    out_json = os.path.join(out_dir, f'bbbar_c_nps_{tag}.json')
+    out_csv = out_json.replace('.json', '_yields.csv')
+    binning = {ch: {f'{r}_{k}': [np.asarray(x).tolist() for x in v] for (r, k), v in e.items()}
+               for ch, e in all_edges.items()}
+    config = dict(channels=list(samples), tuning_regions=list(CR_REGIONS), variables=list(VARIABLES),
+                  binning=binning, binning_rule='Part A auto_cr_bins (quantiles 0.1-99.9 %, steps 0.5 / 0.1, '
+                                               '20 x 20, overflow folded), open-cut BCS candidates',
+                  d_window=D_WINDOW, d_sidebands=D_SIDEBANDS, sr_min_expected=SR_MIN_MC,
+                  fitted=list(setups[0]['tune'].fitted) if setups else [], mc_scale=MC_SCALE,
+                  mc_statistics='Barlow-Beeston-lite', fake_tracks_width=FAKE_TRACKS_WIDTH,
+                  continuum_priors={f'{r}|{c}': v for (r, c), v in (priors or {}).items()},
+                  **(extra_config or {}))
+    bt.write_np_outputs(prop, nps, model, out_json, out_csv, config=config, date=datetime.date.today().isoformat())
+    print(f'wrote {out_json} and {out_csv}')
+    summ = summary(prop, nps)
+    with pd.option_context('display.width', 200, 'display.float_format', '{:.4g}'.format):
+        print(summ.to_string(index=False))
+        print(f'c eigen-NPs kept: {len(nps["c_nps"])} ({100 * nps["kept_fraction"]:.2f} % of the whitened variance); '
+              f'named NPs: {len(nps["named_nps"])}; parameter NPs: {len(nps["par_nps"])}')
+        print('remainder (yield, relative):', json.dumps({k: round(v['sigma_rel'], 6) for k, v in nps['remainder'].items()}))
+        for st in prop['setups']:
+            print(f'tuned-parameter sigma ({st["channel"]}):',
+                  {n: round(float(np.sqrt(st['C'][i, i])), 4) for i, n in enumerate(st['fitted'])})
+        for i in range(len(setups)) if validate else ():
+            v = bt.validate_refits(prop, setups, model, n_sources=validate, setup_index=i)
+            print(f'validation, channel {setups[i]["channel"]}:')
+            print(v.to_string(index=False))
+            v.to_csv(out_json.replace('.json', f'_validation_{setups[i]["channel"]}.csv'), index=False)
+    return prop, nps, summ
 
 
 def summary(prop, nps):
@@ -145,6 +298,10 @@ def main(argv=None):
     ap.add_argument('--runs', nargs='+', default=['run1', 'run2'])
     ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
     ap.add_argument('--wc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_{run}_deimos_1')
+    ap.add_argument('--priors', default=PRIORS_JSON, help='continuum priors of 5a_continuum_priors.py')
+    ap.add_argument('--continuum-placeholder', type=float, default=None,
+                    help='use this width where no stored continuum prior matches the cut (otherwise stop)')
+    ap.add_argument('--no-data-binning', action='store_true', help='automatic binning from MC only')
     ap.add_argument('--tag', default='kinematic-2d_CC+WC_run1+run2')
     ap.add_argument('--validate', type=int, default=3, help='full nonlinear refits per channel (0: none)')
     args = ap.parse_args(argv)
@@ -152,58 +309,15 @@ def main(argv=None):
     import utilities as util
 
     model_table = bm.ModelTable()
-    samples = {}
+    priors = read_continuum_priors(args.priors, util, args.channels, placeholder=args.continuum_placeholder)
+    samples, opens = {}, {}
     for ch in args.channels:
         print(f'channel {ch}: loading')
-        samples[ch] = {r: samples_of(r, ch, args, util, uproot, model_table) for r in ('CC-comb', 'WC-comb', 'SR')}
-    run_pipeline(samples, args.tag, args.validate, model_table,
-                 extra_config=dict(runs=args.runs))
-
-
-def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra_config=None):
-    """Steps 3-5 on classified samples {channel: {region: {component: DataFrame}}} (the DataFrames carry
-    BASE_COL, D_M and the fit variables). Separate from the loading so that it is tested on synthetic samples."""
-    model_table = model_table or bm.ModelTable()
-    W = bm.ModelWeights(model_table)
-    model = bt.SourceModel(None, None, model_table, components_json=bt.COMMON_JSON)
-    setups = []
-    for ch, s in samples.items():
-        tune_terms = [(bf.Term(f'{r}_{ch}', r, ('B0_recMissM2', 'p_D_l'), TUNE_BINS, cut=D_WINDOW), s[r])
-                      for r in ('CC-comb', 'WC-comb')]
-        sr_terms = [(bf.Term(f'SR_{ch}', 'SR', ('B0_recMissM2', 'p_D_l'), (SR_MM2, SR_PDL), cut=D_WINDOW), s['SR']),
-                    (bf.Term(f'SB_{ch}', 'SR', ('B0_recMissM2', 'p_D_l'), (SB_MM2, SB_PDL), cut=D_SIDEBANDS), s['SR'])]
-        tune, _ = build_objective(tune_terms, W, min_mc=1)
-        sr, _ = build_objective(sr_terms, W, min_mc=0)
-        sr_mask = {t.name: sr_fit_mask(t, samp) for t, samp in sr_terms}
-        setups.append(dict(channel=ch, tune=tune, sr=sr, sr_mask=sr_mask))
-        print(f'  {ch}: tuning bins in the fit {[int(m.sum()) for m in tune.mask.values()]}; SR bins '
-              f'{[int(m.sum()) for m in sr_mask.values()]}')
-    print('propagating')
-    prop = bt.propagate(setups, model)
-    nps = bt.eigen_nps(prop, model)
-    out_dir = out_dir or os.path.join(ROOT, 'BBbkg_weights')
-    out_json = os.path.join(out_dir, f'bbbar_c_nps_{tag}.json')
-    out_csv = out_json.replace('.json', '_yields.csv')
-    config = dict(channels=list(samples), tuning_regions=['CC-comb', 'WC-comb'],
-                  tuning_variables=['B0_recMissM2', 'p_D_l'], tuning_bins=[b.tolist() for b in TUNE_BINS],
-                  d_window=D_WINDOW, sr_terms=['SR (D_M window)', 'SB (D_M sidebands)'],
-                  sr_mask=f'total expected events (all MC, base weights) >= {SR_MIN_MC}',
-                  sr_selection='offline_cut, lgb_tight -> BCS (no D* veto)', weights='PID x 0.25, no pi0 weights',
-                  fitted=list(bf.DEFAULT_FITTED), mc_scale=MC_SCALE, **(extra_config or {}))
-    bt.write_np_outputs(prop, nps, model, out_json, out_csv, config=config, date=datetime.date.today().isoformat())
-    print(f'wrote {out_json} and {out_csv}')
-    summ = summary(prop, nps)
-    with pd.option_context('display.width', 200, 'display.float_format', '{:.4g}'.format):
-        print(summ.to_string(index=False))
-        print(f'c eigen-NPs kept: {len(nps["c_nps"])} ({100 * nps["kept_fraction"]:.2f} % of the whitened variance); '
-              f'named NPs: {len(nps["named_nps"])}; parameter NPs: {len(nps["par_nps"])}')
-        print('remainder (yield, relative):', json.dumps({k: round(v['sigma_rel'], 6) for k, v in nps['remainder'].items()}))
-        for i in range(len(setups)) if validate else ():
-            v = bt.validate_refits(prop, setups, model, n_sources=validate, setup_index=i)
-            print(f'validation, channel {setups[i]["channel"]}:')
-            print(v.to_string(index=False))
-            v.to_csv(out_json.replace('.json', f'_validation_{setups[i]["channel"]}.csv'), index=False)
-    return prop, nps, summ
+        samples[ch], opens[ch] = {}, {}
+        for r in CR_REGIONS + ('SR',):
+            samples[ch][r], opens[ch][r] = samples_of(r, ch, args, util, uproot, model_table)
+    run_pipeline(samples, args.tag, args.validate, model_table, extra_config=dict(runs=args.runs),
+                 priors=priors, open_samples=opens)
 
 
 if __name__ == '__main__':

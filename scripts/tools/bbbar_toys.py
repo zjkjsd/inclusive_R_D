@@ -667,7 +667,7 @@ def propagate(setups, model, use_rs_beta=True, f_s=RS_FS):
         G = np.zeros((len(tune.fitted), len(model.names)))
         for t in tune.terms:
             m = tune.mask[t.name]
-            v = nus[t.name][m][:, None]
+            v = tune.variance(t, nus[t.name], p0)[m][:, None]        # nu + MC statistics + shape terms
             Jth = tune._shape_jac(t, nus[t.name], Jt[t.name])[m]
             Jz = tune._shape_jac(t, nus[t.name], Jr[t.name] @ model.A)[m]
             G += t.alpha * Jth.T @ (Jz / v)
@@ -686,7 +686,7 @@ def propagate(setups, model, use_rs_beta=True, f_s=RS_FS):
             mask = st.get('sr_mask', {}).get(t.name)
             for comp in sorted({p.component for p in sr.parts.get(t.name, ())}):
                 sub = Objective_view(sr, t, comp)
-                nu_c = sub.nu_term(t, p0) - sr.fixed[t.name]
+                nu_c = sub.nu_term(t, p0)
                 Jp = sub.jac_theta(p0)[t.name]
                 Jz = sub.jac_rows(p0)[t.name] @ model.A
                 D = Jz - Jp @ (Delta - B)                      # truth - prediction, per source sigma
@@ -700,17 +700,16 @@ def propagate(setups, model, use_rs_beta=True, f_s=RS_FS):
 
 
 class Objective_view:
-    """The parts of one component of one term of an Objective (fixed histogram kept, so that nu_term minus
-    the fixed histogram is that component)."""
+    """The Parts of one component of one term of an Objective (nu_term is that component alone)."""
 
     def __init__(self, obj, term, component):
         self.o, self.t = obj, term
         self.parts = {term.name: [p for p in obj.parts.get(term.name, ()) if p.component == component]}
 
     def nu_term(self, t, p):
-        h = self.o.fixed[t.name].copy()
+        h = np.zeros(t.n_bins)
         for part in self.parts[t.name]:
-            np.add.at(h, part.bins, part.base * self.o.event_weights(part, p))
+            np.add.at(h, part.bins, self.o.group_scale(part.group, p) * part.base * self.o.event_weights(part, p))
         return h
 
     def jac_theta(self, p, step=None):
@@ -719,14 +718,15 @@ class Objective_view:
         J = np.zeros((self.t.n_bins, len(self.o.fitted)))
         for j, n in enumerate(self.o.fitted):
             up, dn = dict(p), dict(p)
-            up[n] += step
-            dn[n] -= step
+            up[n] = up.get(n, 0.0) + step
+            dn[n] = dn.get(n, 0.0) - step
             J[:, j] = (self.nu_term(self.t, up) - self.nu_term(self.t, dn)) / (2 * step)
         return {self.t.name: J}
 
     def jac_rows(self, p):
         import bbbar_fit as bf
-        return {self.t.name: bf.jac_rows_term(self.parts[self.t.name], self.o.W, self.t, p, len(self.o.W.model.table))}
+        return {self.t.name: bf.jac_rows_term(self.parts[self.t.name], self.o.W, self.t, p,
+                                              len(self.o.W.model.table), self.o.group_scale)}
 
 
 def eigen_nps(prop, model, keep=KEEP_FRACTION, max_nps=MAX_NPS):
@@ -936,7 +936,7 @@ def _shift_parts(parts, model, z):
             c = df[f'{s_}_m_c'].to_numpy(dtype=float).copy()
             c[ok] = c[ok] + dc[r[ok]]
             df[f'{s_}_m_c'] = c
-        out.append(bf.Part(p.component, df, p.base, p.bins, p.sides))
+        out.append(bf.Part(p.component, df, p.base, p.bins, p.sides, p.group))
     return out
 
 
@@ -957,14 +957,15 @@ def validate_refits(prop, setups, model, n_sources=3, setup_index=0, sources=Non
         for n, b in zip(tune.fitted, st['B'] @ z):
             truth[n] += b
         shifted = bf.Objective(tune.terms, {t.name: _shift_parts(tune.parts.get(t.name, ()), model, z) for t in tune.terms},
-                               tune.fixed, tune.W, fitted=tune.fitted, theta0=tune.theta0)
+                               tune.fixed, tune.W, fitted=tune.fitted, theta0=tune.theta0, norms=tune.norms,
+                               fixed_w2=tune.fixed_w2, mc_stat=tune.mc_stat)
         shifted.mask = tune.mask
         data = shifted.nu(truth)
         fit = tune.fit(data)
         lin = st['Delta'] @ z
         full = np.array([fit[n] - tune.theta0[n] for n in tune.fitted])
         sr_true = bf.Objective(sr.terms, {t.name: _shift_parts(sr.parts.get(t.name, ()), model, z) for t in sr.terms},
-                               sr.fixed, sr.W, fitted=sr.fitted, theta0=sr.theta0)
+                               sr.fixed, sr.W, fitted=sr.fitted, theta0=sr.theta0, norms=sr.norms)
         dev = []
         for t in sr.terms:
             m = st['mask'][t.name]

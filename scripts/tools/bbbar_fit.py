@@ -1,17 +1,22 @@
 """The objective of the BBbar tuning, shared by the tuning (M6) and the propagation of the c (M5).
 
 Decision M5.1 (a) of docs/B1_MODEL_CODE_REVIEW.md, section 3.5 (2026-12-02): one function builds the predicted
-histograms nu(theta, c) of the tuning regions and the deviance (Poisson, plus the prior penalty of
-bbbar_model.prior_penalty); the tuning minimizes it, M5 differentiates the same function.
+histograms nu(theta, c) of the tuning regions and the deviance; the tuning minimizes it, M5 differentiates the
+same function. Addendum of 2026-12-03 (user): the automatic binning of Part A (`auto_edges`), Barlow-Beeston-lite
+MC statistics, the BBbar model on every BB event of the control regions, and normalization parameters for the
+components the model does not describe (free: fakeD per region and channel, fitted with the D_M sidebands;
+normsys-like with a prior: continuum from the off-resonance sample, fakeTracks 20 %), with an optional shape
+term delta per component (a per-bin variance, as Part A's control regions).
 
-A configuration is a list of `Term`s (one histogram each: a region, one or two variables with bin edges, a
-kind 'poisson' or 'shape' (normalized to the data total, as the nROE term of the tuning script) and a weight
-alpha), the fitted parameter names and the parameters held fixed. The inputs of a term are the comb and hadB
-candidates (per event: the model acts on them) and the sum of every other MC component as a fixed histogram
-(neither the c nor the model parameters act on them).
+A configuration is a list of `Term`s (one histogram each: a region, one or two variables with bin edges, a cut,
+a kind 'poisson' or 'shape' (normalized to the data total, as the nROE term of the tuning script) and a weight
+alpha), the fitted parameter names, and `Norm`s. The inputs of a term are `Part`s (candidates whose B decays the
+model weights, each with its sides and a group label) and fixed histograms per group (components without model
+weights). A `Norm` scales every Part and fixed histogram of its groups.
 
 Units: every weight already includes the base weight of the candidate (PID weights and the MC-to-data scale),
-so nu is in expected data events and the Poisson variance is nu (Asimov at the linearization point).
+so nu is in expected data events. Bin variance (Asimov at the linearization point): nu + sum w^2 (MC statistics,
+Barlow-Beeston-lite) + sum over norms (delta nu_norm)^2.
 """
 import os
 import sys
@@ -28,6 +33,9 @@ COMPONENT_SIDES = {'bkg_combinatorial': ('D', 'ell'), 'bkg_hadronicB_secondaryL'
 # half-Gaussian prior at the start value (a linear expansion is not defined there)
 DEFAULT_FITTED = tuple(n for n in bm.PARAMETERS if n != 'nu_nonres')
 FD_STEP = 1e-3                     # finite-difference step of the parameter derivatives (absolute)
+# Part A's automatic binning (bdt_cut_optimization.auto_cr_bins): quantiles, rounding steps, bins per axis,
+# minimum events beyond each edge
+AUTO_QUANTILES, AUTO_STEPS, AUTO_NBINS, AUTO_MIN_TAIL = (0.001, 0.999), (0.5, 0.1), (20, 20), 5
 
 
 @dataclass
@@ -39,6 +47,7 @@ class Term:
     kind: str = 'poisson'          # 'poisson' or 'shape'
     alpha: float = 1.0             # weight of the term in the deviance
     cut: str = ''                  # optional query applied to the candidates of this term
+    fold_overflow: bool = False    # True: values beyond the edges go to the edge bins (Part A's control regions)
 
     @property
     def n_bins(self):
@@ -48,12 +57,16 @@ class Term:
         return n
 
     def bin_index(self, df):
-        """Flat bin index of every candidate (-1 outside the edges)."""
+        """Flat bin index of every candidate (-1 outside the edges, unless fold_overflow)."""
         idx = np.zeros(len(df), dtype=np.int64)
         ok = np.ones(len(df), dtype=bool)
         for v, e in zip(self.variables, self.edges):
+            e = np.asarray(e, dtype=float)
             x = df[v].to_numpy(dtype=float)
-            i = np.searchsorted(np.asarray(e, dtype=float), x, side='right') - 1
+            i = np.searchsorted(e, x, side='right') - 1
+            i[x == e[-1]] = len(e) - 2
+            if self.fold_overflow:
+                i = np.clip(i, 0, len(e) - 2)
             ok &= (i >= 0) & (i < len(e) - 1) & np.isfinite(x)
             idx = idx * (len(e) - 1) + np.clip(i, 0, len(e) - 2)
         return np.where(ok, idx, -1)
@@ -61,51 +74,105 @@ class Term:
 
 @dataclass
 class Part:
-    """The comb or hadB candidates of one term: classified frame, its sides, base weight, bin index."""
+    """Candidates of one term whose B decays the model weights: classified frame, sides, base weight, bins."""
     component: str
     df: pd.DataFrame
     base: np.ndarray
     bins: np.ndarray
     sides: tuple = field(default=('D', 'ell'))
+    group: str = 'model'
+
+
+@dataclass
+class Norm:
+    """A normalization parameter of the groups it names: 'free' (value = scale, start 1, no prior) or 'normsys'
+    (value theta, start 0, prior theta^2, scale (1 + width)^theta, as a pyhf normsys); shape = relative per-bin
+    shape uncertainty delta of these groups (added to the bin variance)."""
+    name: str
+    groups: tuple
+    kind: str = 'free'
+    width: float = 0.0
+    shape: float = 0.0
+
+    @property
+    def start(self):
+        return 1.0 if self.kind == 'free' else 0.0
+
+    def scale(self, x):
+        return x if self.kind == 'free' else (1.0 + self.width) ** x
+
+
+def auto_edges(frames, variables, quantiles=AUTO_QUANTILES, steps=AUTO_STEPS, n=AUTO_NBINS, min_tail=AUTO_MIN_TAIL):
+    """Part A's automatic binning (bdt_cut_optimization.auto_cr_bins) on one reference sample: the candidates of
+    `frames` (data and MC together, unweighted; already BCS-selected and in the D_M interval), per axis from the
+    `quantiles` (moved inward until at least `min_tail` candidates lie beyond each edge), rounded outward to
+    `steps`, `n` bins. Values beyond the edges belong in the edge bins (Term.fold_overflow)."""
+    edges = []
+    for k, (v, step, nb) in enumerate(zip(variables, steps, n)):
+        x = np.concatenate([np.asarray(f[v], dtype=float) for f in frames if len(f)])
+        x = x[np.isfinite(x)]
+        nv = len(x)
+        if nv == 0:
+            raise ValueError(f'auto_edges: no candidates for {v}')
+        q_lo = max(quantiles[0], min(min_tail / nv, 0.5))
+        q_hi = min(quantiles[1], max(1.0 - min_tail / nv, 0.5))
+        lo, hi = np.quantile(x, (q_lo, q_hi))
+        lo, hi = np.floor(lo / step) * step, np.ceil(hi / step) * step
+        if hi <= lo:
+            hi = lo + step
+        edges.append(np.round(np.linspace(lo, hi, nb + 1), 10))
+    return tuple(edges)
+
+
+def make_part(term, df, base_col, component, sides, group='model', scale=1.0):
+    """One Part of a term (the candidates of `df` that pass the term's cut and fall in its binning)."""
+    if term.cut:
+        df = df.query(term.cut)
+    base = df[base_col].to_numpy(dtype=float) * scale if base_col else np.full(len(df), scale)
+    b = term.bin_index(df)
+    keep = b >= 0
+    return Part(component, df[keep].reset_index(drop=True), base[keep], b[keep], tuple(sides), group)
+
+
+def histogram(term, df, base_col, scale=1.0):
+    """(sum w, sum w^2, raw count) per bin of a term for the candidates of df (a fixed component)."""
+    h, w2, raw = np.zeros(term.n_bins), np.zeros(term.n_bins), np.zeros(term.n_bins)
+    if df is None or not len(df):
+        return h, w2, raw
+    if term.cut:
+        df = df.query(term.cut)
+    b = term.bin_index(df)
+    ok = b >= 0
+    w = df[base_col].to_numpy(dtype=float)[ok] * scale if base_col else np.full(ok.sum(), scale)
+    np.add.at(h, b[ok], w)
+    np.add.at(w2, b[ok], w * w)
+    np.add.at(raw, b[ok], 1.0)
+    return h, w2, raw
 
 
 def make_parts(term, samples, base_col, scale=1.0):
-    """Parts of a term from classified samples {component: DataFrame} (bbbar_model.classify_samples)."""
-    parts = []
-    for comp, sides in COMPONENT_SIDES.items():
-        df = samples.get(comp)
-        if df is None or not len(df):
-            continue
-        if term.cut:
-            df = df.query(term.cut)
-        base = df[base_col].to_numpy(dtype=float) * scale if base_col else np.full(len(df), scale)
-        b = term.bin_index(df)
-        keep = b >= 0
-        parts.append(Part(comp, df[keep].reset_index(drop=True), base[keep], b[keep], sides))
-    return parts
+    """Parts of a term for comb and hadB (the SR scope of the model) from classified samples."""
+    return [make_part(term, samples[comp], base_col, comp, sides, scale=scale)
+            for comp, sides in COMPONENT_SIDES.items() if samples.get(comp) is not None and len(samples[comp])]
 
 
 def fixed_histogram(term, samples, base_col, scale=1.0, exclude=tuple(COMPONENT_SIDES)):
-    """Sum of every other MC component of a term (fixed in the tuning)."""
-    h = np.zeros(term.n_bins)
-    raw = np.zeros(term.n_bins)
+    """Sum of every other MC component of a term (fixed), and its raw count."""
+    h, raw = np.zeros(term.n_bins), np.zeros(term.n_bins)
     for comp, df in samples.items():
-        if comp in exclude or df is None or not len(df):
+        if comp in exclude:
             continue
-        if term.cut:
-            df = df.query(term.cut)
-        b = term.bin_index(df)
-        ok = b >= 0
-        w = df[base_col].to_numpy(dtype=float)[ok] * scale if base_col else np.full(ok.sum(), scale)
-        np.add.at(h, b[ok], w)
-        np.add.at(raw, b[ok], 1.0)
+        hh, _, rr = histogram(term, df, base_col, scale)
+        h += hh
+        raw += rr
     return h, raw
 
 
-def jac_rows_term(parts, weights, t, p, n_rows):
+def jac_rows_term(parts, weights, t, p, n_rows, group_scale=None):
     """d nu / d c_row of one term (bins x table rows) from its parts (see Objective.jac_rows)."""
     J = np.zeros((t.n_bins, n_rows))
     for part in parts:
+        g = 1.0 if group_scale is None else group_scale(part.group, p)
         sw, d1 = weights.side_weights(part.df, p, part.sides, use_c=True)
         sw1, _ = weights.side_weights(part.df, p, part.sides, use_c=False)
         for s_ in part.sides:
@@ -113,7 +180,7 @@ def jac_rows_term(parts, weights, t, p, n_rows):
             for s2 in part.sides:
                 if s2 != s_:
                     other = other * sw[s2]
-            dw = part.base * other * sw1[s_]
+            dw = g * part.base * other * sw1[s_]
             rows = part.df[f'{s_}_m_row'].to_numpy(dtype=np.int64)
             ok = rows >= 0
             np.add.at(J, (part.bins[ok], rows[ok]), dw[ok])
@@ -123,25 +190,41 @@ def jac_rows_term(parts, weights, t, p, n_rows):
 class Objective:
     """nu(theta, c), the deviance and its derivatives for one configuration.
 
-    terms : list of Term; parts : {term name: [Part]}; fixed : {term name: histogram}; raw_mc : {term name:
-    raw MC counts of all components (for the fit mask)}; weights : bbbar_model.ModelWeights; fitted : names
-    of the fitted parameters (default DEFAULT_FITTED); min_mc : a bin enters the fit if its raw MC count is
-    at least this (the tuning script uses 1); theta0 : the start values (bbbar_model.start_params).
+    terms : list of Term; parts : {term name: [Part]}; fixed : {term name: histogram} or {term name: {group:
+    histogram}}; fixed_w2 : the same with sum w^2 (MC statistics of the fixed components); raw_mc : {term name:
+    raw MC counts of all components (for the fit mask)}; weights : bbbar_model.ModelWeights; fitted : names of the
+    fitted parameters (default DEFAULT_FITTED plus every Norm); min_mc : a bin enters the fit if its raw MC count is
+    at least this (the tuning script uses 1); theta0 : start values (default bbbar_model.start_params plus the
+    Norm starts); norms : list of Norm; mc_stat : Barlow-Beeston-lite (True: bin variance nu + sum w^2).
     """
 
-    def __init__(self, terms, parts, fixed, weights, raw_mc=None, fitted=None, min_mc=1, theta0=None):
+    def __init__(self, terms, parts, fixed, weights, raw_mc=None, fitted=None, min_mc=1, theta0=None, norms=None,
+                 fixed_w2=None, mc_stat=True):
         self.terms = list(terms)
         self.parts = parts
-        self.fixed = {t.name: np.asarray(fixed.get(t.name, np.zeros(t.n_bins)), dtype=float) for t in self.terms}
+        self.norms = list(norms or [])
+        self.fixed, self.fixed_w2 = {}, {}
+        for t in self.terms:
+            f = fixed.get(t.name, np.zeros(t.n_bins)) if fixed else np.zeros(t.n_bins)
+            self.fixed[t.name] = {k: np.asarray(v, dtype=float) for k, v in f.items()} if isinstance(f, dict) \
+                else {'fixed': np.asarray(f, dtype=float)}
+            fw = (fixed_w2 or {}).get(t.name, {})
+            self.fixed_w2[t.name] = {k: np.asarray(v, dtype=float) for k, v in fw.items()} if isinstance(fw, dict) \
+                else {'fixed': np.asarray(fw, dtype=float)}
         self.W = weights
-        self.fitted = list(DEFAULT_FITTED if fitted is None else fitted)
-        self.theta0 = dict(bm.start_params() if theta0 is None else theta0)
+        start = dict(bm.start_params())
+        for nm in self.norms:
+            start[nm.name] = nm.start
+        self.theta0 = dict(start if theta0 is None else theta0)
+        self.fitted = list((list(DEFAULT_FITTED) + [nm.name for nm in self.norms]) if fitted is None else fitted)
+        self.mc_stat = bool(mc_stat)
         self.mask = {}
         for t in self.terms:
             if raw_mc is not None and t.name in raw_mc:
                 self.mask[t.name] = np.asarray(raw_mc[t.name]) >= min_mc
             else:
                 self.mask[t.name] = self.nu_term(t, self.theta0) > 0
+        self.sumw2 = {t.name: self._sumw2(t) for t in self.terms}
 
     # ---------------------------------------------------------------------------------------------
     def params(self, x=None):
@@ -156,19 +239,68 @@ class Objective:
         p = self.theta0 if p is None else p
         return np.array([p[n] for n in self.fitted], dtype=float)
 
+    def group_scale(self, group, p):
+        s = 1.0
+        for nm in self.norms:
+            if group in nm.groups:
+                s *= nm.scale(p.get(nm.name, nm.start))
+        return s
+
     def event_weights(self, part, p, use_c=True):
         return self.W.event_weight(part.df, p, sides=part.sides, use_c=use_c)
 
-    def nu_term(self, t, p):
-        h = self.fixed[t.name].copy()
+    def nu_group(self, t, p, groups):
+        """Prediction of the given groups only."""
+        h = np.zeros(t.n_bins)
+        for g, f in self.fixed[t.name].items():
+            if g in groups:
+                h += self.group_scale(g, p) * f
         for part in self.parts.get(t.name, ()):
-            np.add.at(h, part.bins, part.base * self.event_weights(part, p))
+            if part.group in groups:
+                np.add.at(h, part.bins, self.group_scale(part.group, p) * part.base * self.event_weights(part, p))
+        return h
+
+    def nu_term(self, t, p):
+        h = np.zeros(t.n_bins)
+        for g, f in self.fixed[t.name].items():
+            h += self.group_scale(g, p) * f
+        for part in self.parts.get(t.name, ()):
+            np.add.at(h, part.bins, self.group_scale(part.group, p) * part.base * self.event_weights(part, p))
         return h
 
     def nu(self, p=None):
         """{term: predicted histogram} at the parameters p (dict; default the start values)."""
         p = self.theta0 if p is None else p
         return {t.name: self.nu_term(t, p) for t in self.terms}
+
+    def _sumw2(self, t):
+        """MC statistics of a term at the start values: sum over candidates of (base x model weight)^2."""
+        s = np.zeros(t.n_bins)
+        for f in self.fixed_w2[t.name].values():
+            s += f
+        for part in self.parts.get(t.name, ()):
+            w = part.base * self.event_weights(part, self.theta0)
+            np.add.at(s, part.bins, w * w)
+        return s
+
+    def variance(self, t, nu, p=None):
+        """Bin variance: nu (Poisson) + sum w^2 (MC statistics, if mc_stat) + (delta nu_norm)^2 per shaped Norm."""
+        v = np.asarray(nu, dtype=float).copy()
+        if self.mc_stat:
+            v = v + self.sumw2[t.name]
+        p = self.theta0 if p is None else p
+        for nm in self.norms:
+            if nm.shape > 0:
+                v = v + (nm.shape * self.nu_group(t, p, nm.groups)) ** 2
+        return v
+
+    def prior(self, p):
+        """-2 ln prior: the M2 priors plus theta^2 per normsys Norm."""
+        pen = bm.prior_penalty(p)
+        for nm in self.norms:
+            if nm.kind == 'normsys':
+                pen += p.get(nm.name, 0.0) ** 2
+        return pen
 
     # ---------------------------------------------------------------------------------------------
     def _effective(self, t, nu, data_total=None):
@@ -181,7 +313,8 @@ class Objective:
         return nu
 
     def deviance(self, p, data):
-        """Poisson deviance over the masked bins of every term (alpha-weighted) plus the prior penalty."""
+        """Poisson deviance over the masked bins of every term (alpha-weighted), with the Barlow-Beeston-lite
+        factor per bin profiled in closed form (if mc_stat), plus the priors."""
         d = 0.0
         nus = self.nu(p)
         for t in self.terms:
@@ -190,20 +323,27 @@ class Objective:
             nu = self._effective(t, nus[t.name], n.sum())[m]
             if (nu <= 0).any():
                 return np.inf
+            gamma, pen = np.ones_like(nu), np.zeros_like(nu)
+            if self.mc_stat:
+                d2 = self.sumw2[t.name][m] / nu ** 2
+                b = 1.0 - nu * d2
+                gamma = np.where(d2 > 0, 0.5 * (b + np.sqrt(b * b + 4.0 * n * d2)), 1.0)
+                pen = np.where(d2 > 0, (gamma - 1.0) ** 2 / np.where(d2 > 0, d2, 1.0), 0.0)
+            mu = gamma * nu
             with np.errstate(divide='ignore', invalid='ignore'):
-                ln = np.where(n > 0, n * np.log(n / nu), 0.0)
-            d += t.alpha * 2.0 * float((nu - n + ln).sum())
-        return d + bm.prior_penalty(p)
+                ln = np.where(n > 0, n * np.log(n / mu), 0.0)
+            d += t.alpha * float((2.0 * (mu - n + ln) + pen).sum())
+        return d + self.prior(p)
 
     # ---------------------------------------------------------------------------------------------
     def jac_theta(self, p=None, step=FD_STEP):
-        """{term: d nu / d theta} (bins x fitted parameters), central differences on the event weights."""
+        """{term: d nu / d theta} (bins x fitted parameters), central differences."""
         p = self.theta0 if p is None else p
         out = {t.name: np.zeros((t.n_bins, len(self.fitted))) for t in self.terms}
         for j, n in enumerate(self.fitted):
             up, dn = dict(p), dict(p)
-            up[n] += step
-            dn[n] -= step
+            up[n] = up.get(n, 0.0) + step
+            dn[n] = dn.get(n, 0.0) - step
             for t in self.terms:
                 out[t.name][:, j] = (self.nu_term(t, up) - self.nu_term(t, dn)) / (2 * step)
         return out
@@ -213,7 +353,8 @@ class Objective:
         decays, d w / d c_row = (product of the other sides' weights) x (this side's weight per unit c) x D1."""
         p = self.theta0 if p is None else p
         n_rows = n_rows or len(self.W.model.table)
-        return {t.name: jac_rows_term(self.parts.get(t.name, ()), self.W, t, p, n_rows) for t in self.terms}
+        return {t.name: jac_rows_term(self.parts.get(t.name, ()), self.W, t, p, n_rows, self.group_scale)
+                for t in self.terms}
 
     def _shape_jac(self, t, nu, J):
         """Jacobian of a 'shape' term (scaled to a fixed total over its mask)."""
@@ -228,27 +369,25 @@ class Objective:
         p = self.theta0 if p is None else p
         k = len(self.fitted)
         H = np.zeros((k, k))
-        f0 = bm.prior_penalty(p)
+        f0 = self.prior(p)
+
+        def at(**d):
+            q = dict(p)
+            for a, v in d.items():
+                q[a] = q.get(a, 0.0) + v
+            return self.prior(q)
         for i, a in enumerate(self.fitted):
             for j, b in enumerate(self.fitted[i:], start=i):
                 if i == j:
-                    up, dn = dict(p), dict(p)
-                    up[a] += step
-                    dn[a] -= step
-                    H[i, i] = (bm.prior_penalty(up) - 2 * f0 + bm.prior_penalty(dn)) / step ** 2
+                    H[i, i] = (at(**{a: step}) - 2 * f0 + at(**{a: -step})) / step ** 2
                 else:
-                    pp, pm_, mp, mm = dict(p), dict(p), dict(p), dict(p)
-                    pp[a] += step; pp[b] += step
-                    pm_[a] += step; pm_[b] -= step
-                    mp[a] -= step; mp[b] += step
-                    mm[a] -= step; mm[b] -= step
-                    H[i, j] = H[j, i] = (bm.prior_penalty(pp) - bm.prior_penalty(pm_) - bm.prior_penalty(mp)
-                                         + bm.prior_penalty(mm)) / (4 * step ** 2)
+                    H[i, j] = H[j, i] = (at(**{a: step, b: step}) - at(**{a: step, b: -step})
+                                         - at(**{a: -step, b: step}) + at(**{a: -step, b: -step})) / (4 * step ** 2)
         return 0.5 * H
 
     def fisher_parts(self, p=None, Jt=None, nus=None):
         """Data part of the expected Fisher information, sum_terms alpha J^T V^-1 J over the masked bins
-        (Gauss-Newton; V = nu, Asimov), and the per-term pieces needed by M5."""
+        (Gauss-Newton, Asimov; V = `variance`)."""
         p = self.theta0 if p is None else p
         Jt = self.jac_theta(p) if Jt is None else Jt
         nus = self.nu(p) if nus is None else nus
@@ -256,16 +395,17 @@ class Objective:
         for t in self.terms:
             m = self.mask[t.name]
             J = self._shape_jac(t, nus[t.name], Jt[t.name])[m]
-            K += t.alpha * J.T @ (J / nus[t.name][m][:, None])
+            K += t.alpha * J.T @ (J / self.variance(t, nus[t.name], p)[m][:, None])
         return K
 
     def fisher(self, p=None, Jt=None, nus=None):
-        """Expected Fisher information of the fitted parameters: data part + 1/2 Hessian of the prior penalty
-        (the covariance of the tuned parameters is its inverse)."""
+        """Expected Fisher information of the fitted parameters: data part + 1/2 Hessian of the priors (the
+        covariance of the tuned parameters is its inverse)."""
         return self.fisher_parts(p, Jt, nus) + self.prior_half_hessian(p)
 
     def fit(self, data, p=None, iters=30, tol=1e-10):
-        """Minimize the deviance by Gauss-Newton steps (used by the tests and the validation refits)."""
+        """Minimize the deviance by Gauss-Newton steps with the bin variance of `variance` (used by the tests and
+        the validation refits; the M6 tuning minimizes `deviance` with Minuit)."""
         p = dict(self.theta0 if p is None else p)
         x = self.vector(p)
         for _ in range(iters):
@@ -279,14 +419,14 @@ class Objective:
                 nu = self._effective(t, nus[t.name], n[m].sum())
                 J = self._shape_jac(t, nus[t.name], Jt[t.name]) * (nu / nus[t.name])[:, None] \
                     if t.kind == 'shape' else Jt[t.name]
-                g += t.alpha * (J[m].T @ ((n[m] - nu[m]) / nu[m]))
-            # prior gradient (1/2 of the penalty's)
+                v = self.variance(t, nu, pp)
+                g += t.alpha * (J[m].T @ ((n[m] - nu[m]) / v[m]))
             gp = np.zeros(len(x))
             for i, nme in enumerate(self.fitted):
                 up, dn = dict(pp), dict(pp)
                 up[nme] += 1e-4
                 dn[nme] -= 1e-4
-                gp[i] = 0.5 * (bm.prior_penalty(up) - bm.prior_penalty(dn)) / 2e-4
+                gp[i] = 0.5 * (self.prior(up) - self.prior(dn)) / 2e-4
             F = self.fisher(pp, Jt, nus)
             dx = np.linalg.solve(F, g - gp)
             x = x + dx
