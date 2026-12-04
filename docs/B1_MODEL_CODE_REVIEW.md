@@ -7,7 +7,7 @@ in six coding points M1–M6: the line lookup and model classes (M1), the parame
 gap-shape proxy (M3), the source model and toys of the c (M4), their propagation into the SR prior (M5) and
 the loader hook (M6). Piece 5 of step B1 (code layout) is recorded here too.
 
-Last updated: 2026-12-02 (M4 decided and implemented, section 3.4; M5 decided and coded, section 3.5). Before: 2026-12-01 (M3 decided and implemented, section 3.3); 2026-11-30 (M1 and M2 decided and
+Last updated: 2026-12-04 (M5 done and validated, section 3.5; M6 opened, section 3.6). Before: 2026-12-01 (M3 decided and implemented, section 3.3); 2026-11-30 (M1 and M2 decided and
 implemented; SLME reply on non-resonant D(\*)πℓν in 3.2).
 Restructured 2026-12-01 (summary, big-picture tables and point table added in front; the record itself,
 sections 1–3 of the details, is unchanged apart from the step names; piece 5 added from the old plan).
@@ -1505,6 +1505,48 @@ the c of one source shifted by 1σ (the sources with the largest refit, two of t
 agree with the linearization: the largest parameter shift is 0.033–0.052, the refit differs from it by at most
 0.0003 (below 1 %), and the SR miss differs by 0.3–1.0 %. The rerun reproduced the JSON and the yields CSV exactly.
 **M5 is DONE:** the linearized propagation holds on the real samples.
+
+### 3.6 M6: loader hook and the tuning on the model (opened 2026-12-04)
+
+*Context.* M6 is the last coding point of step B1. The BBbar model (M1–M3), the c source model (M4) and the shared
+objective with its loader (M5, `bbbar_fit.py`, `5b_BBbkg_c_propagation.py`) exist, but the real tuning,
+`scripts/5_BBbkg_weights_optuna_minuit.py`, still fits the old model: five class weights from a hand list of
+measured modes (`dmID`), no priors, on CC-comb alone. M6 makes the tuning fit the M2 model on data with the shared
+objective, so that the tuning (B5) and the propagation (M5) are one function. The tuning configuration itself (fit
+model, regions, which parameters are free) is decided at B4/B5; M6 builds the machinery with those as options.
+
+*Facts (2026-12-04; `scripts/5_BBbkg_weights_optuna_minuit.py`, 1120 lines; the M5 reader of 2026-12-02).*
+
+1. **Today's tuning:** CC-comb only (`MC_<ch>_comb`, `Data_<ch>_comb`), per lepton channel, run1 + run2 together;
+   pre-cut without `ell_p < 4` (the mode tables and the M5 driver use `offline_cut`, which has it); no BCS (the trees
+   are without BCS since 2026-12-01); `common_cut` = D_M window and `fakeD_prob < 0.1` and `sig_prob < 0.1`;
+   fixed fakeD factors 0.87 (run1) / 1.0 (run2), obsolete; PID column `total_PID_weight` (the notebooks and M5 use
+   `total_PIDweight`); fit models kinematic-2d (MissM2 20 × p_D_l 20), kinematic-2d-plus-roe (plus α × an nROE
+   shape term) and missm2-roe-2d; fixed bin mask (raw MC ≥ 1); Optuna (TPE) then Minuit (MIGRAD, HESSE, MINOS), whose
+   HESSE of the composite deviance is not a validated covariance (its own comment); output
+   `BBbkg_weights/best_bbbar_weights_*.json` (6 files). Baseline result: weights 2.097 / 0.001 / 0.690 / 0.001 / 0.212
+   (two at their lower bound), deviance 713.
+2. **What already exists for the new tuning:** the loader of the M5 driver (every region as its notebook, cut → BCS,
+   PID weights, classification of every component); `bbbar_fit.Objective` (the agreed configuration: CC-comb +
+   WC-comb, D_M window and sidebands, Part A binning, fakeD normalizations, continuum and fakeTracks priors,
+   Barlow–Beeston-lite, all M2 parameters with their priors, optional 'shape' terms such as nROE) with `deviance`
+   (checked: its curvature equals the Fisher information) and a Gauss–Newton `fit`; `ModelWeights.event_weight` gives
+   the tuned weight of any candidate.
+3. **Who uses the old reweighting** (`utilities.prepare_bbbar_reweighting`, `apply_bbbar_weights`,
+   `reweight_BBbar_background`, `measured_pdg_list`): the tuning script, `fitting.py` (a note), the plotting notebooks
+   `6_Plot_BBbkg_*` and `3_Plot_norm_e_run1` (`BB_weight`), two old scripts and an old notebook.
+4. **Validated on the ntuples (M5):** the expected parameter uncertainties are far below the priors for N₁, ε, r_SL,
+   r_broad+gap, so the fit is well conditioned at the start values on Asimov.
+
+*Proposed plan (2026-12-04; to agree).*
+
+| # | Point | Proposal |
+|---|---|---|
+| M6.1 | Script layout | the loader of the M5 driver moved to one module (`scripts/tools/bbbar_io.py`) used by the driver and the tuning; `5_BBbkg_weights_optuna_minuit.py` rewritten as the tuning on `bbbar_fit.Objective` (the old version stays in the git history, or moves to `Old_scripts/`) |
+| M6.2 | Optimizer | Minuit (MIGRAD, HESSE; MINOS optional) on `Objective.deviance` from the start values; Optuna dropped (the deviance is smooth and regularized by the priors; Optuna served the bounded class weights) |
+| M6.3 | Configuration options | fit model (kinematic-2d default; + nROE shape term; MissM2 × nROE), regions (CC-comb + WC-comb, or CC-comb alone), free / constrained / fixed parameters, runs; recorded in the output |
+| M6.4 | Outputs and checks | JSON with the tuned parameters, the HESSE covariance (compared with the expected Fisher), the deviance and χ²/ndf per term, the prior pulls; data/MC plots per term (PDF, US Letter); closure tests (Asimov fit returns the start values; a toy fit is unbiased) |
+| M6.5 | The old reweighting | the old `utilities` functions marked obsolete and kept until the plotting notebooks use `ModelWeights.event_weight` (a small helper); `common_cut`, the fakeD factors and the pre-cut without `ell_p < 4` disappear with the rewrite |
 
 ## 4. Piece 5: code layout and committed inputs
 
