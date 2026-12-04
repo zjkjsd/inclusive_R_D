@@ -188,7 +188,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
 | M5 | Propagation through the linearized tuning; eigen-NPs | AGREED, DONE (2026-12-04): M5.1–M5.5 and the addendum of 2026-12-03; run on the ntuples by the user and validated (refits within 1 % of the linearization) | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
-| M6 | Loader hook and the tuning on the model | IN PROGRESS: plan M6.1–M6.5 AGREED (2026-12-04); M6.1 AGREED (rewrite, old script to Old_scripts/, loader in bbbar_io.py); M6.2 AGREED (Minuit only); M6.3 OPEN | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
+| M6 | Loader hook and the tuning on the model | IN PROGRESS: plan M6.1–M6.5 AGREED (2026-12-04); M6.1 AGREED (rewrite, old script to Old_scripts/, loader in bbbar_io.py); M6.2 AGREED (Minuit only); M6.3 AGREED (defaults; joint e + μ fit); M6.4 OPEN | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
 
 # Details
 
@@ -1589,7 +1589,7 @@ or keeps it fixed if it stays at 0).
 values with limits for the bounded parameters, HESSE for the covariance, MINOS optional near a limit, restart from the
 Gauss–Newton solution if MIGRAD fails; ν_nonres fitted within [0, 1]. Not implemented yet.
 
-#### M6.3 Configuration options (OPEN, 2026-12-04)
+#### M6.3 Configuration options (AGREED 2026-12-04)
 
 *Context.* The tuning settings themselves are decided at B4/B5; the code must offer them as options, with an agreed
 default, and record them in the output.
@@ -1622,6 +1622,43 @@ default, and record them in the output.
 
 A joint e + μ fit changes M5 too (one setup instead of two; the parameter block then carries the e–μ correlation);
 the propagation code handles it without change, the driver would build one objective with both channels' terms.
+
+**Decision (user, 2026-12-04): the recommended defaults, AGREED.** Fit model kinematic-2d (options missm2-roe-2d, and
+2D + nROE for studies only); regions CC-comb + WC-comb (option CC-comb alone); one joint e + μ fit with shared physics
+parameters and per-channel fakeD, continuum and fakeTracks nuisances (option: one fit per channel, as a cross-check);
+all M2 parameters with their priors, ν_nonres within [0, 1] (options to fix a parameter or drop its prior, for B4);
+run1 + run2 together (option one run). The M5 driver follows the same choice (one joint setup). Not implemented yet.
+
+#### M6.4 Outputs and checks (OPEN, 2026-12-04)
+
+*Context.* What the tuning writes and how its result is checked before it is used (B5–B8, B10).
+
+*Facts (2026-12-04).*
+
+1. The tuning runs on control-region data (not blind). Its result is a few numbers (the tuned parameters, their
+   covariance, goodness-of-fit) that the user allows to commit (M5.5).
+2. **The repository is public on GitHub** (`docs/REFERENCES.md`), and plots of Belle II data need collaboration
+   approval before they are shown publicly. The repository already holds MC-only plots (e.g. the composition pies).
+3. The deviance's curvature equals the expected Fisher information (2026-12-03), so on Asimov data HESSE must
+   reproduce M5's covariance: a direct check of the fit and of M5 together.
+4. One full fit costs a few Gauss–Newton or MIGRAD iterations over all candidates (the M5 validation refits took
+   minutes per channel on the user's machine).
+
+*Options.*
+
+- **Outputs:** (O1) `BBbkg_weights/bbbar_tuning_<tag>.json`: configuration and binning, MIGRAD status and EDM, the
+  tuned parameters with HESSE errors (MINOS where run) and the correlation matrix, the prior pulls
+  ((θ̂ − prior centre)/prior width) and the ratio post-fit σ / prior σ, the deviance per term with its number of bins,
+  and the expected (Asimov) σ beside the observed; plus `..._terms.csv` (per term and bin: data, prediction before and
+  after, pull).
+- **Plots:** data / MC per term (MissM2 and p_D_l projections, before and after the tuning, with pulls), PDF on US
+  Letter: (P1) written outside the repository (or to an ignored folder) because they show data, the numbers being
+  committed; (P2) committed like the MC plots.
+- **Checks:** (C1) every run first fits its own Asimov data set (must return the start values, and HESSE must match
+  M5's expected covariance within a few %), then the data; `--toys N` optionally fits N Poisson toys of the Asimov
+  data and reports the pull mean and width per parameter; (C2) the Asimov check only.
+
+*Recommendation:* O1, P1 (an ignored folder `BBbkg_weights/plots_local/`), C1.
 
 ## 4. Piece 5: code layout and committed inputs
 
