@@ -160,7 +160,55 @@ def test_tuning_dry_run():
                 assert np.allclose(h, nu[t.name], rtol=1e-9, atol=1e-9), (t.name, np.abs(h - nu[t.name]).max())
 
 
-TESTS = [test_minuit_closure_small, test_joint_objective_and_options, test_tuning_dry_run]
+def test_review_fixes():
+    """Review of 2026-12-04: option checks (--fix of another channel's norm with separate fits, unknown and
+    non-prior names in --no-prior), the Gauss-Newton restart with nu_nonres fitted (finite, inside the limits),
+    the shape-term prediction as the deviance sees it, a clear error for a wrong setup label in event_factors."""
+    import copy
+    tun = _tuning()
+    tun.check_options(['e', 'mu'], bio.CR_REGIONS, ['theta_fakeTracks_e', 'norm_fakeD_WC-comb_mu', 'k_d1'], ['r_SL'])
+    for fix, nop in ((['rbg'], []), ([], ['rbg']), ([], ['theta_qq_CC-comb_e']), ([], ['N1'])):
+        try:
+            tun.check_options(['e', 'mu'], bio.CR_REGIONS, fix, nop)
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError((fix, nop))
+    s = _samples(n_comb=1500, n_hadb=400)
+    W = tf.ctx()['W']
+    e = bio.all_edges(s, regions=bio.CR_REGIONS)
+    o = tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-2d', 1.0, (), ())
+    assert 'nu_nonres' in o.fitted
+    sub = copy.copy(o)
+    sub.fitted = [n for n in o.fitted if n not in bf.GN_EXCLUDED]
+    truth = dict(o.theta0, N1=1.1)                 # N1 has no prior: the Asimov fit returns it exactly
+    gn = sub.fit(o.nu(truth))
+    assert all(np.isfinite(v) for v in gn.values()) and abs(gn['N1'] - 1.1) < 1e-3 and gn['nu_nonres'] == 0.0
+    # the separate-channel fits accept a --fix of the other channel's norm
+    o_mu = tun.build({'mu': s['mu']}, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-2d', 1.0, ('theta_fakeTracks_e',), ())
+    assert 'theta_fakeTracks_mu' in o_mu.fitted
+    # shape terms: the per-bin table shows the prediction normalized to the data, as in the deviance
+    e2 = bio.all_edges(s, regions=bio.CR_REGIONS, fit_model='kinematic-2d-plus-roe')
+    o2 = tun.build(s, e2, PRIORS, W, bio.CR_REGIONS, 'kinematic-2d-plus-roe', 0.5, (), ())
+    data = bio.data_histograms(o2, _data(s))
+    tab = tun.per_bin_table(o2, data, o2.theta0, o2.theta0)
+    for t in o2.terms:
+        r = tab[(tab['term'] == t.name) & tab['in_fit']]
+        if t.kind == 'shape':
+            assert abs(r['pred_after'].sum() - r['data'].sum()) < 1e-6 * r['data'].sum()
+            assert t.alpha == 0.5
+    # event_factors: a wrong setup label names the setups
+    import bbbar_toys as bt
+    try:
+        bt.event_factors(s['e']['CC-comb']['bkg_combinatorial'].iloc[:5], 'bkg_combinatorial', 'e',
+                         dict(setups=[dict(channel='e+mu')]), None, W)
+    except ValueError as err:
+        assert 'e+mu' in str(err)
+    else:
+        raise AssertionError('no error for a wrong setup label')
+
+
+TESTS = [test_minuit_closure_small, test_joint_objective_and_options, test_review_fixes, test_tuning_dry_run]
 
 
 def main():

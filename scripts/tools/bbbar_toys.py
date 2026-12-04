@@ -884,13 +884,17 @@ def load_np_outputs(path_json, model):
 
 
 def event_factors(df, component, channel, doc, model, weights, step=1e-3):
-    """M5.2: per candidate of `component` ('bkg_combinatorial' or 'bkg_hadronicB_secondaryL') of SR channel
-    `channel`, the change of its model weight for every NP at +1 sigma: columns dw_<np>. The SR code fills the
+    """M5.2: per candidate of `component` ('bkg_combinatorial' or 'bkg_hadronicB_secondaryL') of the tuning
+    setup `channel` (its label: 'e+mu' for the joint fit of M6.3, 'e' or 'mu' with separate fits), the change of its model weight for every NP at +1 sigma: columns dw_<np>. The SR code fills the
     up / down templates with base weight x (w +- dw), w = ModelWeights.event_weight at the start values.
     doc : `load_np_outputs`. Rows of other channels get 0 for the parameter NPs of that channel."""
     import bbbar_fit as bf
     sides = bf.COMPONENT_SIDES[component]
-    st = next(s for s in doc['setups'] if s['channel'] == channel)
+    st = next((s for s in doc['setups'] if s['channel'] == channel), None)
+    if st is None:
+        raise ValueError(f'no setup {channel!r} in the NP document: the setups are '
+                         f'{[s["channel"] for s in doc["setups"]]} (the joint e + mu fit is one setup, "e+mu", '
+                         f'for the candidates of both channels)')
     p0 = st['theta0']
     sw, d1 = weights.side_weights(df, p0, sides, use_c=True)
     sw1, _ = weights.side_weights(df, p0, sides, use_c=False)

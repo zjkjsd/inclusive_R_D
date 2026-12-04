@@ -412,7 +412,7 @@ def test_driver_pipeline_dry_run():
     terms, propagation, decomposition, outputs and validation, end to end."""
     import tempfile
     drv = _driver()
-    bio.SR_MIN_MC = 2                     # the synthetic samples are small: a lower threshold
+    old_min, bio.SR_MIN_MC = bio.SR_MIN_MC, 2     # the synthetic samples are small: a lower threshold
     samples = {ch: {r: _cr_samples(drv, r, seed) for r in ('CC-comb', 'WC-comb', 'SR')}
                for ch, seed in (('e', 11), ('mu', 12))}
     priors = {(r, ch): dict(n=0.07, delta=0.05) for r in bio.CR_REGIONS for ch in samples}
@@ -421,6 +421,7 @@ def test_driver_pipeline_dry_run():
                                            priors=priors)
         doc = json.load(open(os.path.join(d, 'bbbar_c_nps_dryrun.json')))
         val = pd.read_csv(os.path.join(d, 'bbbar_c_nps_dryrun_validation_e+mu.csv'))
+    bio.SR_MIN_MC = old_min
     # one joint e + mu setup (M6.3): shared physics parameters, per-channel nuisances
     assert len(prop['setups']) == 1 and prop['setups'][0]['channel'] == 'e+mu'
     st = prop['setups'][0]

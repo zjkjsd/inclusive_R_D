@@ -115,6 +115,7 @@ def per_bin_table(obj, data, p_before, p_after):
     rows = []
     nb, na = obj.nu(p_before), obj.nu(p_after)
     for t in obj.terms:
+        nb[t.name], na[t.name] = _shown(obj, t, nb[t.name], data), _shown(obj, t, na[t.name], data)
         var = obj.variance(t, na[t.name], p_after)
         shape = [len(e) - 1 for e in t.edges]
         for b in range(t.n_bins):
@@ -179,6 +180,8 @@ def plot_terms(obj, data, p_before, p_after, path, title=''):
     import matplotlib.pyplot as plt
     from matplotlib.backends.backend_pdf import PdfPages
     nb, na = obj.nu(p_before), obj.nu(p_after)
+    for t in obj.terms:
+        nb[t.name], na[t.name] = _shown(obj, t, nb[t.name], data), _shown(obj, t, na[t.name], data)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with PdfPages(path) as pdf:
         for t in obj.terms:
@@ -217,14 +220,31 @@ def plot_terms(obj, data, p_before, p_after, path, title=''):
             plt.close(fig)
 
 
+def check_options(channels, regions, fix, no_prior):
+    """--fix: an M2 parameter or a Norm of any of the channels; --no-prior: an M2 parameter with a prior (the
+    normsys priors are the continuum and fakeTracks measurements and stay)."""
+    norms = {f'{k}_{r}_{c}' for r in regions for c in channels for k in ('norm_fakeD', 'theta_qq')} | \
+            {f'theta_fakeTracks_{c}' for c in channels}
+    bad = set(fix) - set(bm.PARAMETERS) - norms
+    if bad:
+        raise SystemExit(f'--fix: unknown parameters {sorted(bad)}')
+    with_prior = {n for n, v in bm.PARAMETERS.items() if v['prior'][0] != 'free'}
+    bad = set(no_prior) - with_prior
+    if bad:
+        raise SystemExit(f'--no-prior: {sorted(bad)} are not M2 parameters with a prior (choices {sorted(with_prior)})')
+
+
+def _shown(obj, t, nu, data):
+    """The prediction as the deviance sees it: a 'shape' term scaled to the data total over its mask."""
+    return obj._effective(t, nu, float(np.asarray(data[t.name])[obj.mask[t.name]].sum()))
+
+
 def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior):
-    fitted = None
+    """The objective of one fit (options checked by check_options over all channels; names in `fix` that belong to
+    another fit's channels are ignored)."""
     obj = bio.build_cr_objective(samples, edges, priors, W, regions=regions, fit_model=fit_model, alpha=alpha,
-                                 fitted=fitted, no_prior=no_prior)
+                                 no_prior=no_prior)
     names = list(bm.PARAMETERS) + [nm.name for nm in obj.norms]          # every M2 parameter, nu_nonres included
-    unknown = set(fix) - set(names)
-    if unknown:
-        raise SystemExit(f'--fix: unknown parameters {sorted(unknown)}')
     obj.fitted = [n for n in names if n not in set(fix)]
     return obj
 
@@ -240,6 +260,7 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
     regions = tuple(regions)
     e_all = edges or bio.all_edges(samples, open_samples, regions=regions, fit_model=fit_model)
     groups = [[ch] for ch in samples] if separate_channels else [list(samples)]
+    check_options(list(samples), regions, fix, no_prior)
     results = []
     os.makedirs(out_dir, exist_ok=True)
     for chs in groups:

@@ -464,6 +464,7 @@ class Objective:
 # Minuit (M6.2: MIGRAD from the start values, limits, HESSE, MINOS optional; Gauss-Newton restart)
 # ------------------------------------------------------------------------------------------------
 DEFAULT_LIMITS = {'r_bg': (1e-3, None), 'nu_nonres': (0.0, 1.0)}
+GN_EXCLUDED = ('nu_nonres',)       # parameters left at their value in the Gauss-Newton restart
 
 
 def default_limits(obj):
@@ -516,9 +517,29 @@ def minuit_fit(obj, data, fixed=(), limits=None, strategy=1, minos=False, start=
         restarts.append('strategy 2')
         m = run(list(m.values), 2)
     if not m.valid:
-        restarts.append('Gauss-Newton start')
-        gn = obj.fit(data)
-        m = run([p0[n] if n in fixed else gn[n] for n in names], 2)
+        # Gauss-Newton on the free parameters without those whose prior ends at their value (nu_nonres: the
+        # prior's derivatives are infinite there), clipped into the limits; skipped if it does not converge
+        import copy as _copy
+        sub = _copy.copy(obj)
+        sub.fitted = [n for n in names if n not in fixed and n not in GN_EXCLUDED]
+        try:
+            gn = sub.fit(data, p=obj.params(np.asarray(list(m.values))))
+        except (np.linalg.LinAlgError, ValueError):
+            gn = None
+        if gn is not None and all(np.isfinite(gn[n]) for n in names):
+            restarts.append('Gauss-Newton start')
+            x1 = []
+            for n in names:
+                v = p0[n] if n in fixed else gn[n]
+                lo, hi = lims.get(n, (None, None))
+                if lo is not None:
+                    v = max(v, lo + 1e-6)
+                if hi is not None:
+                    v = min(v, hi - 1e-6)
+                x1.append(v)
+            m = run(x1, 2)
+        else:
+            restarts.append('Gauss-Newton start skipped (not finite)')
     m.hesse()
     free = [n for n in names if not m.fixed[n]]
     cov = np.array([[m.covariance[a, b] for b in free] for a in free]) if m.covariance is not None else None

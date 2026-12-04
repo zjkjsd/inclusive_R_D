@@ -1717,6 +1717,23 @@ point decides what happens to it and to the notebooks that use it.
 4. **Plots:** one US Letter page per term, the projection on each axis (data, MC before and after, pulls with the bin
    variance of the objective), in `Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_<tag>.pdf`.
 
+*Independent review (2026-12-04), all fixed the same day.*
+
+| # | Finding | Fix |
+|---|---|---|
+| 1 | The Gauss–Newton restart of `minuit_fit` (third try) gave NaN with ν_nonres fitted (its half-Gaussian prior is infinite below 0, so the prior Hessian is not finite there), floated fixed parameters, and ignored the limits | Gauss–Newton on the free parameters without ν_nonres (`GN_EXCLUDED`), started from the last MIGRAD point, clipped into the limits; skipped if not finite |
+| 2 | `--no-prior` accepted any name and, for a Norm, recorded a dropped prior that was still applied | `check_options`: `--no-prior` only for M2 parameters with a prior; `--fix` for M2 parameters and the norms of the fitted channels; unknown names stop the run |
+| 3 | kinematic-2d-plus-roe: the CSV and the plots showed the nROE shape term unnormalized, the deviance normalizes it to the data | CSV and plots show the prediction as the deviance sees it |
+| 4 | `--separate-channels --fix theta_fakeTracks_e` stopped at the μ fit | names checked over all channels; another fit's norm is ignored |
+| 5 | `event_factors` with a wrong setup label (`'e'` instead of `'e+mu'`) raised a bare StopIteration | a ValueError naming the setups; docstring updated |
+| 6 | a test changed `bbbar_io.SR_MIN_MC` without restoring it | restored |
+
+Tests of the fixes: `test_bbbar_tuning.test_review_fixes`.
+
+*Open question for the user (not changed).* `tuned_weights(..., region='WC-tight')` weights every BB event as in a
+control region, without normalizations (WC-tight is not in the tuning). Whether WC-tight templates at B9 should use
+the control-region scope (every BB event) or the SR scope (comb + hadB) is to be decided with the B9 templates.
+
 *Tests (2026-12-04).* See the test record below.
 
 ## 4. Piece 5: code layout and committed inputs
