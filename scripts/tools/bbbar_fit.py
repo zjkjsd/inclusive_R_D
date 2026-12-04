@@ -433,130 +433,285 @@ class Objective:
         covariance of the tuned parameters is its inverse)."""
         return self.fisher_parts(p, Jt, nus) + self.prior_half_hessian(p)
 
+    def gn_step(self, x, data):
+        """One Gauss-Newton step dx at the fitted-parameter vector x (bin variance of `variance`, priors included)."""
+        pp = self.params(x)
+        nus = self.nu(pp)
+        Jt = self.jac_theta(pp)
+        g = np.zeros(len(x))
+        for t in self.terms:
+            m = self.mask[t.name]
+            n = np.asarray(data[t.name], dtype=float)
+            nu = self._effective(t, nus[t.name], n[m].sum())
+            J = self._shape_jac(t, nus[t.name], Jt[t.name]) * (nu / nus[t.name])[:, None] \
+                if t.kind == 'shape' else Jt[t.name]
+            v = self.variance(t, nu, pp)
+            g += t.alpha * (J[m].T @ ((n[m] - nu[m]) / v[m]))
+        gp = np.zeros(len(x))
+        for i, nme in enumerate(self.fitted):
+            up, dn = dict(pp), dict(pp)
+            up[nme] += 1e-4
+            dn[nme] -= 1e-4
+            gp[i] = 0.5 * (self.prior(up) - self.prior(dn)) / 2e-4
+        F = self.fisher(pp, Jt, nus)
+        return np.linalg.solve(F, g - gp)
+
     def fit(self, data, p=None, iters=30, tol=1e-10):
         """Minimize the deviance by Gauss-Newton steps with the bin variance of `variance` (used by the tests and
         the validation refits; the M6 tuning minimizes `deviance` with Minuit)."""
         p = dict(self.theta0 if p is None else p)
         x = self.vector(p)
         for _ in range(iters):
-            pp = self.params(x)
-            nus = self.nu(pp)
-            Jt = self.jac_theta(pp)
-            g = np.zeros(len(x))
-            for t in self.terms:
-                m = self.mask[t.name]
-                n = np.asarray(data[t.name], dtype=float)
-                nu = self._effective(t, nus[t.name], n[m].sum())
-                J = self._shape_jac(t, nus[t.name], Jt[t.name]) * (nu / nus[t.name])[:, None] \
-                    if t.kind == 'shape' else Jt[t.name]
-                v = self.variance(t, nu, pp)
-                g += t.alpha * (J[m].T @ ((n[m] - nu[m]) / v[m]))
-            gp = np.zeros(len(x))
-            for i, nme in enumerate(self.fitted):
-                up, dn = dict(pp), dict(pp)
-                up[nme] += 1e-4
-                dn[nme] -= 1e-4
-                gp[i] = 0.5 * (self.prior(up) - self.prior(dn)) / 2e-4
-            F = self.fisher(pp, Jt, nus)
-            dx = np.linalg.solve(F, g - gp)
+            dx = self.gn_step(x, data)
             x = x + dx
             if np.abs(dx).max() < tol:
                 break
         return self.params(x)
 
+    def nonpositive_bins(self, p):
+        """{term: [bin indices]} of the fitted bins whose prediction is <= 0 at p (M6.7 d1: such a bin makes its
+        term's deviance infinite)."""
+        nus = self.nu(p)
+        out = {}
+        for t in self.terms:
+            b = np.flatnonzero(self.mask[t.name] & (nus[t.name] <= 0))
+            if len(b):
+                out[t.name] = [int(i) for i in b]
+        return out
+
 
 # ------------------------------------------------------------------------------------------------
 # Minuit (M6.2: MIGRAD from the start values, limits, HESSE, MINOS optional; Gauss-Newton restart)
+# M6.7 (2026-12-04): physical limits (a1), every attempt recorded and the best kept (b1), a safe Gauss-Newton restart
+# and SIMPLEX -> MIGRAD as the last try (c1), bins with nu <= 0 named (d1), nu_nonres in two stages (f1)
 # ------------------------------------------------------------------------------------------------
-DEFAULT_LIMITS = {'r_bg': (1e-3, None), 'nu_nonres': (0.0, 1.0)}
 GN_EXCLUDED = ('nu_nonres',)       # parameters left at their value in the Gauss-Newton restart
+TWO_STAGE = ('nu_nonres',)         # M6.7 f1: fitted first fixed at the start value (its boundary), then freed
+LIMIT_MARGIN = 1e-3                # an open physical bound is moved this far inside (absolute)
+POSITIVE = ('N1', 'N2', 'r_s', 'r_SL', 'r_bg')
 
 
-def default_limits(obj):
-    lim = {n: DEFAULT_LIMITS[n] for n in obj.fitted if n in DEFAULT_LIMITS}
-    for nm in obj.norms:
-        if nm.kind == 'free' and nm.name in obj.fitted:
-            lim[nm.name] = (1e-3, None)
+def physical_limits(W, margin=LIMIT_MARGIN):
+    """M6.7 a1: the parameter ranges in which every event weight of the model is >= 0, from the constants of the
+    ModelWeights W (docs/B1_MODEL_CODE_REVIEW.md, M6.7 facts 2-3); open bounds are moved `margin` inside.
+    theta: direct lines x (1 + theta), the rest x (1 - theta S_d/S_r); eps: 1 - eps and 1 + eps R; k_dds: gap D lines
+    x (1 + 0.5 k), D* lines x (1 - k S_D/(2 S_D*)); s_gap: 1 + s (w - 1) over the gap-shape maps; k_d1: w2 >= 0 and
+    w3 >= 0; k_etapipi: [0, 2), the c = 0 B+ pi pi gap rows go negative for any k < 0 and the eta rows for k > 2
+    (2 - 0.4 nu_nonres with the non-resonant term; the open bound keeps the margin); a: no bound (weights stay
+    positive); N1, N2, r_s, r_SL, r_bg > 0; nu_nonres [0, 1] (its prior's support)."""
+    lim = {n: (margin, None) for n in POSITIVE}
+    tr = np.asarray(W.theta_ratio, dtype=float)
+    lim['theta'] = (-1.0 + margin, (1.0 / tr.max() - margin) if (tr > 0).any() else None)
+    lim['eps'] = (-1.0 / max(W.R.values()) + margin, 1.0 - margin)
+    gap = np.isin(W.model.table['m_class'].to_numpy(), bm.GAP_CLASSES)
+    dd = np.asarray(W.gap_dd, dtype=float)[gap]
+    lim['k_dds'] = (-1.0 / dd[dd > 0].max() + margin if (dd > 0).any() else None,
+                    1.0 / (-dd[dd < 0]).max() - margin if (dd < 0).any() else None)
+    ratios = np.concatenate([np.asarray(m[v]['ratio'], dtype=float) for m in W.gap_maps.values() for v in m
+                             if isinstance(m[v], dict) and 'ratio' in m[v]]) \
+        if W.gap_maps else np.array([1.0])
+    lim['s_gap'] = (-1.0 / (ratios.max() - 1.0) + margin if ratios.max() > 1 else None,
+                    1.0 / (1.0 - ratios.min()) - margin if ratios.min() < 1 else None)
+    a2, b2 = bm.D1_BF_2BODY_TARGET / bm.D1_BF_2BODY, bm.D1_SIGMA_2BODY     # w2 = a2 + b2 k; w3 >= 0: w2 <= 1/BF2
+    lim['k_d1'] = (-a2 / b2 + margin, (1.0 / bm.D1_BF_2BODY - a2) / b2 - margin)
+    lim['k_etapipi'] = (0.0, 2.0 - margin)
+    lim['nu_nonres'] = (0.0, 1.0)
     return lim
 
 
-def minuit_fit(obj, data, fixed=(), limits=None, strategy=1, minos=False, start=None):
-    """Minimize obj.deviance(p, data) with iminuit (errordef 1: the deviance is -2 ln L). Returns a dict: values,
-    errors (HESSE), covariance and correlation (over the free parameters, in obj.fitted order of the free ones), valid,
-    edm, deviance, nfcn, minos ({name: (lower, upper)}), restarts, hesse (Minuit's covariance flags: accurate,
-    made_posdef, failed)."""
+def default_limits(obj):
+    """Physical limits of the fitted model parameters (M6.7 a1) and > 0 for the free normalizations."""
+    phys = physical_limits(obj.W)
+    lim = {n: phys[n] for n in obj.fitted if n in phys}
+    for nm in obj.norms:
+        if nm.kind == 'free' and nm.name in obj.fitted:
+            lim[nm.name] = (LIMIT_MARGIN, None)
+    return lim
+
+
+def _clip(v, lo, hi, step):
+    if lo is not None and v <= lo:
+        v = lo + step
+    if hi is not None and v >= hi:
+        v = hi - step
+    return v
+
+
+def safe_gauss_newton(obj, data, p, names, limits, iters=30, tol=1e-8, halvings=20):
+    """M6.7 c1: Gauss-Newton on `names` from p, each step halved until the deviance is finite and lower, every
+    point projected into the limits. Returns (params, deviance, converged)."""
+    sub = __import__('copy').copy(obj)
+    sub.fitted = list(names)
+    x = sub.vector(p)
+    lo = np.array([(limits.get(n, (None, None))[0] if limits.get(n, (None, None))[0] is not None else -np.inf)
+                   for n in names])
+    hi = np.array([(limits.get(n, (None, None))[1] if limits.get(n, (None, None))[1] is not None else np.inf)
+                   for n in names])
+    x = np.clip(x, lo, hi)
+    f = obj.deviance(sub.params(x), data)
+    if not np.isfinite(f):
+        return sub.params(x), f, False
+    for _ in range(iters):
+        try:
+            dx = sub.gn_step(x, data)
+        except (np.linalg.LinAlgError, ValueError, FloatingPointError):
+            return sub.params(x), f, False
+        if not np.all(np.isfinite(dx)):
+            return sub.params(x), f, False
+        lam, moved = 1.0, False
+        for _h in range(halvings):
+            xn = np.clip(x + lam * dx, lo, hi)
+            fn = obj.deviance(sub.params(xn), data)
+            if np.isfinite(fn) and fn <= f:
+                moved = True
+                break
+            lam *= 0.5
+        if not moved:
+            return sub.params(x), f, False
+        step = np.abs(xn - x).max()
+        x, f_old, f = xn, f, fn
+        if step < tol or abs(f_old - f) < 1e-9 * max(1.0, abs(f)):
+            return sub.params(x), f, True
+    return sub.params(x), f, False
+
+
+def minuit_fit(obj, data, fixed=(), limits=None, strategy=1, minos=False, start=None, two_stage=TWO_STAGE):
+    """Minimize obj.deviance(p, data) with iminuit (errordef 1: the deviance is -2 ln L).
+
+    M6.2 / M6.7: in each stage, MIGRAD (strategy `strategy`), then MIGRAD strategy 2, then MIGRAD from a safe
+    Gauss-Newton point, then SIMPLEX -> MIGRAD, stopping at the first valid one; a MIGRAD is never started from a
+    point where the deviance is infinite. The parameters in `two_stage` (nu_nonres, which starts on its boundary)
+    are first held at their start value, then freed from the best point of the first stage; of all attempts the
+    best is kept (valid first, then the lowest deviance) and HESSE is run on it.
+
+    Returns a dict: values, errors (HESSE), covariance and correlation (over the free parameters of the kept attempt,
+    in obj.fitted order), free, valid, edm, deviance, nfcn, minos ({name: (lower, upper)}), restarts (names of the
+    attempts after the first), attempts (every attempt: stage, name, start_deviance, deviance, valid, edm, nfcn,
+    values), kept (index into attempts), limits, hesse (Minuit's covariance flags: accurate, made_posdef, failed)."""
     from iminuit import Minuit
     names = list(obj.fitted)
     p0 = dict(obj.theta0 if start is None else start)
-    x0 = [p0[n] for n in names]
+    lims = {n: v for n, v in (default_limits(obj) if limits is None else limits).items() if n in names}
 
     def fcn(*x):
         return obj.deviance(obj.params(np.asarray(x)), data)
 
-    lims = {n: v for n, v in (default_limits(obj) if limits is None else limits).items() if n in names}
-    for i, n in enumerate(names):                 # a start on a limit: one step inside (the bounded transform of
-        if n in lims and n not in fixed:          # Minuit has no gradient on the limit itself)
-            lo, hi = lims[n]
-            span = (hi - lo) if (lo is not None and hi is not None) else max(abs(x0[i]), 1.0)
-            if lo is not None and x0[i] <= lo:
-                x0[i] = lo + 1e-3 * span
-            if hi is not None and x0[i] >= hi:
-                x0[i] = hi - 1e-3 * span
+    def inside(x):
+        """A start on a limit is moved one step inside (Minuit's bounded transform has no gradient there)."""
+        x = list(x)
+        for i, n in enumerate(names):
+            if n in lims and n not in fixed_now:
+                lo, hi = lims[n]
+                span = (hi - lo) if (lo is not None and hi is not None) else max(abs(x[i]), 1.0)
+                x[i] = _clip(x[i], lo, hi, 1e-3 * span)
+        return x
 
-    def run(x_start, strat):
+    attempts, minuits = [], []
+
+    def record(stage, name, x_start, m):
+        f0 = float(fcn(*x_start))
+        if m is None:
+            attempts.append(dict(stage=stage, name=name, start_deviance=f0, deviance=np.inf, valid=False,
+                                 edm=np.nan, nfcn=0, values=dict(zip(names, map(float, x_start)))))
+        else:
+            attempts.append(dict(stage=stage, name=name, start_deviance=f0, deviance=float(m.fval),
+                                 valid=bool(m.valid), edm=float(m.fmin.edm), nfcn=int(m.nfcn),
+                                 values={n: float(m.values[n]) for n in names}))
+        minuits.append(m)
+        return attempts[-1]
+
+    def run(x_start, strat, simplex=False):
         m = Minuit(fcn, *x_start, name=names)
         m.errordef = 1.0
         m.strategy = strat
         for n, (lo, hi) in lims.items():
             m.limits[n] = (lo, hi)
-        for n in fixed:
+        for n in fixed_now:
             m.fixed[n] = True
+        if simplex:
+            m.simplex()
         m.migrad()
         return m
 
-    for i, n in enumerate(names):
-        if n in fixed:
-            x0[i] = p0[n]
-    restarts = []
-    m = run(x0, strategy)
-    if not m.valid:
-        restarts.append('strategy 2')
-        m = run(list(m.values), 2)
-    if not m.valid:
-        # Gauss-Newton on the free parameters without those whose prior ends at their value (nu_nonres: the
-        # prior's derivatives are infinite there), clipped into the limits; skipped if it does not converge
-        import copy as _copy
-        sub = _copy.copy(obj)
-        sub.fitted = [n for n in names if n not in fixed and n not in GN_EXCLUDED]
-        try:
-            gn = sub.fit(data, p=obj.params(np.asarray(list(m.values))))
-        except (np.linalg.LinAlgError, ValueError):
-            gn = None
-        if gn is not None and all(np.isfinite(gn[n]) for n in names):
-            restarts.append('Gauss-Newton start')
-            x1 = []
-            for n in names:
-                v = p0[n] if n in fixed else gn[n]
-                lo, hi = lims.get(n, (None, None))
-                if lo is not None:
-                    v = max(v, lo + 1e-6)
-                if hi is not None:
-                    v = min(v, hi - 1e-6)
-                x1.append(v)
-            m = run(x1, 2)
+    def best_finite():
+        ok = [i for i, a in enumerate(attempts) if np.isfinite(a['deviance'])]
+        return min(ok, key=lambda i: (not attempts[i]['valid'], attempts[i]['deviance'])) if ok else None
+
+    def chain(stage, x_start):
+        x_start = inside(x_start)
+        if np.isfinite(fcn(*x_start)):
+            a = record(stage, 'migrad', x_start, run(x_start, strategy))
         else:
-            restarts.append('Gauss-Newton start skipped (not finite)')
-    m.hesse()
+            a = record(stage, 'migrad (start not finite: skipped)', x_start, None)
+        if a['valid']:
+            return
+        i = best_finite()
+        x = inside([attempts[i]['values'][n] for n in names]) if i is not None else x_start
+        if np.isfinite(fcn(*x)):
+            a = record(stage, 'migrad strategy 2', x, run(x, 2))
+            if a['valid']:
+                return
+        i = best_finite()
+        if i is not None:
+            pb = obj.params(np.array([attempts[i]['values'][n] for n in names]))
+            gn_names = [n for n in names if n not in fixed_now and n not in GN_EXCLUDED]
+            pg, fg, conv = safe_gauss_newton(obj, data, pb, gn_names, lims)
+            if conv and np.isfinite(fg) and fg < attempts[i]['deviance']:
+                x = inside([pg[n] for n in names])
+                a = record(stage, 'migrad from Gauss-Newton', x, run(x, 2))
+                if a['valid']:
+                    return
+            else:
+                attempts.append(dict(stage=stage, name='Gauss-Newton (not used: ' +
+                                     ('not converged' if not conv else 'not better') + ')', start_deviance=np.nan,
+                                     deviance=np.inf, valid=False, edm=np.nan, nfcn=0,
+                                     values={n: float(pg[n]) for n in names}))
+                minuits.append(None)
+        i = best_finite()
+        x = inside([attempts[i]['values'][n] for n in names]) if i is not None else x_start
+        if np.isfinite(fcn(*x)):
+            record(stage, 'simplex then migrad', x, run(x, 2, simplex=True))
+
+    x0 = [p0[n] for n in names]
+    staged = [n for n in two_stage if n in names and n not in fixed]
+    if staged:
+        fixed_now = set(fixed) | set(staged)
+        chain(1, x0)
+        i = best_finite()
+        if i is not None:
+            fixed_now = set(fixed)
+            chain(2, [attempts[i]['values'][n] for n in names])
+    else:
+        fixed_now = set(fixed)
+        chain(1, x0)
+
+    k = best_finite()
+    if k is None:
+        k = len(attempts) - 1
+    m = minuits[k]
+    if m is None:           # nothing finite at all: a Minuit object at the start for the error fields
+        fixed_now = set(fixed)
+        m = Minuit(fcn, *inside(x0), name=names)
+        m.errordef = 1.0
+        for n in fixed:
+            m.fixed[n] = True
+    else:
+        m.hesse()
     free = [n for n in names if not m.fixed[n]]
     cov = np.array([[m.covariance[a, b] for b in free] for a in free]) if m.covariance is not None else None
     sd = np.sqrt(np.diag(cov)) if cov is not None else None
+    fval = float(m.fval) if m.fmin is not None else float(fcn(*inside(x0)))
     out = dict(values={n: float(m.values[n]) for n in names}, errors={n: float(m.errors[n]) for n in names},
                free=free, covariance=cov, correlation=(cov / np.outer(sd, sd)) if cov is not None else None,
-               valid=bool(m.valid), edm=float(m.fmin.edm), deviance=float(m.fval), nfcn=int(m.nfcn),
-               minos={}, restarts=restarts,
+               valid=bool(m.valid) if m.fmin is not None else False,
+               edm=float(m.fmin.edm) if m.fmin is not None else np.nan, deviance=fval,
+               nfcn=int(sum(a['nfcn'] for a in attempts)), minos={},
+               restarts=[a['name'] for a in attempts[1:]], attempts=attempts, kept=int(k),
+               limits={n: list(v) for n, v in lims.items()},
                hesse=dict(accurate=bool(m.fmin.has_accurate_covar), made_posdef=bool(m.fmin.has_made_posdef_covar),
-                          failed=bool(m.fmin.hesse_failed)))
-    if minos:
+                          failed=bool(m.fmin.hesse_failed)) if m.fmin is not None else
+               dict(accurate=False, made_posdef=False, failed=True))
+    if minos and m.fmin is not None:
         m.minos()
         out['minos'] = {n: (float(m.merrors[n].lower), float(m.merrors[n].upper)) for n in free if n in m.merrors}
     return out

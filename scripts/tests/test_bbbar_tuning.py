@@ -111,6 +111,71 @@ def test_stable_deviance():
         assert abs(a - b) <= 1e-9 * abs(b), (a, b)
 
 
+def test_fit_robustness():
+    """M6.7: the physical limits keep every event weight >= 0 (all rows of the PDG table, each parameter at both
+    bounds); a start where the deviance is infinite is not used for MIGRAD and with the default limits the fit still
+    converges; the safe Gauss-Newton stays inside the limits and lowers the deviance; every attempt is recorded and
+    the best kept; nu_nonres is fitted in two stages; bins with nu <= 0 are named."""
+    W = tf.ctx()['W']
+    lim = bf.physical_limits(W)
+    assert abs(lim['theta'][0] + 1) < 2e-3 and abs(lim['eps'][0] + 1 / W.R[521]) < 2e-3
+    assert lim['k_etapipi'][0] == 0.0 and 'a' not in lim
+    t = W.model.table
+    cls = pd.DataFrame(dict(m_class=t['m_class'].to_numpy(), m_row=np.arange(len(t)),
+                            m_c=np.nan_to_num(t['c'].to_numpy(dtype=float), nan=1.0), n_body=3))
+    b_abs = np.abs(t['mother_pdg'].to_numpy())
+    for n in ('theta', 'eps', 'k_dds', 'k_etapipi', 'k_d1', 'N1', 'N2', 'r_s', 'r_SL', 'r_bg'):
+        for v in lim[n]:
+            if v is None:
+                continue
+            p = bm.start_params(**{n: v})
+            w = W.side_weight(cls, b_abs, p)
+            assert (w >= -1e-12).all(), (n, v, w.min())
+            if n == 'k_d1':
+                assert min(bm.d1_weights(v)) >= 0, (v, bm.d1_weights(v))
+    # the box [0, 2) of k_etapipi is exact for nu_nonres = 0; with nu_nonres = 1 the eta rows need k <= 1.6
+    # (2 (1 - moved/S_eta), moved/S_eta <= 0.200): the corner k > 1.6 with nu_nonres > 0 stays unphysical (recorded)
+    assert (W.side_weight(cls, b_abs, bm.start_params(k_etapipi=1.59, nu_nonres=1.0)) >= -1e-12).all()
+    assert (W.side_weight(cls, b_abs, bm.start_params(k_etapipi=1.7, nu_nonres=1.0)) < 0).any()
+    ratios = np.concatenate([np.asarray(m[v]['ratio']) for m in W.gap_maps.values() for v in m
+                             if isinstance(m[v], dict) and 'ratio' in m[v]])
+    for v in lim['s_gap']:
+        assert (1 + v * (ratios - 1) >= 0).all()
+    # one term with a free normalization: a start with nu < 0 (no limits) is skipped, nothing finite remains
+    term = bf.Term('t', 'r', ('x',), (np.linspace(0, 5, 6),))
+    fixed = {'t': {'a': np.array([50., 80., 120., 90., 40.]), 'q': np.array([30., 20., 25., 35., 30.])}}
+    norms = [bf.Norm('s_a', ('a',), 'free'), bf.Norm('th_q', ('q',), 'normsys', width=0.2)]
+    o = bf.Objective([term], {}, fixed, W, fitted=['s_a', 'th_q'], norms=norms)
+    data = {'t': np.round(o.nu(dict(o.theta0, s_a=1.2))['t'])}
+    bad = dict(o.theta0, s_a=-1.0)
+    assert o.nonpositive_bins(bad) == {'t': [0, 1, 2, 3, 4]}
+    r = bf.minuit_fit(o, data, limits={}, start=bad)
+    assert not r['valid'] and r['attempts'][0]['name'].startswith('migrad (start not finite')
+    assert all(not np.isfinite(a['deviance']) for a in r['attempts'])
+    # with the default limits the same start is moved inside and the fit converges
+    r = bf.minuit_fit(o, data, start=bad)
+    assert r['valid'] and abs(r['values']['s_a'] - 1.2) < 0.05 and r['limits']['s_a'][0] > 0, r
+    assert r['attempts'][r['kept']]['valid'] and r['attempts'][r['kept']]['deviance'] == r['deviance']
+    # safe Gauss-Newton: stays inside a tight limit, deviance not above the start
+    p1, f1, conv = bf.safe_gauss_newton(o, data, o.theta0, ['s_a', 'th_q'], {'s_a': (0.9, 1.1)})
+    assert 0.9 <= p1['s_a'] <= 1.1 and np.isfinite(f1) and f1 <= o.deviance(o.theta0, data)
+    # joint objective on synthetic samples: nu_nonres in two stages, every attempt in [lo, hi]
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    e = bio.all_edges(s, regions=bio.CR_REGIONS)
+    oj = tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-2d', 1.0, (), ())
+    dj = bio.data_histograms(oj, _data(s))
+    rj = bf.minuit_fit(oj, dj)
+    stages = {a['stage'] for a in rj['attempts']}
+    assert stages == {1, 2}, rj['attempts']
+    assert all(a['values']['nu_nonres'] == oj.theta0['nu_nonres'] or a['stage'] == 2 for a in rj['attempts'])
+    for a in rj['attempts']:
+        for n, (lo, hi) in rj['limits'].items():
+            v = a['values'][n]
+            assert (lo is None or v >= lo - 1e-9) and (hi is None or v <= hi + 1e-9), (a['name'], n, v)
+    assert rj['valid'], rj['attempts']
+
+
 # ------------------------------------------------------------------------------------------------
 def test_minuit_closure_small():
     """minuit_fit on Asimov data returns the start values and its HESSE errors equal the inverse Fisher
@@ -180,6 +245,9 @@ def test_tuning_dry_run():
     assert len(docs) == 1
     assert doc['closure']['passed'], json.dumps(doc['closure'], indent=1)
     assert doc['status']['valid'], doc['status']
+    assert doc['status']['attempts'] and doc['status']['attempts'][doc['status']['kept']]['valid']
+    assert doc['status']['limits']['theta'][0] > -1 and doc['status']['nonpositive_bins'] == {}
+    assert abs(doc['closure']['deviance_at_start']) < 1e-12
     assert set(doc['parameters']) >= set(bm.PARAMETERS)
     assert doc['config']['joint_channels'] and doc['config']['channels'] == ['e', 'mu']
     for n in ('r_SL', 'theta_qq_CC-comb_e', 'theta_fakeTracks_mu'):
@@ -262,7 +330,7 @@ def test_review_fixes():
         raise AssertionError('no error for a wrong setup label')
 
 
-TESTS = [test_stable_deviance, test_minuit_closure_small, test_joint_objective_and_options, test_review_fixes, test_tuning_dry_run]
+TESTS = [test_stable_deviance, test_fit_robustness, test_minuit_closure_small, test_joint_objective_and_options, test_review_fixes, test_tuning_dry_run]
 
 
 def main():

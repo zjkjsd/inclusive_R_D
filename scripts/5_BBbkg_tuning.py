@@ -93,7 +93,11 @@ def closure(obj, fixed=(), minos=False):
     """M6.4 C1: Minuit on the Asimov data; returns (fit result, report dict)."""
     asimov = obj.nu(obj.theta0)
     # the parameters on their boundary (nu_nonres) stay fixed, as in M5's linearization
-    r = bf.minuit_fit(obj, asimov, fixed=tuple(set(fixed) | (set(NOT_COMPARED) & set(obj.fitted))), minos=minos)
+    # no limits in the closure (M6.7): the Asimov minimum is the start, inside every physical range, and Minuit's
+    # error transform near a limit would distort HESSE (k_etapipi starts on its lower bound 0; the s_gap range
+    # (-0.052, 1.145) is narrow against its sigma); the data fit uses the physical limits
+    r = bf.minuit_fit(obj, asimov, fixed=tuple(set(fixed) | (set(NOT_COMPARED) & set(obj.fitted))), minos=minos,
+                      limits={})
     names, C = expected_covariance(obj)
     exp_sd = dict(zip(names, np.sqrt(np.diag(C))))
     rows, ok = {}, bool(r['valid'])
@@ -160,7 +164,8 @@ def run_tuning(obj, data, minos=False, toys=0, label=''):
                           data=float(np.asarray(data[t.name])[obj.mask[t.name]].sum()))
              for t in obj.terms}
     out = dict(status=dict(valid=r['valid'], edm=r['edm'], deviance=r['deviance'], nfcn=r['nfcn'],
-                           restarts=r['restarts'], hesse=r['hesse'], prior_penalty=float(obj.prior(p_fit)),
+                           restarts=r['restarts'], hesse=r['hesse'], attempts=r['attempts'], kept=r['kept'],
+                           limits=r['limits'], nonpositive_bins=obj.nonpositive_bins(p_fit), prior_penalty=float(obj.prior(p_fit)),
                            n_bins=int(sum(v['n_bins'] for v in terms.values())), n_free=len(r['free'])),
                parameters=params, correlation=dict(names=r['free'], matrix=np.asarray(r['correlation']).tolist()
                                                    if r['correlation'] is not None else None),
@@ -279,7 +284,8 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
                       d_window=bio.D_WINDOW, d_sidebands=bio.D_SIDEBANDS, mc_scale=bio.MC_SCALE,
                       mc_statistics='Barlow-Beeston-lite', fake_tracks_width=bio.FAKE_TRACKS_WIDTH,
                       continuum_priors={f'{r}|{c}': priors[(r, c)] for r in regions for c in chs},
-                      minimizer='iminuit MIGRAD (strategy 1, then 2, then from Gauss-Newton), HESSE'
+                      minimizer='iminuit MIGRAD (strategy 1, then 2, then from a safe Gauss-Newton point, then SIMPLEX + MIGRAD; '
+                                'best attempt kept; nu_nonres first fixed, then freed; physical limits), HESSE'
                                 + (', MINOS' if minos else ''), **(extra_config or {}))
         binning = {t.name: [np.asarray(e).tolist() for e in t.edges] for t in obj.terms}
         doc = dict(meta=dict(written_by='scripts/5_BBbkg_tuning.py', date=datetime.date.today().isoformat(),
