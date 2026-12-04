@@ -279,7 +279,7 @@ final tuning in the new CC-comb (B8). The step contents are PROPOSED unless mark
 
 | Step | What | Purpose | Inputs | Status | Details |
 |---|---|---|---|---|---|
-| B1 | Decay-table parser, PDG matching, model code | classify every B decay (exclusive measured / estimated / PYTHIA); BF_MC; c ± σ_c; class weights | decay file, PDG; no data | in progress: pieces 1–3 DONE; piece 4 AGREED (rates DONE, weights coded in M2, toys M4 DONE, M5 coded, its first run pending); piece 5 AGREED; M1–M5 code DONE (section 6) | `docs/B1_*.md` |
+| B1 | Decay-table parser, PDG matching, model code | classify every B decay (exclusive measured / estimated / PYTHIA); BF_MC; c ± σ_c; class weights | decay file, PDG; no data | in progress: pieces 1–3 DONE; piece 4 AGREED (rates DONE, weights coded in M2, toys M4 DONE, M5 DONE and validated 2026-12-04); piece 5 AGREED; M1–M5 DONE, M6 next (section 6) | `docs/B1_*.md` |
 | B2 | Composition study | model-class fractions in CC-comb, the CC-comb band, WC-comb, WC-tight, SR comb; distances D(X, Y) | MC only; mode tables, class codes | IN PROGRESS (decisions 2026-12-01, [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md)); first share tables 2026-12-01 (section 3); code done; rerun on the re-exported 16 tables (with `dm_region`, `sig_bin`) DONE 2026-12-02, numbers moved by ≤ 0.05 points (B2.9) | [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md), `docs/B1_MODEL_CODE_REVIEW.md` |
 | B3 | Fingerprints of H1–H3 | which generator weakness matches the observed data/MC patterns | MC + existing data/MC plots | method AGREED (design topic 4); looking only, no fit | `docs/B_DESIGN_REVIEW.md`, section 9 |
 | B4 | Fisher model design (Use A) | which parameters are measurable: free, prior or merged | MC only | method AGREED (design topic 5); first: predicted vs HESSE errors of the existing JSON | `docs/B_DESIGN_REVIEW.md`, sections 3–4 |
@@ -341,7 +341,7 @@ mode tables → M4 → M5 → M6.
 | `scripts/tools/decay_table.py` | piece 1: decay-file parser, generator classification | DONE |
 | `scripts/tools/pdg_match.py`, `scripts/tools/pdg_review_cases.py` | piece 2–4: PDG comparison, per-line c; review cases | DONE |
 | `scripts/tools/bbbar_model.py` | M1, M2, M3 (gap-shape factor), B2 composition: classes, weights, share tables, composition, distance D, leverage | DONE (M1–M3; B2 code 2026-12-01) |
-| `scripts/tools/bbbar_toys.py`, `scripts/tools/bbbar_fit.py`, `scripts/5b_BBbkg_c_propagation.py` | M4 (DONE 2026-12-02), M5 (code DONE 2026-12-02; first run by the user pending) | done |
+| `scripts/tools/bbbar_toys.py`, `scripts/tools/bbbar_fit.py`, `scripts/5b_BBbkg_c_propagation.py` | M4 (DONE 2026-12-02), M5 (DONE 2026-12-04: run on the ntuples and validated) | done |
 | `scripts/mc_truth/model_norms.py`, `truth_analysis.py` | generator constants; truth analysis | DONE |
 | `scripts/tools/utilities.py` (`decay_mode_table`, `export_bbbar_decay_mode_tables`, BBbar weights) | shared library; will hold the final model | DONE (current version) |
 | `scripts/5_BBbkg_weights_optuna_minuit.py` | current BBbar weight tuning; to extend (B5) | DONE (current version) |
