@@ -188,7 +188,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
 | M5 | Propagation through the linearized tuning; eigen-NPs | AGREED, DONE (2026-12-04): M5.1–M5.5 and the addendum of 2026-12-03; run on the ntuples by the user and validated (refits within 1 % of the linearization) | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
-| M6 | Loader hook and the tuning on the model | IN PROGRESS: plan M6.1–M6.5 AGREED (2026-12-04); M6.1 AGREED (rewrite, old script to Old_scripts/, loader in bbbar_io.py); M6.2 OPEN | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
+| M6 | Loader hook and the tuning on the model | IN PROGRESS: plan M6.1–M6.5 AGREED (2026-12-04); M6.1 AGREED (rewrite, old script to Old_scripts/, loader in bbbar_io.py); M6.2 AGREED (Minuit only); M6.3 OPEN | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
 
 # Details
 
@@ -1554,7 +1554,7 @@ model, regions, which parameters are free) is decided at B4/B5; M6 builds the ma
 it moves to `Old_scripts/` unchanged, and the tuning is rewritten from scratch on the shared objective; the loader of
 the M5 driver moves to one module, `scripts/tools/bbbar_io.py`, used by the driver and the new tuning.
 
-#### M6.2 Optimizer (OPEN, 2026-12-04)
+#### M6.2 Optimizer (AGREED 2026-12-04)
 
 *Context.* The new tuning minimizes `bbbar_fit.Objective.deviance` on the control-region data: about 17 parameters
 per lepton channel (the M2 parameters, the fakeD normalizations, the continuum and fakeTracks nuisances). This point
@@ -1584,6 +1584,44 @@ decides how it is minimized and how the covariance of the tuned parameters is ob
 
 *Recommendation:* (a); ν_nonres fitted within [0, 1] in the tuning (at B8 the propagation then uses its fitted value,
 or keeps it fixed if it stays at 0).
+
+**Decision (user, 2026-12-04): option (a), AGREED.** Minuit only: MIGRAD (strategy 1, 2 as a retry) from the start
+values with limits for the bounded parameters, HESSE for the covariance, MINOS optional near a limit, restart from the
+Gauss–Newton solution if MIGRAD fails; ν_nonres fitted within [0, 1]. Not implemented yet.
+
+#### M6.3 Configuration options (OPEN, 2026-12-04)
+
+*Context.* The tuning settings themselves are decided at B4/B5; the code must offer them as options, with an agreed
+default, and record them in the output.
+
+*Facts (2026-12-04).*
+
+1. **Fit models of today's script:** kinematic-2d (MissM2 × p_D_l), kinematic-2d-plus-roe (the 2D term plus α × a
+   shape-only nROE term, α = 0.5 or 1), missm2-roe-2d (MissM2 × nROE); results of all three are in `BBbkg_weights/`.
+   The 2D + nROE form counts every event twice (once in each histogram), so its deviance is not a likelihood and its
+   HESSE is not a covariance (the script's own comment); missm2-roe-2d is one histogram and has no such problem.
+2. **Regions:** the joint CC-comb + WC-comb fit is AGREED in principle (design, role of WC-comb); WC-comb is what
+   separates N₂ from N₁ and constrains r_SL (B2 leverage).
+3. **Channels:** today one fit per lepton channel. The physics parameters (N₁, N₂, ε, θ, r_SL, …) are the same for e
+   and μ; fitted separately, the SR sees their e and μ uncertainties as independent (M5.3 fact 6). A joint e + μ fit
+   would share them and keep per-channel nuisances (fakeD, continuum, fakeTracks).
+4. **Parameters:** expected σ from the M5 run (e / μ): k_d1 1.0 (= its prior, no power), s_gap 0.13, ε 0.05, r_SL
+   0.013; B4's Fisher run decides free / constrained / fixed (r_SL and ε "prior or free" are open there).
+5. **Runs:** run1 + run2 together today; the D_M-sideband fakeD normalizations and the continuum priors are per
+   region and channel, not per run.
+
+*Options and recommendation.*
+
+| Option | Choices | Recommended default |
+|---|---|---|
+| Fit model | kinematic-2d; missm2-roe-2d; kinematic-2d-plus-roe (study only, no valid covariance) | kinematic-2d |
+| Regions | CC-comb + WC-comb; CC-comb alone | CC-comb + WC-comb |
+| Channels | joint e + μ with shared physics parameters (per-channel fakeD, continuum, fakeTracks nuisances); one fit per channel | joint e + μ; separate fits as a cross-check option |
+| Parameters | all M2 parameters (ν_nonres within [0, 1]); any parameter can be fixed, or its prior dropped (for B4) | all, with their priors |
+| Runs | run1 + run2 together; one run | together |
+
+A joint e + μ fit changes M5 too (one setup instead of two; the parameter block then carries the e–μ correlation);
+the propagation code handles it without change, the driver would build one objective with both channels' terms.
 
 ## 4. Piece 5: code layout and committed inputs
 
