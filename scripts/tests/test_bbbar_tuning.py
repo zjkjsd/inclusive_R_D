@@ -1,0 +1,174 @@
+"""Tests of the BBbar tuning (step B1 model code, M6; docs/B1_MODEL_CODE_REVIEW.md, section 3.6): the Minuit fit
+(bbbar_fit.minuit_fit), the joint e + mu objective and the loaders' binning (scripts/tools/bbbar_io.py), the tuning
+script (scripts/5_BBbkg_tuning.py) end to end on synthetic samples, and the weight helper
+bbbar_model.tuned_weights against the objective. No ntuples are read (Belle II rule).
+
+Run: python3 scripts/tests/test_bbbar_tuning.py   (a few minutes)
+"""
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+
+import numpy as np
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
+sys.path.insert(0, HERE)
+import bbbar_fit as bf            # noqa: E402
+import bbbar_io as bio            # noqa: E402
+import bbbar_model as bm          # noqa: E402
+import test_bbbar_fit as tf       # noqa: E402  (synthetic samples)
+
+
+def _tuning():
+    spec = importlib.util.spec_from_file_location('tun', os.path.join(ROOT, 'scripts', '5_BBbkg_tuning.py'))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def _samples(n_comb=3000, n_hadb=800):
+    s = {ch: {r: tf._cr_samples(None, r, seed, n_comb=n_comb, n_hadb=n_hadb) for r in bio.CR_REGIONS}
+         for ch, seed in (('e', 41), ('mu', 42))}
+    for ch in s:
+        for r in s[ch]:
+            for df in s[ch][r].values():
+                df[bio.ROE] = np.random.default_rng(len(df)).poisson(8, len(df))
+    return s
+
+
+def _data(samples, seed=5):
+    """Data candidates: every MC candidate kept with probability = its base weight (0.25)."""
+    rng = np.random.default_rng(seed)
+    out = {}
+    for ch, by_r in samples.items():
+        out[ch] = {}
+        for r, s in by_r.items():
+            fr = [df[list(bio.LOAD_COLUMNS)] for df in s.values() if df is not None and len(df)]
+            d = pd.concat(fr, ignore_index=True)
+            out[ch][r] = d[rng.random(len(d)) < 0.25].reset_index(drop=True)
+    return out
+
+
+PRIORS = {(r, ch): dict(n=0.07, delta=0.05) for r in bio.CR_REGIONS for ch in ('e', 'mu')}
+
+
+# ------------------------------------------------------------------------------------------------
+def test_minuit_closure_small():
+    """minuit_fit on Asimov data returns the start values and its HESSE errors equal the inverse Fisher
+    information (the deviance's curvature), with MC statistics and a shaped normsys; a shifted truth is found."""
+    t = bf.Term('t', 'r', ('x',), (np.linspace(0, 5, 6),))
+    fixed = {'t': {'a': np.array([50., 80., 120., 90., 40.]), 'q': np.array([30., 20., 25., 35., 30.])}}
+    fixed_w2 = {'t': {'a': np.array([20., 30., 40., 30., 10.]), 'q': np.array([5., 4., 6., 7., 5.])}}
+    norms = [bf.Norm('s_a', ('a',), 'free'), bf.Norm('th_q', ('q',), 'normsys', width=0.2, shape=0.3)]
+    o = bf.Objective([t], {}, fixed, tf.ctx()['W'], fitted=['s_a', 'th_q'], norms=norms, fixed_w2=fixed_w2)
+    r = bf.minuit_fit(o, o.nu(o.theta0))
+    assert r['valid'] and abs(r['values']['s_a'] - 1) < 1e-4 and abs(r['values']['th_q']) < 1e-3, r['values']
+    sd = np.sqrt(np.diag(np.linalg.inv(o.fisher())))
+    assert np.allclose([r['errors']['s_a'], r['errors']['th_q']], sd, rtol=0.02), (r['errors'], sd)
+    truth = dict(o.theta0, s_a=1.3, th_q=0.0)
+    r2 = bf.minuit_fit(o, o.nu(truth))
+    assert abs(r2['values']['s_a'] - 1.3) < 0.02, r2['values']
+    # a fixed parameter stays at its start value; a start on a limit is moved inside and the fit still works
+    r3 = bf.minuit_fit(o, o.nu(truth), fixed=('th_q',))
+    assert r3['values']['th_q'] == 0.0 and r3['free'] == ['s_a']
+
+
+def test_joint_objective_and_options():
+    """The joint e + mu objective: shared physics parameters, per-channel norms and groups; data histograms by
+    channel; --fix and --no-prior; the nROE axis (fixed bins, >= 14 folded into the last)."""
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    W = tf.ctx()['W']
+    e = bio.all_edges(s, regions=bio.CR_REGIONS)
+    o = tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-2d', 1.0, fix=('k_d1',), no_prior=('N2',))
+    assert {t.name for t in o.terms} == {f'{r}_{k}_{c}' for r in bio.CR_REGIONS for k in ('win', 'sb')
+                                         for c in ('e', 'mu')}
+    assert 'k_d1' not in o.fitted and 'nu_nonres' in o.fitted and o.fitted.count('N1') == 1
+    for ch in ('e', 'mu'):
+        assert {f'norm_fakeD_CC-comb_{ch}', f'theta_qq_WC-comb_{ch}', f'theta_fakeTracks_{ch}'} <= set(o.fitted)
+    groups = {p.group for ps in o.parts.values() for p in ps} | {g for f in o.fixed.values() for g in f}
+    assert {'model', 'fakeD_CC-comb_e', 'fakeD_WC-comb_mu', 'qq_CC-comb_e', 'fakeTracks_mu'} <= groups, groups
+    # a mu term holds no e group
+    assert not [g for g in o.fixed['CC-comb_win_mu'] if g.endswith('_e')]
+    # no_prior: N2 and r_s together (one bivariate prior)
+    assert o.no_prior == {'N2', 'r_s'}
+    p = dict(o.theta0, N2=2.0, r_s=0.1)
+    assert abs(o.prior(p) - o.prior(o.theta0)) < 1e-12
+    # data histograms per channel
+    data = _data(s)
+    h = bio.data_histograms(o, data)
+    n_win_e = int(((data['e']['CC-comb']['D_M'] > 1.855) & (data['e']['CC-comb']['D_M'] < 1.885)).sum())
+    assert h['CC-comb_win_e'].sum() == n_win_e
+    # nROE axis
+    e2 = bio.region_edges([s['e']['CC-comb']['bkg_combinatorial']], 'missm2-roe-2d')
+    assert np.array_equal(e2[('win', '')][1], bio.ROE_EDGES)
+    t = bf.Term('x', 'CC-comb', (bio.ROE,), (bio.ROE_EDGES,), fold_overflow=True)
+    assert list(t.bin_index(pd.DataFrame({bio.ROE: [0, 13, 14, 25]}))) == [0, 13, 14, 14]
+
+
+def test_tuning_dry_run():
+    """scripts/5_BBbkg_tuning.py after the loading, on synthetic samples and pseudo-data: the closure passes,
+    the data fit is valid, the outputs are complete, and bbbar_model.tuned_weights reproduces the fitted
+    prediction of every control-region term (the helper the notebooks use, M6.5)."""
+    tun = _tuning()
+    s = _samples()
+    data = _data(s)
+    with tempfile.TemporaryDirectory() as d:
+        docs = tun.run(s, data, PRIORS, 'dry', out_dir=d, plot_dir=d, model_table=tf.ctx()['mt'])
+        doc = json.load(open(os.path.join(d, 'bbbar_tuning_dry.json')))
+        tab = pd.read_csv(os.path.join(d, 'bbbar_tuning_dry_terms.csv'))
+        pdf = open(os.path.join(d, 'bbbar_tuning_dry.pdf'), 'rb').read()
+    assert len(docs) == 1
+    assert doc['closure']['passed'], json.dumps(doc['closure'], indent=1)
+    assert doc['status']['valid'], doc['status']
+    assert set(doc['parameters']) >= set(bm.PARAMETERS)
+    assert doc['config']['joint_channels'] and doc['config']['channels'] == ['e', 'mu']
+    for n in ('r_SL', 'theta_qq_CC-comb_e', 'theta_fakeTracks_mu'):
+        v = doc['parameters'][n]
+        assert v['prior_sigma'] and v['sigma_post_over_prior'] is not None and v['expected_sigma'] > 0
+    assert doc['parameters']['N1']['prior_sigma'] is None
+    assert set(doc['terms']) == set(tab['term'])
+    tot_before = sum(v['deviance_before'] for v in doc['terms'].values())
+    tot_after = sum(v['deviance_after'] for v in doc['terms'].values())
+    assert tot_after < tot_before
+    import re
+    boxes = re.findall(rb'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]', pdf)
+    assert boxes and all(abs(float(w) - 612) < 1 and abs(float(h) - 792) < 1 for w, h in boxes), boxes   # US Letter
+    # the helper against the objective
+    W = tf.ctx()['W']
+    e = bio.all_edges(s, regions=bio.CR_REGIONS)
+    o = tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-2d', 1.0, (), ())
+    p = dict(o.theta0)
+    p.update({k: v['value'] for k, v in doc['parameters'].items()})
+    nu = o.nu(p)
+    for ch in ('e', 'mu'):
+        for region in bio.CR_REGIONS:
+            smp = {k: v.copy() for k, v in s[ch][region].items()}
+            bm.tuned_weights(smp, doc, region, ch, model=tf.ctx()['mt'])
+            for kind, cut in bio.D_INTERVALS:
+                t = next(x for x in o.terms if x.name == bio.term_name(region, kind, ch))
+                h = np.zeros(t.n_bins)
+                for df in smp.values():
+                    sub = df.query(cut)
+                    b = t.bin_index(sub)
+                    np.add.at(h, b[b >= 0], (sub[bio.BASE_COL] * sub['BB_weight']).to_numpy()[b >= 0])
+                assert np.allclose(h, nu[t.name], rtol=1e-9, atol=1e-9), (t.name, np.abs(h - nu[t.name]).max())
+
+
+TESTS = [test_minuit_closure_small, test_joint_objective_and_options, test_tuning_dry_run]
+
+
+def main():
+    for t in TESTS:
+        t()
+        print(f'ok  {t.__name__}')
+    print(f'{len(TESTS)} tests passed')
+
+
+if __name__ == '__main__':
+    main()

@@ -488,9 +488,12 @@ def create_workspace(temp_data_channels: list,
     measurements = [{"name": "R_D", "config": {"poi": "$D\\tau\\nu$_norm", "parameters": []}}]
     version = "1.0.0"
 
+    # NOTE (2026-12-04, M6.5): the class-weight BBbar reweighting below (BBbar_* normfactors,
+    # prepare_bbbar_reweighting) is deprecated; the new tuning is scripts/5_BBbkg_tuning.py and the SR
+    # templates take its weights from bbbar_model.tuned_weights (the SR fit itself is redone at B9).
     # NOTE (fake-D normalisation): the run-dependent fake-D factor
-    # (0.87 for run1, 1.0 for run2) is applied ONLY inside the BBbar weight
-    # tuning, 5_BBbkg_weights_optuna_minuit.py.  It is deliberately NOT applied
+    # (0.87 for run1, 1.0 for run2) is applied ONLY inside the old BBbar weight
+    # tuning, Old_scripts/5_BBbkg_weights_optuna_minuit.py.  It is deliberately NOT applied
     # when building templates: here bkg_fakeD floats freely and absorbs it.
     # Applying it in both places would double-count the correction.
     normfactor = [ r'$D\ell\nu$', r'$D^\ast\ell\nu$', r'$D\tau\nu$', r'$D^{\ast\ast}\ell\nu$ + gap','bkg_fakeD',]

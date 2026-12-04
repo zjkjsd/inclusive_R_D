@@ -1645,6 +1645,22 @@ def _prepare_side(
             )
 
 
+def _deprecated_bbbar(func):
+    """M6.5 (docs/B1_MODEL_CODE_REVIEW.md, section 3.6, 2026-12-04): the class-weight reweighting by dmID is
+    replaced by the BBbar model (bbbar_model.tuned_weights with the result of scripts/5_BBbkg_tuning.py); kept
+    until the notebooks use the helper, removed at the piece-5 merge."""
+    import functools
+
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        warnings.warn(f'utilities.{func.__name__} is deprecated (M6.5): use bbbar_model.tuned_weights(samples, '
+                      f'tuning_json, region, channel) with the output of scripts/5_BBbkg_tuning.py',
+                      DeprecationWarning, stacklevel=2)
+        return func(*args, **kwargs)
+    return wrapper
+
+
+@_deprecated_bbbar
 def prepare_bbbar_reweighting(
     samples: Mapping[str, pd.DataFrame],
     *,
@@ -1694,6 +1710,7 @@ def prepare_bbbar_reweighting(
     return prepared
 
 
+@_deprecated_bbbar
 def apply_bbbar_weights(
     prepared_samples: Mapping[str, pd.DataFrame],
     weight_map: Mapping[str, float],
@@ -1741,6 +1758,7 @@ def apply_bbbar_weights(
     return weighted
 
 
+@_deprecated_bbbar
 def reweight_BBbar_background(
     samples: dict[str, pd.DataFrame],
     weight_map: dict[str, float],

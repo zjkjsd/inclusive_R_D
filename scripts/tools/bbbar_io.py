@@ -1,0 +1,289 @@
+"""Loading and objectives of the BBbar tuning (M6.1, docs/B1_MODEL_CODE_REVIEW.md, section 3.6), shared by the
+tuning (scripts/5_BBbkg_tuning.py) and the propagation of the c (scripts/5b_BBbkg_c_propagation.py).
+
+Two halves:
+  * loading (run by the analyst on the ntuples; data and MC are never passed to agents): `load_region`,
+    `samples_of`, `read_continuum_priors`;
+  * the objectives (testable on synthetic frames): `fit_model_axes`, `region_edges`, `build_cr_objective` (the
+    joint control-region objective of one or more lepton channels: per region, channel and D_M interval one term;
+    the BBbar model on every BB event, `bbbar_model.cr_sides`; per channel the fakeD normalization of each region
+    (free, fitted with the D_M sidebands), the continuum prior of each region (normsys, width and shape from
+    5a_continuum_priors.py) and the fakeTracks prior (normsys 20 %)), `build_sr_objective` and `data_histograms`.
+
+Decisions: M6.3 (2026-12-04): one joint e + mu fit with shared physics parameters (option: one fit per channel),
+CC-comb + WC-comb (option CC-comb alone), fit model kinematic-2d (options missm2-roe-2d and, for studies only,
+kinematic-2d-plus-roe); addendum of 2026-12-03 (binning, MC statistics, normalizations).
+"""
+import glob
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bbbar_fit as bf            # noqa: E402
+import bbbar_model as bm          # noqa: E402
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+MC_SCALE = 0.25                   # MC luminosity is 4x data
+PID_COL = 'total_PIDweight'
+BASE_COL = 'm5_base_weight'
+D_WINDOW = '1.855 < D_M < 1.885'
+D_SIDEBANDS = '(D_M < 1.85) or (1.9 < D_M)'
+D_INTERVALS = (('win', D_WINDOW), ('sb', D_SIDEBANDS))
+MISSM2, PDL, ROE = 'B0_recMissM2', 'p_D_l', 'B0_nROE_Tracks_my_mask'
+VARIABLES = (MISSM2, PDL)
+AUTO_STEP = {MISSM2: 0.5, PDL: 0.1}          # Part A's rounding steps
+ROE_TAIL_START = 14                          # nROE bins 0, 1, ..., 13 and >= 14 (the old script)
+ROE_EDGES = np.arange(-0.5, ROE_TAIL_START + 1.0, 1.0)     # with fold_overflow the last bin is >= 14
+SR_MIN_MC = 10                    # M5's SR bin rule: total expected events (all MC, base weights) >= 10
+CR_REGIONS = ('CC-comb', 'WC-comb')
+CHARGE = {'CC-comb': 'CC', 'WC-comb': 'WC', 'SR': 'CC', 'WC-tight': 'WC'}
+FAKE_TRACKS_WIDTH = 0.20          # addendum 3 (user, 2026-12-03)
+PRIORS_JSON = os.path.join(ROOT, 'BBbkg_weights', 'continuum_priors.json')
+# fit models (M6.3): per model the histograms of every region and D_M interval: (suffix, axes, kind, alpha)
+FIT_MODELS = {
+    'kinematic-2d': (('', (MISSM2, PDL), 'poisson', 1.0),),
+    'missm2-roe-2d': (('', (MISSM2, ROE), 'poisson', 1.0),),
+    # study only: every event enters twice, so the deviance is not a likelihood and HESSE is not a covariance
+    'kinematic-2d-plus-roe': (('', (MISSM2, PDL), 'poisson', 1.0), ('_roe', (ROE,), 'shape', 'alpha')),
+}
+LOAD_COLUMNS = (MISSM2, PDL, ROE, 'D_M')
+
+
+# ------------------------------------------------------------------------------------------------
+# loading (on the analyst's machine)
+# ------------------------------------------------------------------------------------------------
+def _load(paths, tree, util, uproot):
+    return uproot.concatenate([f'{p}:{tree}' for p in paths], library='pd', cut=util.offline_cut,
+                              filter_branch=lambda b: b.name in util.all_relevant_variables)
+
+
+def region_cut(region, util):
+    return util.lgb_tight if region in ('SR', 'WC-tight') else util.lgb_comb
+
+
+def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False):
+    """(selected, open) candidates of one region, run and channel, as the plotting notebooks select them: the
+    region's cut -> BCS, and BCS without a BDT cut (the reference sample of the automatic binning). MC gets the PID
+    corrections (every region, user 2026-12-03) and BASE_COL = PID weight x MC_SCALE; data (None, None) in the SR."""
+    bdt_file = os.path.join(samples_dir, f'4S_{run}_deimos_BDT_{ch}_3.root')
+    if region == 'CC-comb':
+        df = _load([bdt_file], f'{"Data" if data else "MC"}_{ch}_comb', util, uproot)
+        util.add_derived_variables([df])
+        lib, kw = None, {}
+    elif region == 'WC-comb':
+        paths = ([os.path.join(samples_dir, 'Data', f'4S_{run}_deimos_1.root')] if data else
+                 sorted(glob.glob(os.path.join(wc_dir.format(run=run), '*.root'))))
+        df = _load(paths, f'B0_wc_{ch}', util, uproot)
+        util.add_derived_variables([df])
+        lib, kw = 'lgbm', dict(model='multiclass')
+    elif region == 'SR':
+        if data:
+            return None, None                                  # blind until B9
+        df = _load([bdt_file], f'MC_{ch}_loose', util, uproot)
+        lib, kw = 'lgbm', dict(model='multiclass')
+    else:
+        raise ValueError(region)
+    sel = util.apply_mva_bcs(df, util.training_variables, region_cut(region, util), library=lib, **kw)
+    opn = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library=None)
+    if not data:                                               # the open sample stays unweighted (binning only)
+        sel = util.apply_pid_corrections(df=sel, run=run, channel=ch, corr_col_name=PID_COL)
+        sel[BASE_COL] = sel[PID_COL].to_numpy(dtype=float) * MC_SCALE
+    return sel, opn
+
+
+def _cols(df):
+    return df[[c for c in LOAD_COLUMNS if c in df]]
+
+
+def samples_of(region, ch, runs, samples_dir, wc_dir, util, uproot, model, data_binning=True, with_data=False):
+    """Classified MC samples {component: DataFrame} of a region (every component classified with both sides), the
+    open reference candidates (MC and, outside the SR and with data_binning, data) for the binning, and with
+    with_data the selected data candidates of the region (None in the SR)."""
+    mc, opn, dat = [], [], []
+    for run in runs:
+        s, o = load_region(region, run, ch, samples_dir, wc_dir, util, uproot)
+        mc.append(s)
+        opn.append(_cols(o))
+        if region != 'SR' and (data_binning or with_data):
+            sd, od = load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=True)
+            if data_binning:
+                opn.append(_cols(od))
+            dat.append(_cols(sd))
+    df = pd.concat(mc, ignore_index=True)
+    samples = util.classify_mc_dict(df, ch, template=False)
+    scope = {comp: ('D', 'ell') for comp in samples if comp != 'bkg_continuum'} if region != 'SR' else None
+    bm.classify_samples(samples, model, scope=scope)
+    data = pd.concat(dat, ignore_index=True) if dat else None
+    return samples, pd.concat(opn, ignore_index=True), data
+
+
+def normalize_cut(cut):
+    return ' '.join(str(cut).split())
+
+
+def read_continuum_priors(path, util, channels, regions=CR_REGIONS, placeholder=None):
+    """{(region, channel): entry} from 5a_continuum_priors.py, checked against the regions' current cuts."""
+    doc = json.load(open(path)) if os.path.exists(path) else {'entries': {}}
+    out = {}
+    for region in regions:
+        cut = normalize_cut(region_cut(region, util))
+        for ch in channels:
+            e = doc['entries'].get(f'{region}|{ch}')
+            if e is not None and normalize_cut(e['selection']) == cut:
+                out[(region, ch)] = e
+            elif placeholder is not None:
+                print(f'WARNING: no continuum prior for {region} {ch} at the cut {cut}: placeholder width {placeholder}')
+                out[(region, ch)] = dict(n=placeholder, delta=0.0, selection=cut, placeholder=True)
+            else:
+                raise SystemExit(f'no continuum prior for {region} {ch} at the current cut {cut} in {path}: run '
+                                 f'scripts/5a_continuum_priors.py (or pass --continuum-placeholder WIDTH)')
+    return out
+
+
+def check_other_tdtl(samples):
+    """bkg_other_TDTl must be empty (a check of the classification, user 2026-12-03): stop otherwise.
+    samples: {channel: {region: {component: DataFrame}}}."""
+    bad = {(ch, r): len(s[r]['bkg_other_TDTl']) for ch, s in samples.items() for r in s
+           if s[r].get('bkg_other_TDTl') is not None and len(s[r]['bkg_other_TDTl'])}
+    if bad:
+        raise SystemExit(f'bkg_other_TDTl is not empty {bad}: the truth classification misses some candidates; '
+                         f'fix utilities.classify_mc_dict first')
+
+
+# ------------------------------------------------------------------------------------------------
+# binning and objectives (testable without the ntuples)
+# ------------------------------------------------------------------------------------------------
+def fit_model_axes(fit_model):
+    if fit_model not in FIT_MODELS:
+        raise ValueError(f'unknown fit model {fit_model}; choices {list(FIT_MODELS)}')
+    return FIT_MODELS[fit_model]
+
+
+def axis_edges(frames, var):
+    """One axis: Part A's automatic rule (MissM2, p_D_l) or the fixed nROE bins."""
+    if var == ROE:
+        return ROE_EDGES.copy()
+    return bf.auto_edges(frames, (var,), steps=(AUTO_STEP[var],), n=(bf.AUTO_NBINS[0],))[0]
+
+
+def region_edges(frames, fit_model='kinematic-2d'):
+    """{(kind, suffix): edges tuple} of one region from its reference frames (data and MC, open cut, BCS), per D_M
+    interval separately (addendum 1)."""
+    out = {}
+    for kind, cut in D_INTERVALS:
+        sub = [f.query(cut) for f in frames if f is not None and len(f)]
+        for suffix, axes, _, _ in fit_model_axes(fit_model):
+            out[(kind, suffix)] = tuple(axis_edges(sub, v) for v in axes)
+    return out
+
+
+def all_edges(samples, open_samples=None, regions=CR_REGIONS + ('SR',), fit_model='kinematic-2d', sr_model=None):
+    """{channel: {(region, kind, suffix): edges}}; reference: open_samples {channel: {region: DataFrame}} or, without
+    them, the classified samples themselves. The SR uses `sr_model` (default kinematic-2d: the SR fit variables)."""
+    out = {}
+    for ch, s in samples.items():
+        out[ch] = {}
+        for region in regions:
+            if region not in s:
+                continue
+            ref = (open_samples or {}).get(ch, {}).get(region)
+            frames = [ref] if ref is not None else [d for d in s[region].values() if d is not None and len(d)]
+            fm = (sr_model or 'kinematic-2d') if region == 'SR' else fit_model
+            for (kind, suffix), e in region_edges(frames, fm).items():
+                out[ch][(region, kind, suffix)] = e
+    return out
+
+
+def term_name(region, kind, ch, suffix=''):
+    return f'{region}_{kind}_{ch}{suffix}'
+
+
+def build_cr_objective(samples, edges, priors, W, regions=CR_REGIONS, fit_model='kinematic-2d', alpha=1.0,
+                       fitted=None, no_prior=(), fake_tracks_width=FAKE_TRACKS_WIDTH):
+    """The tuning objective of the channels in `samples` ({channel: {region: {component: DataFrame}}}, BASE_COL on
+    every frame): per channel, region, D_M interval (and histogram of the fit model) one term; the BBbar model on
+    every BB event (bbbar_model.cr_sides); per channel the free fakeD normalization of each region, the continuum
+    prior of each region and the fakeTracks prior. Physics parameters are shared by all channels (M6.3).
+    fitted : the fitted parameters (default: every M2 parameter but nu_nonres, and every Norm)."""
+    terms, parts, fixed, fixed_w2, raw, norms = [], {}, {}, {}, {}, []
+    for ch, by_region in samples.items():
+        for region in regions:
+            s = by_region[region]
+            for kind, cut in D_INTERVALS:
+                for suffix, axes, tkind, a in fit_model_axes(fit_model):
+                    t = bf.Term(term_name(region, kind, ch, suffix), region, axes, edges[ch][(region, kind, suffix)],
+                                kind=tkind, alpha=float(alpha if a == 'alpha' else a), cut=cut, fold_overflow=True)
+                    parts[t.name], fixed[t.name], fixed_w2[t.name] = [], {}, {}
+                    raw[t.name] = np.zeros(t.n_bins)
+                    for comp, df in s.items():
+                        if df is None or not len(df):
+                            continue
+                        for rows, sides, group in bm.cr_sides(comp, df):
+                            sub = df[rows]
+                            g = bm.group_name(group, region, ch)
+                            if sides is None:
+                                h, w2, rr = bf.histogram(t, sub, BASE_COL)
+                                fixed[t.name][g] = fixed[t.name].get(g, 0) + h
+                                fixed_w2[t.name][g] = fixed_w2[t.name].get(g, 0) + w2
+                            else:
+                                missing = [x for x in sides if f'{x}_m_class' not in sub]
+                                if missing:
+                                    raise ValueError(f'{comp} in {region} {ch} is not classified on side(s) '
+                                                     f'{missing}: run bbbar_model.classify_samples with both sides')
+                                p = bf.make_part(t, sub, BASE_COL, comp, sides, g)
+                                parts[t.name].append(p)
+                                rr = np.bincount(p.bins, minlength=t.n_bins).astype(float)
+                            raw[t.name] += rr
+                    terms.append(t)
+            pr = priors[(region, ch)]
+            norms.append(bf.Norm(f'norm_fakeD_{region}_{ch}', (bm.group_name('fakeD', region, ch),), 'free'))
+            norms.append(bf.Norm(f'theta_qq_{region}_{ch}', (bm.group_name('qq', region, ch),), 'normsys',
+                                 width=float(pr['n']), shape=float(pr.get('delta', 0.0) or 0.0)))
+        norms.append(bf.Norm(f'theta_fakeTracks_{ch}', (bm.group_name('fakeTracks', None, ch),), 'normsys',
+                             width=fake_tracks_width))
+    if fitted is None:
+        fitted = list(bf.DEFAULT_FITTED) + [nm.name for nm in norms]
+    return bf.Objective(terms, parts, fixed, W, raw_mc=raw, min_mc=1, norms=norms, fixed_w2=fixed_w2,
+                        fitted=fitted, no_prior=no_prior)
+
+
+def build_sr_objective(sr_samples, edges, tune, W):
+    """The SR terms of the channels in sr_samples ({channel: {component: DataFrame}}; D_M window and sidebands):
+    the model on comb + hadB only (bbbar_model.sr_sides), the rest fixed; no MC-statistics term (only nu and the
+    derivatives are used). Returns (objective, {term: mask of bins with >= SR_MIN_MC expected events})."""
+    terms, parts, fixed, masks = [], {}, {}, {}
+    for ch, s in sr_samples.items():
+        for kind, cut in D_INTERVALS:
+            t = bf.Term(term_name('SR', kind, ch), 'SR', VARIABLES, edges[ch][('SR', kind, '')], cut=cut,
+                        fold_overflow=True)
+            parts[t.name] = bf.make_parts(t, s, BASE_COL)
+            fixed[t.name], _ = bf.fixed_histogram(t, s, BASE_COL)
+            total = fixed[t.name].copy()
+            for p in parts[t.name]:
+                np.add.at(total, p.bins, p.base)
+            masks[t.name] = total >= SR_MIN_MC
+            terms.append(t)
+    sr = bf.Objective(terms, parts, fixed, W, min_mc=0, fitted=tune.fitted, theta0=tune.theta0, mc_stat=False)
+    return sr, masks
+
+
+def data_histograms(obj, data):
+    """{term: data histogram} of an objective's terms from the selected data candidates {channel: {region: df}}
+    (term names region_kind_channel[suffix])."""
+    out = {}
+    for t in obj.terms:
+        df = data[term_channel(t)][t.region]
+        if t.cut:
+            df = df.query(t.cut)
+        b = t.bin_index(df)
+        out[t.name] = np.bincount(b[b >= 0], minlength=t.n_bins).astype(float)
+    return out
+
+
+def term_channel(t):
+    """The lepton channel of a term name region_kind_channel[suffix]."""
+    return t.name[len(f'{t.region}_') :].split('_')[1]

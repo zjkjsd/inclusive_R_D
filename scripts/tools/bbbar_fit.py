@@ -199,7 +199,7 @@ class Objective:
     """
 
     def __init__(self, terms, parts, fixed, weights, raw_mc=None, fitted=None, min_mc=1, theta0=None, norms=None,
-                 fixed_w2=None, mc_stat=True):
+                 fixed_w2=None, mc_stat=True, no_prior=()):
         self.terms = list(terms)
         self.parts = parts
         self.norms = list(norms or [])
@@ -218,6 +218,10 @@ class Objective:
         self.theta0 = dict(start if theta0 is None else theta0)
         self.fitted = list((list(DEFAULT_FITTED) + [nm.name for nm in self.norms]) if fitted is None else fitted)
         self.mc_stat = bool(mc_stat)
+        # parameters whose prior is dropped (B4 option; N2 and r_s share one bivariate prior: both or neither)
+        self.no_prior = set(no_prior)
+        if self.no_prior & set(bm.MVN_PRIOR['names']):
+            self.no_prior |= set(bm.MVN_PRIOR['names'])
         self.mask = {}
         for t in self.terms:
             if raw_mc is not None and t.name in raw_mc:
@@ -303,7 +307,12 @@ class Objective:
         return v
 
     def prior(self, p):
-        """-2 ln prior: the M2 priors plus theta^2 per normsys Norm."""
+        """-2 ln prior: the M2 priors (without those in no_prior) plus theta^2 per normsys Norm."""
+        if self.no_prior:
+            p = dict(p)
+            for n in self.no_prior:
+                if n in bm.PARAMETERS:
+                    p[n] = bm.PARAMETERS[n]['start']                 # the prior centre: no penalty
         pen = bm.prior_penalty(p)
         for nm in self.norms:
             if nm.kind == 'normsys':
@@ -324,14 +333,20 @@ class Objective:
         """Poisson deviance over the masked bins of every term (alpha-weighted), with one factor per bin profiled
         in closed form (Barlow-Beeston-lite) whose prior width is the extra variance of `variance` (MC statistics if
         mc_stat, and the Norm shape terms), so that its curvature equals the Fisher information; plus the priors."""
-        d = 0.0
+        terms = self.deviance_terms(p, data)
+        return sum(terms.values()) + self.prior(p)
+
+    def deviance_terms(self, p, data):
+        """{term: alpha x its deviance} (without the priors); inf where a masked bin has nu <= 0."""
+        out = {}
         nus = self.nu(p)
         for t in self.terms:
             m = self.mask[t.name]
             n = np.asarray(data[t.name], dtype=float)[m]
             nu = self._effective(t, nus[t.name], n.sum())[m]
             if (nu <= 0).any():
-                return np.inf
+                out[t.name] = np.inf
+                continue
             gamma, pen = np.ones_like(nu), np.zeros_like(nu)
             extra = (self.variance(t, nus[t.name], p) - nus[t.name])[m]   # MC statistics + shape terms
             if extra.any():
@@ -342,8 +357,8 @@ class Objective:
             mu = gamma * nu
             with np.errstate(divide='ignore', invalid='ignore'):
                 ln = np.where(n > 0, n * np.log(n / mu), 0.0)
-            d += t.alpha * float((2.0 * (mu - n + ln) + pen).sum())
-        return d + self.prior(p)
+            out[t.name] = t.alpha * float((2.0 * (mu - n + ln) + pen).sum())
+        return out
 
     # ---------------------------------------------------------------------------------------------
     def jac_theta(self, p=None, step=FD_STEP):
@@ -443,3 +458,91 @@ class Objective:
             if np.abs(dx).max() < tol:
                 break
         return self.params(x)
+
+
+# ------------------------------------------------------------------------------------------------
+# Minuit (M6.2: MIGRAD from the start values, limits, HESSE, MINOS optional; Gauss-Newton restart)
+# ------------------------------------------------------------------------------------------------
+DEFAULT_LIMITS = {'r_bg': (1e-3, None), 'nu_nonres': (0.0, 1.0)}
+
+
+def default_limits(obj):
+    lim = {n: DEFAULT_LIMITS[n] for n in obj.fitted if n in DEFAULT_LIMITS}
+    for nm in obj.norms:
+        if nm.kind == 'free' and nm.name in obj.fitted:
+            lim[nm.name] = (1e-3, None)
+    return lim
+
+
+def minuit_fit(obj, data, fixed=(), limits=None, strategy=1, minos=False, start=None):
+    """Minimize obj.deviance(p, data) with iminuit (errordef 1: the deviance is -2 ln L). Returns a dict: values,
+    errors (HESSE), covariance and correlation (over the free parameters, in obj.fitted order of the free ones), valid,
+    edm, deviance, nfcn, minos ({name: (lower, upper)}), restarts."""
+    from iminuit import Minuit
+    names = list(obj.fitted)
+    p0 = dict(obj.theta0 if start is None else start)
+    x0 = [p0[n] for n in names]
+
+    def fcn(*x):
+        return obj.deviance(obj.params(np.asarray(x)), data)
+
+    lims = {n: v for n, v in (default_limits(obj) if limits is None else limits).items() if n in names}
+    for i, n in enumerate(names):                 # a start on a limit: one step inside (the bounded transform of
+        if n in lims and n not in fixed:          # Minuit has no gradient on the limit itself)
+            lo, hi = lims[n]
+            span = (hi - lo) if (lo is not None and hi is not None) else max(abs(x0[i]), 1.0)
+            if lo is not None and x0[i] <= lo:
+                x0[i] = lo + 1e-3 * span
+            if hi is not None and x0[i] >= hi:
+                x0[i] = hi - 1e-3 * span
+
+    def run(x_start, strat):
+        m = Minuit(fcn, *x_start, name=names)
+        m.errordef = 1.0
+        m.strategy = strat
+        for n, (lo, hi) in lims.items():
+            m.limits[n] = (lo, hi)
+        for n in fixed:
+            m.fixed[n] = True
+        m.migrad()
+        return m
+
+    for i, n in enumerate(names):
+        if n in fixed:
+            x0[i] = p0[n]
+    restarts = []
+    m = run(x0, strategy)
+    if not m.valid:
+        restarts.append('strategy 2')
+        m = run(list(m.values), 2)
+    if not m.valid:
+        restarts.append('Gauss-Newton start')
+        gn = obj.fit(data)
+        m = run([p0[n] if n in fixed else gn[n] for n in names], 2)
+    m.hesse()
+    free = [n for n in names if not m.fixed[n]]
+    cov = np.array([[m.covariance[a, b] for b in free] for a in free]) if m.covariance is not None else None
+    sd = np.sqrt(np.diag(cov)) if cov is not None else None
+    out = dict(values={n: float(m.values[n]) for n in names}, errors={n: float(m.errors[n]) for n in names},
+               free=free, covariance=cov, correlation=(cov / np.outer(sd, sd)) if cov is not None else None,
+               valid=bool(m.valid), edm=float(m.fmin.edm), deviance=float(m.fval), nfcn=int(m.nfcn),
+               minos={}, restarts=restarts)
+    if minos:
+        m.minos()
+        out['minos'] = {n: (float(m.merrors[n].lower), float(m.merrors[n].upper)) for n in free if n in m.merrors}
+    return out
+
+
+def poisson_toys(obj, n, seed=20261204, **kw):
+    """M6.4: n Poisson toys of the Asimov data set (the prediction at the start values), each fitted with
+    minuit_fit; returns a DataFrame of the pulls (value - start) / HESSE error per toy and parameter."""
+    rng = np.random.default_rng(seed)
+    nu0 = obj.nu(obj.theta0)
+    rows = []
+    for k in range(n):
+        data = {t: rng.poisson(np.clip(v, 0, None)).astype(float) for t, v in nu0.items()}
+        r = minuit_fit(obj, data, **kw)
+        rows.append(dict(toy=k, valid=r['valid'], **{f'pull_{p}': (r['values'][p] - obj.theta0[p]) / r['errors'][p]
+                                                     for p in r['free'] if r['errors'][p] > 0}))
+    return pd.DataFrame(rows)
+

@@ -188,7 +188,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
 | M5 | Propagation through the linearized tuning; eigen-NPs | AGREED, DONE (2026-12-04): M5.1–M5.5 and the addendum of 2026-12-03; run on the ntuples by the user and validated (refits within 1 % of the linearization) | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
-| M6 | Loader hook and the tuning on the model | IN PROGRESS: plan M6.1–M6.5 AGREED (2026-12-04); M6.1 AGREED (rewrite, old script to Old_scripts/, loader in bbbar_io.py); M6.2 AGREED (Minuit only); M6.3 AGREED (defaults; joint e + μ fit); M6.1–M6.5 AGREED (2026-12-04); implementation in progress | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
+| M6 | Loader hook and the tuning on the model | IMPLEMENTED (2026-12-04), awaiting the analyst's first run: M6.1–M6.5 AGREED (2026-12-04: rewrite with the loader in `bbbar_io.py`; Minuit only; defaults kinematic-2d, CC-comb + WC-comb, joint e + μ; outputs O1, plots P2, closure C1; old reweighting deprecated) | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
 
 # Details
 
@@ -1690,6 +1690,34 @@ point decides what happens to it and to the notebooks that use it.
 - **(c) Leave them** untouched next to the new code.
 
 **Decision (user, 2026-12-04): option (a), AGREED**, and "please proceed": M6 is implemented next.
+
+#### M6 implementation (2026-12-04)
+
+*What was written.*
+
+| File | Content |
+|---|---|
+| `scripts/tools/bbbar_io.py` (new) | the loaders moved from the M5 driver (`load_region`, `samples_of` now also returning the selected data, `read_continuum_priors`, `check_other_tdtl`), the fit models (`FIT_MODELS`: kinematic-2d; missm2-roe-2d with nROE bins 0, …, 13 and ≥ 14; kinematic-2d-plus-roe with an nROE shape term × α), the binning (`all_edges`: Part A's rule for MissM2 and p_D_l, fixed nROE bins), `build_cr_objective` (one objective over any set of channels: terms `<region>_<win/sb>_<channel>[suffix]`, groups from `bbbar_model.group_name`, per channel `norm_fakeD_<region>_<ch>` free, `theta_qq_<region>_<ch>` normsys n, δ, `theta_fakeTracks_<ch>` normsys 0.20), `build_sr_objective`, `data_histograms` |
+| `scripts/5_BBbkg_tuning.py` (new) | the tuning: loads CC-comb + WC-comb MC and data, closure on its own Asimov data, the data fit, outputs, plots; options of M6.3 (`--fit-model`, `--regions`, `--separate-channels`, `--fix`, `--no-prior`, `--runs`), `--minos`, `--toys N` |
+| `scripts/tools/bbbar_fit.py` | `minuit_fit` (MIGRAD strategy 1 → strategy 2 → start from the Gauss–Newton solution; limits r_bg > 0, free norms > 0, ν_nonres in [0, 1], a start on a limit moved one step inside; HESSE; MINOS optional), `poisson_toys`, `Objective.deviance_terms` (deviance per term), `Objective(no_prior=…)` (a dropped prior; N₂ and r_s together, one bivariate prior) |
+| `scripts/tools/bbbar_model.py` | `cr_sides` (the control-region assignment of the addendum, moved from the driver), `sr_sides`, `group_name`, `tuned_weights` (M6.5 helper: classification where missing, the region's scope, the tuned parameters and, in the control regions, the fitted fakeD, continuum and fakeTracks scales of that region and channel) |
+| `scripts/5b_BBbkg_c_propagation.py` | uses `bbbar_io`; one joint e + μ setup (label `e+mu`; `--separate-channels` for one per channel); the default tag gets `_sep` for the separate fits |
+| `scripts/tools/utilities.py`, `fitting.py` | `prepare_bbbar_reweighting`, `apply_bbbar_weights`, `reweight_BBbar_background` warn (DeprecationWarning, M6.5); the note in `fitting.py` points to the new tuning. `measured_pdg_list` is a list, not a function, and is still used by the dmID classification: no warning |
+| `.gitignore` | `Notebooks/Plotting/plots/bbbar_tuning/` whitelisted (P2) |
+| `scripts/tests/test_bbbar_tuning.py` (new) | Minuit closure and HESSE = Fisher⁻¹ on a small objective; the joint objective (groups, norms, `--fix`, `--no-prior`, nROE bins, data histograms per channel); the tuning end to end on synthetic samples and pseudo-data (closure passed, valid fit, outputs, US Letter pages) and `tuned_weights` against the objective's prediction in every control-region term (equal to 10⁻⁹) |
+
+*Choices made in the implementation (within the decisions).*
+
+1. **The closure fixes ν_nonres at its start value 0** (its boundary): M5 linearizes without it, and HESSE is not defined on
+   a limit. The data fit floats it within [0, 1]. Closure criteria: |θ̂ − θ₀| ≤ 0.05 σ_HESSE for every parameter and
+   |σ_HESSE / σ_expected − 1| ≤ 5 %, with σ_expected from the inverse Fisher information (M5's C).
+2. **Prior pulls:** Gaussian (θ̂ − μ)/σ; lognormal ln(θ̂/median)/s (σ_prior reported as median × s); half-Gaussian θ̂/σ;
+   N₂, r_s the marginal of the bivariate prior; normsys θ̂ itself. Free parameters and dropped priors: none.
+3. **Separate channels** write one JSON per channel (`bbbar_tuning_<tag>_<ch>.json`), the joint fit one file.
+4. **Plots:** one US Letter page per term, the projection on each axis (data, MC before and after, pulls with the bin
+   variance of the objective), in `Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_<tag>.pdf`.
+
+*Tests (2026-12-04).* See the test record below.
 
 ## 4. Piece 5: code layout and committed inputs
 

@@ -958,7 +958,7 @@ def validate_refits(prop, setups, model, n_sources=3, setup_index=0, sources=Non
             truth[n] += b
         shifted = bf.Objective(tune.terms, {t.name: _shift_parts(tune.parts.get(t.name, ()), model, z) for t in tune.terms},
                                tune.fixed, tune.W, fitted=tune.fitted, theta0=tune.theta0, norms=tune.norms,
-                               fixed_w2=tune.fixed_w2, mc_stat=tune.mc_stat)
+                               fixed_w2=tune.fixed_w2, mc_stat=tune.mc_stat, no_prior=tune.no_prior)
         shifted.mask = tune.mask
         data = shifted.nu(truth)
         fit = tune.fit(data)

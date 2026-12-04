@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
 import bbbar_fit as bf            # noqa: E402
 import bbbar_model as bm          # noqa: E402
 import bbbar_toys as bt           # noqa: E402
+import bbbar_io as bio            # noqa: E402
 
 _C = {}
 MM2 = np.linspace(-4.0, 10.0, 11)
@@ -307,7 +308,7 @@ def _cr_samples(drv, region, seed, n_comb=8000, n_hadb=2000):
     s['bkg_fakeTracks'] = s['bkg_continuum'].iloc[:2000].copy()
     for name, df in s.items():
         df['B0_isContinuumEvent'] = 1 if name == 'bkg_continuum' else 0
-        df[drv.BASE_COL] = 0.25
+        df[bio.BASE_COL] = 0.25
         df['D_M'] = np.where(rng.random(len(df)) < (0.3 if name == 'bkg_fakeD' else 0.8), 1.87, 1.80)
         df['p_D_l'] = np.clip(df['p_D_l'], 0.41, 4.79)
     return s
@@ -317,7 +318,7 @@ def test_cr_assignment_and_auto_edges():
     """Addendum 3: the B decay each component gives the model, and the groups; addendum 1: Part A's binning rule."""
     drv = _driver()
     s = _cr_samples(drv, 'CC-comb', 21)
-    got = {comp: [(sides, g) for _, sides, g in drv.cr_assignment(comp, df)] for comp, df in s.items()}
+    got = {comp: [(sides, g) for _, sides, g in bm.cr_sides(comp, df)] for comp, df in s.items()}
     assert got['bkg_combinatorial'] == [(('D', 'ell'), 'model')]
     assert got['bkg_hadronicB_secondaryL'] == [(('D',), 'model')]
     assert got['$D\\ell\\nu$'] == [(('D',), 'model')]
@@ -326,8 +327,8 @@ def test_cr_assignment_and_auto_edges():
     # qq events inside any component go to the continuum group
     o = s['bkg_combinatorial'].iloc[:10].copy()
     o.loc[o.index[-3:], 'B0_isContinuumEvent'] = 1
-    a = drv.cr_assignment('bkg_combinatorial', o)
-    assert [(len(x), sides, g) for x, sides, g in a] == [(3, None, 'qq'), (7, ('D', 'ell'), 'model')]
+    a = bm.cr_sides('bkg_combinatorial', o)
+    assert [(int(x.sum()), sides, g) for x, sides, g in a] == [(3, None, 'qq'), (7, ('D', 'ell'), 'model')]
     # bkg_other_TDTl is a check category that must be empty (user, 2026-12-03): the pipeline stops otherwise
     bad = {ch: {r: dict(_cr_samples(drv, r, 22, n_comb=400, n_hadb=100)) for r in ('CC-comb', 'WC-comb', 'SR')}
            for ch in ('e',)}
@@ -349,10 +350,10 @@ def test_cr_assignment_and_auto_edges():
                                                  n=0.07, delta=0.02),
                                'WC-comb|e': dict(selection='fakeD_prob<0.2 and combinatorial_prob>0.5', n=0.1, delta=0)}},
                   open(path, 'w'))
-        pr = drv.read_continuum_priors(path, util, ['e'], placeholder=0.15)
+        pr = bio.read_continuum_priors(path, util, ['e'], placeholder=0.15)
         assert pr[('CC-comb', 'e')]['n'] == 0.07 and pr[('WC-comb', 'e')].get('placeholder')
         try:
-            drv.read_continuum_priors(path, util, ['e'])
+            bio.read_continuum_priors(path, util, ['e'])
         except SystemExit:
             pass
         else:
@@ -411,18 +412,22 @@ def test_driver_pipeline_dry_run():
     terms, propagation, decomposition, outputs and validation, end to end."""
     import tempfile
     drv = _driver()
-    drv.SR_MIN_MC = 2                     # the synthetic samples are small: a lower threshold
+    bio.SR_MIN_MC = 2                     # the synthetic samples are small: a lower threshold
     samples = {ch: {r: _cr_samples(drv, r, seed) for r in ('CC-comb', 'WC-comb', 'SR')}
                for ch, seed in (('e', 11), ('mu', 12))}
-    priors = {(r, ch): dict(n=0.07, delta=0.05) for r in drv.CR_REGIONS for ch in samples}
+    priors = {(r, ch): dict(n=0.07, delta=0.05) for r in bio.CR_REGIONS for ch in samples}
     with tempfile.TemporaryDirectory() as d:
         prop, nps, summ = drv.run_pipeline(samples, 'dryrun', validate=2, model_table=ctx()['mt'], out_dir=d,
                                            priors=priors)
         doc = json.load(open(os.path.join(d, 'bbbar_c_nps_dryrun.json')))
-        val = pd.read_csv(os.path.join(d, 'bbbar_c_nps_dryrun_validation_e.csv'))
+        val = pd.read_csv(os.path.join(d, 'bbbar_c_nps_dryrun_validation_e+mu.csv'))
+    # one joint e + mu setup (M6.3): shared physics parameters, per-channel nuisances
+    assert len(prop['setups']) == 1 and prop['setups'][0]['channel'] == 'e+mu'
     st = prop['setups'][0]
-    for n in ('norm_fakeD_CC-comb_e', 'norm_fakeD_WC-comb_e', 'theta_qq_CC-comb_e', 'theta_fakeTracks_e'):
-        assert n in st['fitted']
+    for ch in ('e', 'mu'):
+        for n in (f'norm_fakeD_CC-comb_{ch}', f'norm_fakeD_WC-comb_{ch}', f'theta_qq_CC-comb_{ch}', f'theta_fakeTracks_{ch}'):
+            assert n in st['fitted']
+    assert sum(n == 'N1' for n in st['fitted']) == 1 and 'nu_nonres' not in st['fitted']
     sig = dict(zip(st['fitted'], np.sqrt(np.diag(st['C']))))
     assert sig['theta_fakeTracks_e'] < 0.999 and sig['norm_fakeD_CC-comb_e'] < 0.5
     assert set(doc['meta']['config']['binning']['e']) == {f'{r}_{k}' for r in ('CC-comb', 'WC-comb', 'SR')

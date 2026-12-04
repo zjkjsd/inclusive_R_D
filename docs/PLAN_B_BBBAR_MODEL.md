@@ -104,7 +104,7 @@ accepted but measured. The SR has no `combinatorial_prob` cut, so CC-comb is in 
 | `lgb_tight` (SR) | `sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11` |
 | `lgb_loose` | `sig_prob>0.2 and fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob<0.6` |
 | `lgb_comb` | `fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5` |
-| `common_cut` (former tuning cut; dropped 2026-12-01, still in `5_BBbkg_weights_optuna_minuit.py`, to remove in M6) | `1.855 < D_M < 1.885 and fakeD_prob < 0.1 and sig_prob < 0.1` |
+| `common_cut` (former tuning cut; dropped 2026-12-01; only in `Old_scripts/5_BBbkg_weights_optuna_minuit.py` since M6, 2026-12-04) | `1.855 < D_M < 1.885 and fakeD_prob < 0.1 and sig_prob < 0.1` |
 | D_M signal window | `1.855 < D_M < 1.885` |
 | D_M sidebands | `D_M < 1.85 or 1.9 < D_M` |
 
@@ -279,11 +279,11 @@ final tuning in the new CC-comb (B8). The step contents are PROPOSED unless mark
 
 | Step | What | Purpose | Inputs | Status | Details |
 |---|---|---|---|---|---|
-| B1 | Decay-table parser, PDG matching, model code | classify every B decay (exclusive measured / estimated / PYTHIA); BF_MC; c ± σ_c; class weights | decay file, PDG; no data | in progress: pieces 1–3 DONE; piece 4 AGREED (rates DONE, weights coded in M2, toys M4 DONE, M5 DONE and validated 2026-12-04); piece 5 AGREED; M1–M5 DONE, M6 next (section 6) | `docs/B1_*.md` |
+| B1 | Decay-table parser, PDG matching, model code | classify every B decay (exclusive measured / estimated / PYTHIA); BF_MC; c ± σ_c; class weights | decay file, PDG; no data | in progress: pieces 1–3 DONE; piece 4 AGREED (rates DONE, weights coded in M2, toys M4 DONE, M5 DONE and validated 2026-12-04); piece 5 AGREED; M1–M5 DONE, M6 IMPLEMENTED 2026-12-04 (first run by the analyst pending) (section 6) | `docs/B1_*.md` |
 | B2 | Composition study | model-class fractions in CC-comb, the CC-comb band, WC-comb, WC-tight, SR comb; distances D(X, Y) | MC only; mode tables, class codes | IN PROGRESS (decisions 2026-12-01, [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md)); first share tables 2026-12-01 (section 3); code done; rerun on the re-exported 16 tables (with `dm_region`, `sig_bin`) DONE 2026-12-02, numbers moved by ≤ 0.05 points (B2.9) | [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md), `docs/B1_MODEL_CODE_REVIEW.md` |
 | B3 | Fingerprints of H1–H3 | which generator weakness matches the observed data/MC patterns | MC + existing data/MC plots | method AGREED (design topic 4); looking only, no fit | `docs/B_DESIGN_REVIEW.md`, section 9 |
 | B4 | Fisher model design (Use A) | which parameters are measurable: free, prior or merged | MC only | method AGREED (design topic 5); first: predicted vs HESSE errors of the existing JSON | `docs/B_DESIGN_REVIEW.md`, sections 3–4 |
-| B5 | Tuning code | priors, regularized parameters, Barlow–Beeston-lite, CC-comb + WC-comb joint fit, both fit models, CC-comb definition read from file | code | PROPOSED; no results yet; adapter in M6 | `docs/B_DESIGN_REVIEW.md`, sections 3 and 7 |
+| B5 | Tuning code | priors, regularized parameters, Barlow–Beeston-lite, CC-comb + WC-comb joint fit, both fit models, CC-comb definition read from file | code | PROPOSED; code written in M6 (2026-12-04: `scripts/5_BBbkg_tuning.py`, Minuit, joint CC-comb + WC-comb, joint e + μ, Barlow–Beeston-lite, priors); settings decided here | `docs/B_DESIGN_REVIEW.md`, sections 3 and 7 |
 | B6 | Pre-tuning at the baseline CC-comb | fit models simple → complex; cross-predictions CC-comb ↔ WC-comb, CC-comb ↔ its band; choose the model; u | MC + data | needs C1 first | `docs/B_DESIGN_REVIEW.md`, sections 5, 7, 8 |
 | B7 | CC-comb cut optimization (Use B) | CC-comb cut that best predicts the SR comb + hadB yield | MC only (+ fakeD/continuum CR measurements) | CC-comb data not looked at | `docs/B_DESIGN_REVIEW.md`, section 3 |
 | B8 | Final tuning in the optimized CC-comb | weights + covariance = the SR prior | MC + data | re-tests the model chosen in B6; if it fails in the new CC-comb: one more iteration from B6 | `docs/B_DESIGN_REVIEW.md`, section 7 |
@@ -314,15 +314,15 @@ mode tables → M4 → M5 → M6.
 | M3 | gap-shape proxy (4.7 d) | DONE (2026-12-01) | same |
 | M4 | source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02): transfer σ from the c CC-comb → SR 0.384 %, → WC-comb 0.752 %, → WC-tight 1.057 % | same |
 | M5 | propagation through the linearized tuning; eigen-NPs | OPEN | same |
-| M6 | loader hook (class codes at load time); adapter for `5_BBbkg_weights_optuna_minuit.py`; drop the fakeD factors | OPEN | same |
+| M6 | the tuning rewritten on the model (`scripts/5_BBbkg_tuning.py`, loader `scripts/tools/bbbar_io.py`); old script in `Old_scripts/`; fakeD factors dropped (fakeD free per region and channel); old reweighting deprecated | IMPLEMENTED (2026-12-04); first run pending | same |
 
 ## 7. Open issues and items carried forward
 
 | Issue | Status | Where |
 |---|---|---|
 | Which BDT sideband definition is current: `lgb_comb` + `common_cut`, or `combinatorial_prob>0.6, sig_prob<0.1, fakeD_prob<0.1, continuum_prob<0.4` (ANALYSIS_CONTEXT, August slides) | DECIDED (2026-12-01): `lgb_comb` → BCS, no `common_cut` | `docs/B_DESIGN_REVIEW.md`, section 4 |
-| Do the `MC_*_comb` trees contain BCS? (the `MC_*_loose` trees were regenerated without BCS, user 2026-12-01) | answered (user, 2026-12-01; recorded in the B2 review, B2.3): all trees are without BCS, the comb trees included; the CC-comb export cells apply cut → BCS; the same BCS step in the tuning script is to do in M6 | [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md#b23-tuning-region-and-the-selection-chain) |
-| fakeD scale factors 0.87 (run1) / 1.0 (run2) obsolete (user, 2026-11-30); re-measure fakeD with the tuned SR cut (D_M sidebands), run1 and run2 alike; remove from `5_BBbkg_weights_optuna_minuit.py` | AGREED; to do in M6 | `docs/B_DESIGN_REVIEW.md`, section 3; `docs/B1_MODEL_CODE_REVIEW.md`, M6 |
+| Do the `MC_*_comb` trees contain BCS? (the `MC_*_loose` trees were regenerated without BCS, user 2026-12-01) | answered (user, 2026-12-01; recorded in the B2 review, B2.3): all trees are without BCS, the comb trees included; the CC-comb export cells apply cut → BCS; the same BCS step is in the new tuning (`bbbar_io.load_region`, M6, 2026-12-04) | [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md#b23-tuning-region-and-the-selection-chain) |
+| fakeD scale factors 0.87 (run1) / 1.0 (run2) obsolete (user, 2026-11-30); re-measure fakeD with the tuned SR cut (D_M sidebands), run1 and run2 alike; remove from `5_BBbkg_weights_optuna_minuit.py` | DONE in M6 (2026-12-04): the new tuning has no such factors, fakeD is a free normalization per region and channel fitted with the D_M sidebands | `docs/B_DESIGN_REVIEW.md`, section 3; `docs/B1_MODEL_CODE_REVIEW.md`, M6 |
 | Single and double charm share one slope a? Regularization vs smooth functions (design topic 2, revisit if needed) | OPEN (B4 decides a) | `docs/B_DESIGN_REVIEW.md`, section 6 |
 | To B4 (Fisher): r_SL, r_broad+gap, ε prior or free; comb FF size check (4.8); r_SL prior vs drawn σ_c overlap | carried forward | `docs/B1_PIECE4_REVIEW.md`, `docs/B1_MODEL_CODE_REVIEW.md` |
 | To design topic 7 (validation): closure checks S042.609, ΛcΛ̄cK, D_sD_sK lines (4.4); D(\*)πℓν node tension (4.7) | carried forward | `docs/B1_PIECE4_REVIEW.md` |

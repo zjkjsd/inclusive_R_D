@@ -1,0 +1,336 @@
+"""BBbar tuning on the control regions (step B1 model code, point M6; docs/B1_MODEL_CODE_REVIEW.md, section 3.6,
+decisions M6.1-M6.5 of 2026-12-04). Replaces Old_scripts/5_BBbkg_weights_optuna_minuit.py.
+
+Run by the analyst (control-region data and MC; Belle II rule: data and MC are not passed to agents):
+
+    python3 scripts/5a_continuum_priors.py              # once per region cut (stored, reused)
+    python3 scripts/5_BBbkg_tuning.py                   # defaults: kinematic-2d, CC-comb + WC-comb, joint e + mu
+    python3 scripts/5_BBbkg_tuning.py --toys 50         # plus 50 Poisson toys of the Asimov data (pulls)
+
+What it does:
+  1. loads CC-comb and WC-comb (MC and data) per channel with scripts/tools/bbbar_io.py (as the M5 driver: PID
+     corrections, MC x 0.25, run1 + run2, Part A's automatic binning per region and D_M interval);
+  2. builds the objective of bbbar_fit (the same function M5 differentiates): one joint e + mu fit with shared
+     physics parameters and per channel the fakeD normalization of each region (free, with the D_M sidebands), the
+     continuum prior of each region (5a) and the fakeTracks prior (20 %); Barlow-Beeston-lite MC statistics; all M2
+     parameters with their priors (nu_nonres within [0, 1]);
+  3. closure (M6.4 C1): fits its own Asimov data set (the prediction at the start values) with Minuit; the fit must
+     return the start values and HESSE must match the expected covariance (the inverse Fisher information that M5
+     uses) within CLOSURE_SIGMA_TOL; nu_nonres starts on its boundary and is fixed there in the closure (as in M5);
+  4. fits the data with Minuit (MIGRAD strategy 1, then 2, then from the Gauss-Newton solution; HESSE; MINOS with
+     --minos);
+  5. writes BBbkg_weights/bbbar_tuning_<tag>.json (configuration, binning, status, parameters with errors, prior
+     pulls, sigma_post / sigma_prior, the expected sigma, correlations, deviance per term, the norms for
+     bbbar_model.tuned_weights) and <tag>_terms.csv (per term and bin: data, prediction before and after, pull),
+     and the data / MC plots (PDF, US Letter) to Notebooks/Plotting/plots/bbbar_tuning/ (committed, M6.4 P2).
+
+Options (M6.3): --fit-model missm2-roe-2d | kinematic-2d-plus-roe (study only: every event enters twice, the HESSE
+errors are not a covariance), --regions CC-comb, --separate-channels (one fit per channel, a cross-check), --fix
+NAME (fixed at its start value), --no-prior NAME (prior dropped; N2 and r_s together), --runs run1.
+
+Needs: uproot, numpy, pandas, lightgbm, iminuit, matplotlib.
+"""
+import argparse
+import copy
+import datetime
+import importlib.util
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
+import bbbar_fit as bf            # noqa: E402
+import bbbar_io as bio            # noqa: E402
+import bbbar_model as bm          # noqa: E402
+
+OUT_DIR = os.path.join(ROOT, 'BBbkg_weights')
+PLOT_DIR = os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'bbbar_tuning')
+CLOSURE_VALUE_TOL = 0.05          # |fitted - start| / HESSE error on the Asimov data
+CLOSURE_SIGMA_TOL = 0.05          # |HESSE / expected - 1| on the Asimov data ("within a few %", M6.4)
+NOT_COMPARED = ('nu_nonres',)     # on its boundary at the start value: no HESSE comparison
+
+
+# ------------------------------------------------------------------------------------------------
+# priors (for the pulls and the ratio sigma_post / sigma_prior)
+# ------------------------------------------------------------------------------------------------
+def prior_info(obj, name, value):
+    """(prior centre, prior sigma, pull) of a fitted parameter; None where it has no prior (free, or dropped)."""
+    for nm in obj.norms:
+        if nm.name == name:
+            return (0.0, 1.0, value) if nm.kind == 'normsys' else (None, None, None)
+    if name in obj.no_prior or name not in bm.PARAMETERS:
+        return None, None, None
+    pr = bm.PARAMETERS[name]['prior']
+    if pr[0] == 'gauss':
+        return pr[1], pr[2], (value - pr[1]) / pr[2]
+    if pr[0] == 'lognormal':        # sigma in the parameter: median x s_ln (the width at the median)
+        return pr[1], pr[1] * pr[2], float(np.log(max(value, 1e-12) / pr[1]) / pr[2])
+    if pr[0] == 'halfgauss':
+        return 0.0, pr[1], value / pr[1]
+    if pr[0] == 'mvn':
+        k = bm.MVN_PRIOR['names'].index(name)
+        mu, sg = bm.MVN_PRIOR['mu'][k], bm.MVN_PRIOR['sigma'][k]
+        return mu, sg, (value - mu) / sg
+    return None, None, None
+
+
+def expected_covariance(obj):
+    """Inverse Fisher information at the start values (what M5 propagates), over the fitted parameters but those
+    in NOT_COMPARED; returns (names, covariance)."""
+    sub = copy.copy(obj)
+    sub.fitted = [n for n in obj.fitted if n not in NOT_COMPARED]
+    return sub.fitted, np.linalg.inv(sub.fisher())
+
+
+# ------------------------------------------------------------------------------------------------
+# one tuning (testable on synthetic samples)
+# ------------------------------------------------------------------------------------------------
+def closure(obj, fixed=(), minos=False):
+    """M6.4 C1: Minuit on the Asimov data; returns (fit result, report dict)."""
+    asimov = obj.nu(obj.theta0)
+    # the parameters on their boundary (nu_nonres) stay fixed, as in M5's linearization
+    r = bf.minuit_fit(obj, asimov, fixed=tuple(set(fixed) | (set(NOT_COMPARED) & set(obj.fitted))), minos=minos)
+    names, C = expected_covariance(obj)
+    exp_sd = dict(zip(names, np.sqrt(np.diag(C))))
+    rows, ok = {}, bool(r['valid'])
+    for n in r['free']:
+        d = (r['values'][n] - obj.theta0[n]) / r['errors'][n] if r['errors'][n] > 0 else np.inf
+        row = dict(start=obj.theta0[n], value=r['values'][n], hesse=r['errors'][n], shift_over_error=float(d))
+        if n in exp_sd:
+            row['expected'] = float(exp_sd[n])
+            row['hesse_over_expected'] = float(r['errors'][n] / exp_sd[n])
+            ok &= abs(row['hesse_over_expected'] - 1) <= CLOSURE_SIGMA_TOL
+        ok &= abs(d) <= CLOSURE_VALUE_TOL
+        rows[n] = row
+    return r, dict(passed=bool(ok), valid=r['valid'], edm=r['edm'], deviance=r['deviance'], restarts=r['restarts'],
+                   value_tol=CLOSURE_VALUE_TOL, sigma_tol=CLOSURE_SIGMA_TOL, not_compared=list(NOT_COMPARED),
+                   parameters=rows)
+
+
+def per_bin_table(obj, data, p_before, p_after):
+    rows = []
+    nb, na = obj.nu(p_before), obj.nu(p_after)
+    for t in obj.terms:
+        var = obj.variance(t, na[t.name], p_after)
+        shape = [len(e) - 1 for e in t.edges]
+        for b in range(t.n_bins):
+            idx = np.unravel_index(b, shape)
+            row = dict(term=t.name, region=t.region, channel=bio.term_channel(t), bin=b, in_fit=bool(obj.mask[t.name][b]))
+            for k, (v, e) in enumerate(zip(t.variables, t.edges)):
+                row[f'{v}_lo'], row[f'{v}_hi'] = float(e[idx[k]]), float(e[idx[k] + 1])
+            row.update(data=float(data[t.name][b]), pred_before=float(nb[t.name][b]), pred_after=float(na[t.name][b]),
+                       pull=float((data[t.name][b] - na[t.name][b]) / np.sqrt(var[b])) if var[b] > 0 else np.nan)
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def run_tuning(obj, data, minos=False, toys=0, label=''):
+    """Closure, the data fit and the result dict of one objective (the parts of the output JSON)."""
+    print(f'[{label}] Asimov closure ({len(obj.fitted)} parameters, {sum(int(m.sum()) for m in obj.mask.values())} bins)')
+    _, clo = closure(obj)
+    print(f'[{label}]   closure {"PASSED" if clo["passed"] else "FAILED"} (valid {clo["valid"]}, restarts '
+          f'{clo["restarts"]})')
+    print(f'[{label}] data fit')
+    r = bf.minuit_fit(obj, data, minos=minos)
+    p_fit = obj.params(np.array([r['values'][n] for n in obj.fitted]))
+    params = {}
+    exp = clo['parameters']
+    for n in obj.fitted:
+        v, e = r['values'][n], r['errors'][n]
+        mu, sg, pull = prior_info(obj, n, v)
+        params[n] = dict(value=v, error=e, start=obj.theta0[n], fixed=n not in r['free'],
+                         minos=list(r['minos'][n]) if n in r['minos'] else None,
+                         prior_centre=mu, prior_sigma=sg, prior_pull=pull,
+                         sigma_post_over_prior=(e / sg) if sg else None,
+                         expected_sigma=exp.get(n, {}).get('expected', exp.get(n, {}).get('hesse')))
+    dev_before = obj.deviance_terms(obj.theta0, data)
+    dev_after = obj.deviance_terms(p_fit, data)
+    terms = {t.name: dict(region=t.region, channel=bio.term_channel(t), kind=t.kind, alpha=t.alpha,
+                          variables=list(t.variables), n_bins=int(obj.mask[t.name].sum()),
+                          deviance_before=dev_before[t.name], deviance_after=dev_after[t.name],
+                          data=float(np.asarray(data[t.name])[obj.mask[t.name]].sum()))
+             for t in obj.terms}
+    out = dict(status=dict(valid=r['valid'], edm=r['edm'], deviance=r['deviance'], nfcn=r['nfcn'],
+                           restarts=r['restarts'], prior_penalty=float(obj.prior(p_fit)),
+                           n_bins=int(sum(v['n_bins'] for v in terms.values())), n_free=len(r['free'])),
+               parameters=params, correlation=dict(names=r['free'], matrix=np.asarray(r['correlation']).tolist()
+                                                   if r['correlation'] is not None else None),
+               terms=terms, closure=clo,
+               norms={nm.name: dict(groups=list(nm.groups), kind=nm.kind, width=nm.width, shape=nm.shape)
+                      for nm in obj.norms},
+               no_prior=sorted(obj.no_prior))
+    if toys:
+        print(f'[{label}] {toys} toys')
+        tp = bf.poisson_toys(obj, toys)
+        out['toys'] = dict(n=int(toys), n_valid=int(tp['valid'].sum()),
+                           pulls={c[5:]: dict(mean=float(tp[c].mean()), width=float(tp[c].std(ddof=1)))
+                                  for c in tp if c.startswith('pull_')})
+    return out, per_bin_table(obj, data, obj.theta0, p_fit), p_fit
+
+
+def plot_terms(obj, data, p_before, p_after, path, title=''):
+    """Data / MC per term: the projections on each axis before and after the tuning, with pulls; US Letter."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_pdf import PdfPages
+    nb, na = obj.nu(p_before), obj.nu(p_after)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with PdfPages(path) as pdf:
+        for t in obj.terms:
+            shape = [len(e) - 1 for e in t.edges]
+            fig, axes = plt.subplots(2 * len(t.variables), 1, figsize=(8.5, 11),
+                                     gridspec_kw=dict(height_ratios=[3, 1] * len(t.variables)))
+            m = obj.mask[t.name].reshape(shape)
+            d_h = np.where(m, np.asarray(data[t.name]).reshape(shape), 0.0)
+            b_h = np.where(m, nb[t.name].reshape(shape), 0.0)
+            a_h = np.where(m, na[t.name].reshape(shape), 0.0)
+            v_h = np.where(m, obj.variance(t, na[t.name], p_after).reshape(shape) - na[t.name].reshape(shape), 0.0)
+            for k, (v, e) in enumerate(zip(t.variables, t.edges)):
+                other = tuple(j for j in range(len(shape)) if j != k)
+                d, b, a = (h.sum(axis=other) if other else h for h in (d_h, b_h, a_h))
+                extra = v_h.sum(axis=other) if other else v_h
+                e = np.asarray(e, dtype=float)
+                c = 0.5 * (e[1:] + e[:-1])
+                ax, axp = axes[2 * k], axes[2 * k + 1]
+                ax.stairs(b, e, label='MC before tuning', color='0.55', linestyle='--')
+                ax.stairs(a, e, label='MC after tuning', color='C0')
+                ax.errorbar(c, d, yerr=np.sqrt(np.clip(d, 0, None)), fmt='o', ms=3, color='k', label='data')
+                ax.set_ylabel('candidates / bin')
+                ax.set_title(f'{t.name} ({t.kind}): {v}' + (' (edge bins include overflow)' if t.fold_overflow else ''),
+                             fontsize=9)
+                ax.legend(fontsize=8)
+                sd = np.sqrt(np.clip(a + extra, 1e-12, None))
+                axp.axhline(0, color='0.5', lw=0.8)
+                axp.plot(c, (d - a) / sd, 'o', ms=3, color='C0', label='after')
+                axp.plot(c, (d - b) / np.sqrt(np.clip(b + extra, 1e-12, None)), 'x', ms=3, color='0.55', label='before')
+                axp.set_ylabel('pull')
+                axp.set_xlabel(v)
+                axp.legend(fontsize=7, ncol=2)
+            fig.suptitle(title, fontsize=9)
+            fig.tight_layout()
+            pdf.savefig(fig)
+            plt.close(fig)
+
+
+def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior):
+    fitted = None
+    obj = bio.build_cr_objective(samples, edges, priors, W, regions=regions, fit_model=fit_model, alpha=alpha,
+                                 fitted=fitted, no_prior=no_prior)
+    names = list(bm.PARAMETERS) + [nm.name for nm in obj.norms]          # every M2 parameter, nu_nonres included
+    unknown = set(fix) - set(names)
+    if unknown:
+        raise SystemExit(f'--fix: unknown parameters {sorted(unknown)}')
+    obj.fitted = [n for n in names if n not in set(fix)]
+    return obj
+
+
+def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.CR_REGIONS, fit_model='kinematic-2d',
+        alpha=1.0, separate_channels=False, fix=(), no_prior=(), minos=False, toys=0, model_table=None,
+        out_dir=OUT_DIR, plot_dir=PLOT_DIR, extra_config=None, plots=True):
+    """Everything after the loading: samples / data {channel: {region: ...}}; writes the outputs, returns the
+    result dicts per fit."""
+    bio.check_other_tdtl(samples)
+    model_table = model_table or bm.ModelTable()
+    W = bm.ModelWeights(model_table)
+    regions = tuple(regions)
+    e_all = edges or bio.all_edges(samples, open_samples, regions=regions, fit_model=fit_model)
+    groups = [[ch] for ch in samples] if separate_channels else [list(samples)]
+    results = []
+    os.makedirs(out_dir, exist_ok=True)
+    for chs in groups:
+        label = '+'.join(chs)
+        obj = build({ch: samples[ch] for ch in chs}, e_all, priors, W, regions, fit_model, alpha, fix, no_prior)
+        dat = bio.data_histograms(obj, data)
+        res, table, p_fit = run_tuning(obj, dat, minos=minos, toys=toys, label=label)
+        ftag = tag if len(groups) == 1 else f'{tag}_{label}'
+        config = dict(channels=chs, joint_channels=len(chs) > 1, regions=list(regions), fit_model=fit_model,
+                      alpha=alpha if fit_model == 'kinematic-2d-plus-roe' else None,
+                      covariance_valid=fit_model != 'kinematic-2d-plus-roe', fixed=list(fix), no_prior=list(no_prior),
+                      d_window=bio.D_WINDOW, d_sidebands=bio.D_SIDEBANDS, mc_scale=bio.MC_SCALE,
+                      mc_statistics='Barlow-Beeston-lite', fake_tracks_width=bio.FAKE_TRACKS_WIDTH,
+                      continuum_priors={f'{r}|{c}': priors[(r, c)] for r in regions for c in chs},
+                      minimizer='iminuit MIGRAD (strategy 1, then 2, then from Gauss-Newton), HESSE'
+                                + (', MINOS' if minos else ''), **(extra_config or {}))
+        binning = {t.name: [np.asarray(e).tolist() for e in t.edges] for t in obj.terms}
+        doc = dict(meta=dict(written_by='scripts/5_BBbkg_tuning.py', date=datetime.date.today().isoformat(),
+                             decisions='docs/B1_MODEL_CODE_REVIEW.md, section 3.6 (M6.1-M6.5)'),
+                   config=config, binning=binning, **res)
+        path = os.path.join(out_dir, f'bbbar_tuning_{ftag}.json')
+        with open(path, 'w') as f:
+            json.dump(doc, f, indent=1, default=float)
+        table.to_csv(path.replace('.json', '_terms.csv'), index=False)
+        print(f'wrote {path} and {path.replace(".json", "_terms.csv")}')
+        if plots:
+            pdf = os.path.join(plot_dir, f'bbbar_tuning_{ftag}.pdf')
+            plot_terms(obj, dat, obj.theta0, p_fit, pdf, title=f'BBbar tuning {ftag} ({doc["meta"]["date"]})')
+            print(f'wrote {pdf}')
+        summary(doc)
+        results.append(doc)
+    return results
+
+
+def summary(doc):
+    st = doc['status']
+    print(f'status: valid {st["valid"]}, EDM {st["edm"]:.2g}, deviance {st["deviance"]:.1f} over {st["n_bins"]} bins '
+          f'({st["n_free"]} free parameters), restarts {st["restarts"]}; closure '
+          f'{"PASSED" if doc["closure"]["passed"] else "FAILED"}')
+    rows = [dict(parameter=n, value=v['value'], error=v['error'], expected=v['expected_sigma'],
+                 prior_pull=v['prior_pull'], post_over_prior=v['sigma_post_over_prior'])
+            for n, v in doc['parameters'].items()]
+    with pd.option_context('display.width', 200, 'display.float_format', '{:.4g}'.format):
+        print(pd.DataFrame(rows).to_string(index=False))
+        print(pd.DataFrame([dict(term=k, n_bins=v['n_bins'], before=v['deviance_before'], after=v['deviance_after'])
+                            for k, v in doc['terms'].items()]).to_string(index=False))
+
+
+def _driver_5b():
+    spec = importlib.util.spec_from_file_location('drv5b', os.path.join(ROOT, 'scripts', '5b_BBbkg_c_propagation.py'))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--channels', nargs='+', default=['e', 'mu'])
+    ap.add_argument('--runs', nargs='+', default=['run1', 'run2'])
+    ap.add_argument('--regions', nargs='+', default=list(bio.CR_REGIONS), choices=list(bio.CR_REGIONS))
+    ap.add_argument('--fit-model', default='kinematic-2d', choices=list(bio.FIT_MODELS))
+    ap.add_argument('--alpha', type=float, default=1.0, help='weight of the nROE shape term (kinematic-2d-plus-roe)')
+    ap.add_argument('--separate-channels', action='store_true', help='one fit per channel (cross-check)')
+    ap.add_argument('--fix', nargs='*', default=[], help='parameters fixed at their start values')
+    ap.add_argument('--no-prior', nargs='*', default=[], help='parameters whose prior is dropped')
+    ap.add_argument('--minos', action='store_true')
+    ap.add_argument('--toys', type=int, default=0, help='Poisson toys of the Asimov data (pulls)')
+    ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
+    ap.add_argument('--wc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_{run}_deimos_1')
+    ap.add_argument('--priors', default=bio.PRIORS_JSON, help='continuum priors of 5a_continuum_priors.py')
+    ap.add_argument('--continuum-placeholder', type=float, default=None)
+    ap.add_argument('--no-data-binning', action='store_true', help='automatic binning from MC only')
+    ap.add_argument('--no-plots', action='store_true')
+    ap.add_argument('--tag', default=None, help='default <fit-model>_<regions>_<runs>[_sep]')
+    args = ap.parse_args(argv)
+    if args.fit_model == 'kinematic-2d-plus-roe':
+        print('WARNING: kinematic-2d-plus-roe is a study option: every event enters twice, the HESSE errors are not '
+              'a covariance (M6.3)')
+    reg = '+'.join(r.split('-')[0] for r in args.regions)
+    tag = args.tag or f'{args.fit_model}_{reg}_{"+".join(args.runs)}{"_sep" if args.separate_channels else ""}'
+    args.regions = tuple(args.regions)
+    args.with_sr = False
+    model_table = bm.ModelTable()
+    samples, opens, data, util = _driver_5b().load_all(args, model_table, with_data=True)
+    priors = bio.read_continuum_priors(args.priors, util, args.channels, regions=args.regions,
+                                       placeholder=args.continuum_placeholder)
+    run(samples, data, priors, tag, open_samples=opens, regions=args.regions, fit_model=args.fit_model,
+        alpha=args.alpha, separate_channels=args.separate_channels, fix=args.fix, no_prior=args.no_prior,
+        minos=args.minos, toys=args.toys, model_table=model_table, extra_config=dict(runs=args.runs),
+        plots=not args.no_plots)
+
+
+if __name__ == '__main__':
+    main()

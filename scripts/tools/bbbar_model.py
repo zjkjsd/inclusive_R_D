@@ -957,3 +957,104 @@ def write_composition_tables(paths=None, out_dir=None, model=None, weights=None)
 if __name__ == '__main__':
     s, d, l = write_composition_tables()
     print(d[(d['channel'] == 'all') & (d['view'] == 'both')].to_string(index=False))
+
+
+# --------------------------------------------------------------------------------------------
+# Which B decays the model weights, per region and component (M5 addendum of 2026-12-03; M6.5 helper)
+# --------------------------------------------------------------------------------------------
+QQ_COL = 'B0_isContinuumEvent'
+
+
+def cr_sides(component, df):
+    """[(rows, sides, group)] of one component in a control region: rows a bool mask of df, sides the B decays the
+    model weights (None: no model weight), group the normalization group ('model', 'fakeD', 'fakeTracks', 'qq').
+    Every qq event (B0_isContinuumEvent == 1) is 'qq'; BB events: comb both B; hadB, signal and normalization
+    modes, other signal: their one B (D side); fakeL: the D's B; fakeD: the lepton's B; fakeTracks: none.
+    bkg_other_TDTl must be empty (a check category, user 2026-12-03)."""
+    n = len(df)
+    qq = (df[QQ_COL].to_numpy() == 1) if QQ_COL in df else np.full(n, component == 'bkg_continuum')
+    out = []
+    if qq.any():
+        out.append((qq, None, 'qq'))
+    bb = ~qq
+    if not bb.any():
+        return out
+    if component == 'bkg_other_TDTl':
+        raise ValueError(f'bkg_other_TDTl has {n} candidates: the truth classification is incomplete')
+    if component == 'bkg_fakeTracks':
+        out.append((bb, None, 'fakeTracks'))
+    elif component == 'bkg_combinatorial':
+        out.append((bb, ('D', 'ell'), 'model'))
+    elif component == 'bkg_fakeD':
+        out.append((bb, ('ell',), 'fakeD'))
+    else:                                    # hadB, fakeL (the D's B), signal and normalization modes, other signal
+        out.append((bb, ('D',), 'model'))
+    return out
+
+
+def sr_sides(component):
+    """The SR scope: comb (both B) and hadB (its B) only (DEFAULT_SCOPE)."""
+    return DEFAULT_SCOPE.get(component)
+
+
+def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weight', norms=True):
+    """M6.5: the BBbar weight of every candidate after the tuning, in a column (default 'BB_weight'), in place.
+
+    samples : {component: DataFrame} from utilities.classify_mc_dict (classified here with both sides where needed);
+    tuning : the tuning JSON (path or dict, scripts/5_BBbkg_tuning.py) or a parameter dict; region : 'SR', 'CC-comb',
+    'WC-comb', 'WC-tight'; channel : 'e' or 'mu'. In the SR the model weights comb + hadB only and every other
+    candidate gets 1; in a control region every BB event is weighted as in the tuning (cr_sides) and, with norms=True,
+    the fitted fakeD normalization, continuum and fakeTracks scales of that region and channel are applied too."""
+    import json as _json
+    if isinstance(tuning, str):
+        tuning = _json.load(open(tuning))
+    params = dict(start_params())
+    params.update(tuning.get('parameters', tuning) if isinstance(tuning, dict) else {})
+    params = {k: (v['value'] if isinstance(v, dict) else v) for k, v in params.items()}
+    model = model or ModelTable()
+    W = ModelWeights(model)
+    norm_spec = tuning.get('norms', {}) if isinstance(tuning, dict) else {}
+    for comp, df in samples.items():
+        if df is None or not len(df):
+            continue
+        w = np.ones(len(df))
+        if region == 'SR':
+            sides = sr_sides(comp)
+            if sides:
+                if any(f'{s}_m_class' not in df for s in sides):
+                    classify_samples({comp: df}, model, scope={comp: sides})
+                w = W.event_weight(df, params, sides=sides)
+        else:
+            for rows, sides, group in cr_sides(comp, df):
+                if sides is not None:
+                    sub = df[rows]
+                    if any(f'{s}_m_class' not in sub for s in sides):
+                        res = {comp: sub.copy()}
+                        classify_samples(res, model, scope={comp: sides})
+                        sub = res[comp]
+                    w[rows] = W.event_weight(sub, params, sides=sides)
+                if norms:
+                    w[rows] *= _norm_scale(norm_spec, params, group, region, channel)
+        df[column] = w
+    return samples
+
+
+def group_name(group, region, channel):
+    """The normalization group of the tuning objective: 'model' (no normalization), fakeD and qq per region and
+    channel, fakeTracks per channel (one joint e + mu fit has the groups of both channels)."""
+    if group in ('fakeD', 'qq'):
+        return f'{group}_{region}_{channel}'
+    if group == 'fakeTracks':
+        return f'fakeTracks_{channel}'
+    return group
+
+
+def _norm_scale(spec, params, group, region, channel):
+    """Scale of a normalization group from the tuning JSON's 'norms' ({name: {groups, kind, width}})."""
+    tag = group_name(group, region, channel)
+    s = 1.0
+    for name, nm in spec.items():
+        if tag in nm.get('groups', ()):
+            x = params.get(name, 1.0 if nm['kind'] == 'free' else 0.0)
+            s *= x if nm['kind'] == 'free' else max(1.0 + nm['width'] * x, 1e-6)
+    return s
