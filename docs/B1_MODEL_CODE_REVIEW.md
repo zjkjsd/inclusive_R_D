@@ -1734,7 +1734,14 @@ Tests of the fixes: `test_bbbar_tuning.test_review_fixes`.
 control region, without normalizations (WC-tight is not in the tuning). Whether WC-tight templates at B9 should use
 the control-region scope (every BB event) or the SR scope (comb + hadB) is to be decided with the B9 templates.
 
-*Tests (2026-12-04).* See the test record below.
+*Tests (2026-12-04), after the review fixes, all passing:* `test_bbbar_tuning.py` 4 (new), `test_bbbar_fit.py` 9 (the
+M5 dry run now with one joint e + μ setup), `test_bbbar_toys.py` 8, `test_bbbar_model.py` 16, `test_pdg_match.py` 38,
+`test_decay_table.py` 15. On the synthetic samples the closure passes (23 parameters, 3184 bins), the data fit is
+valid, and `tuned_weights` reproduces the fitted prediction of every control-region term.
+
+*To run (analyst):* `python3 scripts/5_BBbkg_tuning.py` (then `python3 scripts/5b_BBbkg_c_propagation.py` for the
+joint-setup NPs). Commit `BBbkg_weights/bbbar_tuning_<tag>.json`, `..._terms.csv` and
+`Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_<tag>.pdf`.
 
 ## 4. Piece 5: code layout and committed inputs
 
