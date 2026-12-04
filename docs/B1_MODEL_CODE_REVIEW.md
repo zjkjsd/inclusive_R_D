@@ -188,7 +188,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
 | M5 | Propagation through the linearized tuning; eigen-NPs | AGREED, DONE (2026-12-04): M5.1–M5.5 and the addendum of 2026-12-03; run on the ntuples by the user and validated (refits within 1 % of the linearization) | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
-| M6 | Loader hook and the tuning on the model | IN PROGRESS: plan M6.1–M6.5 AGREED (2026-12-04); M6.1 AGREED (rewrite, old script to Old_scripts/, loader in bbbar_io.py); M6.2 AGREED (Minuit only); M6.3 AGREED (defaults; joint e + μ fit); M6.4 AGREED (O1, P2, C1); M6.5 OPEN | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
+| M6 | Loader hook and the tuning on the model | IN PROGRESS: plan M6.1–M6.5 AGREED (2026-12-04); M6.1 AGREED (rewrite, old script to Old_scripts/, loader in bbbar_io.py); M6.2 AGREED (Minuit only); M6.3 AGREED (defaults; joint e + μ fit); M6.1–M6.5 AGREED (2026-12-04); implementation in progress | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
 
 # Details
 
@@ -1664,7 +1664,7 @@ run1 + run2 together (option one run). The M5 driver follows the same choice (on
 committed (P2; the user chose this knowing that the repository is public); every run fits its own Asimov data set
 first (closure, HESSE against M5's expected covariance), optional `--toys N`. Not implemented yet.
 
-#### M6.5 The old reweighting (OPEN, 2026-12-04)
+#### M6.5 The old reweighting (AGREED 2026-12-04)
 
 *Context.* With the new tuning, the old BBbar reweighting of `utilities.py` (class weights by `dmID`) is obsolete. This
 point decides what happens to it and to the notebooks that use it.
@@ -1688,6 +1688,8 @@ point decides what happens to it and to the notebooks that use it.
   result), then are removed at the piece-5 merge; the note in `fitting.py` updated.
 - **(b) Remove now** and update the notebooks at once (they then have no BBbar weights until the first tuning result).
 - **(c) Leave them** untouched next to the new code.
+
+**Decision (user, 2026-12-04): option (a), AGREED**, and "please proceed": M6 is implemented next.
 
 ## 4. Piece 5: code layout and committed inputs
 
