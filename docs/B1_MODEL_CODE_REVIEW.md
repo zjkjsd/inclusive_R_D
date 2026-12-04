@@ -188,7 +188,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
 | M5 | Propagation through the linearized tuning; eigen-NPs | AGREED, DONE (2026-12-04): M5.1–M5.5 and the addendum of 2026-12-03; run on the ntuples by the user and validated (refits within 1 % of the linearization) | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
-| M6 | Loader hook and the tuning on the model | IN PROGRESS: plan M6.1–M6.5 AGREED (2026-12-04); M6.1 AGREED (rewrite, old script to Old_scripts/, loader in bbbar_io.py); M6.2 AGREED (Minuit only); M6.3 AGREED (defaults; joint e + μ fit); M6.4 OPEN | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
+| M6 | Loader hook and the tuning on the model | IN PROGRESS: plan M6.1–M6.5 AGREED (2026-12-04); M6.1 AGREED (rewrite, old script to Old_scripts/, loader in bbbar_io.py); M6.2 AGREED (Minuit only); M6.3 AGREED (defaults; joint e + μ fit); M6.4 AGREED (O1, P2, C1); M6.5 OPEN | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
 
 # Details
 
@@ -1629,7 +1629,7 @@ parameters and per-channel fakeD, continuum and fakeTracks nuisances (option: on
 all M2 parameters with their priors, ν_nonres within [0, 1] (options to fix a parameter or drop its prior, for B4);
 run1 + run2 together (option one run). The M5 driver follows the same choice (one joint setup). Not implemented yet.
 
-#### M6.4 Outputs and checks (OPEN, 2026-12-04)
+#### M6.4 Outputs and checks (AGREED 2026-12-04)
 
 *Context.* What the tuning writes and how its result is checked before it is used (B5–B8, B10).
 
@@ -1659,6 +1659,35 @@ run1 + run2 together (option one run). The M5 driver follows the same choice (on
   data and reports the pull mean and width per parameter; (C2) the Asimov check only.
 
 *Recommendation:* O1, P1 (an ignored folder `BBbkg_weights/plots_local/`), C1.
+
+**Decision (user, 2026-12-04): O1, P2, C1, AGREED.** The JSON and the per-bin CSV as in O1; the data / MC plots are
+committed (P2; the user chose this knowing that the repository is public); every run fits its own Asimov data set
+first (closure, HESSE against M5's expected covariance), optional `--toys N`. Not implemented yet.
+
+#### M6.5 The old reweighting (OPEN, 2026-12-04)
+
+*Context.* With the new tuning, the old BBbar reweighting of `utilities.py` (class weights by `dmID`) is obsolete. This
+point decides what happens to it and to the notebooks that use it.
+
+*Facts (2026-12-04).*
+
+1. Old code in `scripts/tools/utilities.py`: `measured_pdg_list` (line 290), `prepare_bbbar_reweighting` (1648),
+   `apply_bbbar_weights` (1697), `reweight_BBbar_background` (1744); used by the old tuning script (moving to
+   `Old_scripts/`, M6.1), a note in `fitting.py`, and the plotting notebooks `6_Plot_BBbkg_{e,mu}_{run1,run2}` (2 cells
+   each), `5_Plot_WC_e_run1` (2 cells) and `3_Plot_norm_e_run1` (1 cell), which plot with `BB_weight`.
+2. The new weight of any candidate is `bbbar_model.ModelWeights.event_weight` at the tuned parameters, after the
+   classification of M1 (`classify_samples`) and only on the components in scope (comb + hadB in the SR; every BB
+   event in the control regions).
+3. Piece 5 (AGREED): the model code is merged into `utilities.py` at the end of step B1 if it fits.
+
+*Options.*
+
+- **(a) Deprecate and replace** (recommended): a helper `bbbar_model.tuned_weights(samples, tuning_json, region)`
+  (classification, the region's scope, the tuned parameters; a column `BB_weight`) so the notebooks change one call;
+  the old functions get a deprecation warning and stay until the notebooks use the helper (after the first tuning
+  result), then are removed at the piece-5 merge; the note in `fitting.py` updated.
+- **(b) Remove now** and update the notebooks at once (they then have no BBbar weights until the first tuning result).
+- **(c) Leave them** untouched next to the new code.
 
 ## 4. Piece 5: code layout and committed inputs
 
