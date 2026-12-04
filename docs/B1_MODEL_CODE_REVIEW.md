@@ -1730,9 +1730,10 @@ point decides what happens to it and to the notebooks that use it.
 
 Tests of the fixes: `test_bbbar_tuning.test_review_fixes`.
 
-*Open question for the user (not changed).* `tuned_weights(..., region='WC-tight')` weights every BB event as in a
-control region, without normalizations (WC-tight is not in the tuning). Whether WC-tight templates at B9 should use
-the control-region scope (every BB event) or the SR scope (comb + hadB) is to be decided with the B9 templates.
+*WC-tight (user, 2026-12-04): treated like the other control regions.* WC-tight is a control region whose data can be
+unblinded, so its templates get the control-region scope: `tuned_weights(..., region='WC-tight')` weights every BB event
+as in CC-comb and WC-comb (`cr_sides`). WC-tight is not in the tuning; for now it only validates the tuning (plan), so
+the tuning has no fakeD, continuum or fakeTracks normalization for it and `tuned_weights` leaves those at 1 there.
 
 *Tests (2026-12-04), after the review fixes, all passing:* `test_bbbar_tuning.py` 4 (new), `test_bbbar_fit.py` 9 (the
 M5 dry run now with one joint e + μ setup), `test_bbbar_toys.py` 8, `test_bbbar_model.py` 16, `test_pdg_match.py` 38,

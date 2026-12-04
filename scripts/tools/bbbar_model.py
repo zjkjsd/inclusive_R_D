@@ -1004,7 +1004,9 @@ def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weigh
     tuning : the tuning JSON (path or dict, scripts/5_BBbkg_tuning.py) or a parameter dict; region : 'SR', 'CC-comb',
     'WC-comb', 'WC-tight'; channel : 'e' or 'mu'. In the SR the model weights comb + hadB only and every other
     candidate gets 1; in a control region every BB event is weighted as in the tuning (cr_sides) and, with norms=True,
-    the fitted fakeD normalization, continuum and fakeTracks scales of that region and channel are applied too."""
+    the fitted fakeD normalization, continuum and fakeTracks scales of that region and channel are applied too.
+    WC-tight is a control region (user, 2026-12-04) used only to validate the tuning: every BB event is weighted, and
+    its normalizations stay 1 (the tuning has none for it)."""
     import json as _json
     if isinstance(tuning, str):
         tuning = _json.load(open(tuning))
