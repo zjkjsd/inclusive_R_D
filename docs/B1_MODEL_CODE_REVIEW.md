@@ -7,7 +7,7 @@ in six coding points M1–M6: the line lookup and model classes (M1), the parame
 gap-shape proxy (M3), the source model and toys of the c (M4), their propagation into the SR prior (M5) and
 the loader hook (M6). Piece 5 of step B1 (code layout) is recorded here too.
 
-Last updated: 2026-12-04 (M5 done and validated, section 3.5; M6 opened, section 3.6). Before: 2026-12-01 (M3 decided and implemented, section 3.3); 2026-11-30 (M1 and M2 decided and
+Last updated: 2026-12-04 (M6 first run checked: closure failed numerically, data fit failed; plan for M6.6–M6.8 agreed, M6.6 opened; section 3.6). Before: 2026-12-04 (M5 done and validated, section 3.5; M6 opened and implemented, section 3.6). Before: 2026-12-01 (M3 decided and implemented, section 3.3); 2026-11-30 (M1 and M2 decided and
 implemented; SLME reply on non-resonant D(\*)πℓν in 3.2).
 Restructured 2026-12-01 (summary, big-picture tables and point table added in front; the record itself,
 sections 1–3 of the details, is unchanged apart from the step names; piece 5 added from the old plan).
@@ -98,6 +98,13 @@ piece-3 and piece-4 records).
   WC-comb 0.752 %, → WC-tight 1.057 %; yields 1.70–1.97 %** (construction correlations alone: 0.370 /
   0.601 / 0.872 %, yields 1.29–1.46 %). Code `scripts/tools/bbbar_toys.py`, 8 tests.
   ([3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02))
+- **M6 first run (analyst, 2026-12-04): not usable yet.** The Asimov closure fails because the deviance carries
+  rounding noise that HESSE picks up (the Fisher matrix and M5 are right); the data fit fails (θ < −1 gives negative
+  weights, deviance ∞) after being pulled far outside the priors by a data/MC difference present before the tuning
+  (window data/MC 0.83–0.86, a shape in MissM2 and p_D_l; also before `lgb_comb`, user). 5b on the joint setup is
+  fine (SR window parameter block 0.85 / 1.05 %, c block 1.07 / 1.57 %, e / μ). Plan AGREED: M6.6 (stable deviance),
+  M6.7 (fit robustness), M6.8 (outputs), rerun; the data/MC difference to B3 with coded diagnostics.
+  ([3.6](#m6-first-run-on-the-data-analyst-2026-12-04-checked-2026-12-04))
 - **Next:** B2 on the mode tables (DONE) → M4 (source model and toys) → M5 (propagation, eigen-NPs) → M6 (loader
   hook, tuning adapter, removal of the obsolete fakeD factors 0.87 / 1.0 and `common_cut`).
 
@@ -188,7 +195,11 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
 | M5 | Propagation through the linearized tuning; eigen-NPs | AGREED, DONE (2026-12-04): M5.1–M5.5 and the addendum of 2026-12-03; run on the ntuples by the user and validated (refits within 1 % of the linearization) | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
-| M6 | Loader hook and the tuning on the model | IMPLEMENTED (2026-12-04), awaiting the analyst's first run: M6.1–M6.5 AGREED (2026-12-04: rewrite with the loader in `bbbar_io.py`; Minuit only; defaults kinematic-2d, CC-comb + WC-comb, joint e + μ; outputs O1, plots P2, closure C1; old reweighting deprecated) | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
+| M6 | Loader hook and the tuning on the model | IMPLEMENTED (2026-12-04): M6.1–M6.5 AGREED (rewrite with the loader in `bbbar_io.py`; Minuit only; defaults kinematic-2d, CC-comb + WC-comb, joint e + μ; outputs O1, plots P2, closure C1; old reweighting deprecated). **First run (analyst, 2026-12-04): closure failed (numerical noise of the deviance), data fit failed (θ < −1, negative weights; a large data/MC difference before the tuning)**; plan M6.6–M6.8 AGREED (2026-12-04) | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
+| M6.6 | Stable deviance (no rounding noise for HESSE) | OPEN (opened 2026-12-04) | proposed: (a) stable rewrite of `deviance_terms` + test | [3.6](#m66-stable-deviance-opened-2026-12-04) |
+| M6.7 | Robustness of the fit (physical limits, attempts, Gauss–Newton restart, ν ≤ 0 bins, mask) | OPEN (to open after M6.6) | – | [3.6](#m6-first-run-on-the-data-analyst-2026-12-04-checked-2026-12-04) |
+| M6.8 | Outputs: invalid fit flagged; `tuned_weights` refuses an invalid tuning | OPEN (to open after M6.7) | – | same |
+| – | Data/MC difference before the tuning (window 0.83–0.86, a shape in MissM2 and p_D_l) | STATED answers (user, 2026-12-04): present before `lgb_comb`, run1 ≈ run2, generic MC 4 × data; diagnostics to be coded (user request) | goes to B3 | same |
 
 # Details
 
@@ -204,7 +215,7 @@ The decision table of the record, with the full text of each decision and its cu
 | M3 | Gap-shape proxy (4.7 d) | AGREED (2026-12-01); DONE (2026-12-01, `bbbar_model.ModelWeights.gap_shape_factor`, `scripts/mc_truth/gap_shape_toy.py` → `Samples/dec/bbbar_gap_shape_maps.json`, 1 more test), section 3.3 | option (a): one constrained nuisance **s_gap**, nominal 0 (release-08 phase-space shape, as 4.7 d), Gaussian prior 0 ± 1, s_gap = 1 = the Belle II resonant gap model; common to η and ππ, B⁰ and B⁺, both sides; the eta and ππ gap B decays get × (1 + s_gap (w(p\*) − 1)), w = generator-level ratio map resonant / phase space per (D or D\*, η or ππ, e or μ), in `ell_CMS_p` for a primary lepton (\|ell_genMotherPDG\| = 511, 521) and `D_CMS_p` on the D side; maps normalized over the full phase space, so the gap rate stays with r_broad+gap; maps from a toy now, to be replaced by maps from the recommended gap MC (the analyst will provide it; no basf2 generator job); the non-resonant lines get no shape factor |
 | M4 | Source model of the c and toy generator (4.2) | plan AGREED (2026-12-02), section 3.4 | done in five points M4.1–M4.5, one at a time. **M4.1 AGREED (2026-12-02): option (b)**, a linear source table frozen at the nominal construction, `csv_output/b_mode_c_sources.csv` (row, source, coefficient) written by `pdg_match.py`, with a per-row step (clamp at 0; × R for the τ rows); sources `pdg:<id>`, `ext:`/`ovr:<entry>`, `R:<pair>`, `interf:<node>`, `unset:<node>`, `erel:<entry>` and the M4.2 components; node chain resolved in the nominal order; τ rows drawn as R × partner; checks: reproduces every c and σ_c, about 20 full rebuilds agree. **M4.2 AGREED (2026-12-02): A1 with L1**: the eight common components of 3.4 (BaBar 2011 per mode, φπ, D species, f₊₋/f₀₀, D_s0\* one-sided, LHCb parts, PDG fit matrices left out, B⁰/B⁺ semileptonic); components inside a quoted error are taken out of it (table σ_c kept), f₊₋/f₀₀ added on top. **M4.3 AGREED (2026-12-02): S1, P1, D1**: Gaussian sources with the symmetrized σ, c < 0 clipped at 0, D_s0\* one-sided with the nominal at the PDG central value, fixed seed. **M4.4 AGREED (2026-12-02): (a)**, the analytic covariance is the result, 1000 toys check it. **M4.5 AGREED (2026-12-02): (a)**, the full source model goes to M5, truncation there. **DONE (2026-12-02)**: `pdg_match.py` (linear expressions, `c_source_tables`), `scripts/tools/bbbar_toys.py` (`SourceModel`, components, toys, checks), `Samples/dec/c_common_sources.json`, 8 tests; transfer σ CC-comb → SR / WC-comb / WC-tight 0.384 / 0.752 / 1.057 % (construction only: 0.370 / 0.601 / 0.872 %); details in 3.4 "Implementation" |
 | M5 | Propagation through the linearized tuning; eigen-NPs | AGREED (2026-12-02), section 3.5 | M5.1 (a) one shared objective, minimized by the tuning and differentiated by M5, Asimov at the start values (B8: tuned point), Gauss–Newton H, ν_nonres fixed at its boundary; M5.2 (a) per-event weight factors f_k, histosys + normsys, yield table; M5.3 (a) two blocks, `bbbar_c_eig_k` and `bbbar_par_eig_k`, r_s–LHCb as a shift of the r_s prior centre; M5.4 whitened by the SR bin statistics, 99 % (at most 20), remainder yield as a normsys per channel, f₊₋/f₀₀, D BFs and B⁰/B⁺ D(\*)ℓν kept as named NPs, one decomposition over all SR channels; M5.5 C1, O1, T1, outputs committed. **Code DONE (2026-12-02)**: `scripts/tools/bbbar_fit.py`, the M5 part of `bbbar_toys.py`, driver `scripts/5b_BBbkg_c_propagation.py` (run by the user), 6 tests; see 3.5 "M5 implementation"; addendum of 2026-12-03 implemented; **run on the ntuples and validated (2026-12-04)**: SR window c block 1.06 / 1.46 %, parameter block 1.07 / 1.53 % (e / μ) |
-| M6 | Loader hook and the tuning on the model | OPEN (opened 2026-12-04), section 3.6 | plan M6.1–M6.5 proposed; to do there: drop the obsolete fakeD factors 0.87 / 1.0 and `common_cut` (user 2026-11-30) |
+| M6 | Loader hook and the tuning on the model | M6.1–M6.5 AGREED and IMPLEMENTED (2026-12-04), section 3.6; first run 2026-12-04 not usable; M6.6–M6.8 AGREED as a plan (2026-12-04), M6.6 OPEN | M6.1 rewrite, loader `bbbar_io.py`, old script in `Old_scripts/`; M6.2 Minuit only (MIGRAD strategy 1 → 2 → Gauss–Newton start, HESSE, MINOS optional); M6.3 kinematic-2d, CC-comb + WC-comb, joint e + μ, all M2 parameters with priors, ν_nonres in [0, 1], run1 + run2; M6.4 O1 outputs, P2 plots committed, C1 closure; M6.5 old reweighting deprecated, `tuned_weights` helper; fakeD factors 0.87 / 1.0 and `common_cut` dropped. First run: closure failed (rounding noise of the deviance seen by HESSE), data fit failed (θ < −1, negative weights; data/MC difference before the tuning, to B3); next M6.6 stable deviance, M6.7 fit robustness, M6.8 outputs, then a rerun |
 
 ## 2. Input and output files
 
@@ -1743,6 +1754,143 @@ valid, and `tuned_weights` reproduces the fitted prediction of every control-reg
 *To run (analyst):* `python3 scripts/5_BBbkg_tuning.py` (then `python3 scripts/5b_BBbkg_c_propagation.py` for the
 joint-setup NPs). Commit `BBbkg_weights/bbbar_tuning_<tag>.json`, `..._terms.csv` and
 `Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_<tag>.pdf`.
+
+#### M6 first run on the data (analyst, 2026-12-04; checked 2026-12-04)
+
+*Context.* The analyst ran `scripts/5_BBbkg_tuning.py` (joint e + μ, CC-comb + WC-comb, kinematic-2d, 23 parameters,
+1382 bins) and `scripts/5b_BBbkg_c_propagation.py --validate 3` on the joint setup, and committed the outputs
+(commit c2bb5c2: `BBbkg_weights/bbbar_tuning_kinematic-2d_CC+WC_run1+run2{.json,_terms.csv}`, the plots
+`Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_kinematic-2d_CC+WC_run1+run2.pdf`, and the 5b JSON, yields and
+`_validation_e+mu.csv`). The check was done here with an independent investigation and an adversarial verification of
+each finding (scratch code outside the repository; no ntuples). The 5b JSON carries the date 2026-12-05 (the
+analyst's local date, UTC+9); the work date here is 2026-12-04 (UTC).
+
+*Result in one line:* the closure is marked FAILED by a numerical defect of the deviance (not of the model); the data
+fit FAILED (not valid, deviance infinite) after it was pushed far outside the priors by a large data/MC difference
+that exists before the tuning. The tuned values must not be used. 5b (start values, independent of the data fit) is
+fine.
+
+*Facts.*
+
+1. **Closure (Asimov):** valid, EDM 8.4·10⁻¹¹, the start values returned to 10⁻⁹, but `passed: false`: HESSE /
+   expected = 0.905 (r_s), 0.921 (a), 0.930 (ε), 0.933 (N₂), 0.976 (N₁), 0.977 (k_dds), 0.988–0.994 (θ, r_SL, r_bg,
+   k_etapipi), 1.000 (k_d1); tolerance 5 %. The deviance at the minimum is −1.0·10⁻¹² (exact value 0).
+2. **Cause of fact 1 (reproduced on the synthetic samples of `test_bbbar_tuning.py` at 10 × statistics, confirmed by
+   an independent toy):** the expected σ (inverse Fisher, used by M5) is right: a finite-difference Hessian of the
+   deviance with steps 0.003–0.3 σ equals the Fisher matrix to 10⁻⁴, as the algebra says (at Asimov γ = 1, so the
+   parameter dependence of the Barlow–Beeston-lite variance adds no curvature). HESSE is wrong: Minuit takes its
+   second differences with steps of 10⁻⁷ to 3·10⁻⁵ σ, where the deviance changes by 10⁻¹² to 10⁻¹⁰, the size of its
+   rounding noise. `Objective.deviance_terms` (`bbbar_fit.py:350-360`) subtracts numbers of size n per bin
+   (2(μ − n + n ln(n/μ)) and γ = ½(b + √(b² + 4 n d²))), so the noise grows with the bin contents (real fit: 4.7·10⁵
+   events, up to 5386 per bin; synthetic test: at most 169). A second HESSE call on the same minimum moves r_s from
+   0.995 to 0.941: noise. M5's numbers do not use the deviance (only `fisher` and the Gauss–Newton `fit`) and are not
+   affected.
+3. **Data fit:** valid False, EDM nan, deviance ∞, nfcn 8000, restarts [strategy 2, Gauss–Newton start]; errors and
+   correlations NaN. Both MIGRAD runs ended invalid; the Gauss–Newton restart (no limits, no line search, no
+   convergence check) jumped to θ = −1.42, where the direct-D± lines of the D(\*)D̄(\*)K\* family get the weight
+   N₂(1 + θ) = −0.17 (`bbbar_model.py:712`); one masked bin (CC-comb_win_e bin 13, MissM2 −11 … −9.975,
+   p_D_l 2.805 … 2.99, 0 data, 0.159 predicted before) went to −0.044, and `deviance_terms` returns ∞ for the whole
+   term. The last MIGRAD started at ∞ and did not move (the 8000 calls are spent there; no call limit is set). The
+   values in the JSON are the Gauss–Newton point; the two earlier MIGRAD results were discarded by `minuit_fit`.
+4. **Values at that point (not a minimum):** N₁ 1.07, N₂ 0.40 (pull −4.1), r_s 1.58 (+2.3), ε −0.035 (−1.2),
+   θ −1.42 (−3.1), a −1.74 (7-body PYTHIA decays at ≈ 10⁻³ of 3-body), r_SL 1.115 (+2.3), r_bg 0.109 (−3.6),
+   k_etapipi 1.60, s_gap 0.76, θ_qq CC-comb e +3.0 (+26 %), θ_qq WC-comb e +5.1 (+49 %), fakeD normalizations
+   1.026–1.055; prior penalty 86.7 (normsys terms included). Window terms after: deviance 222–255 per term (finite
+   ones), sidebands 181–232.
+5. **Physical ranges (every event weight ≥ 0), from the code constants:** θ ∈ (−1, 1.2) (direct lines 1 + θ; the
+   rest 1 − θ·S_d/S_r, S_d/S_r = 0.833 B⁰ / 0.310 B⁺); ε ∈ (−0.139, 1) (R = 5.85 / 7.19); k_dds ∈ (−2, 2.27);
+   k_etapipi < 2 − 0.4 ν_nonres (η lines), and k_etapipi < 0 makes the c = 0 B⁺ ππ gap rows negative (if MC events
+   fall on them; not checked); s_gap ∈ (−0.05, 1.15) over the gap maps; k_d1 ∈ (−23, 13); N₁, N₂, r_s, r_SL > 0.
+   Limits exist only for r_bg, ν_nonres and the free normalizations (`bbbar_fit.py:466`).
+6. **Outputs do not mark the failure:** `config.covariance_valid` is true (set from the fit model only), the plot says
+   "MC after tuning", the JSON holds NaN / Infinity tokens, the closure result does not stop the run, and
+   `tuned_weights` (signature `(samples, tuning, region, channel, …)`; the M6.5 text above gives three arguments)
+   reads the parameters without checking `status.valid`.
+7. **Data / MC before the tuning (from `_terms.csv`):** in the D_M window 0.842 (CC-comb e), 0.858 (WC-comb e),
+   0.827 (CC-comb μ), 0.840 (WC-comb μ); in the sidebands 0.961, 0.969, 0.954, 0.978. Mostly a shape: one free scale
+   per term removes only 7–35 % of the Pearson χ² in the window. In all eight terms data / MC falls with MissM2 and
+   rises with p_D_l: window 0.29–0.53 at p_D_l < 1 GeV, 1.12–1.54 above 3 GeV; mean MissM2 of the data 0.56–0.87 GeV²
+   below MC, mean p_D_l 0.12–0.20 GeV above; the sidebands show the same trend 2–3 × weaker (true D concentrated in the
+   window). The fakeD normalizations went up in the fit, so the deficit is not in fakeD. Within their priors the model
+   parameters move about 10 % of the yield at first order (big-picture table above), not 15–20 % plus a factor 2–3 in
+   the soft corner.
+8. **Not new:** the old tuning (no overall normalization) absorbed the same excess: measured hadronic × 2.26 (e) /
+   × 1.93 (μ), two of its five class weights on their lower bound.
+9. **Against a luminosity offset:** a luminosity or file error would scale window and sidebands alike; Part A measured
+   data / MC = 1.000 ± 0.004 in the run2 D_M sidebands at the SR cut; the off-resonance ratios are 0.91–1.10.
+10. **5b on the joint setup** (SR comb + hadB, σ per block, first M5 run per channel → joint):
+
+    | SR term | c block | parameter block |
+    |---|---|---|
+    | D_M window, e | 1.06 → 1.07 % | 1.07 → 0.85 % |
+    | D_M window, μ | 1.46 → 1.57 % | 1.53 → 1.05 % |
+    | D_M sidebands, e | 1.19 → 1.19 % | 1.32 → 1.05 % |
+    | D_M sidebands, μ | 1.55 → 1.65 % | 1.90 → 1.38 % |
+
+    The parameter block shrinks (shared physics parameters); the μ c block grows (μ now follows a tuning dominated by
+    e). 20 c eigen-NPs kept (97.8 % of the whitened variance, was 97.6 %; the first carries 70 %, was 67 %, still the
+    B⁰ → D(\*)D_s(\*) family), 10 named NPs, 22 parameter NPs (one setup); remainder 0.02 / 0.04 % (window e / μ),
+    0.25 / 0.36 % (sidebands). The expected σ of the 5b Fisher matrix equal the closure's `expected` exactly. Validation
+    refits (φπ rescaling, S042.103, S042.88): largest Δθ 0.042–0.057, refit minus linearization ≤ 0.0004, SR miss
+    0.74–1.09 %. 5b linearizes at the start values and does not depend on the data fit.
+11. **Plots:** 8 pages, US Letter (612 × 792 pt); they show the shape of fact 7 (before) and the invalid point
+    (after).
+
+*Answers of the analyst (STATED, 2026-12-04)* to the questions of fact 7: (1) the window offset and the slope are
+already there before the `lgb_comb` cut, possibly slightly different; (2) run1 and run2 are quite similar, if not
+exactly; all generic MC samples have 4 × the data luminosity. Request: add code to the scripts that checks and
+answers these questions directly from MC and control-region data (window vs sidebands, before and after the BDT
+cut, per run, per truth component and lepton origin), rather than by hand.
+
+*Plan (AGREED, user 2026-12-04).* Before step B1 closes, M6 gets three more points, one at a time: **M6.6** stable
+deviance; **M6.7** robustness of the fit (physical limits, best attempt kept and every attempt recorded, safe
+Gauss–Newton restart, finite continuation for a bin with ν ≤ 0, fit mask); **M6.8** outputs (invalid fit flagged in
+the JSON and the plots; `tuned_weights` refuses an invalid tuning); then the analyst reruns. The data/MC difference of
+fact 7 goes to **B3** (fingerprints), with the diagnostics the analyst asked for in a user-run script; until then the
+data-fit values are not read as physics. Piece 5 (recommended: keep the modules, re-export from `utilities.py`,
+remove the deprecated functions; needs a decision on `Old_scripts/`) and the switch of the notebooks to
+`tuned_weights` come after a valid tuning. Next steps: B4 use A here from the 5b Fisher matrix; B3; C1 (first confirm
+that `nMC_K_L` is in the ntuples); B5/B6 after them.
+
+#### M6.6 Stable deviance (opened 2026-12-04)
+
+*Context.* The tuning minimizes `Objective.deviance` with Minuit and takes the covariance of the tuned parameters
+from HESSE (M6.2); the closure compares HESSE with the inverse Fisher information that M5 propagates (M6.4 C1). At
+the statistics of the real samples the deviance as coded carries rounding noise of about 10⁻¹², which HESSE's tiny
+steps pick up (fact 2 above): the closure fails, and every HESSE covariance (data fit, toy pulls) is unreliable. This
+point decides how the deviance is computed. The model, the Fisher matrix and M5 are not touched.
+
+*Facts (2026-12-04).*
+
+1. The two expressions that lose precision are per bin: the Poisson part 2(μ − n + n ln(n/μ)) (terms of size n
+   cancel to about (μ − n)²/n) and the Barlow–Beeston-lite factor γ = ½(b + √(b² + 4 n d²)), b = 1 − ν d² (a root
+   near 1 computed as a sum of two terms of size 1).
+2. A rewrite with the same mathematics: residual r = ν − n; g = γ − 1 = −2 r d² / (A + √(A² − 4 r d²)), A = 1 + ν d²
+   (the stable small root); μ − n = r + g ν; penalty g² / d²; Poisson part 2 n (x − ln(1 + x)) with x = (μ − n)/n
+   (`log1p`), and 2 μ for n = 0. Its rounding error scales with |μ − n|, not with n. Tested here by patching it onto
+   `Objective` (scratch, repository untouched): the same deviance on pseudo-data (relative difference 1.7·10⁻¹⁶),
+   exactly 0 at the Asimov point, second differences at 10⁻⁷ … 10⁻⁵ σ equal to the Fisher value, closure HESSE /
+   expected = 1.0000 for every parameter without a limit, unchanged by a second HESSE call.
+3. Telling Minuit the function's precision (`m.precision = 1e-12` or `1e-10`) fixed the synthetic case but not an
+   independent toy with real-like statistics and strongly correlated parameters (second-call ratios 0.2–0.7).
+4. The current code sets γ = 1 where d² ≤ 0; `extra = variance − ν` can be slightly negative from rounding when the
+   MC statistics are tiny: the rewrite needs d² = max(d², 0).
+5. For parameters with a limit, Minuit converts the error from its internal coordinates with a finite 1σ step; on the
+   real fit that is below 10⁻⁴ (r_bg σ 0.045), on the synthetic samples r_bg 0.983 (σ 0.62).
+6. The existing tests do not see the problem (synthetic bins too small); a cheap test: on synthetic samples with the
+   counts scaled by about 100, the deviance at the Asimov point minus the prior must be exactly 0 (now about 10⁻¹²),
+   and the second difference at 10⁻⁶ σ must equal the Fisher diagonal (now 0.90–0.97).
+
+*Options.*
+
+- **(a) Stable rewrite** of `deviance_terms` (fact 2, with d² ≥ 0), plus the test of fact 6; HESSE diagnostics
+  (`has_accurate_covar`, `has_made_posdef_covar`, `hesse_failed`) and the closure's deviance at the Asimov point
+  written to the JSON. Recommended.
+- **(b) Keep the deviance and set `m.precision`:** one line, but not robust (fact 3).
+- **(c) (a) and also `m.precision`:** adds nothing once the noise is gone, and fact 3 shows it can hurt.
+
+*Recommendation:* (a). The closure tolerance (5 %) stays: with the noise removed the expected and true curvature agree
+to 10⁻⁴.
 
 ## 4. Piece 5: code layout and committed inputs
 

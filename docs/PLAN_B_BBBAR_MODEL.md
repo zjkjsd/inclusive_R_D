@@ -6,7 +6,7 @@ Main goal: predict the comb + hadB background in the signal region (SR) from the
 (the tuning region CC-comb and the wrong-charge regions WC-comb and WC-tight), with a physics-based
 correction of the generator and an uncertainty that the SR fit can use.
 
-Last updated: 2026-12-01 (split from the old plan, whose last update was 2026-11-27; status taken from
+Last updated: 2026-12-04 (M6 first run checked; plan M6.6–M6.8; B3 input). Before: 2026-12-01 (split from the old plan, whose last update was 2026-11-27; status taken from
 `docs/B1_MODEL_CODE_REVIEW.md`: M1 and M2 DONE 2026-11-30; share tables of 2026-12-01 added; regions renamed
 and B2 decisions of 2026-12-01 added).
 
@@ -279,9 +279,9 @@ final tuning in the new CC-comb (B8). The step contents are PROPOSED unless mark
 
 | Step | What | Purpose | Inputs | Status | Details |
 |---|---|---|---|---|---|
-| B1 | Decay-table parser, PDG matching, model code | classify every B decay (exclusive measured / estimated / PYTHIA); BF_MC; c ± σ_c; class weights | decay file, PDG; no data | in progress: pieces 1–3 DONE; piece 4 AGREED (rates DONE, weights coded in M2, toys M4 DONE, M5 DONE and validated 2026-12-04); piece 5 AGREED; M1–M5 DONE, M6 IMPLEMENTED 2026-12-04 (first run by the analyst pending) (section 6) | `docs/B1_*.md` |
+| B1 | Decay-table parser, PDG matching, model code | classify every B decay (exclusive measured / estimated / PYTHIA); BF_MC; c ± σ_c; class weights | decay file, PDG; no data | in progress: pieces 1–3 DONE; piece 4 AGREED (rates DONE, weights coded in M2, toys M4 DONE, M5 DONE and validated 2026-12-04); piece 5 AGREED; M1–M5 DONE, M6 IMPLEMENTED 2026-12-04; first run 2026-12-04 not usable (closure: numerical noise; data fit failed); fixes M6.6–M6.8 agreed, M6.6 OPEN (section 6) | `docs/B1_*.md` |
 | B2 | Composition study | model-class fractions in CC-comb, the CC-comb band, WC-comb, WC-tight, SR comb; distances D(X, Y) | MC only; mode tables, class codes | IN PROGRESS (decisions 2026-12-01, [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md)); first share tables 2026-12-01 (section 3); code done; rerun on the re-exported 16 tables (with `dm_region`, `sig_bin`) DONE 2026-12-02, numbers moved by ≤ 0.05 points (B2.9) | [`docs/B2_COMPOSITION_REVIEW.md`](B2_COMPOSITION_REVIEW.md), `docs/B1_MODEL_CODE_REVIEW.md` |
-| B3 | Fingerprints of H1–H3 | which generator weakness matches the observed data/MC patterns | MC + existing data/MC plots | method AGREED (design topic 4); looking only, no fit | `docs/B_DESIGN_REVIEW.md`, section 9 |
+| B3 | Fingerprints of H1–H3 | which generator weakness matches the observed data/MC patterns | MC + existing data/MC plots | method AGREED (design topic 4); looking only, no fit; first input (2026-12-04): the pre-tuning data/MC of the M6 run (window 0.83–0.86, falling with MissM2, rising with p_D_l; present before `lgb_comb`, run1 ≈ run2, user); diagnostics to be coded in a user-run script (user request 2026-12-04) | `docs/B_DESIGN_REVIEW.md`, section 9 |
 | B4 | Fisher model design (Use A) | which parameters are measurable: free, prior or merged | MC only | method AGREED (design topic 5); first: predicted vs HESSE errors of the existing JSON | `docs/B_DESIGN_REVIEW.md`, sections 3–4 |
 | B5 | Tuning code | priors, regularized parameters, Barlow–Beeston-lite, CC-comb + WC-comb joint fit, both fit models, CC-comb definition read from file | code | PROPOSED; code written in M6 (2026-12-04: `scripts/5_BBbkg_tuning.py`, Minuit, joint CC-comb + WC-comb, joint e + μ, Barlow–Beeston-lite, priors); settings decided here | `docs/B_DESIGN_REVIEW.md`, sections 3 and 7 |
 | B6 | Pre-tuning at the baseline CC-comb | fit models simple → complex; cross-predictions CC-comb ↔ WC-comb, CC-comb ↔ its band; choose the model; u | MC + data | needs C1 first | `docs/B_DESIGN_REVIEW.md`, sections 5, 7, 8 |
@@ -313,8 +313,8 @@ mode tables → M4 → M5 → M6.
 | M2 | parameterized weights (`ModelWeights`, `bbbar_model_norms.json`) | DONE (2026-11-30) | same |
 | M3 | gap-shape proxy (4.7 d) | DONE (2026-12-01) | same |
 | M4 | source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02): transfer σ from the c CC-comb → SR 0.384 %, → WC-comb 0.752 %, → WC-tight 1.057 % | same |
-| M5 | propagation through the linearized tuning; eigen-NPs | OPEN | same |
-| M6 | the tuning rewritten on the model (`scripts/5_BBbkg_tuning.py`, loader `scripts/tools/bbbar_io.py`); old script in `Old_scripts/`; fakeD factors dropped (fakeD free per region and channel); old reweighting deprecated | IMPLEMENTED (2026-12-04); first run pending | same |
+| M5 | propagation through the linearized tuning; eigen-NPs | DONE (2026-12-04, validated on the ntuples; rerun on the joint e + μ setup 2026-12-04: SR window parameter block 0.85 / 1.05 %, c block 1.07 / 1.57 %, e / μ) | same |
+| M6 | the tuning rewritten on the model (`scripts/5_BBbkg_tuning.py`, loader `scripts/tools/bbbar_io.py`); old script in `Old_scripts/`; fakeD factors dropped (fakeD free per region and channel); old reweighting deprecated | IMPLEMENTED (2026-12-04); first run (2026-12-04) not usable: the Asimov closure fails on rounding noise of the deviance, the data fit fails (θ < −1 gives negative weights) after a large pull by a data/MC difference present before the tuning (window data/MC 0.83–0.86, a shape in MissM2 and p_D_l); plan M6.6 stable deviance, M6.7 fit robustness, M6.8 outputs, rerun (AGREED 2026-12-04); the data/MC difference goes to B3 | same |
 
 ## 7. Open issues and items carried forward
 
