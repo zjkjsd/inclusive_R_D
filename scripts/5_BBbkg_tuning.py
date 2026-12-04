@@ -106,7 +106,11 @@ def closure(obj, fixed=(), minos=False):
             ok &= abs(row['hesse_over_expected'] - 1) <= CLOSURE_SIGMA_TOL
         ok &= abs(d) <= CLOSURE_VALUE_TOL
         rows[n] = row
+    # the deviance of the Asimov data at the start values, without the priors: 0 up to rounding (M6.6: about 1e-12
+    # before the stable form, which HESSE picked up)
+    d_start = float(obj.deviance(obj.theta0, asimov) - obj.prior(obj.theta0))
     return r, dict(passed=bool(ok), valid=r['valid'], edm=r['edm'], deviance=r['deviance'], restarts=r['restarts'],
+                   deviance_at_start=d_start, hesse=r['hesse'],
                    value_tol=CLOSURE_VALUE_TOL, sigma_tol=CLOSURE_SIGMA_TOL, not_compared=list(NOT_COMPARED),
                    parameters=rows)
 
@@ -156,7 +160,7 @@ def run_tuning(obj, data, minos=False, toys=0, label=''):
                           data=float(np.asarray(data[t.name])[obj.mask[t.name]].sum()))
              for t in obj.terms}
     out = dict(status=dict(valid=r['valid'], edm=r['edm'], deviance=r['deviance'], nfcn=r['nfcn'],
-                           restarts=r['restarts'], prior_penalty=float(obj.prior(p_fit)),
+                           restarts=r['restarts'], hesse=r['hesse'], prior_penalty=float(obj.prior(p_fit)),
                            n_bins=int(sum(v['n_bins'] for v in terms.values())), n_free=len(r['free'])),
                parameters=params, correlation=dict(names=r['free'], matrix=np.asarray(r['correlation']).tolist()
                                                    if r['correlation'] is not None else None),

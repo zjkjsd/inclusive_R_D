@@ -57,6 +57,60 @@ def _data(samples, seed=5):
 PRIORS = {(r, ch): dict(n=0.07, delta=0.05) for r in bio.CR_REGIONS for ch in ('e', 'mu')}
 
 
+def _deviance_reference(o, p, data):
+    """The deviance in the form used before M6.6 (2 (mu - n + n ln(n/mu)) and the gamma root as a sum): the same
+    mathematics, kept here to check that the stable form gives the same values away from the Asimov point."""
+    tot = 0.0
+    nus = o.nu(p)
+    for t in o.terms:
+        m = o.mask[t.name]
+        n = np.asarray(data[t.name], dtype=float)[m]
+        nu = nus[t.name][m]
+        d2 = np.maximum((o.variance(t, nus[t.name], p) - nus[t.name])[m], 0.0) / nu ** 2
+        b = 1.0 - nu * d2
+        gamma = np.where(d2 > 0, 0.5 * (b + np.sqrt(b * b + 4.0 * n * d2)), 1.0)
+        pen = np.where(d2 > 0, (gamma - 1.0) ** 2 / np.where(d2 > 0, d2, 1.0), 0.0)
+        mu = gamma * nu
+        with np.errstate(divide='ignore', invalid='ignore'):
+            ln = np.where(n > 0, n * np.log(np.where(n > 0, n, 1.0) / mu), 0.0)
+        tot += t.alpha * float((2.0 * (mu - n + ln) + pen).sum())
+    return tot + o.prior(p)
+
+
+def test_stable_deviance():
+    """M6.6: at the statistics of the real samples (here ~5e5 events per bin) the deviance is free of rounding noise:
+    exactly 0 at the Asimov point (without the priors), its second difference at 1e-6 sigma equals the Fisher
+    information, Minuit's HESSE equals the inverse Fisher matrix (also on a second call), and away from the Asimov
+    point it equals the old form."""
+    t = bf.Term('t', 'r', ('x',), (np.linspace(0, 5, 6),))
+    k = 1e4
+    fixed = {'t': {'a': k * np.array([50., 80., 120., 90., 40.]), 'q': k * np.array([30., 20., 25., 35., 30.])}}
+    fixed_w2 = {'t': {'a': k * np.array([20., 30., 40., 30., 10.]), 'q': k * np.array([5., 4., 6., 7., 5.])}}
+    norms = [bf.Norm('s_a', ('a',), 'free'), bf.Norm('th_q', ('q',), 'normsys', width=0.2, shape=0.3)]
+    o = bf.Objective([t], {}, fixed, tf.ctx()['W'], fitted=['s_a', 'th_q'], norms=norms, fixed_w2=fixed_w2)
+    asimov = o.nu(o.theta0)
+    assert o.deviance(o.theta0, asimov) - o.prior(o.theta0) == 0.0
+    F = o.fisher()
+    sd = np.sqrt(np.diag(np.linalg.inv(F)))
+    x0 = o.vector()
+    for i in range(len(x0)):
+        h = 1e-6 * sd[i]
+        up, dn = x0.copy(), x0.copy()
+        up[i] += h
+        dn[i] -= h
+        f2 = (o.deviance(o.params(up), asimov) + o.deviance(o.params(dn), asimov)
+              - 2 * o.deviance(o.params(x0), asimov)) / h ** 2
+        assert abs(0.5 * f2 / F[i, i] - 1) < 1e-3, (o.fitted[i], 0.5 * f2 / F[i, i])
+    r = bf.minuit_fit(o, asimov, limits={})
+    assert r['valid'] and not r['hesse']['failed']
+    assert np.allclose([r['errors'][n] for n in o.fitted], sd, rtol=1e-3), (r['errors'], sd)
+    # pseudo-data away from the Asimov point (one bin with n = 0): the same value as the old form
+    data = {'t': np.round(o.nu(dict(o.theta0, s_a=1.1, th_q=0.5))['t'] * np.array([1.0, 0.98, 1.03, 1.0, 0.0]))}
+    for p in (o.theta0, dict(o.theta0, s_a=0.9, th_q=-0.4)):
+        a, b = o.deviance(p, data), _deviance_reference(o, p, data)
+        assert abs(a - b) <= 1e-9 * abs(b), (a, b)
+
+
 # ------------------------------------------------------------------------------------------------
 def test_minuit_closure_small():
     """minuit_fit on Asimov data returns the start values and its HESSE errors equal the inverse Fisher
@@ -208,7 +262,7 @@ def test_review_fixes():
         raise AssertionError('no error for a wrong setup label')
 
 
-TESTS = [test_minuit_closure_small, test_joint_objective_and_options, test_review_fixes, test_tuning_dry_run]
+TESTS = [test_stable_deviance, test_minuit_closure_small, test_joint_objective_and_options, test_review_fixes, test_tuning_dry_run]
 
 
 def main():

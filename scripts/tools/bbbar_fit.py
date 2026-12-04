@@ -347,17 +347,22 @@ class Objective:
             if (nu <= 0).any():
                 out[t.name] = np.inf
                 continue
-            gamma, pen = np.ones_like(nu), np.zeros_like(nu)
+            # M6.6 (2026-12-04): written without subtracting numbers of size n, so that the rounding error scales
+            # with |mu - n| and not with n (the old form left a noise of ~1e-12 that Minuit's HESSE picked up).
+            # g = gamma - 1 is the small root of g^2 + g (1 + nu d2) + (nu - n) d2 = 0 (the profiled
+            # Barlow-Beeston-lite factor), mu - n = (nu - n) + g nu, and the Poisson part
+            # 2 (mu - n + n ln(n / mu)) = 2 n (x - ln(1 + x)) with x = (mu - n) / n (2 mu for n = 0).
             extra = (self.variance(t, nus[t.name], p) - nus[t.name])[m]   # MC statistics + shape terms
-            if extra.any():
-                d2 = extra / nu ** 2
-                b = 1.0 - nu * d2
-                gamma = np.where(d2 > 0, 0.5 * (b + np.sqrt(b * b + 4.0 * n * d2)), 1.0)
-                pen = np.where(d2 > 0, (gamma - 1.0) ** 2 / np.where(d2 > 0, d2, 1.0), 0.0)
-            mu = gamma * nu
-            with np.errstate(divide='ignore', invalid='ignore'):
-                ln = np.where(n > 0, n * np.log(n / mu), 0.0)
-            out[t.name] = t.alpha * float((2.0 * (mu - n + ln) + pen).sum())
+            d2 = np.maximum(extra, 0.0) / nu ** 2                           # >= 0 (rounding can give -0)
+            r = nu - n
+            A = 1.0 + nu * d2
+            g = -2.0 * r * d2 / (A + np.sqrt(np.maximum(A * A - 4.0 * r * d2, 0.0)))
+            dm = r + g * nu
+            pen = np.where(d2 > 0, g * g / np.where(d2 > 0, d2, 1.0), 0.0)
+            pos = n > 0
+            x = np.where(pos, dm / np.where(pos, n, 1.0), 0.0)
+            pois = np.where(pos, 2.0 * n * (x - np.log1p(x)), 2.0 * (n + dm))
+            out[t.name] = t.alpha * float((pois + pen).sum())
         return out
 
     # ---------------------------------------------------------------------------------------------
@@ -478,7 +483,8 @@ def default_limits(obj):
 def minuit_fit(obj, data, fixed=(), limits=None, strategy=1, minos=False, start=None):
     """Minimize obj.deviance(p, data) with iminuit (errordef 1: the deviance is -2 ln L). Returns a dict: values,
     errors (HESSE), covariance and correlation (over the free parameters, in obj.fitted order of the free ones), valid,
-    edm, deviance, nfcn, minos ({name: (lower, upper)}), restarts."""
+    edm, deviance, nfcn, minos ({name: (lower, upper)}), restarts, hesse (Minuit's covariance flags: accurate,
+    made_posdef, failed)."""
     from iminuit import Minuit
     names = list(obj.fitted)
     p0 = dict(obj.theta0 if start is None else start)
@@ -547,7 +553,9 @@ def minuit_fit(obj, data, fixed=(), limits=None, strategy=1, minos=False, start=
     out = dict(values={n: float(m.values[n]) for n in names}, errors={n: float(m.errors[n]) for n in names},
                free=free, covariance=cov, correlation=(cov / np.outer(sd, sd)) if cov is not None else None,
                valid=bool(m.valid), edm=float(m.fmin.edm), deviance=float(m.fval), nfcn=int(m.nfcn),
-               minos={}, restarts=restarts)
+               minos={}, restarts=restarts,
+               hesse=dict(accurate=bool(m.fmin.has_accurate_covar), made_posdef=bool(m.fmin.has_made_posdef_covar),
+                          failed=bool(m.fmin.hesse_failed)))
     if minos:
         m.minos()
         out['minos'] = {n: (float(m.merrors[n].lower), float(m.merrors[n].upper)) for n in free if n in m.merrors}
