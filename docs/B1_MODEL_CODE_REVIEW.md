@@ -197,7 +197,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M5 | Propagation through the linearized tuning; eigen-NPs | AGREED, DONE (2026-12-04): M5.1–M5.5 and the addendum of 2026-12-03; run on the ntuples by the user and validated (refits within 1 % of the linearization) | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
 | M6 | Loader hook and the tuning on the model | IMPLEMENTED (2026-12-04): M6.1–M6.5 AGREED (rewrite with the loader in `bbbar_io.py`; Minuit only; defaults kinematic-2d, CC-comb + WC-comb, joint e + μ; outputs O1, plots P2, closure C1; old reweighting deprecated). **First run (analyst, 2026-12-04): closure failed (numerical noise of the deviance), data fit failed (θ < −1, negative weights; a large data/MC difference before the tuning)**; plan M6.6–M6.8 AGREED (2026-12-04) | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
 | M6.6 | Stable deviance (no rounding noise for HESSE) | AGREED, DONE (2026-12-04) | (a) stable rewrite of `deviance_terms`, HESSE flags and the Asimov deviance in the JSON, `test_stable_deviance` | [3.6](#m66-stable-deviance-opened-2026-12-04) |
-| M6.7 | Robustness of the fit (physical limits, attempts, Gauss–Newton restart, ν ≤ 0 bins, mask) | OPEN (next) | – | [3.6](#m6-first-run-on-the-data-analyst-2026-12-04-checked-2026-12-04) |
+| M6.7 | Robustness of the fit (physical limits, attempts, Gauss–Newton restart, ν ≤ 0 bins, mask) | OPEN (opened 2026-12-04) | proposed: a1 limits, b1 best attempt kept and all recorded, c1 safe Gauss–Newton then SIMPLEX, d1, e1, f1 two stages for ν_nonres | [3.6](#m67-robustness-of-the-fit-opened-2026-12-04) |
 | M6.8 | Outputs: invalid fit flagged; `tuned_weights` refuses an invalid tuning | OPEN (to open after M6.7) | – | same |
 | – | Data/MC difference before the tuning (window 0.83–0.86, a shape in MissM2 and p_D_l) | STATED answers (user, 2026-12-04): present before `lgb_comb`, run1 ≈ run2, generic MC 4 × data; diagnostics to be coded (user request) | goes to B3 | same |
 
@@ -1910,6 +1910,62 @@ limit. The closure tolerance stays 5 %.
 
 *Tests (2026-12-04), all passing:* `test_bbbar_tuning.py` 5 (4 + the new one), `test_bbbar_fit.py` 9,
 `test_bbbar_toys.py` 8, `test_bbbar_model.py` 16, `test_pdg_match.py` 38, `test_decay_table.py` 15.
+
+#### M6.7 Robustness of the fit (opened 2026-12-04)
+
+*Context.* The tuning must end at a physical point and say clearly how it got there, whatever the data/MC difference
+(the difference itself is what the tuning is for; whether the model can describe it is B3/B6). The first run ended at
+an unphysical point (θ = −1.42, negative event weights, deviance ∞) because the parameters have no physical limits,
+`minuit_fit` keeps only its last attempt, and the Gauss–Newton restart has no limits or line search (first-run facts
+3–6). This point decides the limits and the fallback logic of `bbbar_fit.minuit_fit`; the model is not changed.
+
+*Question of the analyst (2026-12-04) and answer.* M6 tunes the model parameters (N₁, N₂, ε, θ, a, r_SL, …) on the
+control-region data; M6 is the code. The later steps use it: B4 decides from the Fisher matrix which parameters are
+free, constrained or fixed; B5 fixes the settings; B6 is the pre-tuning at the baseline CC-comb, with the choice of the
+model by cross-predictions (CC-comb ↔ WC-comb, ↔ the band); B7 optimizes the CC-comb cut on MC; B8 is the final tuning
+in the new CC-comb, whose result is the SR prior. The first run was a first B6-like fit with the default settings. A
+large data/MC difference is expected and is the reason for the tuning; a fit that cannot converge to a physical point
+is a code problem (this point), and a fit that converges only with parameters far outside their priors says the model
+is missing something (B3).
+
+*Facts (2026-12-04; code of `bbbar_model.py:700-745`, `bbbar_fit.py:466-560`).*
+
+1. **Limits today:** r_bg (10⁻³, ∞), ν_nonres [0, 1], the free fakeD normalizations (10⁻³, ∞). Nothing else.
+2. **Physical ranges** (every event weight ≥ 0): θ ∈ (−1, 1.2) (direct lines × (1 + θ); the rest × (1 − θ·S_d/S_r),
+   S_d/S_r = 0.833 B⁰, 0.310 B⁺); ε ∈ (−0.139, 1) (1 − ε; 1 + εR, R = 5.85 / 7.19); k_dds ∈ (−2, 2.27);
+   s_gap ∈ (−0.053, 1.146) (1 + s(w − 1) with the map ratios w = 0.127 … 19.8 of
+   `Samples/dec/bbbar_gap_shape_maps.json`; the extremes are the ππ lepton-momentum maps); k_d1 ∈ (−23, 13);
+   N₁, N₂, r_s, r_SL > 0. The slope a keeps every weight positive (exp(a n)/⟨exp(a n)⟩); it has no physical limit.
+3. **k_etapipi:** for κ < 0 every ππ gap row loses the same additive amount 0.5 κ S_η / ΣBF_MC(ππ), whatever its c.
+   The eight B⁺ → D⁻π⁺π⁰ℓν / D̄⁰π⁰π⁰ℓν rows (lines 4012, 4013, 4039, 4040, 5555, 5556, 5582, 5583) have c = 0, so any
+   κ < 0 makes them negative; they hold 362 candidates in the 16 mode tables (about 0.02 % of each region's yield). The
+   η rows go negative for κ > 2 − 0.4 ν_nonres. So the physical range is κ ∈ [0, 2 − 0.4 ν_nonres), half of the
+   N(0, 1) prior. The first run went to +1.60.
+4. **Attempts:** `minuit_fit` runs MIGRAD (strategy 1), MIGRAD (strategy 2), then MIGRAD from a Gauss–Newton point, and
+   returns only the last; the first two results (finite, invalid) are lost; no attempt checks that its start is finite.
+5. **Gauss–Newton restart** (`Objective.fit`): full steps, no line search, no check that the deviance falls or stays
+   finite, no limits (only r_bg, ν_nonres and the norms are clipped afterwards), no convergence flag.
+6. **Bins with ν ≤ 0** make the whole term ∞ (`deviance_terms`); with every weight ≥ 0 (limits of fact 2) ν can only
+   reach 0, not go below, and only if every MC event of a bin gets weight 0.
+7. **Fit mask:** a bin enters if it holds ≥ 1 raw MC event (`min_mc = 1`); 170 of the 1382 fitted bins have a
+   prediction below 1; Barlow–Beeston-lite accounts for the MC statistics.
+8. **ν_nonres** starts on its boundary 0 (moved 10⁻⁶ inside) and ended there in the first run; a minimum on a limit
+   often makes MIGRAD or HESSE invalid. The closure keeps it fixed at 0, as M5.
+
+*Options and recommendation.*
+
+| # | Item | Options | Recommended |
+|---|---|---|---|
+| a | Physical limits | (a1) Minuit limits from fact 2 (slightly inside), also for k_etapipi [0, 2) and s_gap (−0.05, 1.14); a has none; (a2) reparameterize θ and the gap nuisances so every value is physical; (a3) no limits, rely on a penalty for negative weights | (a1); a parameter that ends on a limit is reported (M6.8) |
+| b | Attempts | (b1) record every attempt (start, deviance, valid, EDM, calls, values) in the JSON and return the best one (valid with the lowest deviance, else the lowest finite); never start from an infinite point; (b2) as now | (b1) |
+| c | Restart when MIGRAD fails | (c1) keep the Gauss–Newton restart of M6.2, made safe: steps halved until the deviance falls and stays finite, each step projected into the limits, a convergence flag, used only if better; then SIMPLEX → MIGRAD as the last try; (c2) replace Gauss–Newton by SIMPLEX → MIGRAD (a change of M6.2) | (c1) |
+| d | Bins with ν ≤ 0 | (d1) keep ∞ (unreachable inside the limits except ν = 0 exactly) and name the bins and terms in the output; (d2) a finite quadratic continuation below a small ν | (d1) |
+| e | Fit mask | (e1) keep ≥ 1 raw MC event (Barlow–Beeston-lite covers the MC statistics; the failure came from negative weights); (e2) raise to e.g. ≥ 10, or merge sparse bins | (e1); revisit at B5 |
+| f | ν_nonres on its boundary | (f1) two stages: fit with ν_nonres fixed at 0, then free it from that point and report whether it moves (the better of the two is kept); (f2) free from the start, as now; (f3) fixed at 0 in the tuning | (f1) |
+
+The k_etapipi range of fact 3 is a model point (the negative half of its prior is unphysical as coded); an
+alternative would be to take the ππ rate in proportion to c × BF for κ < 0 (bound then about −0.16). With (a1) the
+limit [0, 2) is used and the prior stays as decided; to revisit at B4 if the parameter matters.
 
 ## 4. Piece 5: code layout and committed inputs
 
