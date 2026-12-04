@@ -188,7 +188,7 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M3 | Gap-shape proxy (4.7 d) | DONE (2026-12-01) | one nuisance s_gap, toy ratio maps in p\*_ℓ / p\*_D; recommended gap MC later | [3.3](#33-m3-gap-shape-proxy-opened-2026-12-01) |
 | M4 | Source model of the c and toy generator (4.2) | AGREED, DONE (2026-12-02) | five points: M4.1 c as a function of sources, M4.2 common components, M4.3 draw rules, M4.4 analytic covariance or toys, M4.5 hand-over to M5 | [3.4](#34-m4-source-model-of-the-c-and-toy-generator-opened-2026-12-02) |
 | M5 | Propagation through the linearized tuning; eigen-NPs | AGREED, DONE (2026-12-04): M5.1–M5.5 and the addendum of 2026-12-03; run on the ntuples by the user and validated (refits within 1 % of the linearization) | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
-| M6 | Loader hook and the tuning on the model | OPEN (opened 2026-12-04; plan of five points proposed) | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
+| M6 | Loader hook and the tuning on the model | IN PROGRESS: plan M6.1–M6.5 AGREED (2026-12-04); M6.1 AGREED (rewrite, old script to Old_scripts/, loader in bbbar_io.py); M6.2 OPEN | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
 
 # Details
 
@@ -1547,6 +1547,43 @@ model, regions, which parameters are free) is decided at B4/B5; M6 builds the ma
 | M6.3 | Configuration options | fit model (kinematic-2d default; + nROE shape term; MissM2 × nROE), regions (CC-comb + WC-comb, or CC-comb alone), free / constrained / fixed parameters, runs; recorded in the output |
 | M6.4 | Outputs and checks | JSON with the tuned parameters, the HESSE covariance (compared with the expected Fisher), the deviance and χ²/ndf per term, the prior pulls; data/MC plots per term (PDF, US Letter); closure tests (Asimov fit returns the start values; a toy fit is unbiased) |
 | M6.5 | The old reweighting | the old `utilities` functions marked obsolete and kept until the plotting notebooks use `ModelWeights.event_weight` (a small helper); `common_cut`, the fakeD factors and the pre-cut without `ell_p < 4` disappear with the rewrite |
+
+*Plan AGREED (user, 2026-12-04)*, M6.1 settled with it:
+
+**M6.1 Script layout: AGREED (user, 2026-12-04).** The old `scripts/5_BBbkg_weights_optuna_minuit.py` is outdated:
+it moves to `Old_scripts/` unchanged, and the tuning is rewritten from scratch on the shared objective; the loader of
+the M5 driver moves to one module, `scripts/tools/bbbar_io.py`, used by the driver and the new tuning.
+
+#### M6.2 Optimizer (OPEN, 2026-12-04)
+
+*Context.* The new tuning minimizes `bbbar_fit.Objective.deviance` on the control-region data: about 17 parameters
+per lepton channel (the M2 parameters, the fakeD normalizations, the continuum and fakeTracks nuisances). This point
+decides how it is minimized and how the covariance of the tuned parameters is obtained.
+
+*Facts (2026-12-04).*
+
+1. The old script used Optuna (TPE) and then Minuit, because its five class weights were bounded and two of them ran
+   into their bounds; the new objective is smooth, has priors on every parameter but N₁, a and the fakeD
+   normalizations, and is well conditioned at the start values (M5 run: expected σ far below the priors).
+2. Bounded parameters: r_broad+gap > 0 (lognormal prior), the fakeD normalizations > 0, ν_nonres in [0, 1]
+   (half-Gaussian; held fixed in M5's linearization because it sits on its boundary).
+3. `Objective.deviance` profiles the Barlow–Beeston-lite factor per bin in closed form, so Minuit sees only the
+   physics parameters; its curvature equals the Fisher information (checked to 0.2 %), so HESSE at the minimum and the
+   M5 covariance are the same quantity (data instead of Asimov).
+4. iminuit is used by the old script on the user's machine; installed here (2.33.0) for the tests.
+
+*Options.*
+
+- **(a) Minuit only** (recommended): MIGRAD (strategy 1; 2 as a retry) from the start values, limits for the bounded
+  parameters, HESSE for the covariance, MINOS optional for the parameters near a limit; if MIGRAD fails, restart from
+  the Gauss–Newton solution of `Objective.fit`.
+- **(b) Optuna then Minuit**, as today: a global search first; slower, useful only if the deviance had several
+  minima, which nothing indicates.
+- **(c) Gauss–Newton only** (`Objective.fit`), its Fisher matrix as the covariance: no extra dependency, but no limits
+  and no check of the covariance by HESSE.
+
+*Recommendation:* (a); ν_nonres fitted within [0, 1] in the tuning (at B8 the propagation then uses its fitted value,
+or keeps it fixed if it stays at 0).
 
 ## 4. Piece 5: code layout and committed inputs
 
