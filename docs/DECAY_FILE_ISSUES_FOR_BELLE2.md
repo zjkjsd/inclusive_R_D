@@ -143,8 +143,8 @@ yet in the PDG listings (2026 edition).
   lower-vertex charm is D or D\* with V/(P+V) = 0.46. Without D\*\* (whose charged states go to
   D̄⁽\*⁾⁰π⁻ in 2/3 of their decays), the lower-vertex charm keeps the spectator's isospin.
 - Against BaBar's flavor-tagged inclusive rates (hep-ex/0606026), the MC gives B⁰ → D⁻X = 45.7 %
-  (36.9 ± 3.3 %) and B⁰ → D̄⁰X = 39.9 % (47.4 ± 2.8 %), with the right sum; the B-averaged D± X is 29.7 %
-  against about 25 % (BaBar sum; CLEO 1997: 23.2 ± 1.2 %). The B-averaged D⁰ X agrees with Belle 2023.
+  (36.9 ± 3.3 %) and B⁰ → D̄⁰X = 39.9 % (47.4 ± 2.8 %), with the right sum; the B-averaged D± X is 29.8 %
+  against about 25 % (BaBar sum; 23.3 ± 1.2 %, PDG S049.116, mostly CLEO 1997). The B-averaged D⁰ X agrees with Belle 2023.
 - If the L = 1 setting was switched off deliberately (the D\*\* modes are exclusive lines of the
   file), the isospin mixing that D\*\* would bring into the other PYTHIA decays is missing as a side
   effect. Worth a look by the generator experts; for analyses with a D⁺ (or D⁰) in the final state the
