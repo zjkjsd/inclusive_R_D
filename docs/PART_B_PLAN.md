@@ -84,10 +84,9 @@ section 2.5 (why WC differs). Only what the plan needs:
 - **The band next to the SR:** a part of CC-comb with a lower bound on `sig_prob`, used for a cross-prediction;
   one band only, chosen later from the `sig_bin` column (AGREED; `DECISIONS_LOG.md`, B2.7).
 - **WC-tight** (AGREED; `DECISIONS_LOG.md`, B2.4; user 2026-12-04): not in the tuning; it only validates it. Its
-  MC is exported and used. Its data: "a control region like the others (data can be unblinded)" (STATED
-  2026-12-04) vs "blind check of the frozen model (B9)" (AGREED, B2.4). This plan reads them as "blind until B9,
-  then unblinded like any control region"; that reading is the writer's, **OPEN: to confirm with the user**
-  (section 15). B9 is called "WC-tight check" here ("WC-tight blind check" in `BBBAR_MODEL.md`, section 2.2).
+  MC is exported and used. Its data stay **blind until B9, then are unblinded like any other control region**
+  (AGREED, user 2026-12-05; this joins the STATED of 2026-12-04, "a control region like the others", and B2.4,
+  "blind check of the frozen model"; `DECISIONS_LOG.md`, B2.4).
 - **Working rule** (AGREED 2026-12-01, for all later steps; `DECISIONS_LOG.md`, B2.2): keep a selection as a
   column rather than cut on it (`dm_region`, `sig_bin`).
 - **Luminosities** (STATED): run1 ≈ 365/fb, run2 (partial) ≈ 125/fb, total ≈ 490/fb; generic MC = 4 × data
@@ -306,7 +305,6 @@ check, B10 list) are kept there; this table lists only those with no step-sectio
 | Piece 5: AGREED: separate modules, merged into or re-exported from `utilities.py` at the end of B1 (`decay_table.py` and `pdg_match.py` included). Final form: keep the modules and re-export, remove the deprecated functions (`BBBAR_MODEL.md`, section 8), decide about `Old_scripts/` | final form PROPOSED, decision after a usable tuning | B1 |
 | Notebooks to `tuned_weights` (`6_Plot_BBbkg_{e,mu}_{run1,run2}`, `5_Plot_WC_e_run1`, `3_Plot_norm_e_run1` still plot the old `BB_weight`) | after a usable tuning | B1 |
 | Validation ladder V1-V5 not written down | OPEN | before B6 |
-| WC-tight data: "blind until B9, then unblinded like any control region" (section 2) | OPEN, to confirm with the user | B9 |
 | B7 target: σ_B/B and u × D combined linearly or in quadrature (section 9) | OPEN | B7 |
 | `ANALYSIS_CONTEXT.md` (and the August slides) still define the old BDT sideband (`combinatorial_prob>0.6, ...`) | to update | – |
 | File layout of the design (I12): notebook 8 (MC only, writes the CC-comb definition), the tuning script, a validation notebook 9 | AGREED in principle; notebooks 8 and 9 do not exist; the model lives in `scripts/tools/` (piece 5) | B5-B9 |

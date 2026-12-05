@@ -741,8 +741,8 @@ Design topics 1-7, the design-review sections, items I1-I13 (design) and the ste
   Composition needs MC only; blindness protects the check.
 - **Later.** MC-only export cell in the four `5_Plot_WC_*` notebooks. 2026-12-04 (user, M6): "a CR like the others
   (data can be unblinded), not in the tuning, only validates"; every BB̄ event weighted, normalizations stay 1.
-  PART_B_PLAN reads both as "blind until B9, then unblinded" (OPEN, confirm with user).
-- **Now in:** PART_B_PLAN.md, sections 2, 11, 15; BBBAR_MODEL.md, sections 1.3, 2.2.
+  2026-12-05 (user, AGREED): data blind until B9, then unblinded like any other control region.
+- **Now in:** PART_B_PLAN.md, sections 2, 11; BBBAR_MODEL.md, sections 1.3, 2.2.
 
 ### B2.5: e and μ (AGREED 2026-12-01)
 - **Context.** Are the lepton channels and runs similar enough to sum?
