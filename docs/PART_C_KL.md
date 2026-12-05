@@ -188,7 +188,7 @@ before C1 can run.
 |---|---|---|---|
 | C1: confirm `nMC_K_L` is in the ntuples (C-L5) | OPEN (to check before C1) | `nMC_K_L` is used by the analysis (kept at load time in `utilities.analysis_variables`, `scripts/tools/utilities.py`; also used by `classify_mc_KL` there), but `Recon_scripts/2_Reconstruction.py` has it only in commented-out lines. Confirm where the branch of the current ntuples comes from, and keep it. | `docs/NEXT_REPROCESSING.md`, "To check while there"; `PART_B_PLAN.md`, section 15 |
 | Inclusive D → K⁰ X rates for C1 (a cached PDG table of D decays) | AGREED 2026-11-17, to do with Part C | Not needed for step B1 (the B-level c), but C1 needs the inclusive D → K⁰ X rates to size ε. It can be built with the same code: `build_pdg_table` in `scripts/tools/pdg_match.py` would need a parent argument (the parents are fixed in `PDG_PARENTS`). | `DECISIONS_LOG.md`, piece-2 M4; `DECAY_TABLE_AND_PDG.md`, section 13 |
-| Inclusive D-decay composition (raised 2026-11-23; also for the cascade-lepton hypothesis H3 of step B3) | to use in C1 | BELLE2-NOTE-PH-2023-037 v5.04: D⁺ → K⁻X 30.5 % in MC vs PDG 25.7 ± 1.4 %; D⁰ → K⁰X 39.9 % vs 47 ± 4 %. | `DECISIONS_LOG.md`, Piece 4 background (internal notes); the note: `REFERENCES.md` |
+| Inclusive D-decay composition (raised 2026-11-23; also for the cascade-lepton hypothesis H3 of step B3) | to use in C1 | BELLE2-NOTE-PH-2023-037 v5.04: D⁺ → K⁻X 30.5 % in MC vs PDG 25.7 ± 1.4 %; D⁰ → K⁰X 39.9 % vs 47 ± 4 %. | `DECISIONS_LOG.md`, 4-notes; the note: `REFERENCES.md` |
 | Global weights before HAMMER (user, 2026-11-27) | record | see section 6 | `DECISIONS_LOG.md`, 4.8-F1, 4.8-Q |
 
 ## Files

@@ -2,17 +2,14 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-05 (documentation reorganized by topic: the prompt now points to the new files). Copy the block below into a new Claude Code session in this repository.
+Last updated: 2026-12-05 (rerun of the tuning committed; documentation reorganized by topic). Copy the block below into a new Claude Code session in this repository.
 
-**Before starting the new session (analyst):** rerun the M6 tuning (fixed in M6.6–M6.8, 2026-12-04/05) on the
-ntuples and commit its outputs to the branch the new session will use (this session's work is on
-`claude/tender-meitner-g5nvri`):
-
-    python3 scripts/5_BBbkg_tuning.py
-
-Commit `BBbkg_weights/bbbar_tuning_kinematic-2d_CC+WC_run1+run2.json`, `..._terms.csv` and
-`Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_kinematic-2d_CC+WC_run1+run2.pdf` (they replace the failed first
-run). The 5b propagation does not need a rerun (it does not use the changed code).
+**State when this prompt was written (2026-12-05):** the analyst reran the M6 tuning with the fixes M6.6–M6.8 and
+committed its outputs on `claude/tender-meitner-g5nvri` (commit `4ba2864`, "upload results for script 5"):
+`BBbkg_weights/bbbar_tuning_kinematic-2d_CC+WC_run1+run2.json`, `..._terms.csv` and
+`Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_kinematic-2d_CC+WC_run1+run2.pdf`. A first glance at the JSON
+(not yet reviewed): closure passed; data fit valid and usable (deviance 1826.5); five parameters at a limit (θ, k_dds,
+k_etapipi, ν_nonres, s_gap), none near one. The 5b propagation needs no rerun.
 Replace this file when the work moves on; `docs/DECISIONS_LOG.md` keeps the dated record of the decisions (earlier
 prompts are in the git history of this file).
 
@@ -24,14 +21,14 @@ prompts are in the git history of this file).
 > 2026-12-04); **M6 (the new tuning)** was implemented on 2026-12-04; its first run failed (closure: rounding noise of
 > the deviance; data fit: θ < −1 gave negative weights after a large pull by a data/MC difference present before the
 > tuning), which M6.6 (stable deviance), M6.7 (physical limits, attempts, safe restart, ν_nonres in two stages) and
-> M6.8 (usable flag, limit flags, strict JSON, `tuned_weights` refuses an unusable fit) fixed; I have now rerun it:
+> M6.8 (usable flag, limit flags, strict JSON, `tuned_weights` refuses an unusable fit) fixed; I have now rerun it (commit `4ba2864`):
 > `scripts/5_BBbkg_tuning.py` (Minuit; first an Asimov closure, then the data fit; one joint e + μ fit over
 > CC-comb + WC-comb with shared physics parameters and per-channel fakeD, continuum and fakeTracks nuisances;
 > loader and objectives in `scripts/tools/bbbar_io.py`, the objective in `scripts/tools/bbbar_fit.py`, the weights
 > helper `bbbar_model.tuned_weights`), and the M5 driver `scripts/5b_BBbkg_c_propagation.py` on the joint setup.
 > Old tuning: `Old_scripts/5_BBbkg_weights_optuna_minuit.py`; the old reweighting functions in `utilities.py` are
-> deprecated (removed at the piece-5 merge). WC-tight is a control region like the others (data can be unblinded)
-> but is not in the tuning: it only validates the tuning (user, 2026-12-04). Step B2 (composition) code and first
+> deprecated (removed at the piece-5 merge). WC-tight is not in the tuning: it only validates it; its data stay blind until B9,
+> then are unblinded like any other control region (user, 2026-12-05). Step B2 (composition) code and first
 > results are done.
 >
 > Documentation (reorganized by topic on 2026-12-05; each content once, other files link to it):
@@ -49,7 +46,8 @@ prompts are in the git history of this file).
 > `docs/DECISIONS_LOG.md`, M6.6-M6.8 and M6-plan2, for the reasons.
 >
 > Tests (all passing 2026-12-05): `scripts/tests/test_bbbar_tuning.py` (7, ~8 min), `test_bbbar_fit.py` (9, ~5 min),
-> `test_bbbar_toys.py` (8), `test_bbbar_model.py` (16), `test_pdg_match.py` (38), `test_decay_table.py` (15).
+> `test_bbbar_toys.py` (8), `test_bbbar_model.py` (16), `test_pdg_match.py` (38, ~19 min), `test_decay_table.py` (15), `test_bdt_cut_optimization.py` (needs
+> `pip install uproot lightgbm uncertainties` in a fresh container).
 >
 > How I want to work:
 > - Explain in plain words first and keep messages short; give details when I ask.
@@ -81,7 +79,8 @@ prompts are in the git history of this file).
 >   reachable). New directories with files to commit may need a whitelist line in `.gitignore` (it
 >   ignores everything by default).
 >
-> Start by checking the rerun: the closure (passed? HESSE / expected near 1, `deviance_at_start` 0), the data fit
+> Start by checking the rerun (a first glance: usable, but θ, k_dds, k_etapipi, ν_nonres and s_gap end at a limit;
+> find out why for each, using `docs/BBBAR_FIT.md`, section 5.2, and `docs/BBBAR_MODEL.md`, section 6): the closure (passed? HESSE / expected near 1, `deviance_at_start` 0), the data fit
 > (`status.usable` and its reasons, the attempts and the one kept, parameters on or near a limit), the parameters
 > with their prior pulls and σ_post/σ_prior against the first run (2026-12-04), the deviance per term, and the plots.
 > Report in plain words and raise anything abnormal. Then the plan agreed on 2026-12-04: the pre-tuning data/MC

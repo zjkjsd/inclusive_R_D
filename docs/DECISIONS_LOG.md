@@ -29,8 +29,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
   M5 = M5 plan, M5.1-M5.5, M5 implementation, M5-run1, M5-validate, M5-sgap-sigma, M5 addendum 1-5,
   M5-addendum-review). "M5 addendum" alone = M5 addendum 1-5 and M5-addendum-review. "M6 plan of 2026-12-04" =
   M6-plan2. "G3" alone = G3 (choice 4); "G3/G4" = G3/G4 and G3/G4 choice 1-3. "Point M2" in the piece-2 context
-  (DECAY_TABLE_AND_PDG.md on B⁰ → D₀\*⁻ℓν) = piece-2 M2b. Two ids head two entries each: "2b" (isospin-pair check;
-  candidates for a transfer) and "Piece 4 background" (internal notes; recipe versions); a pointer means both.
+  (DECAY_TABLE_AND_PDG.md on B⁰ → D₀\*⁻ℓν) = piece-2 M2b. The piece-2 record "2b" is split into 2b-check and 2b-transfer, the piece-4 background into 4-notes (internal notes) and 4-recipe (SL recipe versions); every id is unique.
 - Design-review sections (old `B_DESIGN_REVIEW.md`): sections 1-6 and 12 have entries "design review n"; the others
   map to: 7 (workflow) → design topic 6, I12; 8 (validation) → design topic 7, I11; 9 (diagnosing the generator) →
   design topic 4; 10 (still to discuss) → design topic 2, I1, I5; 11 (variables for later) → I13.
@@ -131,8 +130,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | piece-2 M2 (= G2) | non-resonant D(\*)πℓν lines | superseded | 2026-11-17; replaced 2026-11-26 | 3 PDG comparison, c |
 | piece-2 M2b | B⁰ D₀\*⁻ℓν by isospin | superseded | 2026-11-17; replaced 2026-11-26 | 3 PDG comparison, c |
 | piece-2 M4 | no cached D-decay PDG table | AGREED | 2026-11-17; check still to do | 3 PDG comparison, c |
-| 2b | isospin-pair check of the B⁰ and B⁺ lines | finding | 2026-11-17 | 3 PDG comparison, c |
-| 2b | candidates for an isospin transfer | finding | 2026-11-17 | 3 PDG comparison, c |
+| 2b-check | isospin-pair check of the B⁰ and B⁺ lines | finding | 2026-11-17 | 3 PDG comparison, c |
+| 2b-transfer | candidates for an isospin transfer | finding | 2026-11-17 | 3 PDG comparison, c |
 | I1 (piece 2) | B⁰ → ψ(3770)K⁰ by isospin (E11) | DONE | 2026-11-17; value superseded by G5/P1 | 3 PDG comparison, c |
 | 2c | new exception actions `direct_line`, `extra_uncertainty`, `isospin` … | DONE | 2026-11-17 | 3 PDG comparison, c |
 | D1 (piece 2) (= G1, E9) | B⁰ → D⁻a₁⁺ | DONE | 2026-11-17 | 3 PDG comparison, c |
@@ -193,8 +192,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | 3.7 | file D₁(2420) table | OPEN for piece 4 | 2026-11-20; decided in 4.5, AGREED 2026-11-25, DONE 2026-11-26 | 4 Unmeasured modes |
 | Piece-3 handover | items passed to piece 4 | record | 2026-11-20 | 4 Unmeasured modes |
 | Piece 4 | scope and order of the points | AGREED | 2026-11-22 to 2026-11-27 | 5 Priors |
-| Piece 4 background | Belle II internal notes read | finding | 2026-11-22 to 2026-11-23 | 5 Priors |
-| Piece 4 background | SL recipe versions, low B⁰ sum | finding | 2026-11-22 to 2026-11-23; updates 2026-11-26, 2026-11-27 | 5 Priors |
+| 4-notes | Belle II internal notes read | finding | 2026-11-22 to 2026-11-23 | 5 Priors |
+| 4-recipe | SL recipe versions, low B⁰ sum | finding | 2026-11-22 to 2026-11-23; updates 2026-11-26, 2026-11-27 | 5 Priors |
 | 4.1-A (a1) | c applied as nominal event weights | AGREED and DONE | 2026-11-24 | 5 Priors |
 | 4.1-B (b3) | σ_c propagated by toys into SR eigen-NPs, not fitted | AGREED | 2026-11-24; toys DONE in M4/M5 | 5 Priors |
 | 4.1-C (c1) | no unitarity rescaling, N₁ free | AGREED and DONE | 2026-11-24 | 5 Priors |
@@ -808,7 +807,7 @@ DECAY_TABLE_AND_PDG.md, 7.3; BBBAR_MODEL.md, 5.3, 6.11.
 ### piece-2 M2b: B⁰ D₀\*⁻ℓν by isospin (superseded, 2026-11-17; replaced 2026-11-26)
 **Context/facts.** File 0.241 % vs PDG B⁰ limit 0.044 %; B⁺ c = 0.35 ± 0.21. **Options.** (a) isospin from B⁺; (b)
 c = 1, wide; (c) scale to the limit.
-**Decision.** (a) (user, 2026-11-17), E8 (B⁰ stays 0.8σ above the limit). **Reason.** PDG isospin-consistent (2b).
+**Decision.** (a) (user, 2026-11-17), E8 (B⁰ stays 0.8σ above the limit). **Reason.** PDG isospin-consistent (2b-check).
 **Later.** 2c: c = 0.346; 4.6 (11-26) HFLAV override, E8 removed: 369 0.221 ± 0.276. **Now in:**
 DECAY_TABLE_AND_PDG.md, 7.1.
 
@@ -818,12 +817,12 @@ matters for Part C. **Options.** (a) D table now; (b) short chain-BF check; D ta
 **Decision.** (b) (user, 2026-11-17). **Reason.** No effect on B-level c. **Later.** Check still open (2026-12-05);
 D₁ chain by `sub_decay` (4.5). **Now in:** DECAY_TABLE_AND_PDG.md, 2.4, 13.
 
-### 2b: isospin-pair check of the B⁰ and B⁺ lines (finding, 2026-11-17)
+### 2b-check: isospin-pair check of the B⁰ and B⁺ lines (finding, 2026-11-17)
 **Context/facts.** Expected B⁺/B⁰ = τ ratio 1.076; 53 pairs with both c: χ² = 62 / 53, none beyond 2.5σ; decay
 file: 53 pairs > 10 % off. **Decision.** PDG consistent with isospin: supports it for D₀\*ℓν. **Later.** Rerun
 2026-12-05: χ² 46.5 / 45. **Now in:** DECAY_TABLE_AND_PDG.md, 5.5, 10.2.
 
-### 2b: candidates for an isospin transfer (finding, 2026-11-17)
+### 2b-transfer: candidates for an isospin transfer (finding, 2026-11-17)
 **Context/facts.** ψ(3770)K⁰ (592-594, 0.8 %; partner 4162 exact), D⁺D⁻K⁺ (4216, 2.4 %), others < 0.01 %.
 **Decision.** Transfer only ψ(3770)K⁰ (I1). **Reason.** Only one with visible share and an exact partner.
 **Later.** 4216, 658 from own totals (G5/P1). **Now in:** DECAY_TABLE_AND_PDG.md, 5.5.
@@ -831,7 +830,7 @@ file: 53 pairs > 10 % off. **Decision.** PDG consistent with isospin: supports i
 ### I1 (piece 2): B⁰ → ψ(3770)K⁰ by isospin (E11) (DONE, 2026-11-17; value superseded by G5/P1)
 **Context/facts.** 592-594 had only product limits, file above them; partner 4162 0.89 ± 0.23. **Options.** limit c
 = 1 vs isospin. **Decision.** Isospin, E11: c = 0.84 ± 0.21 (2026-11-17); `above_limit` kept. **Reason.** Visible
-share, exact partner (2b). **Later.** After P+: 592 0.503 ± 0.349. **Now in:** DECAY_TABLE_AND_PDG.md, 5.5, 6.4.
+share, exact partner (2b-transfer). **Later.** After P+: 592 0.503 ± 0.349. **Now in:** DECAY_TABLE_AND_PDG.md, 5.5, 6.4.
 
 ### 2c: new exception actions `direct_line`, `extra_uncertainty`, `isospin` with lifetime ratio (DONE, 2026-11-17)
 **Context/facts.** D1, D2, I1 not expressible; `isospin` transfers the corrected BF × 1.076 (D₀\*ℓν 0.35 → 0.346).
@@ -1182,13 +1181,13 @@ normalization, gap, form factors).
 rule 2026-11-25: each point opens with a short context. **Reason.** Later points use the 4.1 vocabulary. **Later.**
 All AGREED 2026-11-27; coded in `pdg_match.py` and M1-M6. **Now in:** PART_B_PLAN.md, section 3.
 
-### Piece 4 background: Belle II internal notes read (finding, 2026-11-22 to 2026-11-23)
+### 4-notes: Belle II internal notes read (finding, 2026-11-22 to 2026-11-23)
 **Context/facts.** Four notes read (D(\*)ηℓν, R(D\*), X_sγ, R(X)): all apply nominal BF weights with eigen-NPs;
 X_sγ rescales "unmatched" by k ≈ 1.2; R(D\*) gap prior 50 vs 100 %; R(X) finds D⁺ → K⁻X 30.5 vs PDG 25.7 ± 1.4 %.
 **Decision.** Precedent for 4.1 a1 and b3; k ≈ 1.2 not adopted (4.1 c1); D-decay composition to Part C / H3.
 **Reason.** Belle II practice for the same MC. **Now in:** REFERENCES.md; BBBAR_MODEL.md, 5.2.
 
-### Piece 4 background: SL recipe versions, low B⁰ sum (finding, 2026-11-22/23; updates 2026-11-26/27)
+### 4-recipe: SL recipe versions, low B⁰ sum (finding, 2026-11-22/23; updates 2026-11-26/27)
 **Context/facts.** B⁰ SL sums: decay file 10.07, 2022 recipe 10.10, HFLAV-2023 and SLME 10.27, ours with PDG c 9.44
 (B⁺ 10.28), vs PDG X_c eν 10.08 ± 0.37 (B⁺ 10.79) %. **Decision.** Flagged for 4.6/4.7 (D\*\* lowered to PDG, gap
 at file values; file D\*\*τν 0.66 % vs 0.10-0.14 %).
@@ -2038,7 +2037,7 @@ Reprocessing is the expensive part (as I13). **Now in:** PART_C_KL.md, 7; NEXT_R
 ### C-carried: inputs carried from Part B (record, 2026-11-17 to 2026-11-27)
 **Context/facts.** (1) piece-2 M4 (AGREED 2026-11-17): no cached D-decay PDG table for B1, but one with Part C for
 the inclusive D → K⁰ X rates (`build_pdg_table` needs a parent argument; parents fixed in `PDG_PARENTS`). (2)
-2026-11-23 (Piece 4 background): BELLE2-NOTE-PH-2023-037 v5.04, D⁺ → K⁻X 30.5 % MC vs PDG 25.7 ± 1.4; D⁰ → K⁰X
+2026-11-23 (4-notes): BELLE2-NOTE-PH-2023-037 v5.04, D⁺ → K⁻X 30.5 % MC vs PDG 25.7 ± 1.4; D⁰ → K⁰X
 39.9 vs 47 ± 4; also for H3. (3) User 2026-11-27 (4.8-F1, 4.8-Q): HAMMER on SR signal templates after the BBbar/K_L
 study, which hands over global weights. **Decision.** Carried to C1 / C3. **Now in:** PART_C_KL.md, 6, 8.
 
