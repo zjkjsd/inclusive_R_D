@@ -485,7 +485,7 @@ products in B⁰, exceeded by the file): partner B⁺ → ψ(3770)K⁺ (4162) ha
   line follows its own PDG value.
 - The other candidates of 2026-11-17 (D⁺D⁻K⁺, ψ(2S)K⁰π⁺π⁻, η_c(2S)K⁰, ...) were not applied (later measured or
   < 0.01 %). The piece-2 isospin c of B⁰ → D₀\*⁻ℓν was replaced by an override in 4.6 (history: `DECISIONS_LOG.md`,
-  point M2).
+  point piece-2 M2b).
 
 ### 5.6 external (P5 2026-11-18; 3.4 2026-11-20)
 
