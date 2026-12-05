@@ -1,6 +1,6 @@
 # Variables to add at the next ntuple reprocessing
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
+*Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
 **Read this before submitting the next reconstruction** (the move to `light-2607-kasei`, or any
 earlier rerun of `Recon_scripts/2_Reconstruction.py`). Reprocessing is the expensive step, so all
@@ -9,7 +9,7 @@ new variables go in together. Add to this list whenever an analysis step finds a
 The same list is flagged in `Recon_scripts/2_Reconstruction.py`, next to the `Ancestor_info`
 block, so it is seen when the script is edited.
 
-Last updated: 2026-11-27.
+Last updated: 2026-11-27 (references to other documents updated 2026-12-05).
 
 ## To add, unconditionally
 
@@ -36,8 +36,8 @@ Last updated: 2026-11-27.
 - The daughter codes are written with `useFloat=True` (float32). This is exact below 2²⁴ ≈ 1.7·10⁷,
   which covers every code seen so far (largest: 9010443). Codes above that (nuclei) would be rounded.
 
-Background: `docs/B1_PIECE1_REVIEW.md`, section 5 (scouting of 2026-11-12), and `docs/B_DESIGN_REVIEW.md`,
-section 11 ("Variables that may be needed later").
+Background: `docs/DECAY_TABLE_AND_PDG.md`, section 2.2 (scouting of 2026-11-12; record `docs/DECISIONS_LOG.md`,
+1.14), and `docs/DECISIONS_LOG.md`, I13 ("Variables that may be needed later").
 
 ## Added 2026-11-26 (step B1 piece 4, point 4.7)
 
@@ -63,6 +63,6 @@ per-event inputs are not in the current ntuples.
 
 Notes: MCAmbulance's default D₁′ width is 314 MeV (basf2 release-09); our MC16rd was generated with the
 release-08 384 MeV. For our two-body D\*\* lines this only scales the D₁′ℓν weights by 0.960 (e, μ) / 0.981 (τ);
-renormalize them or set `m_nom`/`g_nom` to the rel08 values (`docs/B1_PIECE4_REVIEW.md`, section 12, point 4.8; section 3.8 before 2026-12-01). Narrow D₁, D₂\*
+renormalize them or set `m_nom`/`g_nom` to the rel08 values (`docs/DECISIONS_LOG.md`, 4.8-F2). Narrow D₁, D₂\*
 are not covered by MCAmbulance. The upper item of 2026-11-26 ("at least p\*, M_X, q²") is not enough for
 HAMMER on D\*, D\*\* and τ; the table above replaces it for that purpose.

@@ -805,7 +805,7 @@ def test_real_coverage():
              'remainder_clamped', 'measurement_conflict', 'cp_transfer', 'order_dependent',
              'nonres_source', 'external', 'override', 'ratio', 'bkg_model_only', ''}
     assert set(f for fl in TABLE['flags'] for f in fl.split(';')) <= known
-    # shares of all B decays (scouting, docs/B1_PIECE1_REVIEW.md section 5: 34 / 38.5 % plain, 6-7 % product, ~10 % none)
+    # shares of all B decays (scouting, docs/DECISIONS_LOG.md, 1.14: 34 / 38.5 % plain, 6-7 % product, ~10 % none)
     # since 4.6 (2026-11-26) the semileptonic D(*), D** and tau lines are 'override' / 'ratio' (moved from
     # exact and product): the sum of the PDG-based classes is compared
     for m, lo, hi in ((511, 0.39, 0.43), (521, 0.44, 0.48)):
@@ -1217,7 +1217,7 @@ def test_review_report():
     assert np.allclose(summary[pm.SUMMARY_CLASSES].sum(axis=1), 100.0)
     s = summary.set_index(['region', 'component', 'side'])
     assert s.loc[('WC-comb', 'comb', 'ell'), 'excl_sl'] > 70 and s.loc[('SR', 'hadB', 'D'), 'excl_sl'] < 2
-    # the same split as the first look of step B1 (docs/B1_PIECE1_REVIEW.md, table 2; PYTHIA columns are independent of the PDG match)
+    # the same split as the first look of step B1 (docs/DECISIONS_LOG.md, 1.21; PYTHIA columns are independent of the PDG match)
     assert abs(s.loc[('SR', 'comb', 'D'), 'pythia_1c'] - 38.6) < 0.1
     assert abs(s.loc[('CC-comb', 'hadB', 'D'), 'pythia_2c'] - 24.8) < 0.1
     assert abs(s.loc[('SR', 'comb', 'D'), 'excl_sl'] - 13.4) < 0.1
@@ -1384,7 +1384,8 @@ def test_n1_convention_33():
 def test_lhcb_ds_lines_34():
     """Point 3.4 (2026-11-20): the D** D_s(*) and three-body D_s(*) D pi lines take LHCb-based external c.
 
-    Three-body values corrected on 2026-11-25 (piece 4, 3.2 check 1: non-D2* part 0.778, not 0.72).
+    Three-body values corrected on 2026-11-25 (4.2 check 1, docs/DECAY_TABLE_AND_PDG.md, section 8.3: non-D2* part
+    0.778, not 0.72).
     """
     exp = {(521, 'anti-D_2*0 D_s+'): 0.148, (521, 'D_s+ D- pi+'): 0.241, (521, 'anti-D_10 D_s+'): 2.058,
            (511, 'D_2*- D_s+'): 0.136, (511, 'D_s*+ D- pi0'): 0.202, (-521, 'D_2*0 D_s-'): 0.148}

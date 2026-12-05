@@ -9,7 +9,8 @@ space. This script computes, with a numpy toy of both models, the ratio maps
 of the lepton momentum p*_l and of the D+ momentum p*_D in the Upsilon(4S) frame, per mode (D or D*,
 eta or pi pi) and light lepton, and writes them to Samples/dec/bbbar_gap_shape_maps.json. The densities
 are normalized over the full generated phase space (no acceptance), so sum f_PHSP w = 1: the gap rate
-stays with r_broad+gap and the maps move the shape only (decision M3, docs/B1_MODEL_CODE_REVIEW.md).
+stays with r_broad+gap and the maps move the shape only (decision M3: docs/BBBAR_MODEL.md, section 6.12;
+record: docs/DECISIONS_LOG.md, M3).
 
 Models (anti-B0 -> X+ l- nubar; the CP-conjugate and the B+ modes use the same maps):
   A   release 08: flat N-body phase space (4-body D(*) eta l nu, 5-body D(*) pi+ pi- l nu).

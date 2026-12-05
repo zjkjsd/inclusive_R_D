@@ -1,7 +1,7 @@
 {
  "meta": {
   "written_by": "scripts/tools/bbbar_toys.py (write_common_json)",
-  "decisions": "docs/B1_MODEL_CODE_REVIEW.md, section 3.4, M4.2 (2026-12-02)",
+  "decisions": "docs/BBBAR_FIT.md, section 8.3; record: docs/DECISIONS_LOG.md, M4.2 (2026-12-02)",
   "units": "acts_on: relative size of the component, as a fraction of the value of the source it acts on; carve: taken out of that source; add: on top; merge: the sources become one; pair: B0/B+ copies share their common part"
  },
  "components": [

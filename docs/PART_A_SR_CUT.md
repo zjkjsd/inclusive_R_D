@@ -1,6 +1,10 @@
 # Part A: signal-region BDT cut optimization (DONE)
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C. Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC. In this file "CR" still means a control region in general (the D_M sidebands, off-resonance and the combinatorial placeholder of section 4.2); CC-comb is the comb BDT region of Part B.*
+Last updated: 2026-12-05 (renamed from PLAN_A_SR_BDT_CUT.md; references to other documents updated)
+
+*Naming:* region and step names as in `docs/README.md`. In this file "CR" means a control region in general
+(the D_M sidebands, off-resonance and the combinatorial placeholder of section 4.2); CC-comb is the comb BDT
+region of Part B (`docs/BBBAR_MODEL.md`, section 2.2).
 
 **Main goal.** Choose the cut on the four multiclass-BDT outputs that defines the signal region (SR) of
 the inclusive tagged R(D+) analysis, using a target that includes the data/MC mismodeling measured in
@@ -8,24 +12,16 @@ control regions. The result is the new `util.lgb_tight`.
 
 This file is Part A of the former working document `docs/BDT_OPTIMIZATION_AND_BBBAR_PLAN.md` (last
 updated 2026-11-27), rewritten on 2026-12-01 as one self-contained document. Part A is finished; this file
-records what was done, why, what came out, and what is left. Part B (the BBbar background model) is in
-`docs/PLAN_B_BBBAR_MODEL.md`; Part C (the global K_L check) is in `docs/PLAN_C_KL_CHECK.md`.
+records what was done, why, what came out, and what is left. Part B (the BBbar background model) is planned
+in `docs/PART_B_PLAN.md`; Part C (the global K_L check) is in `docs/PART_C_KL.md`.
 
 **How to read this file.** Sections 1–2 give the goal and the result; that is enough for most readers.
 Sections 3–4 explain how the result was obtained. Sections 5–6 hold the numbers and checks. Section 7
 lists the decisions, section 8 what is still open, section 9 the reasons behind the main choices, and
 section 10 the code.
 
-**Status labels**
-
-| Label | Meaning |
-|---|---|
-| **DONE** | implemented and run |
-| **AGREED** | discussed and agreed, not implemented yet |
-| **STATED** | an input or fact provided by the analyst |
-| **PROPOSED** | suggested, not yet discussed point by point |
-| **OPEN** | still to be settled |
-| **SETTLED / FIXED** | (used in the record of section 8) a question answered, or a bug repaired, on the given date |
+**Status labels.** DONE, AGREED, STATED, PROPOSED, OPEN as in `docs/README.md`. Section 8 also uses
+**SETTLED / FIXED**: a question answered, or a bug repaired, on the given date.
 
 **Terms used in this file**
 
@@ -49,7 +45,7 @@ section 10 the code.
 | σ_S/S | expected relative uncertainty of the Dτν yield (the target of the optimization) |
 | half A, half B | the MC (and CR data) split by event number: even = half A (optimize), odd = half B (validate) |
 | n, δ | normalization and shape mismodeling fractions measured in a CR (section 4.2) |
-| run1, run2 | the two data-taking periods; run1 ≈ 365/fb, run2 (partial) ≈ 125/fb, total ≈ 490/fb (STATED; `docs/PLAN_B_BBBAR_MODEL.md`, section 2 'Samples and regions') |
+| run1, run2 | the two data-taking periods; run1 ≈ 365/fb, run2 (partial) ≈ 125/fb, total ≈ 490/fb (STATED; `docs/PART_B_PLAN.md`, section 2) |
 
 The truth categories are defined in full in `docs/ANALYSIS_CONTEXT.md`.
 
@@ -138,7 +134,7 @@ Headline observations:
 |---|---|
 | correct charge (CC), candidate level | `B0_e`, `B0_mu` |
 
-(The CC-comb cuts and the wrong-charge (WC) trees belong to Part B: `docs/PLAN_B_BBBAR_MODEL.md`.)
+(The CC-comb cut and the wrong-charge (WC) trees belong to Part B: `docs/BBBAR_MODEL.md`, sections 2.3-2.4.)
 
 ---
 
@@ -292,10 +288,10 @@ these items do not block it. They are also independent of the Part B step table.
 |---|---|---|---|
 | A-1 | Sculpting check of the new working point (N−1 study on candidate-level components) and the q² < 3 data/MC check of the BDT outputs (notebook 7, section 13) | OPEN | Part A leftover |
 | A-2 | The BDT-output dependence of the data/MC ratio in the CRs (section 6) | OPEN | Part A leftover |
-| A-3 | Replace the combinatorial placeholder with the Part B result; its `applies_to` must then cover hadronicB_secondaryL (hadB) too. Whether the BBbar background control regions then enter the SR tuning: reconsider at that point, most likely not (user, 2026-12-01) | OPEN | Part B step B10 (hand-over to the SR), `docs/PLAN_B_BBBAR_MODEL.md`, section 5 'Steps' and section 7 'Open issues' |
+| A-3 | Replace the combinatorial placeholder with the Part B result; its `applies_to` must then cover hadronicB_secondaryL (hadB) too. Whether the BBbar background control regions then enter the SR tuning: reconsider at that point, most likely not (user, 2026-12-01) | OPEN | Part B step B10 (hand-over to the SR), `docs/PART_B_PLAN.md`, section 12 |
 | A-4 | Regenerate the PID weights with the Belle II systematics framework (the PID weights moved the optimum a lot), then re-check | OPEN | Part A leftover |
 | A-5 | Re-optimize on the total R(D) uncertainty once the full Asimov fit is ready | OPEN | after the full Asimov fit; step B10 also re-checks the SR optimum |
-| A-6 | A global K_L correction from Part C, if one is needed, would apply to all MC; with a correction, the D_M-sideband and off-resonance measurements are redone | OPEN (Part C not started) | Part C, step C3 (K3), `docs/PLAN_C_KL_CHECK.md` |
+| A-6 | A global K_L correction from Part C, if one is needed, would apply to all MC; with a correction, the D_M-sideband and off-resonance measurements are redone | OPEN (Part C not started) | Part C, step C3 (K3), `docs/PART_C_KL.md`, section 5 |
 | A-7 | Low-count bins: merged, not dropped | SETTLED 2026-11-13 | section 4.2 corrected; the section 5 numbers were produced with merging |
 | A-8 | Half A/B split read a column `event` that the loader no longer keeps | FIXED 2026-11-13 | see below |
 
@@ -304,11 +300,11 @@ keeps since `apply_mva_bcs` stopped renaming the event IDs (e33ce1d); it now use
 of notebook 7 would have stopped with a KeyError. Cached candidate files written before e33ce1d have the
 old names and must be regenerated.
 
-*Related, from Part B (update 2026-11-30, user).* The old fakeD scale factors (0.87 for run1, 1.0 for
-run2) were one reason for Part A. They are obsolete and not used any more (they are still hard-coded in
-`5_BBbkg_weights_optuna_minuit.py`, to be removed). The fakeD normalization is to be re-measured in the D_M
-sidebands with the tuned SR cut of Part A, consistently for run1 and run2. Details:
-`docs/B_DESIGN_REVIEW.md`, section 3 'Target of the CC-comb cut optimization' (contamination priors), and `docs/B1_MODEL_CODE_REVIEW.md` (point M6, the adapter for `5_BBbkg_weights_optuna_minuit.py`).
+*Related, from Part B (user 2026-11-30; updated 2026-12-05).* The old fakeD scale factors (0.87 for run1, 1.0
+for run2) were one reason for Part A. They are obsolete and not used any more: the old tuning script that
+hard-coded them is now `Old_scripts/5_BBbkg_weights_optuna_minuit.py`, and the new BBbar tuning fits one free
+fakeD normalization per region and channel, fixed by its D_M sideband terms (`docs/BBBAR_FIT.md`, section 2.5;
+record: `docs/DECISIONS_LOG.md`, I2).
 
 ## 9. Reasoning behind the main choices
 

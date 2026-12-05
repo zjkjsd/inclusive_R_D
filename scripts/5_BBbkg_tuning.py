@@ -1,5 +1,5 @@
-"""BBbar tuning on the control regions (step B1 model code, point M6; docs/B1_MODEL_CODE_REVIEW.md, section 3.6,
-decisions M6.1-M6.5 of 2026-12-04). Replaces Old_scripts/5_BBbkg_weights_optuna_minuit.py.
+"""BBbar tuning on the control regions (step B1 model code, point M6; docs/BBBAR_FIT.md; records:
+docs/DECISIONS_LOG.md, M6.1-M6.8, 2026-12-04/05). Replaces Old_scripts/5_BBbkg_weights_optuna_minuit.py.
 
 Run by the analyst (control-region data and MC; Belle II rule: data and MC are not passed to agents):
 
@@ -364,7 +364,7 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
                                 + (', MINOS' if minos else ''), **(extra_config or {}))
         binning = {t.name: [np.asarray(e).tolist() for e in t.edges] for t in obj.terms}
         doc = dict(meta=dict(written_by='scripts/5_BBbkg_tuning.py', date=datetime.date.today().isoformat(),
-                             decisions='docs/B1_MODEL_CODE_REVIEW.md, section 3.6 (M6.1-M6.8)'),
+                             decisions='docs/BBBAR_FIT.md; record: docs/DECISIONS_LOG.md, M6.1-M6.8'),
                    config=config, binning=binning, **res)
         path = os.path.join(out_dir, f'bbbar_tuning_{ftag}.json')
         with open(path, 'w') as f:

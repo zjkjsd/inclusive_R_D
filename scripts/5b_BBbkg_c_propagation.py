@@ -1,7 +1,7 @@
 """M5 driver: propagate the uncertainties of the decay-line corrections c through the linearized BBbar tuning
-into eigen-NPs for the SR comb + hadB templates (step B1 model code, point M5; docs/B1_MODEL_CODE_REVIEW.md,
-section 3.5: decisions M5.1-M5.5 of 2026-12-02 and the addendum of 2026-12-03; section 3.6, M6.3: one joint
-e + mu tuning).
+into eigen-NPs for the SR comb + hadB templates (step B1 model code, point M5; docs/BBBAR_FIT.md,
+sections 9-10; records: docs/DECISIONS_LOG.md, M5.1-M5.5 of 2026-12-02, M5 addendum 1-5 of 2026-12-03, and
+M6.3: one joint e + mu tuning).
 
 Run by the analyst on the ntuples (Belle II rule: data and MC are not passed to agents):
 

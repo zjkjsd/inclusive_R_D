@@ -1,8 +1,8 @@
 # Prompt for the next session
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10); regions SR, CC-comb, WC-tight, WC-comb; RS is now CC.*
+*Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-05. Copy the block below into a new Claude Code session in this repository.
+Last updated: 2026-12-05 (documentation reorganized by topic: the prompt now points to the new files). Copy the block below into a new Claude Code session in this repository.
 
 **Before starting the new session (analyst):** rerun the M6 tuning (fixed in M6.6–M6.8, 2026-12-04/05) on the
 ntuples and commit its outputs to the branch the new session will use (this session's work is on
@@ -13,8 +13,8 @@ ntuples and commit its outputs to the branch the new session will use (this sess
 Commit `BBbkg_weights/bbbar_tuning_kinematic-2d_CC+WC_run1+run2.json`, `..._terms.csv` and
 `Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_kinematic-2d_CC+WC_run1+run2.pdf` (they replace the failed first
 run). The 5b propagation does not need a rerun (it does not use the changed code).
-Replace this file when the work moves on; the plans and review records keep the history (earlier prompts are in the
-git history of this file).
+Replace this file when the work moves on; `docs/DECISIONS_LOG.md` keeps the dated record of the decisions (earlier
+prompts are in the git history of this file).
 
 ---
 
@@ -34,10 +34,19 @@ git history of this file).
 > but is not in the tuning: it only validates the tuning (user, 2026-12-04). Step B2 (composition) code and first
 > results are done.
 >
-> Read first: `docs/README.md` (index); `docs/PLAN_B_BBBAR_MODEL.md` (steps B1–B10 with status);
-> `docs/B1_MODEL_CODE_REVIEW.md`, the Summary, the points table and section 3.6 (M6 decisions M6.1–M6.8, the
-> first run and its review, the implementation); section 3.5 (M5 and its addendum) when needed;
-> `docs/B_DESIGN_REVIEW.md` for the design (validation ladder, B4–B9); `docs/B2_COMPOSITION_REVIEW.md`.
+> Documentation (reorganized by topic on 2026-12-05; each content once, other files link to it):
+> `docs/README.md` is the index (reading order, the general terms, naming, status labels); `docs/PART_B_PLAN.md` is the
+> plan (steps B1–B10 with status, validation ladder, next actions, open issues); the reference files say what is:
+> `docs/BBBAR_MODEL.md` (the model, its classes and parameters), `docs/DECAY_TABLE_AND_PDG.md` (decay table, PDG
+> comparison, every c), `docs/BBBAR_FIT.md` (the tuning fit, the σ_c propagation M4/M5, the first fit on data M6);
+> `docs/DECISIONS_LOG.md` is the dated record of every decision (`### <id>: ...`, why and how); `docs/PART_C_KL.md`
+> is Part C; `docs/PART_A_SR_CUT.md` is Part A (done). Current state goes into the reference files, the dated
+> record of a new decision into `DECISIONS_LOG.md`.
+>
+> Read first: `docs/README.md`; `docs/PART_B_PLAN.md` (Summary, big-picture table, section 14); `docs/BBBAR_FIT.md`,
+> the Summary and sections 5-7 and 11 (minimizer and limits, checks and usable flag, outputs, the first run and the
+> plan of 2026-12-04); sections 9-10 (M5) when needed; `docs/BBBAR_MODEL.md` for the parameters (section 6);
+> `docs/DECISIONS_LOG.md`, M6.6-M6.8 and M6-plan2, for the reasons.
 >
 > Tests (all passing 2026-12-05): `scripts/tests/test_bbbar_tuning.py` (7, ~8 min), `test_bbbar_fit.py` (9, ~5 min),
 > `test_bbbar_toys.py` (8), `test_bbbar_model.py` (16), `test_pdg_match.py` (38), `test_decay_table.py` (15).
@@ -50,8 +59,8 @@ git history of this file).
 > - One point at a time. For each point, show me the facts (with decay-file line numbers and PDG
 >   ids, and the source papers when a number matters) and the options with your recommendation, and
 >   wait for my decision.
-> - After each decision, record it (status, decision, reason) in the record file, with a decision
->   table with current values at the top and a dated record below. Implement only when I say so, rerun
+> - After each decision, record it: the dated entry (context/facts, options, decision, reason) in
+>   `docs/DECISIONS_LOG.md`, and the current state (status, values) in the reference or plan file of the topic. Implement only when I say so, rerun
 >   the scripts and the tests, and tell me what changed (before/after for every value that moved).
 > - Belle II rule (user, 2026-12-02): analysts run data and MC themselves; ntuples are not passed to agents.
 >   Toys and truth CSV tables are allowed. Code that needs the ntuples is written and tested here, the user runs it.

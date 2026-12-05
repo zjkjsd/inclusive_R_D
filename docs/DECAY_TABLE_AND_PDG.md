@@ -1,6 +1,6 @@
 # The decay table and the comparison with PDG (step B1, pieces 1-2)
 
-Last updated: 2026-12-05 (created from B1_PIECE1_REVIEW, B1_PIECE2_REVIEW, B1_PIECE2_RECORD and the per-line c parts of pieces 3-4 and of points M1-M2 of `B1_MODEL_CODE_REVIEW.md`)
+Last updated: 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
 **How to read this file.** It says *how the decay file is read and how every exclusive decay-file line gets its
 correction c = BF_PDG / BF_MC with uncertainty σ_c*: the decay file, the exclusive/PYTHIA classification (piece 1),
@@ -130,8 +130,9 @@ All DONE. "Record" = point id in `DECISIONS_LOG.md`.
 
 ## 1. Terms
 
-*Context.* The words below are used with one meaning throughout. Model terms (comb, hadB, regions, classes,
-gap, transfer) are in `BBBAR_MODEL.md`, section 2.1.
+*Context.* The words below are used with one meaning throughout. General terms (comb, hadB, regions, c, N₁,
+N₂) are in `docs/README.md`, "Terms used everywhere"; model terms (classes, gap, transfer) in `BBBAR_MODEL.md`,
+section 2.1.
 
 | Term | Meaning |
 |---|---|
@@ -160,7 +161,7 @@ gap, transfer) are in `BBBAR_MODEL.md`, section 2.1.
 | class (PDG class) | `measured` (a PDG value or a substitute gives c), `limit` (only an upper limit), `none` (no entry, unmeasured, or vetoed), `inclusive` (X_u, X_s lines) |
 | flag | a warning in the `flags` column (section 10.3) |
 | exception | an entry of `pdg_exceptions.json` (section 6); E1-E23 = register of piece 2 |
-| case | a PDG entry whose comparison needs a look, listed in `B1_PIECE2_CASES.md` (section 6.8) |
+| case | a PDG entry whose comparison needs a look, listed in `B1_PIECE2_CASES.md` (described in section 6.8) |
 | PHOTOS | the final-state-radiation package; its photons follow the listed daughters |
 | share (of a line) | largest share of the line in the exclusive yield of any sample table; a "visible share" is ≥ 0.05 % (`MAIN_SHARE` of the case file) |
 | NR | non-resonant (a PDG entry or a decay-file line without an intermediate resonance) |
@@ -704,17 +705,17 @@ point G7). Kept, flagged; largest share 0.06 %.
   (`c_extreme`, `remainder_unstable`, `remainder_clamped`, `node_ambiguous`), or after all c the sum still misses
   the PDG value by > 3σ ("not closed"). Upper-limit entries and entries that close are not cases.
 - Ranked by the largest exclusive-yield share, in any sample table, of a line feeding the entry with P ≥ 0.1;
-  cases ≥ 0.05 % are written in full (17 on 2026-12-01), the rest in one table (28). Case numbers change at every
+  cases ≥ 0.05 % are written in full (17 on 2026-12-05, 96 sample tables), the rest in one table (28). Case numbers change at every
   regeneration: refer to a case by its PDG entry. The 17 full cases: S041.649, S042.390, S042.311, S041.418,
-  S041.336, S042.609, S041.14, S042.239, S042.314, S041.289, S042.1, S041.612, S041.19, S041.528, S042.211,
+  S041.336, S042.609, S041.14, S042.1, S042.239, S042.314, S041.289, S041.612, S041.19, S041.528, S042.211,
   S042.440, S042.4.
 - **How to read a case.** Header: PDG (value ± error of the entry), MC sum (Σ BF × P over the feeding lines of
   the decay file), after c (the same sum with every line × its c; after c / PDG should be 1). Line table: the line
   by its daughters; dec line (B⁰ or B⁺ block, e mode for a lepton entry; for K⁰ final states all K⁰, K_S⁰, K_L⁰
   lines, BF = 0 ones included); BF; P; class; how; PDG id; c ± σ_c; "this entry" (yes if the line's c comes from
   this entry); flags (section 10.3); share. A `limit_capped` line enters every sum except "MC sum" with limit/2,
-  not with the c = 1 of its row. The file is generated; do not edit it by hand. The generator should point to
-  sections 4.4, 5, 6.2 and 10.3 of this file (open item, section 13).
+  not with the c = 1 of its row. The file is generated; do not edit it by hand. The generator points to sections 4, 5, 6, 6.8 and 10.3 of
+  this file (regenerated 2026-12-05).
 - An audit of the case file (R4, 2026-11-18) recomputed every header and line from the decay file and the PDG
   cache (largest pull difference 4·10⁻⁵ σ) and fixed the selection rules.
 
@@ -996,14 +997,14 @@ the exceptions file: rerun both scripts, then the model outputs (`BBBAR_MODEL.md
 
 | Item | Status | Where |
 |---|---|---|
-| Short check of the D-chain BFs (D⁺ → K⁻π⁺π⁺ 9.38 % in the file, D\*⁺ → D⁺X 32.3 %, D\*\* → D(\*)π, D_s\*\* → DK) against PDG, a table (piece-2 M4); a cached D-decay table with Part C (needs a parent argument in `build_pdg_table`) | AGREED, to do | `PART_B_PLAN.md`; `PLAN_C_KL_CHECK.md` |
+| Short check of the D-chain BFs (D⁺ → K⁻π⁺π⁺ 9.38 % in the file, D\*⁺ → D⁺X 32.3 %, D\*\* → D(\*)π, D_s\*\* → DK) against PDG, a table (piece-2 M4); a cached D-decay table with Part C (needs a parent argument in `build_pdg_table`) | AGREED, to do | `PART_B_PLAN.md`; `PART_C_KL.md` |
 | Totals above PDG kept by decision: B⁰ → J/ψK⁰π⁺π⁻ 2.8 × (G7), B⁰ → D⁰D̄⁰K⁺π⁻ 1.6 × (G5); unmeasured ψ(3770)K\*, ψ(3770)Kπ lines probably high | recorded | `BBBAR_MODEL.md`, sections 9-10 |
 | Charmless totals that no longer close since P2/P6 (share 0): S042.80 +9.1σ, S041.282 +6.6σ, S041.284 −6.8σ, S041.24 +2.6σ, S042.81 +13.5σ | recorded | – |
 | Shapes: phase-space lines do not describe measured resonance content (D̄⁰π⁺π⁻, D⁻π⁺π⁺, D⁺D⁻K⁺, D\*DK, ψ(2S)K⁺π⁺π⁻, D(\*)ηπ, D_sDπ); c corrects rates only | OPEN | – |
 | D(\*)πℓν closure tension with the non-resonant lines masked; D₀\*ℓν rate 0.08 or 0.126 % | OPEN, with SLME | `BBBAR_MODEL.md`, section 10 |
 | Absolute B⁺ → D⁻D_s⁺π⁺ would remove the 30 % bridge of the three-body externals | possible improvement | `BBBAR_MODEL.md`, section 10 |
 | S042.266 double counting; LHCb vs BaBar D(\*)D̄(\*)K ratios; LHCb R\* 1.31 vs 1.32; P4 normalization reading (2.89) unconfirmed | flagged | section 9, 6.7 |
-| Case file and code text out of date: the generator writes "72 sample tables" (now 96), "no σ for limit and none lines" (hadronic lines are 1 ± 1 since 3.3) and points to sections of `B1_PIECE2_REVIEW.md`; the `pdg_match.py` docstring cites decisions in `B1_PIECE2_REVIEW.md` / `B1_PIECE4_REVIEW.md`; case file last regenerated 2026-12-01, review CSV 2026-12-02 | OPEN (retarget to this file, regenerate) | `scripts/tools/pdg_review_cases.py`, `pdg_match.py` |
+| Case file and code text out of date (sample-table count, σ of lines without a c, pointers to the retired piece-2 and piece-4 review files) | DONE 2026-12-05 (generator text and `pdg_match.py` docstring retargeted to this file; case file regenerated) | `scripts/tools/pdg_review_cases.py`, `pdg_match.py` |
 | MC16rd EvtGen externals version not traced | STATED, not followed up | – |
 | Signed ancestor-B PDG code (neutral flavor) and 10 daughter slots in the ntuples | requested | `NEXT_REPROCESSING.md` |
 | Merge `decay_table.py`, `pdg_match.py` into `utilities.py` | AGREED (piece 5) | `PART_B_PLAN.md` |

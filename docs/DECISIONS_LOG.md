@@ -1,11 +1,12 @@
-# Decisions log: inclusive tagged R(D+), Part B (BBbar background model)
+# Decisions log: inclusive tagged R(D+), Part B (BBbar background model) and Part C (K_L check)
 
 Last updated: 2026-12-05 (created from the dated records of B1_PIECE1-4, B1_PIECE2_RECORD, B1_MODEL_CODE_REVIEW,
-B_DESIGN_REVIEW, B2_COMPOSITION_REVIEW, PLAN_B); condensed 2026-12-05 to about five lines per entry, user agreed.
+B_DESIGN_REVIEW, B2_COMPOSITION_REVIEW, PLAN_B); condensed 2026-12-05 to about five lines per entry, user agreed;
+section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05.
 
 ## How to read
 
-- This file is the single dated record of the decisions of Part B: for every point it keeps **why** and **how** a
+- This file is the single dated record of the decisions of Part B (and, in section 11, Part C): for every point it keeps **why** and **how** a
   decision was made, in condensed form. What *is* (current rules, values, code) lives in the reference files
   `BBBAR_MODEL.md`, `DECAY_TABLE_AND_PDG.md`, `BBBAR_FIT.md` and `PART_B_PLAN.md`; they point here as
   "DECISIONS_LOG.md, <point id>". The old record files are deleted once this log is in place; git history keeps
@@ -50,6 +51,8 @@ B_DESIGN_REVIEW, B2_COMPOSITION_REVIEW, PLAN_B); condensed 2026-12-05 to about f
 - **Code and fit (6-8).** M1-M3 classes and weights; M4 source table (2377 sources); M5 linear propagation
   (expected σ(s_gap) 0.095 joint); M6 tuning; first data run not usable, M6.6-M6.8 made it robust.
 - **Documentation (9-10).** Reorganized by topic 2026-12-05; number mismatches traced (MM1-MM8).
+- **Part C (11).** K_L is a global question, not a comb parameter; sensitivity C1 (MC only) first, data fit C2 only if
+  it matters, output C3 as a global correction or systematic; none started; `nMC_K_L` origin to confirm (OPEN).
 
 ## Index
 
@@ -331,6 +334,15 @@ B_DESIGN_REVIEW, B2_COMPOSITION_REVIEW, PLAN_B); condensed 2026-12-05 to about f
 | MM8 | B⁰ gap-line BFs, 0.057 vs 0.083 % and the "file BF" column | finding | 2026-11-27; traced 2026-12-05 | 10 Checks |
 | DT-checks | numbers checked by the decay-table writer | record | 2026-12-05 | 10 Checks |
 | Writer-checks | what the BBBAR_MODEL and BBBAR_FIT writers verified and chose | record | 2026-12-05 | 10 Checks |
+| C-global | K_L is a global question, not a parameter of the comb model | AGREED | ≤ 2026-11-27 | 11 Part C |
+| C-samples | off-resonance, q² < 3 and the D\* veto region to separate K_L from feed-down | AGREED | ≤ 2026-11-27 | 11 Part C |
+| C1 (K1) | K_L sensitivity, MC only, first | AGREED | ≤ 2026-11-27; not started | 11 Part C |
+| C2 (K2) | K_L data fit, only if C1 says it matters | AGREED | ≤ 2026-11-27; not started | 11 Part C |
+| C3 (K3) | K_L output: global MC correction or systematic | AGREED | ≤ 2026-11-27; not started | 11 Part C |
+| C-L1-L4 | limitations of `nMC_K_L`; new K_L ntuple variables only if C1 says K_L matters | STATED / known limitations | ≤ 2026-11-27 | 11 Part C |
+| C-carried | inputs carried from Part B: cached D table, D-decay composition, global weights before HAMMER | record | 2026-11-17 to 2026-11-27 | 11 Part C |
+| C-L5 | origin of the `nMC_K_L` branch; confirm it is in the ntuples before C1 | OPEN | ≤ 2026-11-27; still open 2026-12-05 | 11 Part C |
+| C-docs | Part C documentation: split 2026-12-01, merged into PART_C_KL.md | DONE | 2026-12-01, 2026-12-05 | 11 Part C |
 
 ## 1. Design of Part B
 
@@ -1976,3 +1988,68 @@ NP (+3.0 % SR hadB) labeled per-channel; θ_qq expected σ < 1 read as CR data c
 off-resonance (writer's reading); pyhf normsys a B10 check.
 **Decision.** As listed; fix BBBAR_FIT 10.3 sideband e 1.19 → 1.22 %. **Now in:** BBBAR_MODEL.md; BBBAR_FIT.md,
 10-15.
+
+## 11. Part C (K_L check)
+
+Records of Part C (the global K_L check, steps C1-C3 = points K1-K3 of the former review file). "≤ 2026-11-27" =
+recorded in the old plan `BDT_OPTIMIZATION_AND_BBBAR_PLAN.md` (last update 2026-11-27); nothing was decided or run
+for Part C after that. Ids carry the prefix C to avoid clashes (the check "M6.4 C1" of the tuning fit is a
+different item). Current state: `PART_C_KL.md`.
+
+### C-global: K_L is a global question, not a parameter of the comb model (AGREED, ≤ 2026-11-27)
+**Context/facts.** An escaping K_L adds M²miss (a Dℓν event with a tag-side K_L moves toward Dτν); K_L come from D
+decays, fragmentation and B decays, so every component is affected (signal, normalization, fakeD, continuum, comb,
+hadB, fakeL, fakeTracks). **Decision.** Correct K_L globally in Part C, not in the BBbar model (Part B design topic
+1). **Reason.** Fitted in CC-comb, the comb parameters would absorb a global effect. **Now in:** PART_C_KL.md, 1;
+BBBAR_MODEL.md, 1.1, 1.4.
+
+### C-samples: off-resonance, q² < 3 and the D\* veto region to separate K_L from feed-down (AGREED, ≤ 2026-11-27)
+**Context/facts.** In q² < 3 MC overshoots data at M²miss > 0 (August slides), attributed to D\*/D\*\*ℓν feed-down;
+too many K_L would look the same; no direct K_L observable (`B0_nROE_NeutralHadrons_my_mask` dropped as
+mismodeled); off-resonance lacks only the B-decay-specific K_L sources. **Decision.** Combine off-resonance, q² < 3
+and the D\* veto region (different mixtures, same tag side). **Reason.** q² < 3 alone can't separate the two.
+**Now in:** PART_C_KL.md, 2.
+
+### C1 (K1): K_L sensitivity, MC only, first (AGREED, ≤ 2026-11-27; not started)
+**Context/facts.** `nMC_K_L` counts all K_L per event. **Decision.** Reweight MC by (1 + ε)^`nMC_K_L`, ε = 10-20 %
+(size from generator vs PDG inclusive D → K⁰ X); compare M²miss in SR, q² < 3, D\* veto region, off-resonance and
+the Asimov R(D) shift; small → systematic, stop; run before B6; B1-B4 and C1 in parallel. **Reason.** Decides
+cheaply whether a data study and new ntuple variables are worth doing; B6 fits must not absorb a K_L effect.
+**Now in:** PART_C_KL.md, 3; PART_B_PLAN.md, 14, 16.
+
+### C2 (K2): K_L data fit, only if C1 says it matters (AGREED, ≤ 2026-11-27; not started)
+**Context/facts.** As in C-samples. **Decision.** Joint fit of off-resonance, q² < 3 and the D\* veto region with
+one K_L factor and one D\*/D\*\* feed-down factor; same factor everywhere = global, on/off-resonance difference =
+B-decay specific. **Reason.** Also tells how much of the q² < 3 overshoot is K_L. **Now in:** PART_C_KL.md, 4.
+
+### C3 (K3): K_L output: global MC correction or systematic (AGREED, ≤ 2026-11-27; not started)
+**Options.** (a) global MC correction registered next to PID, applied to all components wherever MC is loaded;
+(b) systematic variation on all templates. **Decision.** One of (a), (b), chosen by C1/C2; fixed input to B6 and
+B8 like PID; with a correction, Part A redoes the D_M-sideband and off-resonance measurements (A-6). **Now in:**
+PART_C_KL.md, 5, 6; PART_A_SR_CUT.md, leftover A-6.
+
+### C-L1-L4: limitations of `nMC_K_L`; new K_L ntuple variables only if C1 says K_L matters (STATED / known limitations, ≤ 2026-11-27)
+**Context/facts.** L1: reweighting changes the number of K_L, not the detector response (probed only through its
+overall effect off-resonance); L2 (STATED): `nMC_K_L` counts all K_L regardless of acceptance, enough for C1; L4:
+truth E or p alone adds little. **Decision.** L3 (STATED): K_L ancestry, momentum and polar angle, calorimeter
+cluster in the ROE (if feasible) only if C1 shows K_L matters, all in one ntuple production. **Reason.**
+Reprocessing is the expensive part (as I13). **Now in:** PART_C_KL.md, 7; NEXT_REPROCESSING.md.
+
+### C-carried: inputs carried from Part B (record, 2026-11-17 to 2026-11-27)
+**Context/facts.** (1) piece-2 M4 (AGREED 2026-11-17): no cached D-decay PDG table for B1, but one with Part C for
+the inclusive D → K⁰ X rates (`build_pdg_table` needs a parent argument; parents fixed in `PDG_PARENTS`). (2)
+2026-11-23 (Piece 4 background): BELLE2-NOTE-PH-2023-037 v5.04, D⁺ → K⁻X 30.5 % MC vs PDG 25.7 ± 1.4; D⁰ → K⁰X
+39.9 vs 47 ± 4; also for H3. (3) User 2026-11-27 (4.8-F1, 4.8-Q): HAMMER on SR signal templates after the BBbar/K_L
+study, which hands over global weights. **Decision.** Carried to C1 / C3. **Now in:** PART_C_KL.md, 6, 8.
+
+### C-L5: origin of the `nMC_K_L` branch; confirm it is in the ntuples before C1 (OPEN, ≤ 2026-11-27; still open 2026-12-05)
+**Context/facts.** Kept at load time in `utilities.analysis_variables` (`scripts/tools/utilities.py`), but in
+`Recon_scripts/2_Reconstruction.py` it appears only in commented-out lines. **Decision.** Confirm where the branch
+of the current ntuples comes from, and keep it; to do before C1. **Now in:** PART_C_KL.md, 8;
+NEXT_REPROCESSING.md, "To check while there"; PART_B_PLAN.md, 15.
+
+### C-docs: Part C documentation: split 2026-12-01, merged into PART_C_KL.md (DONE, 2026-12-01, 2026-12-05)
+**Context/facts.** 2026-12-01: Part C of the old plan split into PLAN_C_KL_CHECK.md (brief plan) and
+C_KL_CHECK_REVIEW.md (old sections C.1-C.6, points K1-K3, L1-L5). **Decision.** 2026-12-05: merged into
+PART_C_KL.md (steps called C1-C3), dated records here. **Reason.** Documentation reorganized by topic, each
+content once (Reorg-2026-12-05). **Now in:** PART_C_KL.md.

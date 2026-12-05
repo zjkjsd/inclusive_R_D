@@ -1,6 +1,6 @@
 """The objective of the BBbar tuning, shared by the tuning (M6) and the propagation of the c (M5).
 
-Decision M5.1 (a) of docs/B1_MODEL_CODE_REVIEW.md, section 3.5 (2026-12-02): one function builds the predicted
+Decision M5.1 (a) (docs/BBBAR_FIT.md, section 9.2; record: docs/DECISIONS_LOG.md, M5.1, 2026-12-02): one function builds the predicted
 histograms nu(theta, c) of the tuning regions and the deviance; the tuning minimizes it, M5 differentiates the
 same function. Addendum of 2026-12-03 (user): the automatic binning of Part A (`auto_edges`), Barlow-Beeston-lite
 MC statistics, the BBbar model on every BB event of the control regions, and normalization parameters for the
@@ -493,7 +493,7 @@ POSITIVE = ('N1', 'N2', 'r_s', 'r_SL', 'r_bg')
 
 def physical_limits(W, margin=LIMIT_MARGIN):
     """M6.7 a1: the parameter ranges in which every event weight of the model is >= 0, from the constants of the
-    ModelWeights W (docs/B1_MODEL_CODE_REVIEW.md, M6.7 facts 2-3); open bounds are moved `margin` inside.
+    ModelWeights W (docs/BBBAR_FIT.md, section 5.2; record: docs/DECISIONS_LOG.md, M6.7); open bounds are moved `margin` inside.
     theta: direct lines x (1 + theta), the rest x (1 - theta S_d/S_r); eps: 1 - eps and 1 + eps R; k_dds: gap D lines
     x (1 + 0.5 k), D* lines x (1 - k S_D/(2 S_D*)); s_gap: 1 + s (w - 1) over the gap-shape maps; k_d1: w2 >= 0 and
     w3 >= 0; k_etapipi: [0, 1.6), the c = 0 B+ pi pi gap rows go negative for any k < 0 and the eta rows for

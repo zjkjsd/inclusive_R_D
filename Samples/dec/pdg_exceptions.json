@@ -153,7 +153,7 @@
    2212,
    -4122
   ],
-  "reason": "P2 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): PDG text: 'B0 --> Lambdabar_c()- p pi+ pi- (nonresonant)' (BaBar 2013 arXiv:1302.0191, Belle 2007 hep-ex/0608025): 'non-resonant' means not through Sigma_c(2455) or Sigma_c(2520); both totals include the Sigma_c modes, and every measured Sigma_c component has a line of its own (817, 818, 819). Like-for-like source of line 816; the total S042.161 only enters the closure check."
+  "reason": "P2 (docs/DECAY_TABLE_AND_PDG.md, section 5.4; record: docs/DECISIONS_LOG.md, P2; decided 2026-11-18): PDG text: 'B0 --> Lambdabar_c()- p pi+ pi- (nonresonant)' (BaBar 2013 arXiv:1302.0191, Belle 2007 hep-ex/0608025): 'non-resonant' means not through Sigma_c(2455) or Sigma_c(2520); both totals include the Sigma_c modes, and every measured Sigma_c component has a line of its own (817, 818, 819). Like-for-like source of line 816; the total S042.161 only enters the closure check."
  },
  {
   "pdgid": "S042.367",
@@ -164,7 +164,7 @@
    -211,
    311
   ],
-  "reason": "P2 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): PDG text: 'B0 --> K0 pi+ pi- nonresonant'. The decay file copied this value into line 1068 ('PDGLive => Nonresonant BF')."
+  "reason": "P2 (docs/DECAY_TABLE_AND_PDG.md, section 5.4; record: docs/DECISIONS_LOG.md, P2; decided 2026-11-18): PDG text: 'B0 --> K0 pi+ pi- nonresonant'. The decay file copied this value into line 1068 ('PDGLive => Nonresonant BF')."
  },
  {
   "pdgid": "S042.282",
@@ -175,7 +175,7 @@
    -211,
    321
   ],
-  "reason": "P2 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): PDG text: 'B0 --> (K+ pi- pi0) nonresonant'. The decay file copied this value into line 1070 ('PDGLive => Nonresonant BF')."
+  "reason": "P2 (docs/DECAY_TABLE_AND_PDG.md, section 5.4; record: docs/DECISIONS_LOG.md, P2; decided 2026-11-18): PDG text: 'B0 --> (K+ pi- pi0) nonresonant'. The decay file copied this value into line 1070 ('PDGLive => Nonresonant BF')."
  },
  {
   "pdgid": "S042.506",
@@ -186,7 +186,7 @@
    321,
    -321
   ],
-  "reason": "P2 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): PDG text: 'B0 --> K0 K+ K- nonresonant'. The decay file copied this value into line 1078 ('PDGLive => Nonresonant BF')."
+  "reason": "P2 (docs/DECAY_TABLE_AND_PDG.md, section 5.4; record: docs/DECISIONS_LOG.md, P2; decided 2026-11-18): PDG text: 'B0 --> K0 K+ K- nonresonant'. The decay file copied this value into line 1078 ('PDGLive => Nonresonant BF')."
  },
  {
   "pdgid": "S042.446",
@@ -197,7 +197,7 @@
    223,
    321
   ],
-  "reason": "P2 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): PDG text: 'B0 --> omega K+ pi- nonresonant'. Line 1159 carries this value (5.1e-6); the final state has no other PDG entry."
+  "reason": "P2 (docs/DECAY_TABLE_AND_PDG.md, section 5.4; record: docs/DECISIONS_LOG.md, P2; decided 2026-11-18): PDG text: 'B0 --> omega K+ pi- nonresonant'. Line 1159 carries this value (5.1e-6); the final state has no other PDG entry."
  },
  {
   "pdgid": "S041.228",
@@ -208,7 +208,7 @@
    211,
    -211
   ],
-  "reason": "P2 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): PDG text: 'B+ --> pi+ pi- pi+ nonresonant'. The decay file copied this value into line 4517 ('PDGLive => Nonresonant BF')."
+  "reason": "P2 (docs/DECAY_TABLE_AND_PDG.md, section 5.4; record: docs/DECISIONS_LOG.md, P2; decided 2026-11-18): PDG text: 'B+ --> pi+ pi- pi+ nonresonant'. The decay file copied this value into line 4517 ('PDGLive => Nonresonant BF')."
  },
  {
   "pdgid": "S041.59",
@@ -219,7 +219,7 @@
    -211,
    321
   ],
-  "reason": "P2 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): PDG text: 'B+ --> K+ pi- pi+ nonresonant'. The decay file copied this value into line 4518 ('PDGLive => Nonresonant BF')."
+  "reason": "P2 (docs/DECAY_TABLE_AND_PDG.md, section 5.4; record: docs/DECISIONS_LOG.md, P2; decided 2026-11-18): PDG text: 'B+ --> K+ pi- pi+ nonresonant'. The decay file copied this value into line 4518 ('PDGLive => Nonresonant BF')."
  },
  {
   "pdgid": "S041.230",
@@ -230,7 +230,7 @@
    321,
    -321
   ],
-  "reason": "P2 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): PDG text: 'B+ --> K+ K- pi+ nonresonant'. The decay file copied this value into line 4519 ('PDGLive => Nonresonant BF')."
+  "reason": "P2 (docs/DECAY_TABLE_AND_PDG.md, section 5.4; record: docs/DECISIONS_LOG.md, P2; decided 2026-11-18): PDG text: 'B+ --> K+ K- pi+ nonresonant'. The decay file copied this value into line 4519 ('PDGLive => Nonresonant BF')."
  },
  {
   "pdgid": "S041.231",
@@ -241,7 +241,7 @@
    321,
    -321
   ],
-  "reason": "P2 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): PDG text: 'B+ --> K+ K- K+ nonresonant'. The decay file copied this value into line 4520 ('PDGLive => Nonresonant BF')."
+  "reason": "P2 (docs/DECAY_TABLE_AND_PDG.md, section 5.4; record: docs/DECISIONS_LOG.md, P2; decided 2026-11-18): PDG text: 'B+ --> K+ K- K+ nonresonant'. The decay file copied this value into line 4520 ('PDGLive => Nonresonant BF')."
  },
  {
   "pdgid": "S041.723",
@@ -253,7 +253,7 @@
    2212,
    -3122
   ],
-  "reason": "P2 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): PDG text: 'B+ --> p Lambdabar pi+ pi- nonresonant'. Measured non-resonant part used as the source of the phase-space line 5022 (share 0)."
+  "reason": "P2 (docs/DECAY_TABLE_AND_PDG.md, section 5.4; record: docs/DECISIONS_LOG.md, P2; decided 2026-11-18): PDG text: 'B+ --> p Lambdabar pi+ pi- nonresonant'. Measured non-resonant part used as the source of the phase-space line 5022 (share 0)."
  },
  {
   "pdgid": "S041.704",
@@ -264,88 +264,88 @@
    -13,
    321
   ],
-  "reason": "P2 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): PDG text: 'B+ --> K+ mu+ mu- nonresonant' (outside the charmonium regions): the short-distance rate that line 4437 (BTOSLLBALL) models."
+  "reason": "P2 (docs/DECAY_TABLE_AND_PDG.md, section 5.4; record: docs/DECISIONS_LOG.md, P2; decided 2026-11-18): PDG text: 'B+ --> K+ mu+ mu- nonresonant' (outside the charmonium regions): the short-distance rate that line 4437 (BTOSLLBALL) models."
  },
  {
   "pdgid": "S041.579",
   "action": "rewrite",
   "description": "B+ --> Dbar_1(2420)0 pi+ x B(Dbar_1()0 --> Dbar0 pi+ pi-)",
-  "reason": "P2 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): PDG text: 'B+ --> Dbar_1(2420)0 pi+ x B(Dbar_1()0 --> Dbar0 pi+ pi- (nonresonant))' (LHCb 2011, excludes D_1 -> D*(2010)- pi+). Written as a plain product so that it is read as a product entry of line 4318 (anti-D_1^0 pi+) x the decay file's D_1 -> D0 pi+ pi- PHSP line (0.172, which also excludes the D* path): a cross-check (c_prod) only; line 4318 keeps its exact c from S041.214. Same sub-decay as S041.443, which includes the D*(2010)- pi+ path in its LHCb input (10.3 % of D0 3pi against 4.0 % here): the more precise of the two is kept for c_prod, they are not averaged."
+  "reason": "P2 (docs/DECAY_TABLE_AND_PDG.md, section 5.4; record: docs/DECISIONS_LOG.md, P2; decided 2026-11-18): PDG text: 'B+ --> Dbar_1(2420)0 pi+ x B(Dbar_1()0 --> Dbar0 pi+ pi- (nonresonant))' (LHCb 2011, excludes D_1 -> D*(2010)- pi+). Written as a plain product so that it is read as a product entry of line 4318 (anti-D_1^0 pi+) x the decay file's D_1 -> D0 pi+ pi- PHSP line (0.172, which also excludes the D* path): a cross-check (c_prod) only; line 4318 keeps its exact c from S041.214. Same sub-decay as S041.443, which includes the D*(2010)- pi+ path in its LHCb input (10.3 % of D0 3pi against 4.0 % here): the more precise of the two is kept for c_prod, they are not averaged."
  },
  {
   "pdgid": "S042.461",
   "action": "exclude_node",
-  "reason": "P3 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B0 --> rho0 K+ pi-'. Window: 0.75 < M(K+ pi-) < 1.20 GeV (Kyeong 2009) (pdgapi listing footnotes, read 2026-11-18)."
+  "reason": "P3 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P3; decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B0 --> rho0 K+ pi-'. Window: 0.75 < M(K+ pi-) < 1.20 GeV (Kyeong 2009) (pdgapi listing footnotes, read 2026-11-18)."
  },
  {
   "pdgid": "S042.231",
   "action": "exclude_node",
-  "reason": "P3 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B0 --> K+ pi- gamma'. Window: 1.25 < M(K pi) < 1.6 GeV (Nishida 2002) (pdgapi listing footnotes, read 2026-11-18)."
+  "reason": "P3 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P3; decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B0 --> K+ pi- gamma'. Window: 1.25 < M(K pi) < 1.6 GeV (Nishida 2002) (pdgapi listing footnotes, read 2026-11-18)."
  },
  {
   "pdgid": "S041.307",
   "action": "exclude_node",
-  "reason": "P3 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B+ --> K+ pi- pi+ gamma'. Window: M(K pi pi) < 1.8 GeV (BaBar 2016, 2007), < 2.0 GeV (Belle 2005) (pdgapi listing footnotes, read 2026-11-18)."
+  "reason": "P3 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P3; decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B+ --> K+ pi- pi+ gamma'. Window: M(K pi pi) < 1.8 GeV (BaBar 2016, 2007), < 2.0 GeV (Belle 2005) (pdgapi listing footnotes, read 2026-11-18)."
  },
  {
   "pdgid": "S041.308",
   "action": "exclude_node",
-  "reason": "P3 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B+ --> K^*(892)0 pi+ gamma'. Window: M(K pi pi) < 1.8 GeV (BaBar 2016), < 2.4 GeV (Belle 2002) (pdgapi listing footnotes, read 2026-11-18)."
+  "reason": "P3 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P3; decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B+ --> K^*(892)0 pi+ gamma'. Window: M(K pi pi) < 1.8 GeV (BaBar 2016), < 2.4 GeV (Belle 2002) (pdgapi listing footnotes, read 2026-11-18)."
  },
  {
   "pdgid": "S041.474",
   "action": "exclude_node",
-  "reason": "P3 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B+ --> K0 pi+ pi0 gamma'. Window: M(K pi pi) < 1.8 GeV (BaBar 2007) (pdgapi listing footnotes, read 2026-11-18)."
+  "reason": "P3 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P3; decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B+ --> K0 pi+ pi0 gamma'. Window: M(K pi pi) < 1.8 GeV (BaBar 2007) (pdgapi listing footnotes, read 2026-11-18)."
  },
  {
   "pdgid": "S042.310",
   "action": "exclude_node",
-  "reason": "P3 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B0 --> K0 pi+ pi- gamma'. Window: M(K pi pi) < 1.8 GeV (BaBar 2016, 2007), < 2.0 GeV (Belle 2005) (pdgapi listing footnotes, read 2026-11-18)."
+  "reason": "P3 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P3; decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B0 --> K0 pi+ pi- gamma'. Window: M(K pi pi) < 1.8 GeV (BaBar 2016, 2007), < 2.0 GeV (Belle 2005) (pdgapi listing footnotes, read 2026-11-18)."
  },
  {
   "pdgid": "S042.376",
   "action": "exclude_node",
-  "reason": "P3 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B0 --> K+ pi- pi0 gamma'. Window: M(K pi pi) < 1.8 GeV (BaBar 2007) (pdgapi listing footnotes, read 2026-11-18)."
+  "reason": "P3 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P3; decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B0 --> K+ pi- pi0 gamma'. Window: M(K pi pi) < 1.8 GeV (BaBar 2007) (pdgapi listing footnotes, read 2026-11-18)."
  },
  {
   "pdgid": "S041.356",
   "action": "exclude_node",
-  "reason": "P3 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B+ --> Lambda Lambdabar pi+'. Window: M(Lambda Lambdabar) < 2.85 GeV (Chang 2009; upper limit) (pdgapi listing footnotes, read 2026-11-18)."
+  "reason": "P3 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P3; decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B+ --> Lambda Lambdabar pi+'. Window: M(Lambda Lambdabar) < 2.85 GeV (Chang 2009; upper limit) (pdgapi listing footnotes, read 2026-11-18)."
  },
  {
   "pdgid": "S041.539",
   "action": "exclude_node",
-  "reason": "P3 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B+ --> Lambda Lambdabar K^*()+'. Window: M(Lambda Lambdabar) < 2.85 GeV (Chang 2009) (pdgapi listing footnotes, read 2026-11-18)."
+  "reason": "P3 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P3; decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B+ --> Lambda Lambdabar K^*()+'. Window: M(Lambda Lambdabar) < 2.85 GeV (Chang 2009) (pdgapi listing footnotes, read 2026-11-18)."
  },
  {
   "pdgid": "S041.744",
   "action": "exclude_node",
-  "reason": "P3 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B+ --> p pbar pi+ pi0'. Window: M(pi+ pi0) < 1.3 GeV (Chu 2020) (pdgapi listing footnotes, read 2026-11-18)."
+  "reason": "P3 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P3; decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B+ --> p pbar pi+ pi0'. Window: M(pi+ pi0) < 1.3 GeV (Chu 2020) (pdgapi listing footnotes, read 2026-11-18)."
  },
  {
   "pdgid": "S042.32",
   "action": "exclude_node",
-  "reason": "P3 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B0 --> p pbar pi+ pi-'. Window: M(p pbar) < 2.85 GeV (LHCb 2017BD) (pdgapi listing footnotes, read 2026-11-18)."
+  "reason": "P3 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P3; decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B0 --> p pbar pi+ pi-'. Window: M(p pbar) < 2.85 GeV (LHCb 2017BD) (pdgapi listing footnotes, read 2026-11-18)."
  },
  {
   "pdgid": "S042.571",
   "action": "exclude_node",
-  "reason": "P3 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B0 --> p pbar K+ pi-'. Window: M(p pbar) < 2.85 GeV (LHCb 2017BD) (pdgapi listing footnotes, read 2026-11-18)."
+  "reason": "P3 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P3; decided 2026-11-18): every measurement used in the average is restricted to a mass window, so the entry cannot be compared with the full final state. PDG text: 'B0 --> p pbar K+ pi-'. Window: M(p pbar) < 2.85 GeV (LHCb 2017BD) (pdgapi listing footnotes, read 2026-11-18)."
  },
  {
   "pdgid": "S041.797",
   "action": "exclude_node",
-  "reason": "P4 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): LHCb 2023, arXiv:2304.14891 (AAIJ 2023AH), the only measurement. PDG text: 'B+ --> K0 K+ K- pi+'. (1) The totals keep charmonium (eta_c alone 24 % of K_S K+ K- pi+, Tables 20-21), which the matching does not fold (eta_c, chi_c0 in NO_FOLD_DEFAULT; J/psi narrow), so it lands on the phase-space lines (line 4676: c = 29.5). (2) Their normalization appears to be 2.89 = 2/B(K_S -> pi+ pi-) times the paper's own ratios x reference (eq. 35, Tables 21-24), while the charmonium modes have factor 1 (our reading, unconfirmed). Excluded."
+  "reason": "P4 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P4; decided 2026-11-18): LHCb 2023, arXiv:2304.14891 (AAIJ 2023AH), the only measurement. PDG text: 'B+ --> K0 K+ K- pi+'. (1) The totals keep charmonium (eta_c alone 24 % of K_S K+ K- pi+, Tables 20-21), which the matching does not fold (eta_c, chi_c0 in NO_FOLD_DEFAULT; J/psi narrow), so it lands on the phase-space lines (line 4676: c = 29.5). (2) Their normalization appears to be 2.89 = 2/B(K_S -> pi+ pi-) times the paper's own ratios x reference (eq. 35, Tables 21-24), while the charmonium modes have factor 1 (our reading, unconfirmed). Excluded."
  },
  {
   "pdgid": "S041.798",
   "action": "exclude_node",
-  "reason": "P4 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): LHCb 2023, arXiv:2304.14891 (AAIJ 2023AH), the only measurement. PDG text: 'B+ --> K0 K+ K+ pi-'. (1) The totals keep charmonium (eta_c alone 24 % of K_S K+ K- pi+, Tables 20-21), which the matching does not fold (eta_c, chi_c0 in NO_FOLD_DEFAULT; J/psi narrow), so it lands on the phase-space lines (line 4676: c = 29.5). (2) Their normalization appears to be 2.89 = 2/B(K_S -> pi+ pi-) times the paper's own ratios x reference (eq. 35, Tables 21-24), while the charmonium modes have factor 1 (our reading, unconfirmed). Excluded."
+  "reason": "P4 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P4; decided 2026-11-18): LHCb 2023, arXiv:2304.14891 (AAIJ 2023AH), the only measurement. PDG text: 'B+ --> K0 K+ K+ pi-'. (1) The totals keep charmonium (eta_c alone 24 % of K_S K+ K- pi+, Tables 20-21), which the matching does not fold (eta_c, chi_c0 in NO_FOLD_DEFAULT; J/psi narrow), so it lands on the phase-space lines (line 4676: c = 29.5). (2) Their normalization appears to be 2.89 = 2/B(K_S -> pi+ pi-) times the paper's own ratios x reference (eq. 35, Tables 21-24), while the charmonium modes have factor 1 (our reading, unconfirmed). Excluded."
  },
  {
   "pdgid": "S041.799",
   "action": "exclude_node",
-  "reason": "P4 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): LHCb 2023, arXiv:2304.14891 (AAIJ 2023AH), the only measurement. PDG text: 'B+ --> chi_c0() K0 pi+'. (1) The totals keep charmonium (eta_c alone 24 % of K_S K+ K- pi+, Tables 20-21), which the matching does not fold (eta_c, chi_c0 in NO_FOLD_DEFAULT; J/psi narrow), so it lands on the phase-space lines (line 4676: c = 29.5). (2) Their normalization appears to be 2.89 = 2/B(K_S -> pi+ pi-) times the paper's own ratios x reference (eq. 35, Tables 21-24), while the charmonium modes have factor 1 (our reading, unconfirmed). Excluded."
+  "reason": "P4 (docs/DECAY_TABLE_AND_PDG.md, section 6.7; record: docs/DECISIONS_LOG.md, P4; decided 2026-11-18): LHCb 2023, arXiv:2304.14891 (AAIJ 2023AH), the only measurement. PDG text: 'B+ --> chi_c0() K0 pi+'. (1) The totals keep charmonium (eta_c alone 24 % of K_S K+ K- pi+, Tables 20-21), which the matching does not fold (eta_c, chi_c0 in NO_FOLD_DEFAULT; J/psi narrow), so it lands on the phase-space lines (line 4676: c = 29.5). (2) Their normalization appears to be 2.89 = 2/B(K_S -> pi+ pi-) times the paper's own ratios x reference (eq. 35, Tables 21-24), while the charmonium modes have factor 1 (our reading, unconfirmed). Excluded."
  },
  {
   "mother": 511,
@@ -358,7 +358,7 @@
   "value": 0.000278,
   "error": 3.362e-05,
   "source": "BELLE2-PUB-PH-2025-024 v12",
-  "reason": "P5 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): Belle (711 fb-1) + Belle II (365 fb-1), \"Studies of the decays B0 -> D*- eta pi+ and B+ -> Dbar0 eta pi+ in Belle and Belle II\", BELLE2-PUB-PH-2025-024 v12 (JHEP draft; not in PDG on 2026-11-18). B(B0 -> D*- eta pi+) = (2.78 +- 0.24 +- 0.19)e-4 (abstract; p. 25), D_s+ -> eta pi+ excluded and the band 1.90 < M(eta pi) < 2.05 GeV vetoed; error: stat and syst in quadrature plus 5 % for the vetoed band. Line 733 (2.56e-4): c = 1.09."
+  "reason": "P5 (docs/DECAY_TABLE_AND_PDG.md, section 5.6; record: docs/DECISIONS_LOG.md, P5; decided 2026-11-18): Belle (711 fb-1) + Belle II (365 fb-1), \"Studies of the decays B0 -> D*- eta pi+ and B+ -> Dbar0 eta pi+ in Belle and Belle II\", BELLE2-PUB-PH-2025-024 v12 (JHEP draft; not in PDG on 2026-11-18). B(B0 -> D*- eta pi+) = (2.78 +- 0.24 +- 0.19)e-4 (abstract; p. 25), D_s+ -> eta pi+ excluded and the band 1.90 < M(eta pi) < 2.05 GeV vetoed; error: stat and syst in quadrature plus 5 % for the vetoed band. Line 733 (2.56e-4): c = 1.09."
  },
  {
   "mother": 521,
@@ -371,7 +371,7 @@
   "value": 0.00057,
   "error": 5.852e-05,
   "source": "BELLE2-PUB-PH-2025-024 v12",
-  "reason": "P5 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): Belle (711 fb-1) + Belle II (365 fb-1), \"Studies of the decays B0 -> D*- eta pi+ and B+ -> Dbar0 eta pi+ in Belle and Belle II\", BELLE2-PUB-PH-2025-024 v12 (JHEP draft; not in PDG on 2026-11-18). B(B+ -> Dbar0 eta pi+) = (5.70 +- 0.26 +- 0.44)e-4 (abstract; p. 27), D_s+ -> eta pi+ excluded and the band 1.90 < M(eta pi) < 2.05 GeV vetoed; error: stat and syst in quadrature plus 5 % for the vetoed band. Line 4269 (4.0e-4): c = 1.43."
+  "reason": "P5 (docs/DECAY_TABLE_AND_PDG.md, section 5.6; record: docs/DECISIONS_LOG.md, P5; decided 2026-11-18): Belle (711 fb-1) + Belle II (365 fb-1), \"Studies of the decays B0 -> D*- eta pi+ and B+ -> Dbar0 eta pi+ in Belle and Belle II\", BELLE2-PUB-PH-2025-024 v12 (JHEP draft; not in PDG on 2026-11-18). B(B+ -> Dbar0 eta pi+) = (5.70 +- 0.26 +- 0.44)e-4 (abstract; p. 27), D_s+ -> eta pi+ excluded and the band 1.90 < M(eta pi) < 2.05 GeV vetoed; error: stat and syst in quadrature plus 5 % for the vetoed band. Line 4269 (4.0e-4): c = 1.43."
  },
  {
   "pdgid": "S042.265",
@@ -379,7 +379,7 @@
   "states": [
    "D'_s1+"
   ],
-  "reason": "PDG text: \"B0 --> D^*(2010)- D+ K0 + D- D^*(2010)+ K0\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
+  "reason": "PDG text: \"B0 --> D^*(2010)- D+ K0 + D- D^*(2010)+ K0\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
  },
  {
   "pdgid": "S042.261",
@@ -387,7 +387,7 @@
   "states": [
    "D'_s1+"
   ],
-  "reason": "PDG text: \"B0 --> D- D^*(2007)0 K+\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
+  "reason": "PDG text: \"B0 --> D- D^*(2007)0 K+\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
  },
  {
   "pdgid": "S042.263",
@@ -395,7 +395,7 @@
   "states": [
    "D'_s1+"
   ],
-  "reason": "PDG text: \"B0 --> D^*(2010)- D^*(2007)0 K+\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
+  "reason": "PDG text: \"B0 --> D^*(2010)- D^*(2007)0 K+\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
  },
  {
   "pdgid": "S041.330",
@@ -403,7 +403,7 @@
   "states": [
    "D'_s1+"
   ],
-  "reason": "PDG text: \"B+ --> Dbar0 D^*(2010)+ K0\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
+  "reason": "PDG text: \"B+ --> Dbar0 D^*(2010)+ K0\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
  },
  {
   "pdgid": "S041.331",
@@ -411,7 +411,7 @@
   "states": [
    "D'_s1+"
   ],
-  "reason": "PDG text: \"B+ --> Dbar^*(2007)0 D^*(2010)+ K0\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
+  "reason": "PDG text: \"B+ --> Dbar^*(2007)0 D^*(2010)+ K0\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
  },
  {
   "pdgid": "S041.334",
@@ -419,7 +419,7 @@
   "states": [
    "D'_s1+"
   ],
-  "reason": "PDG text: \"B+ --> Dbar0 D^*(2007)0 K+\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
+  "reason": "PDG text: \"B+ --> Dbar0 D^*(2007)0 K+\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
  },
  {
   "pdgid": "S041.335",
@@ -427,7 +427,7 @@
   "states": [
    "D'_s1+"
   ],
-  "reason": "PDG text: \"B+ --> Dbar^*(2007)0 D^*(2007)0 K+\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
+  "reason": "PDG text: \"B+ --> Dbar^*(2007)0 D^*(2007)0 K+\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state."
  },
  {
   "pdgid": "S042.266",
@@ -435,7 +435,7 @@
   "states": [
    "D'_s1+"
   ],
-  "reason": "PDG text: \"B0 --> D^*(2010)- D^*(2010)+ K0\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state. Also averaged: Belle 2007 (DALSENO 2007, arXiv:0706.2045; BF from all candidates, the D_s1 region removed only as a check of the CP fit) and BaBar 2006 (AUBERT,B 2006Q, hep-ex/0608016; quotes the D_s1(2536) fraction of the total, 0.092; D_s1 vetoed only in the time-dependent analysis); both include D_s1 in the BF (checked 2026-11-18)."
+  "reason": "PDG text: \"B0 --> D^*(2010)- D^*(2010)+ K0\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. BaBar 2011 (DEL-AMO-SANCHEZ 2011B, arXiv:1011.3929) measures the 22 D(*)D(*)K modes 'including nonresonant and resonant modes', names D_s1(2536)+ and reweights the efficiency over the Dalitz plane; no veto on m(D*K). The decay-file lines B -> D(*) D'_s1+ (D'_s1+ = D_s1(2536)+, 100 % D*K) feed this final state. Also averaged: Belle 2007 (DALSENO 2007, arXiv:0706.2045; BF from all candidates, the D_s1 region removed only as a check of the CP fit) and BaBar 2006 (AUBERT,B 2006Q, hep-ex/0608016; quotes the D_s1(2536) fraction of the total, 0.092; D_s1 vetoed only in the time-dependent analysis); both include D_s1 in the BF (checked 2026-11-18)."
  },
  {
   "pdgid": "S042.161",
@@ -444,7 +444,7 @@
    "anti-Sigma_c0",
    "anti-Sigma_c--"
   ],
-  "reason": "PDG text: \"B0 --> Lambdabar_c()- p pi+ pi-\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B0 -> Lambdabar_c- p pi+ pi-: BaBar 2013 (LEES 2013H, arXiv:1302.0191, Table VII) and Belle 2007 (PARK 2007, hep-ex/0608025, Table II) give the total as the sum of the Sigma_c(2455), Sigma_c(2520) modes and the non-Sigma_c part. Sigma_c(2455) (width 1.9 MeV) decays 100 % to Lambda_c pi."
+  "reason": "PDG text: \"B0 --> Lambdabar_c()- p pi+ pi-\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B0 -> Lambdabar_c- p pi+ pi-: BaBar 2013 (LEES 2013H, arXiv:1302.0191, Table VII) and Belle 2007 (PARK 2007, hep-ex/0608025, Table II) give the total as the sum of the Sigma_c(2455), Sigma_c(2520) modes and the non-Sigma_c part. Sigma_c(2455) (width 1.9 MeV) decays 100 % to Lambda_c pi."
  },
  {
   "pdgid": "S042.214",
@@ -452,7 +452,7 @@
   "states": [
    "psi(2S)"
   ],
-  "reason": "PDG text: \"B0 --> J/psi(1S) K^*(892)0 pi+ pi-\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B0 -> J/psi K*0 pi+ pi-: the only measurement, CDF 2002 (AFFOLDER 2002B, hep-ex/0108022), sees psi(2S)K*0 inside the signal ('contributions ... are seen from psi(2S)K(*)0') and does not veto it."
+  "reason": "PDG text: \"B0 --> J/psi(1S) K^*(892)0 pi+ pi-\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B0 -> J/psi K*0 pi+ pi-: the only measurement, CDF 2002 (AFFOLDER 2002B, hep-ex/0108022), sees psi(2S)K*0 inside the signal ('contributions ... are seen from psi(2S)K(*)0') and does not veto it."
  },
  {
   "pdgid": "S041.160",
@@ -461,7 +461,7 @@
    "phi",
    "chi_c0"
   ],
-  "reason": "PDG text: \"B+ --> K+ K- K+\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B+ -> K+ K- K+: LEES 2012O footnote: 'all intermediate charmonium and charm resonances are removed, except chi_c0'; phi K+ is part of the Dalitz model. Other inputs (GARMASH 2005, AAIJ 2020AJ) not read."
+  "reason": "PDG text: \"B+ --> K+ K- K+\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B+ -> K+ K- K+: LEES 2012O footnote: 'all intermediate charmonium and charm resonances are removed, except chi_c0'; phi K+ is part of the Dalitz model. Other inputs (GARMASH 2005, AAIJ 2020AJ) not read."
  },
  {
   "pdgid": "S042.81",
@@ -470,7 +470,7 @@
    "phi",
    "chi_c0"
   ],
-  "reason": "PDG text: \"B0 --> K0 K+ K-\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B0 -> K0 K+ K-: LEES 2012O footnote as for S041.160 (charmonium removed except chi_c0; phi K0 in the Dalitz model)."
+  "reason": "PDG text: \"B0 --> K0 K+ K-\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B0 -> K0 K+ K-: LEES 2012O footnote as for S041.160 (charmonium removed except chi_c0; phi K0 in the Dalitz model)."
  },
  {
   "pdgid": "S041.164",
@@ -478,7 +478,7 @@
   "states": [
    "phi"
   ],
-  "reason": "PDG text: \"B+ --> K^*(892)+ K+ K-\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B+ -> K*+ K+ K-: BaBar hep-ex/0607113 measures the total charmless rate including resonant charmless substructure (phi K* named); charm and charmonium removed."
+  "reason": "PDG text: \"B+ --> K^*(892)+ K+ K-\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B+ -> K*+ K+ K-: BaBar hep-ex/0607113 measures the total charmless rate including resonant charmless substructure (phi K* named); charm and charmonium removed."
  },
  {
   "pdgid": "S042.85",
@@ -486,7 +486,7 @@
   "states": [
    "phi"
   ],
-  "reason": "PDG text: \"B0 --> K^*(892)0 K+ K-\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B0 -> K*0 K+ K-: BaBar arXiv:0708.2543, same definition as hep-ex/0607113."
+  "reason": "PDG text: \"B0 --> K^*(892)0 K+ K-\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B0 -> K*0 K+ K-: BaBar arXiv:0708.2543, same definition as hep-ex/0607113."
  },
  {
   "pdgid": "S042.230",
@@ -494,7 +494,7 @@
   "states": [
    "phi"
   ],
-  "reason": "PDG text: \"B0 --> K+ K- pi0\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B0 -> K+ K- pi0: Belle 2013 (arXiv:1304.5312) vetoes only the D0 window in M(K+K-); phi pi0 is inside."
+  "reason": "PDG text: \"B0 --> K+ K- pi0\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B0 -> K+ K- pi0: Belle 2013 (arXiv:1304.5312) vetoes only the D0 window in M(K+K-); phi pi0 is inside."
  },
  {
   "pdgid": "S042.241",
@@ -502,7 +502,7 @@
   "states": [
    "omega"
   ],
-  "reason": "PDG text: \"B0 --> J/psi(1S) pi+ pi-\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B0 -> J/psi pi+ pi-: LHCb 2013M fits omega as a component of the total."
+  "reason": "PDG text: \"B0 --> J/psi(1S) pi+ pi-\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B0 -> J/psi pi+ pi-: LHCb 2013M fits omega as a component of the total."
  },
  {
   "pdgid": "S041.63",
@@ -510,7 +510,7 @@
   "states": [
    "omega"
   ],
-  "reason": "PDG text: \"B+ --> pi+ pi+ pi-\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B+ -> pi+ pi- pi+: no omega veto in the averaged measurements as judged in the P2 check (BaBar 2009L and LHCb 2020 not read); omega -> pi+ pi- (1.5 %)."
+  "reason": "PDG text: \"B+ --> pi+ pi+ pi-\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B+ -> pi+ pi- pi+: no omega veto in the averaged measurements as judged in the P2 check (BaBar 2009L and LHCb 2020 not read); omega -> pi+ pi- (1.5 %)."
  },
  {
   "pdgid": "S041.19",
@@ -518,19 +518,19 @@
   "states": [
    "omega"
   ],
-  "reason": "PDG text: \"B+ --> J/psi(1S) K+ pi+ pi-\". P6 (docs/B1_PIECE2_RECORD.md, section 5i, decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B+ -> J/psi K+ pi+ pi-: Belle 2011 (arXiv:1009.5256) vetoes psi(2S)K but not omega (seen distorting the rho line shape); omega reaches the final state through K1 -> K omega and J/psi omega K+."
+  "reason": "PDG text: \"B+ --> J/psi(1S) K+ pi+ pi-\". P6 (docs/DECAY_TABLE_AND_PDG.md, section 4.2; record: docs/DECISIONS_LOG.md, P6; decided 2026-11-18): narrow resonance not folded by default but inside this measurement. B+ -> J/psi K+ pi+ pi-: Belle 2011 (arXiv:1009.5256) vetoes psi(2S)K but not omega (seen distorting the rho line shape); omega reaches the final state through K1 -> K omega and J/psi omega K+."
  },
  {
   "pdgid": "S042.195",
   "action": "rewrite",
   "description": "B0 --> Dbar^*(2007)0 pi+ pi+ pi- pi-",
-  "reason": "PDG text: 'B0 --> D^*(2007)0 pi+ pi+ pi- pi-'. P7 (docs/B1_PIECE3_REVIEW.md, section 3.2, decided 2026-11-19): a B0 (b-bar) gives anti-charm; the sources are titled 'First Observation of Bbar0 --> D*0 pi+ pi+ pi- pi-' (CLEO, EDWARDS 2002) and BELLE MAJUMDER 2004; the listing lacks the bar. Rewritten to the anti-charm form, which no decay-file line feeds (the right-flavor line is missing from the B0 block)."
+  "reason": "PDG text: 'B0 --> D^*(2007)0 pi+ pi+ pi- pi-'. P7 (docs/DECAY_TABLE_AND_PDG.md, section 5.10; record: docs/DECISIONS_LOG.md, P7; decided 2026-11-19): a B0 (b-bar) gives anti-charm; the sources are titled 'First Observation of Bbar0 --> D*0 pi+ pi+ pi- pi-' (CLEO, EDWARDS 2002) and BELLE MAJUMDER 2004; the listing lacks the bar. Rewritten to the anti-charm form, which no decay-file line feeds (the right-flavor line is missing from the B0 block)."
  },
  {
   "pdgid": "S042.457",
   "action": "rewrite",
   "description": "B0 --> Lambdabar Lambda Dbar0",
-  "reason": "PDG text: 'B0 --> Lambdabar Lambda D0'. P7 (docs/B1_PIECE3_REVIEW.md, section 3.2, decided 2026-11-19): the measurement is BaBar 2014 (LEES 2014B, arXiv:1401.5990), 'Evidence for the baryonic decay Bbar0 --> D0 Lambda Lambdabar', i.e. B0 --> Dbar0 Lambda Lambdabar; the listing lacks the bar. Rewritten to the anti-charm form (no decay-file line feeds it)."
+  "reason": "PDG text: 'B0 --> Lambdabar Lambda D0'. P7 (docs/DECAY_TABLE_AND_PDG.md, section 5.10; record: docs/DECISIONS_LOG.md, P7; decided 2026-11-19): the measurement is BaBar 2014 (LEES 2014B, arXiv:1401.5990), 'Evidence for the baryonic decay Bbar0 --> D0 Lambda Lambdabar', i.e. B0 --> Dbar0 Lambda Lambdabar; the listing lacks the bar. Rewritten to the anti-charm form (no decay-file line feeds it)."
  },
  {
   "mother": 511,
@@ -542,7 +542,7 @@
    -211
   ],
   "action": "veto",
-  "reason": "P7 (docs/B1_PIECE3_REVIEW.md, section 3.2, decided 2026-11-19): line 806 'D*0 pi+ pi+ pi- pi-' (2.7185e-3) has the wrong charm flavor for a B0 (should be anti-D*0); copied from the PDG text S042.195, which lacks the bar. c = 0; the anti-B0 conjugate 2616 inherits it. 0.27 % of B0 decays; reported to Belle II (docs/DECAY_FILE_ISSUES_FOR_BELLE2.md, item 1.1)."
+  "reason": "P7 (docs/DECAY_TABLE_AND_PDG.md, section 5.10; record: docs/DECISIONS_LOG.md, P7; decided 2026-11-19): line 806 'D*0 pi+ pi+ pi- pi-' (2.7185e-3) has the wrong charm flavor for a B0 (should be anti-D*0); copied from the PDG text S042.195, which lacks the bar. c = 0; the anti-B0 conjugate 2616 inherits it. 0.27 % of B0 decays; reported to Belle II (docs/DECAY_FILE_ISSUES_FOR_BELLE2.md, item 1.1)."
  },
  {
   "mother": 511,
@@ -552,7 +552,7 @@
    421
   ],
   "action": "veto",
-  "reason": "P7 (docs/B1_PIECE3_REVIEW.md, section 3.2, decided 2026-11-19): line 1002 'anti-Lambda0 Lambda0 D0' (1.0e-5) has the wrong charm flavor for a B0 (should be anti-D0); copied from S042.457, which lacks the bar. c = 0; the conjugate 2812 inherits it. Reported to Belle II (item 1.2)."
+  "reason": "P7 (docs/DECAY_TABLE_AND_PDG.md, section 5.10; record: docs/DECISIONS_LOG.md, P7; decided 2026-11-19): line 1002 'anti-Lambda0 Lambda0 D0' (1.0e-5) has the wrong charm flavor for a B0 (should be anti-D0); copied from S042.457, which lacks the bar. c = 0; the conjugate 2812 inherits it. Reported to Belle II (item 1.2)."
  },
  {
   "mother": 521,
@@ -564,7 +564,7 @@
   "value": 0.00031,
   "error": 0.00015,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. D1(2430) S+D fit fraction 14.7 % of B(B+ -> D*- Ds+ pi+) = (1.41 +- 0.17)e-3, divided by B(D'_10 -> D*- pi+) of the decay file; broad state, model dependent"
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. D1(2430) S+D fit fraction 14.7 % of B(B+ -> D*- Ds+ pi+) = (1.41 +- 0.17)e-3, divided by B(D'_10 -> D*- pi+) of the decay file; broad state, model dependent"
  },
  {
   "mother": 521,
@@ -576,7 +576,7 @@
   "value": 0.00041,
   "error": 0.00022,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. as 4182, times R* = B(D*- Ds*+ pi+)/B(D*- Ds+ pi+) = 1.32 +- 0.16; D** composition of the Ds*+ mode assumed equal (+-30 % included)"
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. as 4182, times R* = B(D*- Ds*+ pi+)/B(D*- Ds+ pi+) = 1.32 +- 0.16; D** composition of the Ds*+ mode assumed equal (+-30 % included)"
  },
  {
   "mother": 521,
@@ -588,7 +588,7 @@
   "value": 0.0024698,
   "error": 0.0004708,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. D1(2420) S+D fit fraction 74.8 % -> product 1.06e-3, divided by B(D_10 -> D*- pi+) = 0.40 of the decay file D1 sub-decay (2026-11-20): divided by B(D1 -> D*+ pi-) = 0.429 +- 0.019 instead of the decay file's 0.399, from the measured D pi pi / D* pi ratio of D1(2420) (0.83 +- 0.11 of the decay file's; same-paper ratios of Belle 2023, arXiv:2211.09833, B+ and B0 -> D1 l nu, and LHCb 2011, arXiv:1109.6831, B+ -> D1 pi+); extra 10 % for that fraction and the unmeasured isospin pattern of D1 -> D pi pi (replaces the earlier 40 %). Value 0.00247, error 0.0004 combined with 10 %: 0.000471."
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. D1(2420) S+D fit fraction 74.8 % -> product 1.06e-3, divided by B(D_10 -> D*- pi+) = 0.40 of the decay file D1 sub-decay (2026-11-20): divided by B(D1 -> D*+ pi-) = 0.429 +- 0.019 instead of the decay file's 0.399, from the measured D pi pi / D* pi ratio of D1(2420) (0.83 +- 0.11 of the decay file's; same-paper ratios of Belle 2023, arXiv:2211.09833, B+ and B0 -> D1 l nu, and LHCb 2011, arXiv:1109.6831, B+ -> D1 pi+); extra 10 % for that fraction and the unmeasured isospin pattern of D1 -> D pi pi (replaces the earlier 40 %). Value 0.00247, error 0.0004 combined with 10 %: 0.000471."
  },
  {
   "mother": 521,
@@ -600,7 +600,7 @@
   "value": 0.003262,
   "error": 0.0012547,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. as 4184, times R*; composition assumption (+-30 % included) D1 sub-decay (2026-11-20): divided by B(D1 -> D*+ pi-) = 0.429 +- 0.019 instead of the decay file's 0.399, from the measured D pi pi / D* pi ratio of D1(2420) (0.83 +- 0.11 of the decay file's; same-paper ratios of Belle 2023, arXiv:2211.09833, B+ and B0 -> D1 l nu, and LHCb 2011, arXiv:1109.6831, B+ -> D1 pi+); extra 10 % for that fraction and the unmeasured isospin pattern of D1 -> D pi pi (replaces the earlier 40 %). Value 0.00326, error 0.0012 combined with 10 %: 0.00125."
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. as 4184, times R*; composition assumption (+-30 % included) D1 sub-decay (2026-11-20): divided by B(D1 -> D*+ pi-) = 0.429 +- 0.019 instead of the decay file's 0.399, from the measured D pi pi / D* pi ratio of D1(2420) (0.83 +- 0.11 of the decay file's; same-paper ratios of Belle 2023, arXiv:2211.09833, B+ and B0 -> D1 l nu, and LHCb 2011, arXiv:1109.6831, B+ -> D1 pi+); extra 10 % for that fraction and the unmeasured isospin pattern of D1 -> D pi pi (replaces the earlier 40 %). Value 0.00326, error 0.0012 combined with 10 %: 0.00125."
  },
  {
   "mother": 521,
@@ -612,7 +612,7 @@
   "value": 0.00062,
   "error": 0.00012,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. D2*(2460) fit fraction 11.7 % -> product 1.65e-4, divided by B(D_2*0 -> D*- pi+) of the decay file; factorization from B0 -> D2*- pi+ agrees"
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. D2*(2460) fit fraction 11.7 % -> product 1.65e-4, divided by B(D_2*0 -> D*- pi+) of the decay file; factorization from B0 -> D2*- pi+ agrees"
  },
  {
   "mother": 521,
@@ -624,7 +624,7 @@
   "value": 0.00082,
   "error": 0.00031,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. as 4186, times R*; composition assumption (+-30 % included)"
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. as 4186, times R*; composition assumption (+-30 % included)"
  },
  {
   "mother": 521,
@@ -637,7 +637,7 @@
   "value": 0.0008675,
   "error": 0.0003319,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. B(B+ -> D- Ds+ pi+) = (1.11 +- 0.24)e-3 from the D2* fit fraction of 2212.02717 bridged to 2405.00098, non-D2* part (the phase-space line) 0.72; extra 30 % for the bridge Error 0.00019 combined with 30 % of the value: 0.000306. Correction 2026-11-25 (piece 4, docs/B1_PIECE4_REVIEW.md section 3.2, check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.0008 / 0.0003061 by 1.0844."
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. B(B+ -> D- Ds+ pi+) = (1.11 +- 0.24)e-3 from the D2* fit fraction of 2212.02717 bridged to 2405.00098, non-D2* part (the phase-space line) 0.72; extra 30 % for the bridge Error 0.00019 combined with 30 % of the value: 0.000306. Correction 2026-11-25 (piece 4, docs/DECAY_TABLE_AND_PDG.md, section 8.3; record: docs/DECISIONS_LOG.md, 4.2 check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.0008 / 0.0003061 by 1.0844."
  },
  {
   "mother": 521,
@@ -650,7 +650,7 @@
   "value": 0.0004337,
   "error": 0.0001626,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. as 4189, times 1/2 (isospin of the lower-vertex D pi); extra 30 % for the bridge Error 9e-05 combined with 30 % of the value: 0.00015. Correction 2026-11-25 (piece 4, docs/B1_PIECE4_REVIEW.md section 3.2, check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.0004 / 0.00015 by 1.0842."
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. as 4189, times 1/2 (isospin of the lower-vertex D pi); extra 30 % for the bridge Error 9e-05 combined with 30 % of the value: 0.00015. Correction 2026-11-25 (piece 4, docs/DECAY_TABLE_AND_PDG.md, section 8.3; record: docs/DECISIONS_LOG.md, 4.2 check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.0004 / 0.00015 by 1.0842."
  },
  {
   "mother": 521,
@@ -663,7 +663,7 @@
   "value": 0.0007807,
   "error": 0.0004552,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. as 4189, times D_s*/D_s = 0.9 +- 0.4 (assumed); extra 30 % for the bridge Error 0.00036 combined with 30 % of the value: 0.00042. Correction 2026-11-25 (piece 4, docs/B1_PIECE4_REVIEW.md section 3.2, check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.00072 / 0.0004198 by 1.0843."
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. as 4189, times D_s*/D_s = 0.9 +- 0.4 (assumed); extra 30 % for the bridge Error 0.00036 combined with 30 % of the value: 0.00042. Correction 2026-11-25 (piece 4, docs/DECAY_TABLE_AND_PDG.md, section 8.3; record: docs/DECISIONS_LOG.md, 4.2 check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.00072 / 0.0004198 by 1.0843."
  },
  {
   "mother": 521,
@@ -676,7 +676,7 @@
   "value": 0.0003904,
   "error": 0.0002276,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. as 4191, times 1/2; extra 30 % for the bridge Error 0.00018 combined with 30 % of the value: 0.00021. Correction 2026-11-25 (piece 4, docs/B1_PIECE4_REVIEW.md section 3.2, check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.00036 / 0.0002099 by 1.0844."
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. as 4191, times 1/2; extra 30 % for the bridge Error 0.00018 combined with 30 % of the value: 0.00021. Correction 2026-11-25 (piece 4, docs/DECAY_TABLE_AND_PDG.md, section 8.3; record: docs/DECISIONS_LOG.md, 4.2 check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.00036 / 0.0002099 by 1.0844."
  },
  {
   "mother": 511,
@@ -688,7 +688,7 @@
   "value": 0.00029,
   "error": 0.00014,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4182 (divided by tau+/tau0 = 1.076)"
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4182 (divided by tau+/tau0 = 1.076)"
  },
  {
   "mother": 511,
@@ -700,7 +700,7 @@
   "value": 0.00038,
   "error": 0.0002,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4183"
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4183"
  },
  {
   "mother": 511,
@@ -712,7 +712,7 @@
   "value": 0.0022927,
   "error": 0.0004536,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4184 D1 sub-decay (2026-11-20): divided by B(D1 -> D*+ pi-) = 0.429 +- 0.019 instead of the decay file's 0.399, from the measured D pi pi / D* pi ratio of D1(2420) (0.83 +- 0.11 of the decay file's; same-paper ratios of Belle 2023, arXiv:2211.09833, B+ and B0 -> D1 l nu, and LHCb 2011, arXiv:1109.6831, B+ -> D1 pi+); extra 10 % for that fraction and the unmeasured isospin pattern of D1 -> D pi pi (replaces the earlier 40 %). Value 0.00229, error 0.00039 combined with 10 %: 0.000454."
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4184 D1 sub-decay (2026-11-20): divided by B(D1 -> D*+ pi-) = 0.429 +- 0.019 instead of the decay file's 0.399, from the measured D pi pi / D* pi ratio of D1(2420) (0.83 +- 0.11 of the decay file's; same-paper ratios of Belle 2023, arXiv:2211.09833, B+ and B0 -> D1 l nu, and LHCb 2011, arXiv:1109.6831, B+ -> D1 pi+); extra 10 % for that fraction and the unmeasured isospin pattern of D1 -> D pi pi (replaces the earlier 40 %). Value 0.00229, error 0.00039 combined with 10 %: 0.000454."
  },
  {
   "mother": 511,
@@ -724,7 +724,7 @@
   "value": 0.0030756,
   "error": 0.0011599,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4185 D1 sub-decay (2026-11-20): divided by B(D1 -> D*+ pi-) = 0.429 +- 0.019 instead of the decay file's 0.399, from the measured D pi pi / D* pi ratio of D1(2420) (0.83 +- 0.11 of the decay file's; same-paper ratios of Belle 2023, arXiv:2211.09833, B+ and B0 -> D1 l nu, and LHCb 2011, arXiv:1109.6831, B+ -> D1 pi+); extra 10 % for that fraction and the unmeasured isospin pattern of D1 -> D pi pi (replaces the earlier 40 %). Value 0.00308, error 0.0011 combined with 10 %: 0.00116."
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4185 D1 sub-decay (2026-11-20): divided by B(D1 -> D*+ pi-) = 0.429 +- 0.019 instead of the decay file's 0.399, from the measured D pi pi / D* pi ratio of D1(2420) (0.83 +- 0.11 of the decay file's; same-paper ratios of Belle 2023, arXiv:2211.09833, B+ and B0 -> D1 l nu, and LHCb 2011, arXiv:1109.6831, B+ -> D1 pi+); extra 10 % for that fraction and the unmeasured isospin pattern of D1 -> D pi pi (replaces the earlier 40 %). Value 0.00308, error 0.0011 combined with 10 %: 0.00116."
  },
  {
   "mother": 511,
@@ -736,7 +736,7 @@
   "value": 0.00057,
   "error": 0.00012,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4186 (LHCb's D2* fit fraction is the same in B0 and B+)"
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4186 (LHCb's D2* fit fraction is the same in B0 and B+)"
  },
  {
   "mother": 511,
@@ -748,7 +748,7 @@
   "value": 0.00076,
   "error": 0.00029,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4187"
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4187"
  },
  {
   "mother": 511,
@@ -761,7 +761,7 @@
   "value": 0.0008062,
   "error": 0.0003046,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4189 (B0 -> anti-D0 Ds+ pi- analysed by LHCb in 2212.02717); extra 30 % for the bridge Error 0.00017 combined with 30 % of the value: 0.00028. Correction 2026-11-25 (piece 4, docs/B1_PIECE4_REVIEW.md section 3.2, check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.00074 / 0.0002796 by 1.0895."
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4189 (B0 -> anti-D0 Ds+ pi- analysed by LHCb in 2212.02717); extra 30 % for the bridge Error 0.00017 combined with 30 % of the value: 0.00028. Correction 2026-11-25 (piece 4, docs/DECAY_TABLE_AND_PDG.md, section 8.3; record: docs/DECISIONS_LOG.md, 4.2 check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.00074 / 0.0002796 by 1.0895."
  },
  {
   "mother": 511,
@@ -774,7 +774,7 @@
   "value": 0.0004031,
   "error": 0.0001557,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. 630 times 1/2; extra 30 % for the bridge Error 9e-05 combined with 30 % of the value: 0.000143. Correction 2026-11-25 (piece 4, docs/B1_PIECE4_REVIEW.md section 3.2, check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.00037 / 0.0001429 by 1.0895."
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. 630 times 1/2; extra 30 % for the bridge Error 9e-05 combined with 30 % of the value: 0.000143. Correction 2026-11-25 (piece 4, docs/DECAY_TABLE_AND_PDG.md, section 8.3; record: docs/DECISIONS_LOG.md, 4.2 check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.00037 / 0.0001429 by 1.0895."
  },
  {
   "mother": 511,
@@ -787,7 +787,7 @@
   "value": 0.0007256,
   "error": 0.0004278,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4191; extra 30 % for the bridge Error 0.00034 combined with 30 % of the value: 0.000395. Correction 2026-11-25 (piece 4, docs/B1_PIECE4_REVIEW.md section 3.2, check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.00067 / 0.000395 by 1.0830."
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. isospin of B+ line 4191; extra 30 % for the bridge Error 0.00034 combined with 30 % of the value: 0.000395. Correction 2026-11-25 (piece 4, docs/DECAY_TABLE_AND_PDG.md, section 8.3; record: docs/DECISIONS_LOG.md, 4.2 check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.00067 / 0.000395 by 1.0830."
  },
  {
   "mother": 511,
@@ -800,7 +800,7 @@
   "value": 0.0003628,
   "error": 0.0002163,
   "source": "LHCb arXiv:2405.00098 (JHEP 08 (2024) 165) and arXiv:2212.02717 (PRD 108 012017)",
-  "reason": "3.4 (docs/B1_PIECE3_REVIEW.md, section 3.7, decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. 632 times 1/2; extra 30 % for the bridge Error 0.00017 combined with 30 % of the value: 0.000197. Correction 2026-11-25 (piece 4, docs/B1_PIECE4_REVIEW.md section 3.2, check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.00033 / 0.0001967 by 1.0994."
+  "reason": "3.4 (docs/DECAY_TABLE_AND_PDG.md, section 8; record: docs/DECISIONS_LOG.md, 3.4; decided 2026-11-20): line moved out of the N2 class and fixed by LHCb. 632 times 1/2; extra 30 % for the bridge Error 0.00017 combined with 30 % of the value: 0.000197. Correction 2026-11-25 (piece 4, docs/DECAY_TABLE_AND_PDG.md, section 8.3; record: docs/DECISIONS_LOG.md, 4.2 check 1): the non-D2* part is 1 - FF(D2*) = 0.778, not 0.72 (total 1.115e-3 = 2.48e-4 / 0.222); value and error scaled from 0.00033 / 0.0001967 by 1.0994."
  },
  {
   "action": "sub_decay",
@@ -815,7 +815,7 @@
    "3": 0.8907
   },
   "source": "Belle arXiv:2211.09833 (PRD 107 092003); LHCb arXiv:1109.6831 (PRD 84 092001)",
-  "reason": "4.5 (docs/B1_PIECE4_REVIEW.md section 3.5, decided 2026-11-25): the decay file's D_1(2420) table (D* pi 0.5991, D pi pi 0.4009, lines 9621-9638) has D pi pi / D* pi 0.83 +- 0.11 times the measured ratio (3.7 of docs/B1_PIECE3_REVIEW.md: Belle 2023 same-paper ratios B+ 0.42 +- 0.07, B0 0.33 +- 0.08; LHCb 2011 0.29 +- 0.09). With the file's isospin pattern kept: B(D_1 -> D* pi) = 0.6429 (D*+ pi- 0.429), B(D_1 -> D pi pi) = 0.3571; two-body lines x 1.0731, three-body lines x 0.8907 (uncertainty +-0.046 / +-0.076, fully anti-correlated; a nuisance of the model, carried by the toys, not added to sigma_c). The same correction is applied as an event weight on D_genMotherPDG / D_genGMPDG in the model; the products through D_1 (S042.420, S042.623, S041.257, S041.783, S042.331, ...) are compared with the corrected table."
+  "reason": "4.5 (docs/DECAY_TABLE_AND_PDG.md, section 5.12; record: docs/DECISIONS_LOG.md, 4.5; decided 2026-11-25): the decay file's D_1(2420) table (D* pi 0.5991, D pi pi 0.4009, lines 9621-9638) has D pi pi / D* pi 0.83 +- 0.11 times the measured ratio (docs/DECISIONS_LOG.md, 3.7: Belle 2023 same-paper ratios B+ 0.42 +- 0.07, B0 0.33 +- 0.08; LHCb 2011 0.29 +- 0.09). With the file's isospin pattern kept: B(D_1 -> D* pi) = 0.6429 (D*+ pi- 0.429), B(D_1 -> D pi pi) = 0.3571; two-body lines x 1.0731, three-body lines x 0.8907 (uncertainty +-0.046 / +-0.076, fully anti-correlated; a nuisance of the model, carried by the toys, not added to sigma_c). The same correction is applied as an event weight on D_genMotherPDG / D_genGMPDG in the model; the products through D_1 (S042.420, S042.623, S041.257, S041.783, S042.331, ...) are compared with the corrected table."
  },
  {
   "mother": 511,
@@ -828,7 +828,7 @@
   "value": 0.049,
   "error": 0.0011,
   "source": "HFLAV 2023 (arXiv:2411.18639) eq. 90",
-  "reason": "4.6 (d2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B0 -> D*- l nu set to the HFLAV isospin-combined value 4.90 +- 0.11 % (eq. 90); same as PDG 2026 within 0.01 %; B+ partner by the lifetime ratio."
+  "reason": "4.6 (d2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-d; decided 2026-11-26): B0 -> D*- l nu set to the HFLAV isospin-combined value 4.90 +- 0.11 % (eq. 90); same as PDG 2026 within 0.01 %; B+ partner by the lifetime ratio."
  },
  {
   "mother": 511,
@@ -841,7 +841,7 @@
   "value": 0.049,
   "error": 0.0011,
   "source": "HFLAV 2023 (arXiv:2411.18639) eq. 90",
-  "reason": "4.6 (d2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B0 -> D*- l nu set to the HFLAV isospin-combined value 4.90 +- 0.11 % (eq. 90); same as PDG 2026 within 0.01 %; B+ partner by the lifetime ratio."
+  "reason": "4.6 (d2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-d; decided 2026-11-26): B0 -> D*- l nu set to the HFLAV isospin-combined value 4.90 +- 0.11 % (eq. 90); same as PDG 2026 within 0.01 %; B+ partner by the lifetime ratio."
  },
  {
   "mother": 511,
@@ -854,7 +854,7 @@
   "value": 0.0211,
   "error": 0.0005,
   "source": "HFLAV 2023 (arXiv:2411.18639) eq. 97",
-  "reason": "4.6 (d2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B0 -> D- l nu set to the HFLAV isospin-combined value 2.11 +- 0.05 % (eq. 97); same as PDG 2026 within 0.01 %; B+ partner by the lifetime ratio."
+  "reason": "4.6 (d2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-d; decided 2026-11-26): B0 -> D- l nu set to the HFLAV isospin-combined value 2.11 +- 0.05 % (eq. 97); same as PDG 2026 within 0.01 %; B+ partner by the lifetime ratio."
  },
  {
   "mother": 511,
@@ -867,7 +867,7 @@
   "value": 0.0211,
   "error": 0.0005,
   "source": "HFLAV 2023 (arXiv:2411.18639) eq. 97",
-  "reason": "4.6 (d2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B0 -> D- l nu set to the HFLAV isospin-combined value 2.11 +- 0.05 % (eq. 97); same as PDG 2026 within 0.01 %; B+ partner by the lifetime ratio."
+  "reason": "4.6 (d2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-d; decided 2026-11-26): B0 -> D- l nu set to the HFLAV isospin-combined value 2.11 +- 0.05 % (eq. 97); same as PDG 2026 within 0.01 %; B+ partner by the lifetime ratio."
  },
  {
   "mother": 521,
@@ -880,7 +880,7 @@
   "value": 0.052724,
   "error": 0.001585,
   "source": "HFLAV 2023 (arXiv:2411.18639) eq. 90 x tau+/tau0",
-  "reason": "4.6 (d2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B+ -> anti-D*0 l nu = 1.076 x the B0 isospin-combined value (eq. 90) = 5.272 +- 0.159 % (2 % added for isospin breaking, HFLAV's Coulomb allowance). Replaces PDG 2026 per flavor (D*0: 5.53 +- 0.22 %, CLEO and BaBar only, CL 3 %; D0: 2.21 +- 0.06 %)."
+  "reason": "4.6 (d2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-d; decided 2026-11-26): B+ -> anti-D*0 l nu = 1.076 x the B0 isospin-combined value (eq. 90) = 5.272 +- 0.159 % (2 % added for isospin breaking, HFLAV's Coulomb allowance). Replaces PDG 2026 per flavor (D*0: 5.53 +- 0.22 %, CLEO and BaBar only, CL 3 %; D0: 2.21 +- 0.06 %)."
  },
  {
   "mother": 521,
@@ -893,7 +893,7 @@
   "value": 0.052724,
   "error": 0.001585,
   "source": "HFLAV 2023 (arXiv:2411.18639) eq. 90 x tau+/tau0",
-  "reason": "4.6 (d2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B+ -> anti-D*0 l nu = 1.076 x the B0 isospin-combined value (eq. 90) = 5.272 +- 0.159 % (2 % added for isospin breaking, HFLAV's Coulomb allowance). Replaces PDG 2026 per flavor (D*0: 5.53 +- 0.22 %, CLEO and BaBar only, CL 3 %; D0: 2.21 +- 0.06 %)."
+  "reason": "4.6 (d2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-d; decided 2026-11-26): B+ -> anti-D*0 l nu = 1.076 x the B0 isospin-combined value (eq. 90) = 5.272 +- 0.159 % (2 % added for isospin breaking, HFLAV's Coulomb allowance). Replaces PDG 2026 per flavor (D*0: 5.53 +- 0.22 %, CLEO and BaBar only, CL 3 %; D0: 2.21 +- 0.06 %)."
  },
  {
   "mother": 521,
@@ -906,7 +906,7 @@
   "value": 0.022704,
   "error": 0.000704,
   "source": "HFLAV 2023 (arXiv:2411.18639) eq. 97 x tau+/tau0",
-  "reason": "4.6 (d2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B+ -> anti-D0 l nu = 1.076 x the B0 isospin-combined value (eq. 97) = 2.270 +- 0.070 % (2 % added for isospin breaking, HFLAV's Coulomb allowance). Replaces PDG 2026 per flavor (D*0: 5.53 +- 0.22 %, CLEO and BaBar only, CL 3 %; D0: 2.21 +- 0.06 %)."
+  "reason": "4.6 (d2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-d; decided 2026-11-26): B+ -> anti-D0 l nu = 1.076 x the B0 isospin-combined value (eq. 97) = 2.270 +- 0.070 % (2 % added for isospin breaking, HFLAV's Coulomb allowance). Replaces PDG 2026 per flavor (D*0: 5.53 +- 0.22 %, CLEO and BaBar only, CL 3 %; D0: 2.21 +- 0.06 %)."
  },
  {
   "mother": 521,
@@ -919,7 +919,7 @@
   "value": 0.022704,
   "error": 0.000704,
   "source": "HFLAV 2023 (arXiv:2411.18639) eq. 97 x tau+/tau0",
-  "reason": "4.6 (d2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B+ -> anti-D0 l nu = 1.076 x the B0 isospin-combined value (eq. 97) = 2.270 +- 0.070 % (2 % added for isospin breaking, HFLAV's Coulomb allowance). Replaces PDG 2026 per flavor (D*0: 5.53 +- 0.22 %, CLEO and BaBar only, CL 3 %; D0: 2.21 +- 0.06 %)."
+  "reason": "4.6 (d2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-d; decided 2026-11-26): B+ -> anti-D0 l nu = 1.076 x the B0 isospin-combined value (eq. 97) = 2.270 +- 0.070 % (2 % added for isospin breaking, HFLAV's Coulomb allowance). Replaces PDG 2026 per flavor (D*0: 5.53 +- 0.22 %, CLEO and BaBar only, CL 3 %; D0: 2.21 +- 0.06 %)."
  },
  {
   "mother": 521,
@@ -932,7 +932,7 @@
   "value": 0.0062996,
   "error": 0.0004464,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 34",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_1 l nu set to the HFLAV isospin average: B- product 0.27 +- 0.015 % (Table 34, D1 -> D*+ pi-, divided by 0.4286 (4.5 corrected table; 4.4 % for that fraction)) = 0.6300 +- 0.0446 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D_1 l nu set to the HFLAV isospin average: B- product 0.27 +- 0.015 % (Table 34, D1 -> D*+ pi-, divided by 0.4286 (4.5 corrected table; 4.4 % for that fraction)) = 0.6300 +- 0.0446 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
  },
  {
   "mother": 521,
@@ -945,7 +945,7 @@
   "value": 0.0062996,
   "error": 0.0004464,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 34",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_1 l nu set to the HFLAV isospin average: B- product 0.27 +- 0.015 % (Table 34, D1 -> D*+ pi-, divided by 0.4286 (4.5 corrected table; 4.4 % for that fraction)) = 0.6300 +- 0.0446 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D_1 l nu set to the HFLAV isospin average: B- product 0.27 +- 0.015 % (Table 34, D1 -> D*+ pi-, divided by 0.4286 (4.5 corrected table; 4.4 % for that fraction)) = 0.6300 +- 0.0446 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
  },
  {
   "mother": 511,
@@ -958,7 +958,7 @@
   "value": 0.0058546,
   "error": 0.0004311,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 34",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_1 l nu set to the HFLAV isospin average: B- product 0.27 +- 0.015 % (Table 34, D1 -> D*+ pi-, divided by 0.4286 (4.5 corrected table; 4.4 % for that fraction)), B0 = B-/1.076 with 2 % for isospin breaking = 0.5855 +- 0.0431 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D_1 l nu set to the HFLAV isospin average: B- product 0.27 +- 0.015 % (Table 34, D1 -> D*+ pi-, divided by 0.4286 (4.5 corrected table; 4.4 % for that fraction)), B0 = B-/1.076 with 2 % for isospin breaking = 0.5855 +- 0.0431 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
  },
  {
   "mother": 511,
@@ -971,7 +971,7 @@
   "value": 0.0058546,
   "error": 0.0004311,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 34",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_1 l nu set to the HFLAV isospin average: B- product 0.27 +- 0.015 % (Table 34, D1 -> D*+ pi-, divided by 0.4286 (4.5 corrected table; 4.4 % for that fraction)), B0 = B-/1.076 with 2 % for isospin breaking = 0.5855 +- 0.0431 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D_1 l nu set to the HFLAV isospin average: B- product 0.27 +- 0.015 % (Table 34, D1 -> D*+ pi-, divided by 0.4286 (4.5 corrected table; 4.4 % for that fraction)), B0 = B-/1.076 with 2 % for isospin breaking = 0.5855 +- 0.0431 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
  },
  {
   "mother": 521,
@@ -984,7 +984,7 @@
   "value": 0.0031847,
   "error": 0.0002248,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 35",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_2* l nu set to the HFLAV isospin average: B- product 0.085 +- 0.006 % (Table 35, D2* -> D*+ pi-, divided by the decay file 0.2669 (D pi / D* pi 1.498, PDG 1.52 +- 0.14)) = 0.3185 +- 0.0225 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D_2* l nu set to the HFLAV isospin average: B- product 0.085 +- 0.006 % (Table 35, D2* -> D*+ pi-, divided by the decay file 0.2669 (D pi / D* pi 1.498, PDG 1.52 +- 0.14)) = 0.3185 +- 0.0225 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
  },
  {
   "mother": 521,
@@ -997,7 +997,7 @@
   "value": 0.0031847,
   "error": 0.0002248,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 35",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_2* l nu set to the HFLAV isospin average: B- product 0.085 +- 0.006 % (Table 35, D2* -> D*+ pi-, divided by the decay file 0.2669 (D pi / D* pi 1.498, PDG 1.52 +- 0.14)) = 0.3185 +- 0.0225 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D_2* l nu set to the HFLAV isospin average: B- product 0.085 +- 0.006 % (Table 35, D2* -> D*+ pi-, divided by the decay file 0.2669 (D pi / D* pi 1.498, PDG 1.52 +- 0.14)) = 0.3185 +- 0.0225 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
  },
  {
   "mother": 511,
@@ -1010,7 +1010,7 @@
   "value": 0.0029598,
   "error": 0.0002171,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 35",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_2* l nu set to the HFLAV isospin average: B- product 0.085 +- 0.006 % (Table 35, D2* -> D*+ pi-, divided by the decay file 0.2669 (D pi / D* pi 1.498, PDG 1.52 +- 0.14)), B0 = B-/1.076 with 2 % for isospin breaking = 0.2960 +- 0.0217 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D_2* l nu set to the HFLAV isospin average: B- product 0.085 +- 0.006 % (Table 35, D2* -> D*+ pi-, divided by the decay file 0.2669 (D pi / D* pi 1.498, PDG 1.52 +- 0.14)), B0 = B-/1.076 with 2 % for isospin breaking = 0.2960 +- 0.0217 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
  },
  {
   "mother": 511,
@@ -1023,7 +1023,7 @@
   "value": 0.0029598,
   "error": 0.0002171,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 35",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_2* l nu set to the HFLAV isospin average: B- product 0.085 +- 0.006 % (Table 35, D2* -> D*+ pi-, divided by the decay file 0.2669 (D pi / D* pi 1.498, PDG 1.52 +- 0.14)), B0 = B-/1.076 with 2 % for isospin breaking = 0.2960 +- 0.0217 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D_2* l nu set to the HFLAV isospin average: B- product 0.085 +- 0.006 % (Table 35, D2* -> D*+ pi-, divided by the decay file 0.2669 (D pi / D* pi 1.498, PDG 1.52 +- 0.14)), B0 = B-/1.076 with 2 % for isospin breaking = 0.2960 +- 0.0217 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
  },
  {
   "mother": 521,
@@ -1036,7 +1036,7 @@
   "value": 0.0027749,
   "error": 0.000435,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 36",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D'_1 l nu set to the HFLAV isospin average: B- product 0.185 +- 0.029 % (Table 36, D1' -> D*+ pi-, divided by 2/3) = 0.2775 +- 0.0435 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D'_1 l nu set to the HFLAV isospin average: B- product 0.185 +- 0.029 % (Table 36, D1' -> D*+ pi-, divided by 2/3) = 0.2775 +- 0.0435 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
  },
  {
   "mother": 521,
@@ -1049,7 +1049,7 @@
   "value": 0.0027749,
   "error": 0.000435,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 36",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D'_1 l nu set to the HFLAV isospin average: B- product 0.185 +- 0.029 % (Table 36, D1' -> D*+ pi-, divided by 2/3) = 0.2775 +- 0.0435 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D'_1 l nu set to the HFLAV isospin average: B- product 0.185 +- 0.029 % (Table 36, D1' -> D*+ pi-, divided by 2/3) = 0.2775 +- 0.0435 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
  },
  {
   "mother": 511,
@@ -1062,7 +1062,7 @@
   "value": 0.0025789,
   "error": 0.0004075,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 36",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D'_1 l nu set to the HFLAV isospin average: B- product 0.185 +- 0.029 % (Table 36, D1' -> D*+ pi-, divided by 2/3), B0 = B-/1.076 with 2 % for isospin breaking = 0.2579 +- 0.0408 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D'_1 l nu set to the HFLAV isospin average: B- product 0.185 +- 0.029 % (Table 36, D1' -> D*+ pi-, divided by 2/3), B0 = B-/1.076 with 2 % for isospin breaking = 0.2579 +- 0.0408 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
  },
  {
   "mother": 511,
@@ -1075,7 +1075,7 @@
   "value": 0.0025789,
   "error": 0.0004075,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 36",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D'_1 l nu set to the HFLAV isospin average: B- product 0.185 +- 0.029 % (Table 36, D1' -> D*+ pi-, divided by 2/3), B0 = B-/1.076 with 2 % for isospin breaking = 0.2579 +- 0.0408 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D'_1 l nu set to the HFLAV isospin average: B- product 0.185 +- 0.029 % (Table 36, D1' -> D*+ pi-, divided by 2/3), B0 = B-/1.076 with 2 % for isospin breaking = 0.2579 +- 0.0408 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin)."
  },
  {
   "mother": 521,
@@ -1088,7 +1088,7 @@
   "value": 0.0008,
   "error": 0.001,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 37",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_0* l nu set to the HFLAV isospin average: B- product 0.084 +- 0.069 % (Table 37, D0* -> D+ pi-, divided by 2/3; error x 3.3 (HFLAV chi2 11/1: Belle 2023 B0 limit against B+ and older measurements)) = 0.1260 +- 0.1039 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin). Changed 2026-11-26 (4.7 a): central value aligned with the xwiki HFLAV 2023 table (0.08 %, Belle 2023 alone); our wider error (+-0.10 %, HFLAV chi2 scale 3.3) kept because of the D pi l nu conflict."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D_0* l nu set to the HFLAV isospin average: B- product 0.084 +- 0.069 % (Table 37, D0* -> D+ pi-, divided by 2/3; error x 3.3 (HFLAV chi2 11/1: Belle 2023 B0 limit against B+ and older measurements)) = 0.1260 +- 0.1039 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin). Changed 2026-11-26 (4.7 a): central value aligned with the xwiki HFLAV 2023 table (0.08 %, Belle 2023 alone); our wider error (+-0.10 %, HFLAV chi2 scale 3.3) kept because of the D pi l nu conflict."
  },
  {
   "mother": 521,
@@ -1101,7 +1101,7 @@
   "value": 0.0008,
   "error": 0.001,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 37",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_0* l nu set to the HFLAV isospin average: B- product 0.084 +- 0.069 % (Table 37, D0* -> D+ pi-, divided by 2/3; error x 3.3 (HFLAV chi2 11/1: Belle 2023 B0 limit against B+ and older measurements)) = 0.1260 +- 0.1039 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin). Changed 2026-11-26 (4.7 a): central value aligned with the xwiki HFLAV 2023 table (0.08 %, Belle 2023 alone); our wider error (+-0.10 %, HFLAV chi2 scale 3.3) kept because of the D pi l nu conflict."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D_0* l nu set to the HFLAV isospin average: B- product 0.084 +- 0.069 % (Table 37, D0* -> D+ pi-, divided by 2/3; error x 3.3 (HFLAV chi2 11/1: Belle 2023 B0 limit against B+ and older measurements)) = 0.1260 +- 0.1039 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin). Changed 2026-11-26 (4.7 a): central value aligned with the xwiki HFLAV 2023 table (0.08 %, Belle 2023 alone); our wider error (+-0.10 %, HFLAV chi2 scale 3.3) kept because of the D pi l nu conflict."
  },
  {
   "mother": 511,
@@ -1114,7 +1114,7 @@
   "value": 0.0008,
   "error": 0.001,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 37",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_0* l nu set to the HFLAV isospin average: B- product 0.084 +- 0.069 % (Table 37, D0* -> D+ pi-, divided by 2/3; error x 3.3 (HFLAV chi2 11/1: Belle 2023 B0 limit against B+ and older measurements)), B0 = B-/1.076 with 2 % for isospin breaking = 0.1171 +- 0.0966 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin). Replaces the M2 isospin exceptions of B0 -> D_0*- l nu. Changed 2026-11-26 (4.7 a): central value aligned with the xwiki HFLAV 2023 table (0.08 %, Belle 2023 alone); our wider error (+-0.10 %, HFLAV chi2 scale 3.3) kept because of the D pi l nu conflict."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D_0* l nu set to the HFLAV isospin average: B- product 0.084 +- 0.069 % (Table 37, D0* -> D+ pi-, divided by 2/3; error x 3.3 (HFLAV chi2 11/1: Belle 2023 B0 limit against B+ and older measurements)), B0 = B-/1.076 with 2 % for isospin breaking = 0.1171 +- 0.0966 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin). Replaces the M2 isospin exceptions of B0 -> D_0*- l nu. Changed 2026-11-26 (4.7 a): central value aligned with the xwiki HFLAV 2023 table (0.08 %, Belle 2023 alone); our wider error (+-0.10 %, HFLAV chi2 scale 3.3) kept because of the D pi l nu conflict."
  },
  {
   "mother": 511,
@@ -1127,7 +1127,7 @@
   "value": 0.0008,
   "error": 0.001,
   "source": "HFLAV 2023 (arXiv:2411.18639) Table 37",
-  "reason": "4.6 (c2) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_0* l nu set to the HFLAV isospin average: B- product 0.084 +- 0.069 % (Table 37, D0* -> D+ pi-, divided by 2/3; error x 3.3 (HFLAV chi2 11/1: Belle 2023 B0 limit against B+ and older measurements)), B0 = B-/1.076 with 2 % for isospin breaking = 0.1171 +- 0.0966 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin). Replaces the M2 isospin exceptions of B0 -> D_0*- l nu. Changed 2026-11-26 (4.7 a): central value aligned with the xwiki HFLAV 2023 table (0.08 %, Belle 2023 alone); our wider error (+-0.10 %, HFLAV chi2 scale 3.3) kept because of the D pi l nu conflict."
+  "reason": "4.6 (c2) (docs/DECAY_TABLE_AND_PDG.md, section 7.1; record: docs/DECISIONS_LOG.md, 4.6-c; decided 2026-11-26): B -> D_0* l nu set to the HFLAV isospin average: B- product 0.084 +- 0.069 % (Table 37, D0* -> D+ pi-, divided by 2/3; error x 3.3 (HFLAV chi2 11/1: Belle 2023 B0 limit against B+ and older measurements)), B0 = B-/1.076 with 2 % for isospin breaking = 0.1171 +- 0.0966 %. Replaces the PDG 2026 per-flavor products (they average overlapping Belle 2008 and 2023 data and break isospin). Replaces the M2 isospin exceptions of B0 -> D_0*- l nu. Changed 2026-11-26 (4.7 a): central value aligned with the xwiki HFLAV 2023 table (0.08 %, Belle 2023 alone); our wider error (+-0.10 %, HFLAV chi2 scale 3.3) kept because of the D pi l nu conflict."
  },
  {
   "mother": 511,
@@ -1145,7 +1145,7 @@
   "ratio": 0.296,
   "relative": 0.15,
   "source": "HFLAV 2023 SM R(D) = 0.296 +- 0.004",
-  "reason": "4.6 (b) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D tau nu = R x B(B -> D l nu) after its own c (4.6 c/d), R = 0.296, 15 % prior. SM R, not the measured average: the measured R(D(*)) is what the analysis tests (circular). FOR THE BACKGROUND MODEL ONLY (flag bkg_model_only): B -> D tau nu is the signal (B0) and its isospin partner (B+); its rate in the signal region and in the signal fit is the POI, never this value. ",
+  "reason": "4.6 (b) (docs/DECAY_TABLE_AND_PDG.md, section 7.2; record: docs/DECISIONS_LOG.md, 4.6-b; decided 2026-11-26): B -> D tau nu = R x B(B -> D l nu) after its own c (4.6 c/d), R = 0.296, 15 % prior. SM R, not the measured average: the measured R(D(*)) is what the analysis tests (circular). FOR THE BACKGROUND MODEL ONLY (flag bkg_model_only): B -> D tau nu is the signal (B0) and its isospin partner (B+); its rate in the signal region and in the signal fit is the POI, never this value. ",
   "flag": "bkg_model_only"
  },
  {
@@ -1164,7 +1164,7 @@
   "ratio": 0.254,
   "relative": 0.15,
   "source": "HFLAV 2023 SM R(D*) = 0.254 +- 0.005",
-  "reason": "4.6 (b) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D* tau nu = R x B(B -> D* l nu) after its own c (4.6 c/d), R = 0.254, 15 % prior. SM R, not the measured average: the measured R(D(*)) is what the analysis tests (circular). "
+  "reason": "4.6 (b) (docs/DECAY_TABLE_AND_PDG.md, section 7.2; record: docs/DECISIONS_LOG.md, 4.6-b; decided 2026-11-26): B -> D* tau nu = R x B(B -> D* l nu) after its own c (4.6 c/d), R = 0.254, 15 % prior. SM R, not the measured average: the measured R(D(*)) is what the analysis tests (circular). "
  },
  {
   "mother": 511,
@@ -1182,7 +1182,7 @@
   "ratio": 0.144,
   "relative": 0.3,
   "source": "BLR 2018 R(D1) 0.10 x LHCb arXiv:2501.14943 R(D**0_{1,2})/SM 1.44",
-  "reason": "4.6 (b) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_1 tau nu = R x B(B -> D_1 l nu) after its own c (4.6 c/d), R = 0.144, 30 % prior. Narrow D**: the only measurement, LHCb R(D**0_{1,2}) = 0.13 +- 0.04 = 1.44 x SM, applied to the BLR values. "
+  "reason": "4.6 (b) (docs/DECAY_TABLE_AND_PDG.md, section 7.2; record: docs/DECISIONS_LOG.md, 4.6-b; decided 2026-11-26): B -> D_1 tau nu = R x B(B -> D_1 l nu) after its own c (4.6 c/d), R = 0.144, 30 % prior. Narrow D**: the only measurement, LHCb R(D**0_{1,2}) = 0.13 +- 0.04 = 1.44 x SM, applied to the BLR values. "
  },
  {
   "mother": 511,
@@ -1200,7 +1200,7 @@
   "ratio": 0.101,
   "relative": 0.3,
   "source": "BLR 2018 R(D2*) 0.07 x LHCb arXiv:2501.14943 1.44",
-  "reason": "4.6 (b) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_2* tau nu = R x B(B -> D_2* l nu) after its own c (4.6 c/d), R = 0.101, 30 % prior. Narrow D**: the only measurement, LHCb R(D**0_{1,2}) = 0.13 +- 0.04 = 1.44 x SM, applied to the BLR values. "
+  "reason": "4.6 (b) (docs/DECAY_TABLE_AND_PDG.md, section 7.2; record: docs/DECISIONS_LOG.md, 4.6-b; decided 2026-11-26): B -> D_2* tau nu = R x B(B -> D_2* l nu) after its own c (4.6 c/d), R = 0.101, 30 % prior. Narrow D**: the only measurement, LHCb R(D**0_{1,2}) = 0.13 +- 0.04 = 1.44 x SM, applied to the BLR values. "
  },
  {
   "mother": 511,
@@ -1218,7 +1218,7 @@
   "ratio": 0.08,
   "relative": 0.5,
   "source": "BLR 2018 (arXiv:1711.03110 eq. 38) R(D0*)",
-  "reason": "4.6 (b) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_0* tau nu = R x B(B -> D_0* l nu) after its own c (4.6 c/d), R = 0.08, 50 % prior. Broad D**: no measurement; theory with 50 %. "
+  "reason": "4.6 (b) (docs/DECAY_TABLE_AND_PDG.md, section 7.2; record: docs/DECISIONS_LOG.md, 4.6-b; decided 2026-11-26): B -> D_0* tau nu = R x B(B -> D_0* l nu) after its own c (4.6 c/d), R = 0.08, 50 % prior. Broad D**: no measurement; theory with 50 %. "
  },
  {
   "mother": 511,
@@ -1236,7 +1236,7 @@
   "ratio": 0.05,
   "relative": 0.5,
   "source": "BLR 2018 (arXiv:1711.03110 eq. 38) R(D1')",
-  "reason": "4.6 (b) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D'_1 tau nu = R x B(B -> D'_1 l nu) after its own c (4.6 c/d), R = 0.05, 50 % prior. Broad D**: no measurement; theory with 50 %. "
+  "reason": "4.6 (b) (docs/DECAY_TABLE_AND_PDG.md, section 7.2; record: docs/DECISIONS_LOG.md, 4.6-b; decided 2026-11-26): B -> D'_1 tau nu = R x B(B -> D'_1 l nu) after its own c (4.6 c/d), R = 0.05, 50 % prior. Broad D**: no measurement; theory with 50 %. "
  },
  {
   "mother": 521,
@@ -1254,7 +1254,7 @@
   "ratio": 0.296,
   "relative": 0.15,
   "source": "HFLAV 2023 SM R(D) = 0.296 +- 0.004",
-  "reason": "4.6 (b) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D tau nu = R x B(B -> D l nu) after its own c (4.6 c/d), R = 0.296, 15 % prior. SM R, not the measured average: the measured R(D(*)) is what the analysis tests (circular). FOR THE BACKGROUND MODEL ONLY (flag bkg_model_only): B -> D tau nu is the signal (B0) and its isospin partner (B+); its rate in the signal region and in the signal fit is the POI, never this value. ",
+  "reason": "4.6 (b) (docs/DECAY_TABLE_AND_PDG.md, section 7.2; record: docs/DECISIONS_LOG.md, 4.6-b; decided 2026-11-26): B -> D tau nu = R x B(B -> D l nu) after its own c (4.6 c/d), R = 0.296, 15 % prior. SM R, not the measured average: the measured R(D(*)) is what the analysis tests (circular). FOR THE BACKGROUND MODEL ONLY (flag bkg_model_only): B -> D tau nu is the signal (B0) and its isospin partner (B+); its rate in the signal region and in the signal fit is the POI, never this value. ",
   "flag": "bkg_model_only"
  },
  {
@@ -1273,7 +1273,7 @@
   "ratio": 0.254,
   "relative": 0.15,
   "source": "HFLAV 2023 SM R(D*) = 0.254 +- 0.005",
-  "reason": "4.6 (b) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D* tau nu = R x B(B -> D* l nu) after its own c (4.6 c/d), R = 0.254, 15 % prior. SM R, not the measured average: the measured R(D(*)) is what the analysis tests (circular). "
+  "reason": "4.6 (b) (docs/DECAY_TABLE_AND_PDG.md, section 7.2; record: docs/DECISIONS_LOG.md, 4.6-b; decided 2026-11-26): B -> D* tau nu = R x B(B -> D* l nu) after its own c (4.6 c/d), R = 0.254, 15 % prior. SM R, not the measured average: the measured R(D(*)) is what the analysis tests (circular). "
  },
  {
   "mother": 521,
@@ -1291,7 +1291,7 @@
   "ratio": 0.144,
   "relative": 0.3,
   "source": "BLR 2018 R(D1) 0.10 x LHCb arXiv:2501.14943 R(D**0_{1,2})/SM 1.44",
-  "reason": "4.6 (b) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_1 tau nu = R x B(B -> D_1 l nu) after its own c (4.6 c/d), R = 0.144, 30 % prior. Narrow D**: the only measurement, LHCb R(D**0_{1,2}) = 0.13 +- 0.04 = 1.44 x SM, applied to the BLR values. "
+  "reason": "4.6 (b) (docs/DECAY_TABLE_AND_PDG.md, section 7.2; record: docs/DECISIONS_LOG.md, 4.6-b; decided 2026-11-26): B -> D_1 tau nu = R x B(B -> D_1 l nu) after its own c (4.6 c/d), R = 0.144, 30 % prior. Narrow D**: the only measurement, LHCb R(D**0_{1,2}) = 0.13 +- 0.04 = 1.44 x SM, applied to the BLR values. "
  },
  {
   "mother": 521,
@@ -1309,7 +1309,7 @@
   "ratio": 0.101,
   "relative": 0.3,
   "source": "BLR 2018 R(D2*) 0.07 x LHCb arXiv:2501.14943 1.44",
-  "reason": "4.6 (b) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_2* tau nu = R x B(B -> D_2* l nu) after its own c (4.6 c/d), R = 0.101, 30 % prior. Narrow D**: the only measurement, LHCb R(D**0_{1,2}) = 0.13 +- 0.04 = 1.44 x SM, applied to the BLR values. "
+  "reason": "4.6 (b) (docs/DECAY_TABLE_AND_PDG.md, section 7.2; record: docs/DECISIONS_LOG.md, 4.6-b; decided 2026-11-26): B -> D_2* tau nu = R x B(B -> D_2* l nu) after its own c (4.6 c/d), R = 0.101, 30 % prior. Narrow D**: the only measurement, LHCb R(D**0_{1,2}) = 0.13 +- 0.04 = 1.44 x SM, applied to the BLR values. "
  },
  {
   "mother": 521,
@@ -1327,7 +1327,7 @@
   "ratio": 0.08,
   "relative": 0.5,
   "source": "BLR 2018 (arXiv:1711.03110 eq. 38) R(D0*)",
-  "reason": "4.6 (b) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D_0* tau nu = R x B(B -> D_0* l nu) after its own c (4.6 c/d), R = 0.08, 50 % prior. Broad D**: no measurement; theory with 50 %. "
+  "reason": "4.6 (b) (docs/DECAY_TABLE_AND_PDG.md, section 7.2; record: docs/DECISIONS_LOG.md, 4.6-b; decided 2026-11-26): B -> D_0* tau nu = R x B(B -> D_0* l nu) after its own c (4.6 c/d), R = 0.08, 50 % prior. Broad D**: no measurement; theory with 50 %. "
  },
  {
   "mother": 521,
@@ -1345,7 +1345,7 @@
   "ratio": 0.05,
   "relative": 0.5,
   "source": "BLR 2018 (arXiv:1711.03110 eq. 38) R(D1')",
-  "reason": "4.6 (b) (docs/B1_PIECE4_REVIEW.md section 3.6, decided 2026-11-26): B -> D'_1 tau nu = R x B(B -> D'_1 l nu) after its own c (4.6 c/d), R = 0.05, 50 % prior. Broad D**: no measurement; theory with 50 %. "
+  "reason": "4.6 (b) (docs/DECAY_TABLE_AND_PDG.md, section 7.2; record: docs/DECISIONS_LOG.md, 4.6-b; decided 2026-11-26): B -> D'_1 tau nu = R x B(B -> D'_1 l nu) after its own c (4.6 c/d), R = 0.05, 50 % prior. Broad D**: no measurement; theory with 50 %. "
  },
  {
   "mother": 511,
@@ -1359,7 +1359,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant anti-D*0 pi- l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant anti-D*0 pi- l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 511,
@@ -1373,7 +1373,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant anti-D*0 pi- l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant anti-D*0 pi- l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 511,
@@ -1387,7 +1387,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant D*- pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant D*- pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 511,
@@ -1401,7 +1401,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant D*- pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant D*- pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 511,
@@ -1415,7 +1415,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant anti-D0 pi- l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant anti-D0 pi- l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 511,
@@ -1429,7 +1429,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant anti-D0 pi- l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant anti-D0 pi- l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 511,
@@ -1443,7 +1443,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant D- pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant D- pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 511,
@@ -1457,7 +1457,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant D- pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant D- pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 521,
@@ -1471,7 +1471,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant D*- pi+ l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant D*- pi+ l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 521,
@@ -1485,7 +1485,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant D*- pi+ l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant D*- pi+ l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 521,
@@ -1499,7 +1499,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant anti-D*0 pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant anti-D*0 pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 521,
@@ -1513,7 +1513,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant anti-D*0 pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant anti-D*0 pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 521,
@@ -1527,7 +1527,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant D- pi+ l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant D- pi+ l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 521,
@@ -1541,7 +1541,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant D- pi+ l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant D- pi+ l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 521,
@@ -1555,7 +1555,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant anti-D0 pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant anti-D0 pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 521,
@@ -1569,7 +1569,7 @@
   "value": 0.0,
   "error": 0.0,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): non-resonant anti-D0 pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): non-resonant anti-D0 pi0 l nu masked (c = 0), as the xwiki recommends; its rate goes to the D(*) eta l nu gap modes. The level 0 <-> measured remainder is a model nuisance (4.7 c), not a sigma_c. Replaces the M2 force_class entry (c = 1 +- 1). Known tension: the measured B -> D pi l nu totals (S042.311, S041.418) then sit about 0.19 % above the MC (see 3.7)."
  },
  {
   "mother": 511,
@@ -1583,7 +1583,7 @@
   "value": 0.0088,
   "error": 0.0088,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): B -> D- eta l nu = 0.88 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): B -> D- eta l nu = 0.88 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
  },
  {
   "mother": 511,
@@ -1597,7 +1597,7 @@
   "value": 0.0088,
   "error": 0.0088,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): B -> D- eta l nu = 0.88 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): B -> D- eta l nu = 0.88 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
  },
  {
   "mother": 511,
@@ -1611,7 +1611,7 @@
   "value": 0.0088,
   "error": 0.0088,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): B -> D*- eta l nu = 0.88 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): B -> D*- eta l nu = 0.88 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
  },
  {
   "mother": 511,
@@ -1625,7 +1625,7 @@
   "value": 0.0088,
   "error": 0.0088,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): B -> D*- eta l nu = 0.88 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): B -> D*- eta l nu = 0.88 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
  },
  {
   "mother": 521,
@@ -1639,7 +1639,7 @@
   "value": 0.0092,
   "error": 0.0092,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): B -> anti-D0 eta l nu = 0.92 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): B -> anti-D0 eta l nu = 0.92 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
  },
  {
   "mother": 521,
@@ -1653,7 +1653,7 @@
   "value": 0.0092,
   "error": 0.0092,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): B -> anti-D0 eta l nu = 0.92 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): B -> anti-D0 eta l nu = 0.92 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
  },
  {
   "mother": 521,
@@ -1667,7 +1667,7 @@
   "value": 0.0092,
   "error": 0.0092,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): B -> anti-D*0 eta l nu = 0.92 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): B -> anti-D*0 eta l nu = 0.92 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
  },
  {
   "mother": 521,
@@ -1681,7 +1681,7 @@
   "value": 0.0092,
   "error": 0.0092,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): B -> anti-D*0 eta l nu = 0.92 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): B -> anti-D*0 eta l nu = 0.92 % per light lepton (xwiki HFLAV 2023 table; 100 % uncertainty as the page text assigns to the gap modes). Rate only: our lines stay phase space, the xwiki and dedicated samples use D_0*/D'_1 -> D(*) eta (shape nuisance, 4.7 d). The rate uncertainty is carried by r_broad+gap, not drawn again from sigma_c in the toys."
  },
  {
   "mother": 511,
@@ -1696,7 +1696,7 @@
   "value": 7.32e-05,
   "error": 8.37e-05,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D pi pi l nu total 0.07 +- 0.08 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0554 %); the two pi0 lines share the rest (0.0146 %, 0.0073 % each, decay-file 1:1 split)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D pi pi l nu total 0.07 +- 0.08 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0554 %); the two pi0 lines share the rest (0.0146 %, 0.0073 % each, decay-file 1:1 split)."
  },
  {
   "mother": 511,
@@ -1711,7 +1711,7 @@
   "value": 7.32e-05,
   "error": 8.37e-05,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D pi pi l nu total 0.07 +- 0.08 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0554 %); the two pi0 lines share the rest (0.0146 %, 0.0073 % each, decay-file 1:1 split)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D pi pi l nu total 0.07 +- 0.08 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0554 %); the two pi0 lines share the rest (0.0146 %, 0.0073 % each, decay-file 1:1 split)."
  },
  {
   "mother": 511,
@@ -1726,7 +1726,7 @@
   "value": 7.32e-05,
   "error": 8.37e-05,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D pi pi l nu total 0.07 +- 0.08 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0554 %); the two pi0 lines share the rest (0.0146 %, 0.0073 % each, decay-file 1:1 split)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D pi pi l nu total 0.07 +- 0.08 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0554 %); the two pi0 lines share the rest (0.0146 %, 0.0073 % each, decay-file 1:1 split)."
  },
  {
   "mother": 511,
@@ -1741,7 +1741,7 @@
   "value": 7.32e-05,
   "error": 8.37e-05,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D pi pi l nu total 0.07 +- 0.08 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0554 %); the two pi0 lines share the rest (0.0146 %, 0.0073 % each, decay-file 1:1 split)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D pi pi l nu total 0.07 +- 0.08 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0554 %); the two pi0 lines share the rest (0.0146 %, 0.0073 % each, decay-file 1:1 split)."
  },
  {
   "mother": 511,
@@ -1756,7 +1756,7 @@
   "value": 0.000745,
   "error": 0.0003725,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D* pi pi l nu total 0.20 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0510 %); the two pi0 lines share the rest (0.1490 %, 0.0745 % each, decay-file 1:1 split)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D* pi pi l nu total 0.20 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0510 %); the two pi0 lines share the rest (0.1490 %, 0.0745 % each, decay-file 1:1 split)."
  },
  {
   "mother": 511,
@@ -1771,7 +1771,7 @@
   "value": 0.000745,
   "error": 0.0003725,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D* pi pi l nu total 0.20 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0510 %); the two pi0 lines share the rest (0.1490 %, 0.0745 % each, decay-file 1:1 split)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D* pi pi l nu total 0.20 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0510 %); the two pi0 lines share the rest (0.1490 %, 0.0745 % each, decay-file 1:1 split)."
  },
  {
   "mother": 511,
@@ -1786,7 +1786,7 @@
   "value": 0.000745,
   "error": 0.0003725,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D* pi pi l nu total 0.20 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0510 %); the two pi0 lines share the rest (0.1490 %, 0.0745 % each, decay-file 1:1 split)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D* pi pi l nu total 0.20 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0510 %); the two pi0 lines share the rest (0.1490 %, 0.0745 % each, decay-file 1:1 split)."
  },
  {
   "mother": 511,
@@ -1801,7 +1801,7 @@
   "value": 0.000745,
   "error": 0.0003725,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D* pi pi l nu total 0.20 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0510 %); the two pi0 lines share the rest (0.1490 %, 0.0745 % each, decay-file 1:1 split)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D* pi pi l nu total 0.20 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0510 %); the two pi0 lines share the rest (0.1490 %, 0.0745 % each, decay-file 1:1 split)."
  },
  {
   "mother": 521,
@@ -1816,7 +1816,7 @@
   "value": 0.0,
   "error": 0.00045,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D pi pi l nu total 0.07 +- 0.09 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0765 %); the two pi0 lines share the rest (0.0000 %, 0.0000 % each, decay-file 1:1 split); the measured line already exceeds the total, so the pi0 lines are 0 with half the total error."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D pi pi l nu total 0.07 +- 0.09 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0765 %); the two pi0 lines share the rest (0.0000 %, 0.0000 % each, decay-file 1:1 split); the measured line already exceeds the total, so the pi0 lines are 0 with half the total error."
  },
  {
   "mother": 521,
@@ -1831,7 +1831,7 @@
   "value": 0.0,
   "error": 0.00045,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D pi pi l nu total 0.07 +- 0.09 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0765 %); the two pi0 lines share the rest (0.0000 %, 0.0000 % each, decay-file 1:1 split); the measured line already exceeds the total, so the pi0 lines are 0 with half the total error."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D pi pi l nu total 0.07 +- 0.09 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0765 %); the two pi0 lines share the rest (0.0000 %, 0.0000 % each, decay-file 1:1 split); the measured line already exceeds the total, so the pi0 lines are 0 with half the total error."
  },
  {
   "mother": 521,
@@ -1846,7 +1846,7 @@
   "value": 0.0,
   "error": 0.00045,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D pi pi l nu total 0.07 +- 0.09 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0765 %); the two pi0 lines share the rest (0.0000 %, 0.0000 % each, decay-file 1:1 split); the measured line already exceeds the total, so the pi0 lines are 0 with half the total error."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D pi pi l nu total 0.07 +- 0.09 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0765 %); the two pi0 lines share the rest (0.0000 %, 0.0000 % each, decay-file 1:1 split); the measured line already exceeds the total, so the pi0 lines are 0 with half the total error."
  },
  {
   "mother": 521,
@@ -1861,7 +1861,7 @@
   "value": 0.0,
   "error": 0.00045,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D pi pi l nu total 0.07 +- 0.09 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0765 %); the two pi0 lines share the rest (0.0000 %, 0.0000 % each, decay-file 1:1 split); the measured line already exceeds the total, so the pi0 lines are 0 with half the total error."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D pi pi l nu total 0.07 +- 0.09 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0765 %); the two pi0 lines share the rest (0.0000 %, 0.0000 % each, decay-file 1:1 split); the measured line already exceeds the total, so the pi0 lines are 0 with half the total error."
  },
  {
   "mother": 521,
@@ -1876,7 +1876,7 @@
   "value": 0.00075,
   "error": 0.0003409,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D* pi pi l nu total 0.22 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0700 %); the two pi0 lines share the rest (0.1500 %, 0.0750 % each, decay-file 1:1 split)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D* pi pi l nu total 0.22 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0700 %); the two pi0 lines share the rest (0.1500 %, 0.0750 % each, decay-file 1:1 split)."
  },
  {
   "mother": 521,
@@ -1891,7 +1891,7 @@
   "value": 0.00075,
   "error": 0.0003409,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D* pi pi l nu total 0.22 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0700 %); the two pi0 lines share the rest (0.1500 %, 0.0750 % each, decay-file 1:1 split)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D* pi pi l nu total 0.22 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0700 %); the two pi0 lines share the rest (0.1500 %, 0.0750 % each, decay-file 1:1 split)."
  },
  {
   "mother": 521,
@@ -1906,7 +1906,7 @@
   "value": 0.00075,
   "error": 0.0003409,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D* pi pi l nu total 0.22 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0700 %); the two pi0 lines share the rest (0.1500 %, 0.0750 % each, decay-file 1:1 split)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D* pi pi l nu total 0.22 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0700 %); the two pi0 lines share the rest (0.1500 %, 0.0750 % each, decay-file 1:1 split)."
  },
  {
   "mother": 521,
@@ -1921,6 +1921,6 @@
   "value": 0.00075,
   "error": 0.0003409,
   "source": "Belle II xwiki 'Correction of BF(B to Xc l nu) in generic MC', HFLAV 2023 table (M. Prim), version 2026-11-17",
-  "reason": "4.7 (a) (docs/B1_PIECE4_REVIEW.md section 3.7, decided 2026-11-26): D* pi pi l nu total 0.22 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0700 %); the two pi0 lines share the rest (0.1500 %, 0.0750 % each, decay-file 1:1 split)."
+  "reason": "4.7 (a) (docs/DECAY_TABLE_AND_PDG.md, section 7.3; record: docs/DECISIONS_LOG.md, 4.7-a; decided 2026-11-26): D* pi pi l nu total 0.22 +- 0.10 % (xwiki). The PDG-measured pi+ pi- line keeps its own c (0.0700 %); the two pi0 lines share the rest (0.1500 %, 0.0750 % each, decay-file 1:1 split)."
  }
 ]

@@ -679,7 +679,7 @@ def main():
     # groups of >= 10 expected events. The number of usable groups is then about total / 10 in 2D,
     # and never more in the M2_miss projection: 400 events still give a 2D measurement, and when
     # 2D has too few groups the projection has too few as well. Merging is the chosen rule
-    # (docs/PLAN_A_SR_BDT_CUT.md, section 4.2); with low_count='drop' 400 events would fall
+    # (docs/PART_A_SR_CUT.md, section 4.2); with low_count='drop' 400 events would fall
     # back to 1D.
     for total, expect in ((2e6, '2d'), (400, '2d'), (40, 'none')):
         m_h = total * mx / mx.sum()

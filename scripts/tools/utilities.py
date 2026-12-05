@@ -1646,7 +1646,7 @@ def _prepare_side(
 
 
 def _deprecated_bbbar(func):
-    """M6.5 (docs/B1_MODEL_CODE_REVIEW.md, section 3.6, 2026-12-04): the class-weight reweighting by dmID is
+    """M6.5 (docs/BBBAR_FIT.md, section 7.2; record: docs/DECISIONS_LOG.md, M6.5, 2026-12-04): the class-weight reweighting by dmID is
     replaced by the BBbar model (bbbar_model.tuned_weights with the result of scripts/5_BBbkg_tuning.py); kept
     until the notebooks use the helper, removed at the piece-5 merge."""
     import functools
@@ -1868,8 +1868,8 @@ def classify_mc_KL(df):
 #
 # One CSV per sample / B charge / side, listing every distinct decay mode of the ancestor B of
 # the D (side 'D') or of the lepton (side 'ell'), with its candidate count. These are the input
-# for matching MC decays to the lines of DECAY_BELLE2.DEC (step B1 of docs/PLAN_B_BBBAR_MODEL.md;
-# details in docs/B1_PIECE1_REVIEW.md).
+# for matching MC decays to the lines of DECAY_BELLE2.DEC (step B1 of docs/PART_B_PLAN.md;
+# details in docs/DECAY_TABLE_AND_PDG.md, section 3).
 #
 # * Signed PDG codes are kept: abs() would merge different decays, e.g. B+ -> D- pi+ pi+ and
 #   B+ -> D+ pi- pi+, and loses the B flavor (sum of daughter charges) needed to match the

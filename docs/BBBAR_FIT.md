@@ -1,6 +1,6 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-05 (created from B1_MODEL_CODE_REVIEW M3-M6, B_DESIGN_REVIEW workflow/validation, B1_PIECE4_REVIEW 4.2, PLAN_B)
+Last updated: 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
 **How to read this file.** It says *how the BBbar model is fitted and how its uncertainty reaches the SR*: the
 tuning fit (regions, terms, components, likelihood, minimizer, checks, outputs), the uncertainty of the per-line
@@ -9,7 +9,7 @@ Big-picture tables first, then numbered sections by topic, each opening with a s
 last. Fit terms (deviance, Asimov, Fisher information, HESSE, normsys, eigen-NP, transfer, ...) are defined in
 section 1.2; the summary and the tables above it use them as labels. Status labels (DONE, AGREED, STATED, PROPOSED, OPEN) as in `docs/README.md`. Point ids
 (M4.2, M5.3, M6.7, design topic 5, ...) label the dated record of each decision in `DECISIONS_LOG.md`.
-"Design review section n" and item ids I2, I8, I11 cite the design-time review (`B_DESIGN_REVIEW.md`); their
+"Design review section n" and item ids I2, I8, I11 cite the design-time review of Part B (retired; see `DECISIONS_LOG.md`, "How to read"); their
 records are in `DECISIONS_LOG.md` under the same labels, the I8/I11 procedures in `PART_B_PLAN.md`.
 Elsewhere: what the model is (classes, parameters, priors, evidence, fit ranges, composition) →
 `BBBAR_MODEL.md`; how each c and σ_c is derived → `DECAY_TABLE_AND_PDG.md`; steps B1-B10, B3 diagnostics,
@@ -158,7 +158,7 @@ control-region data, and the propagation turns what is not known about the resul
 | r_s-LHCb term | a c source that moves the r_s prior center (section 9.4) |
 | node, feeder, interference term | a PDG total fed by several decay-file lines; the lines feeding it; the node's interference part (`DECAY_TABLE_AND_PDG.md`, section 5.3) |
 | 16 tables | the 16 sample decay-mode files `csv_output/bbbar_modes_<tag>.csv` ({run1, run2} × {e, μ} × 4 regions; `DECAY_TABLE_AND_PDG.md`, section 3.3) |
-| Part A | the SR BDT-cut study (`PLAN_A_SR_BDT_CUT.md`; context `ANALYSIS_CONTEXT.md`), whose binning and off-resonance method the fit reuses |
+| Part A | the SR BDT-cut study (`PART_A_SR_CUT.md`; context `ANALYSIS_CONTEXT.md`), whose binning and off-resonance method the fit reuses |
 | M1 (b), piece 3, piece 5 | which σ_c are drawn (`BBBAR_MODEL.md`, section 5.5); the N₂/r_s inclusive-rate constraint (`BBBAR_MODEL.md`, section 6.5); the merge that moves the notebooks to the new weights (`BBBAR_MODEL.md`, section 8) |
 
 Notation: some letters are reused, always by section. D is the Poisson deviance (1.2, 3), D_SR the SR miss per

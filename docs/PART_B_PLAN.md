@@ -1,13 +1,13 @@
 # Part B plan: BBbar background control regions and the BBbar background model
 
-Last updated: 2026-12-05 (created from PLAN_B_BBBAR_MODEL, B_DESIGN_REVIEW, B2_COMPOSITION_REVIEW and the status parts of the B1 reviews)
+Last updated: 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
 **How to read this file.** It is the *plan* of Part B: why the part exists, which steps (B1-B10) lead to
 the goal, what each step needs and produces, where each step stands, and what comes next. It holds no
 reference details: what the model is → `BBBAR_MODEL.md`; how every per-line correction c is derived →
 `DECAY_TABLE_AND_PDG.md`; how the model is fitted and its uncertainty propagated → `BBBAR_FIT.md`; the
-physics and MC categories → `ANALYSIS_CONTEXT.md`. Terms (comb, hadB, CC/WC, BCS, c, N₁, N₂,
-u, D) are defined in `BBBAR_MODEL.md`, section 2.1; status labels (DONE, AGREED, STATED, PROPOSED, OPEN) and the
+physics and MC categories → `ANALYSIS_CONTEXT.md`. General terms (comb, hadB, CC/WC, BCS, c, N₁, N₂) are
+defined in `docs/README.md`, "Terms used everywhere"; model terms (transfer term u × D, ...) in `BBBAR_MODEL.md`, section 2.1; status labels (DONE, AGREED, STATED, PROPOSED, OPEN) and the
 naming of steps, pieces and regions are in `docs/README.md`. Progress words (IMPLEMENTED = coded, not yet run
 cleanly; next; to do; not started; revisit = decided for now, to reopen at the step named) are used alongside
 these five labels and are not labels themselves. A decision appears once here, with its point id;
@@ -49,7 +49,7 @@ at B8, one more iteration from B6. Step contents are PROPOSED unless marked.
 | B9 | WC-tight check of the frozen model | MC + data | pass / fail | not started | section 11 |
 | B10 | hand-over to the SR: replace Part A's comb placeholder, NPs in pyhf, re-check the SR optimum | B8 output; SR fit | SR templates and NPs | not started; to-do list collected | section 12 |
 
-Part C steps C1-C3 (K_L) belong to `PLAN_C_KL_CHECK.md`; C1 runs before B6 (section 16).
+Part C steps C1-C3 (K_L) belong to `PART_C_KL.md`; C1 runs before B6 (section 16).
 
 ## 1. Goal and why
 
@@ -311,12 +311,12 @@ check, B10 list) are kept there; this table lists only those with no step-sectio
 
 ## 16. Connections to Parts A and C
 
-- **Part A** (`PLAN_A_SR_BDT_CUT.md`): defines the SR cut `lgb_tight`; uses no BBbar background control region
+- **Part A** (`PART_A_SR_CUT.md`): defines the SR cut `lgb_tight`; uses no BBbar background control region
   (STATED 2026-12-01). Part B's result replaces its combinatorial placeholder at B10 (A-3) and B10 re-checks
   its optimum (A-5). Part B reuses Part A tools: the automatic binning rule, the off-resonance method of the
   continuum priors; its low-count merge rule is a B5 option (section 7). The old fakeD factors 0.87 / 1.0 are obsolete; fakeD is a free
   normalization in the new tuning.
-- **Part C** (`PLAN_C_KL_CHECK.md`): K_L is a global effect, not a parameter of the BBbar model (design topic 1;
+- **Part C** (`PART_C_KL.md`): K_L is a global effect, not a parameter of the BBbar model (design topic 1;
   `BBBAR_MODEL.md`, section 1.4). C1 runs before B6; a C3 correction is a fixed input of B6, B8 and the SR fit.
   A C3 correction also means redoing the D_M-sideband and off-resonance inputs (5a continuum priors; Part A,
   A-6); C2 runs only if C1 says K_L matters. Carried to Part C: the inclusive D-decay composition (also relevant for H3), the cached D-decay table, the

@@ -1,4 +1,4 @@
-"""Loading and objectives of the BBbar tuning (M6.1, docs/B1_MODEL_CODE_REVIEW.md, section 3.6), shared by the
+"""Loading and objectives of the BBbar tuning (M6.1; docs/BBBAR_FIT.md, section 2.7), shared by the
 tuning (scripts/5_BBbkg_tuning.py) and the propagation of the c (scripts/5b_BBbkg_c_propagation.py).
 
 Two halves:

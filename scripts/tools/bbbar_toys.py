@@ -1,6 +1,6 @@
 """Source model of the decay-line corrections c and its toys (step B1 model code, point M4).
 
-Decisions (docs/B1_MODEL_CODE_REVIEW.md, section 3.4, all 2026-12-02):
+Decisions (docs/BBBAR_FIT.md, section 8; records: docs/DECISIONS_LOG.md, M4.1-M4.5, all 2026-12-02):
   M4.1 (b)  every c is a linear expression in named, independent sources, frozen at the nominal
             construction; written by pdg_match.py (`c_source_tables`: csv_output/b_mode_c_sources.csv and
             b_mode_c_source_list.csv); a per-row step clips c at 0; tau rows are R x partner.
@@ -37,7 +37,7 @@ COMMON_JSON = os.path.join(ROOT, 'Samples', 'dec', 'c_common_sources.json')
 DRAWN = ('yes', 'inputs', 'ratio')
 
 # --------------------------------------------------------------------------------------------
-# Common components (M4.2). Values checked on 2026-12-02 (docs/B1_MODEL_CODE_REVIEW.md, 3.4).
+# Common components (M4.2). Values checked on 2026-12-02 (docs/BBBAR_FIT.md, section 8.3).
 # --------------------------------------------------------------------------------------------
 # 1. BaBar 2011 D(*)Dbar(*)K (arXiv:1011.3929), Table III columns (i) detection/PID and (j) D(*), K_S
 #    branching fractions + B counting, sqrt(i^2 + j^2) / BF per mode; S042.266 and S041.332 also average
@@ -251,7 +251,7 @@ def write_common_json(path=COMMON_JSON, table=None):
     entries, sources = pm.c_source_tables(table)
     comps = build_common_components(entries, sources, table)
     doc = dict(meta=dict(written_by='scripts/tools/bbbar_toys.py (write_common_json)',
-                         decisions='docs/B1_MODEL_CODE_REVIEW.md, section 3.4, M4.2 (2026-12-02)',
+                         decisions='docs/BBBAR_FIT.md, section 8.3; record: docs/DECISIONS_LOG.md, M4.2 (2026-12-02)',
                          units='acts_on: relative size of the component, as a fraction of the value of the '
                                'source it acts on; carve: taken out of that source; add: on top; merge: the '
                                'sources become one; pair: B0/B+ copies share their common part'),
@@ -586,13 +586,13 @@ if __name__ == '__main__':
 
 # ============================================================================================
 # M5: propagation through the linearized tuning into eigen-NPs (decisions of 2026-12-02,
-# docs/B1_MODEL_CODE_REVIEW.md, section 3.5)
+# docs/BBBAR_FIT.md, section 9; records: docs/DECISIONS_LOG.md, M5.1-M5.5)
 # ============================================================================================
 # M5.4 S1: sources kept out of the rotation (they also act in the SR fit; B10 may tie them to its NPs)
 NAMED_SOURCE_COMPONENTS = ('f00_fpm', 'D_Kpipi', 'D0_modes', 'Dstp_D0pi', 'Dst0_modes', 'Ds_KKpi')
 _DLNU = {-411, -413, -421, -423}
 KEEP_FRACTION, MAX_NPS = 0.99, 20         # M5.4 K1
-# piece-3 inclusive D_s constraint (docs/B1_PIECE3_REVIEW.md, point 3.2; scripts/mc_truth/p32_prior_scan.py):
+# piece-3 inclusive D_s constraint (docs/BBBAR_MODEL.md, section 6.5; point 3.2; scripts/mc_truth/p32_prior_scan.py):
 # D_s+ X = M_s + N2 r_s (U_s + f_s P), % of B decays; f_s central 0.2 (N2 = 0.93 for B0), range 0-0.4
 RS_INPUTS = {511: dict(U_s=3.972, P=8.16), 521: dict(U_s=3.959, P=7.43)}
 RS_FS, RS_N2 = 0.2, 0.93
@@ -834,7 +834,7 @@ def write_np_outputs(prop, nps, model, path_json, path_csv, config=None, date=No
     def sparse(u):
         return {model.names[i]: float(u[i]) for i in np.flatnonzero(np.abs(u) > 1e-9)}
     doc = dict(meta=dict(written_by='scripts/tools/bbbar_toys.py (write_np_outputs)', date=date,
-                         decisions='docs/B1_MODEL_CODE_REVIEW.md, section 3.5 (M5.1-M5.5, 2026-12-02)',
+                         decisions='docs/BBBAR_FIT.md, section 9; record: docs/DECISIONS_LOG.md, M5.1-M5.5 (2026-12-02)',
                          source_model=fingerprint(model), n_sources=len(model.names), config=config or {},
                          convention='each NP is the truth minus the prediction of the SR comb + hadB '
                                     'templates for its source direction u at +1 sigma (linear, symmetric)'),

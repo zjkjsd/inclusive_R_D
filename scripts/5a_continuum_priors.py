@@ -1,5 +1,5 @@
 """Continuum (qq) priors from the off-resonance sample, measured once per region cut and stored for fast use
-(proposal of the user, 2026-12-03; docs/B1_MODEL_CODE_REVIEW.md, section 3.5, M5 addendum).
+(proposal of the user, 2026-12-03; docs/BBBAR_FIT.md, section 2.6; record: docs/DECISIONS_LOG.md, M5-continuum).
 
 For every region (charge x BDT cut) and lepton channel it compares off-resonance data with off-resonance MC with
 Part A's machinery (bdt_cut_optimization: load_candidates with the beam-energy correction to the Y(4S) energy,

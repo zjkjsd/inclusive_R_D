@@ -1,4 +1,4 @@
-"""Tests of the BBbar tuning (step B1 model code, M6; docs/B1_MODEL_CODE_REVIEW.md, section 3.6): the Minuit fit
+"""Tests of the BBbar tuning (step B1 model code, M6; docs/BBBAR_FIT.md, section 14): the Minuit fit
 (bbbar_fit.minuit_fit), the joint e + mu objective and the loaders' binning (scripts/tools/bbbar_io.py), the tuning
 script (scripts/5_BBbkg_tuning.py) end to end on synthetic samples, and the weight helper
 bbbar_model.tuned_weights against the objective. No ntuples are read (Belle II rule).

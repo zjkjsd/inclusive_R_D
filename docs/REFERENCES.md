@@ -1,16 +1,16 @@
 # References
 
-*Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10; step B1 is the former B0, the decay-table step); the Part B design pieces are now "design topics"; the old plan was split into PLAN_A/B/C.*
+*Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Register of the documents that decided something in Part B (step B1) of the analysis
-(`docs/PLAN_B_BBBAR_MODEL.md`, `docs/B1_PIECE1_REVIEW.md`) and in the review files (`docs/B1_PIECE2_REVIEW.md` and its dated record `docs/B1_PIECE2_RECORD.md`,
-`docs/B1_PIECE3_REVIEW.md`, `docs/B1_PIECE4_REVIEW.md`, `docs/B1_MODEL_CODE_REVIEW.md`). In the "Decisions" columns, "piece N: N.x" is
-point N.x of step B1 piece N; labels such as P1–P7, G3, D1 and M2 are decisions of the piece-2 review
-(`docs/B1_PIECE2_REVIEW.md`), except "M2-e" (SL/ME reply row) and "M2 open item 1" (PYTHIA manual row), which
-refer to point M2 of the step-B1 model code (`docs/B1_MODEL_CODE_REVIEW.md`; M2-e = its item (e), the gap nuisances). **Only critical references:** a document enters when a decision or a correction value
+Register of the documents that decided something in Part B (step B1) of the analysis. The decisions are
+recorded in `docs/DECISIONS_LOG.md` under the ids given in the "Decisions" columns; the current values are in
+`docs/DECAY_TABLE_AND_PDG.md` and `docs/BBBAR_MODEL.md`. In the "Decisions" columns, "piece N: N.x" is
+point N.x of step B1 piece N; labels such as P1–P7, G3, D1 and M2 are decisions of piece 2 (in the log: "P1
+(piece 2)", "D1 (piece 2)", "piece-2 M2"), except "M2-e" (SL/ME reply row) and "M2-pythia" (PYTHIA manual row,
+formerly "M2 open item 1"), which are entries of point M2 of the step-B1 model code (M2-e = the gap nuisances). **Only critical references:** a document enters when a decision or a correction value
 rests on what it says beyond the PDG average (a number, a definition, a correction of the listing).
 Papers that only appear as inputs of a PDG average, or that were read as background, are not listed;
-the PDG identifier in the review file is enough for them.
+the PDG identifier in `docs/DECAY_TABLE_AND_PDG.md` or `docs/DECISIONS_LOG.md` is enough for them.
 
 Created 2026-11-18. Identifiers (arXiv, journal, INSPIRE, PDG document id) taken on 2026-11-18 from
 the pdgapi.lbl.gov listings and the INSPIRE API.
@@ -42,7 +42,7 @@ in a private place. The version is the one printed in the document, not the one 
 | Review of Particle Physics (PDG), B⁰ and B⁺ branching fractions | 2026 edition | `pdg` package, cached in `Samples/dec/pdg_bf_B_2026.json`; listings with footnotes at `https://pdgapi.lbl.gov/listings/<id>` | every c of piece 2 |
 | Belle II decay file | release 08 (MC16) | `Samples/dec/DECAY_BELLE2_rel08.DEC`, `Samples/dec/evt_rel08.pdl` | BF_MC; all line numbers |
 | Belle II EvtGen patch `evtgen-02-00-01-avoid-double-counting.patch` | applied in belle2/externals `Makefile.targets` since 2021-03-17 (EvtGen R02-00-01) | `https://github.com/belle2/externals`, `patches/` | piece 1 (exclusive vs PYTHIA), P5: PYTHIA redecays a B whose first-generation daughters equal, as a set, any non-PYTHIA line of its table (zero-BF lines included) |
-| PYTHIA 8 manual, ParticleDecays, "Modes for Matrix Element Processing" | read 2026-11-30 from the htmldoc of a GitHub mirror (github.com/mortenpi/pythia8, version not stated; pythia.org redirects to pythia8.web.cern.ch, not reachable) | `htmldoc/ParticleDecays.html` | M2 open item 1, decay-file issue 6e: meMode 42–50 random multiplicity ≥ code − 40, 62–70 fixed multiplicity code − 60 |
+| PYTHIA 8 manual, ParticleDecays, "Modes for Matrix Element Processing" | read 2026-11-30 from the htmldoc of a GitHub mirror (github.com/mortenpi/pythia8, version not stated; pythia.org redirects to pythia8.web.cern.ch, not reachable) | `htmldoc/ParticleDecays.html` | M2-pythia, decay-file issue 6e: meMode 42–50 random multiplicity ≥ code − 40, 62–70 fixed multiplicity code − 60 |
 
 ## 3. Publications
 
@@ -78,6 +78,6 @@ in a private place. The version is the one printed in the document, not the one 
 ## 4. Adding a row
 
 Add a row when a document decides something: identifiers from INSPIRE or the PDG listing, the
-version printed in the document, the date read, the decision labels as in the review file, and the
+version printed in the document, the date read, the decision labels as in `docs/DECISIONS_LOG.md`, and the
 numbers taken with page or table. Remove a row if the decision it supported is replaced and nothing
 else rests on it.

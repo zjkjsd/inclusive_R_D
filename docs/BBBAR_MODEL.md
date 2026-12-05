@@ -1,11 +1,12 @@
 # The BBbar background model (comb + hadB)
 
-Last updated: 2026-12-05 (created from PLAN_B sections 3-4, B_DESIGN_REVIEW, B1_PIECE3/4_REVIEW, B1_MODEL_CODE_REVIEW M1-M3, B2_COMPOSITION_REVIEW); 2026-12-05: expected σ from the joint e + μ fit; mismatch fixes
+Last updated: 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"); 2026-12-05: expected σ from the joint e + μ fit; mismatch fixes; general terms moved to `docs/README.md`
 
 **How to read this file.** It says *what the model is*: its scope, the regions and components it acts on,
 the composition of the background, the model classes, the per-line corrections c, every parameter with its
 evidence, the truth inputs, the code and the closure checks. Big-picture tables first, then numbered sections
-by topic, details last in each section. Terms and abbreviations are defined in section 2.1. Status labels (DONE, AGREED, STATED, PROPOSED, OPEN) as in
+by topic, details last in each section. General terms (regions, comb, hadB, exclusive / PYTHIA, c, N₁, N₂, BCS, ...)
+are defined once in `docs/README.md`, "Terms used everywhere"; the model-specific terms in section 2.1. Status labels (DONE, AGREED, STATED, PROPOSED, OPEN) as in
 `docs/README.md`. Point ids (3.2, 4.3, M2-a, B2.6, ...) label the dated record of each decision in
 `DECISIONS_LOG.md`. Elsewhere: steps and status of Part B → `PART_B_PLAN.md`; how c is derived →
 `DECAY_TABLE_AND_PDG.md`; how the fit uses the model, σ_c propagation, eigen-NPs → `BBBAR_FIT.md`; MC
@@ -128,7 +129,7 @@ This section says what that rule is, which events it touches, and what it delibe
   one can shift the others). Multiplying is exact when each parameter is attached to one step of the decay
   chain, because the generator multiplies the probabilities of those steps; a parameter defined by an
   event-level property shared by several steps (e.g. "has a true K_L") is only an approximation.
-- Global effects are corrected globally, not inside this model: K_L in Part C (`docs/PLAN_C_KL_CHECK.md`),
+- Global effects are corrected globally, not inside this model: K_L in Part C (`docs/PART_C_KL.md`),
   form factors and lineshapes in one global weight set at B10 (point 4.8, section 6.14). The model holds only
   what is specific to comb + hadB: the B decays that make the D and the lepton.
 
@@ -211,16 +212,15 @@ components it describes. MC categories in general: `ANALYSIS_CONTEXT.md`, sectio
 
 | Term | Meaning |
 |---|---|
-| comb | `bkg_combinatorial`: true D and true ℓ from *different* B mesons of the same BB̄ event; two B decays to model, the **D side** (B that made the D) and the **ℓ side** (B that made the lepton) |
-| hadB | `bkg_hadronicB_secondaryL`: true D and true ℓ from *one* hadronic B decay, the ℓ from a secondary charm decay; one B decay to model (the "D side" in code) |
+| D side / ℓ side | the B decays the model weights: comb has two, the **D side** (the B that made the D) and the **ℓ side** (the B that made the lepton); hadB has one, its single B (the "D side" in code). comb, hadB themselves: `docs/README.md` |
 | target | comb + hadB (AGREED) |
 | contamination | everything else in a control region: Dτν, D\*τν, D\*\*τν, Dℓν, D\*ℓν, D\*\*ℓν + gap, fakeD, continuum, fakeL, fakeTracks (AGREED) |
 
-**Terms used in this file.** Physics terms first, then abbreviations and labels.
+**Terms used in this file.** Physics terms first, then abbreviations and labels. General terms (exclusive /
+PYTHIA, BCS, ROE, Asimov fit, f₊₋ / f₀₀, SLME, TDTl, point ids): `docs/README.md`.
 
 | Term | Meaning |
 |---|---|
-| exclusive / PYTHIA decay | a B decay generated from an explicit decay-file line with its own BF / by PYTHIA from the inclusive quark-level lines (section 4.0) |
 | measured / unmeasured line | exclusive line with / without a PDG measurement of its final state; unmeasured = PDG class `none` or `limit` in `csv_output/b_mode_pdg_table.csv` (section 4.0) |
 | lower / upper vertex | in b → c W⁻, the *lower-vertex* charm is the c from b → c; the *upper-vertex* charm comes from W⁻ → c̄s (double charm, b → cc̄s) |
 | wrong-sign D | a D made from the upper-vertex c̄ (a B̄ giving a D̄⁰ or D⁻); its rate measures double charm (sections 6.2, 6.5) |
@@ -229,20 +229,13 @@ components it describes. MC categories in general: `ANALYSIS_CONTEXT.md`, sectio
 | transfer | ratio of a region's comb + hadB yield to that of CC-comb (sections 3.3, 3.4) |
 | transfer term | u × D(CC-comb, SR): the part of the SR uncertainty for composition differences the parameters do not follow (section 3.3; `PART_B_PLAN.md`, `BBBAR_FIT.md`) |
 | rate-conserving | a parameter that moves rate between classes of one B flavor without changing their total BF (section 1.5) |
-| c, kinds of c | c = BF_PDG / BF_MC of one exclusive line (section 5.2). Kinds (`how` column): exact (the line's final state measured), product (product of measured BFs of a decay chain), node (remainder of a measured total after its other lines), nonres (a measured non-resonant part), isospin (from the isospin partner row), external (LHCb or Belle II value not in PDG), override (external target such as HFLAV replaces the PDG value), τ ratio (R × light-lepton partner), half_limit (limit/2 for a line above its PDG limit), veto (c = 0). Details: `DECAY_TABLE_AND_PDG.md` |
+| kinds of c | where the c of a line comes from (c itself: `docs/README.md`; as a weight: section 5.2). Kinds (`how` column): exact (the line's final state measured), product (product of measured BFs of a decay chain), node (remainder of a measured total after its other lines), nonres (a measured non-resonant part), isospin (from the isospin partner row), external (LHCb or Belle II value not in PDG), override (external target such as HFLAV replaces the PDG value), τ ratio (R × light-lepton partner), half_limit (limit/2 for a line above its PDG limit), veto (c = 0). Details: `DECAY_TABLE_AND_PDG.md` |
 | `mode_key` | the signed daughter set of a decay, the lookup key into the PDG table (section 4.2) |
 | `dmID` | \|product of the daughter PDG codes\|, key of the old reweighting (section 4.2) |
-| TDTl | true D and true lepton (category `bkg_other_TDTl`: such candidates in no other category) |
-| BCS | best-candidate selection (one candidate per event: minimum `B_D_ReChi2`) |
-| ROE | rest of event (tracks and clusters not used by the candidate) |
-| Asimov fit | fit to the MC expectation itself, without fluctuations; gives the expected σ |
-| f₊₋ / f₀₀ | ratio of B⁺B⁻ to B⁰B̄⁰ production at the Υ(4S) |
 | φπ rescaling | the common normalization of D_s BFs measured relative to D_s → φπ (a source of the c toys) |
-| SLME | Belle II semileptonic and missing-energy working group |
 | xwiki | the Belle II wiki page with the recipe for B → X_cℓν rates in generic MC (section 5.3) |
 | LLSW | Leibovich-Ligeti-Stewart-Wise form factors of B → D\*\*ℓν |
 | Goity-Roberts | the model of the decay file's non-resonant D(\*)πℓν lines |
-| point ids (3.4, 4.7, M2-a, M5, M6.7, B2.6, P7, ...); piece 2-5; design topic 1-7 | labels of the dated decision records in `DECISIONS_LOG.md`; B1-B10 are the steps of Part B (`PART_B_PLAN.md`) |
 
 ### 2.2 Regions (user, 2026-12-01; B2.1 AGREED and DONE; record: DECISIONS_LOG.md, B2.1)
 

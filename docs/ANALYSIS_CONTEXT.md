@@ -1,18 +1,31 @@
 # Analysis Context: Inclusive R(D±) Measurement
 
-*Naming: Regions renamed 2026-12-01: SR, CC-comb (former comb CR), WC-tight (former WC with the SR cut), WC-comb (former WC); RS is now CC.*
+Last updated: 2026-12-05 (reorganization: the old BBbar reweighting, old priors and the old BDT sideband replaced
+by links to `BBBAR_MODEL.md`, `BBBAR_FIT.md` and the current regions; luminosities added)
 
-This file summarizes the analysis strategy, event categorization, fit model,
-and validation plan for the inclusive-tagging R(D±) measurement at Belle II
-(Proc16 + Prompt16 data, MC16rd, `light-2505-deimos`, Run 1 + Run 2,
-approximately 490 fb⁻¹ total). The next major production update is expected
-to use `light-2607-kasei`.
-**Before that reprocessing, read `docs/NEXT_REPROCESSING.md`**: it lists the
-variables that must be added to the ntuples.
-It is meant as a map for anyone (including future me) picking the repo back
-up after a break.
+**How to read this file.** It is the physics context of the analysis: the analysis flow, the MC event
+categories, the fit model and variables, the order of corrections, the control regions, a map of the repository
+and the working conventions. It is meant as a map for anyone (including future me) picking the repository back
+up after a break. Details live elsewhere and are linked, not repeated: the SR cut → `PART_A_SR_CUT.md`; the
+BBbar background model → `BBBAR_MODEL.md`; its fit → `BBBAR_FIT.md`; the plan of Part B → `PART_B_PLAN.md`;
+region and step names, status labels → `README.md`.
+
+## Summary
+
+- **Measurement.** Inclusive-tagging R(D±) at Belle II: signal B⁰ → D⁻τν with D⁺ → K⁻π⁺π⁺; the other B is not
+  reconstructed (rest of event only).
+- **Data.** Proc16 + Prompt16 data, MC16rd, `light-2505-deimos`: run1 ≈ 365/fb, run2 (partial) ≈ 125/fb,
+  total ≈ 490/fb; the generic MC is 4 × the data luminosity (STATED; `PART_B_PLAN.md`, section 2). The next
+  major production is expected to use `light-2607-kasei`. **Before that reprocessing, read
+  `docs/NEXT_REPROCESSING.md`**: it lists the variables that must be added to the ntuples.
+- **Selection.** A four-class BDT; the signal region (SR) is `lgb_tight` → best-candidate selection (BCS) →
+  D_M signal window.
+- **Fit.** 2D binned likelihood fit of M²_miss × p_D_l with `pyhf` / `cabinetry`.
+- **Main analysis-specific correction.** The BBbar background (comb + hadB) model, tuned in control regions.
 
 ## 1. Analysis Flow
+
+*Context.* From the reconstruction to the yield fit, in the order the work is done.
 
 1. **Event reconstruction** (`Recon_scripts/`)
    - `B_sig`: 4 final-state particles, no slow pion — `D± -> K∓ π± π±`
@@ -31,19 +44,23 @@ up after a break.
      combinatorial) trained on continuum-suppression + D/B kinematic
      variables (`scripts/2_LightGBM_Tuner.py`, `scripts/4_LightGBM_Multiclass_Training.py`).
    - Final event selection cuts on the BDT output probabilities
-     (`sig_prob`, `fakeD_prob`, `continuum_prob`, `combinatorial_prob`).
+     (`sig_prob`, `fakeD_prob`, `continuum_prob`, `combinatorial_prob`): the SR cut `lgb_tight`, then the
+     BCS, then the D_M signal window (DONE; `PART_A_SR_CUT.md`, sections 2-3).
 4. **MC validation in data control regions**
    - Apply Belle II–recommended corrections first (see §4).
    - Where data/MC discrepancies remain large, derive analysis-specific
-     corrections (BBbar background reweighting is the main one so far).
+     corrections (the BBbar background model is the main one so far; `BBBAR_MODEL.md`).
 5. **Systematics evaluation**
    - MC statistics, continuum background normalization, D**ℓν and gap-mode
      modeling, D*τν and D**τν feed-down, BBbar background modeling.
 6. **Yield extraction**
    - 2D binned likelihood fit with `pyhf`, using `cabinetry` for workspace
-     handling (see §4).
+     handling (see §3).
 
 ## 2. Event Category Definitions
+
+*Context.* Every MC candidate is put into one truth category; the templates of the fit and the BBbar model are
+built on these categories.
 
 Categories are built by `utilities.classify_mc_dict()` and labeled via
 `DecayMode_new`. Definitions:
@@ -82,62 +99,64 @@ Categories are built by `utilities.classify_mc_dict()` and labeled via
       actually a hadronic B decay such as `B -> D D(s) X` where one of the
       charm mesons decays semileptonically (`D -> K ℓν`) and that
       *secondary* lepton is the one used in the B_sig reconstruction.
+    - `bkg_other_TDTl`, `bkg_other_signal` — catch-alls for true-D candidates in no other category;
+      `bkg_other_TDTl` must be empty in the BBbar tuning (`BBBAR_FIT.md`, section 2.3).
 
-These last two ("BBbar background") are the categories re-weighted by
-`5_BBbkg_weights_optuna_minuit.py`, further split by
-`utilities.reweight_BBbar_background()` into:
-
-- `BBbar_semileptonic`
-- `BBbar_measured_hadronic` (dmID appears in `measured_pdg_list`, with a
-  PDG-branching-fraction correction applied)
-- `BBbar_unmeasured:2-body` … `BBbar_unmeasured:5+-body` (n-body counted
-  from `combinatorial_vars_D` / `_ell`, capped at 5+)
-
-An optional many-to-one **mode replacement** (`hadronicB_replacement_map`)
-merges some non-resonant 3-/4-body unmeasured modes into resonant 2-body
-states (e.g. `Ds D ππ -> Ds D1`) before the weight tuning, preserving total
-yield via an `(N_old + N_new)/N_new` rescaling of the surviving mode.
+`bkg_combinatorial` and `bkg_hadronicB_secondaryL` (short: comb and hadB) form the **BBbar background**. It is
+described by the BBbar background model: each B decay that made the D or the lepton is put into a *model class*
+and weighted by the fixed PDG correction c of its decay-file line times a few class parameters
+(`BBBAR_MODEL.md`: scope and components in sections 1-2, model classes in section 4, weights in section 5,
+parameters in section 6). The previous reweighting (`utilities.reweight_BBbar_background`: classes by `dmID`,
+n-body classes, mode replacement) is deprecated (`BBBAR_MODEL.md`, sections 1.2 and 8).
 
 ## 3. Fit Model
+
+*Context.* The SR fit that extracts the yields, and the upstream BBbar tuning fit that feeds it.
 
 - **Variables:** `B0_recMissM2` (missing mass squared, `M²_miss`) and
   `p_D_l` (`|p*_D| + |p*_ℓ|`, scalar sum of D and lepton CM-frame momenta).
 - **Templates:** 2D histograms built per MC category (see §2).
 - **Yield extraction:** binned likelihood fit with `pyhf`
   (`fitting.create_workspace`, `create_templates_new`), fit executed via
-  `cabinetry`/`iminuit` (`fitting.pyhf_utils`, `toy_utils`).
-- **BBbar background weight tuning** (a separate, upstream step feeding the
-  main fit): joint 2D Poisson-deviance minimization
-  (`scripts/5_BBbkg_weights_optuna_minuit.py`), using Optuna (TPE sampler +
-  `MedianPruner`) for global exploration, then `iminuit`
-  MIGRAD/HESSE/MINOS for the local refinement and uncertainties. The
-  fit-bin mask is built once from raw unweighted MC support
-  (`build_fixed_fit_mask`) and held fixed throughout.
+  `cabinetry`/`iminuit` (`fitting.pyhf_utils`, `toy_utils`). The current SR fit notebook is a preliminary
+  reference, not a template (`PART_B_PLAN.md`, section 12, item 8).
+- **BBbar background tuning** (a separate, upstream step feeding the main fit): `scripts/5_BBbkg_tuning.py`
+  fits the 13 model parameters and 10 normalizations of the other components jointly in CC-comb and WC-comb
+  (e and μ, D_M window and sidebands) with a Poisson likelihood, Barlow-Beeston-lite and priors; the result
+  reaches the SR fit as weights plus eigen-NPs (`BBBAR_FIT.md`: setup in "Big picture", likelihood in section
+  3, propagation into the SR in section 9).
 
 ## 4. Correction Order
+
+*Context.* Which corrections are applied to the MC, and in which order.
 
 1. Start from Belle II collaboration-recommended corrections
    (`b2help-recommendation`): track momentum scale & energy loss, PID
    efficiency/fake-rate tables (`utilities.apply_pid_corrections`).
-2. Layer on analysis-specific corrections where data/MC discrepancies
-   persist after step 1:
-   - BBbar background reweighting (in active development; several tuning
-     trials so far — see slides for weight ranges and χ²/ndf history).
-   - FakeD and continuum normalization corrections are being investigated
-     next (candidate `normsys` priors already exist for both: fakeD
-     ±3.5% from the D-mass sideband, continuum ±15% from the
-     `4S_offres` sample).
+2. Global corrections that act on every component: a K_L correction if the Part C check needs one
+   (`PART_C_KL.md`); form-factor (HAMMER) and lineshape (MCAmbulance) weights at step B10
+   (`BBBAR_MODEL.md`, section 6.14).
+3. Analysis-specific corrections where data/MC discrepancies persist:
+   - The BBbar background model (comb + hadB), tuned in CC-comb and WC-comb (`BBBAR_MODEL.md`,
+     `BBBAR_FIT.md`; status: `PART_B_PLAN.md`).
+   - FakeD and continuum normalizations. In the BBbar tuning, fakeD from BB̄ is a free normalization per
+     region and channel, fixed by the D_M sideband terms, and every qq̄ event has a normsys whose width and
+     shape term come from off-resonance data per region and channel (`BBBAR_FIT.md`, sections 2.5-2.6). At the
+     SR cut, Part A measures data/MC = 1.000 ± 0.004 in the D_M sidebands and 1.07 ± 0.03 off resonance
+     (`PART_A_SR_CUT.md`, section 5). The old candidate priors (fakeD ±3.5 % from the D-mass sideband,
+     continuum ±15 % from `4S_offres`) predate the current cuts and are not used.
 
 ## 5. Validation Plan / Control Regions
+
+*Context.* Regions where one component dominates, so that data can check the MC.
 
 | Region | Purpose |
 |---|---|
 | `q² < 3` (inverse D* veto excluded) | `B -> D ℓν` dominant — checks core fit variables |
 | D* veto region (`0.135 < ΔM_D* < 0.145`) | `B -> D* ℓν` dominant |
-| Υ(4S) off-resonance sample | Continuum background modeling |
-| BDT combinatorial-enhanced sideband (`combinatorial_prob>0.6, sig_prob<0.1, fakeD_prob<0.1, continuum_prob<0.4`) | BBbar background modeling (its successor in Part B is the region CC-comb, correct charge with the cut `lgb_comb`; `docs/PLAN_B_BBBAR_MODEL.md`) |
-| Wrong-charge (WC) lepton/D reconstruction sample | Independent cross-check of BBbar background weights derived from the BDT sideband (in Part B: WC-comb, wrong charge with `lgb_comb`; WC-tight, wrong charge with the SR cut `lgb_tight`, data blind until step B9) |
-| D-mass (`m(Kππ)`) sidebands | FakeD modeling / normalization |
+| Υ(4S) off-resonance sample | Continuum background modeling (Part A; continuum priors of the BBbar tuning) |
+| D-mass (`m(Kππ)`) sidebands | FakeD modeling / normalization (Part A; fakeD normalizations of the BBbar tuning) |
+| BBbar background control regions: CC-comb, WC-comb, WC-tight | BBbar background modeling. CC-comb (correct charge, `lgb_comb` → BCS) and WC-comb (wrong charge, same cut) tune the model; WC-tight (wrong charge, `lgb_tight`) only checks it, data blind until step B9. Definitions: `BBBAR_MODEL.md`, section 2.2; cuts: section 2.3 |
 
 Known open issues surfaced during validation (see slides for details):
 Ecms/experiment-level data-MC discrepancies in several run1/run2
@@ -148,6 +167,8 @@ pending an updated MC16rd table (expected summer 2026).
 
 ## 6. Repository Map
 
+*Context.* Where things are. The files of Part B by step: `PART_B_PLAN.md`, section 17.
+
 | Path | Role |
 |---|---|
 | `Recon_scripts/1_Reconstruction_test.py`, `2_Reconstruction.py` | basf2 steering scripts, signal-side + ROE/tag-side reconstruction, e and μ channels, includes wrong-charge reconstruction for `4S` energy |
@@ -155,14 +176,17 @@ pending an updated MC16rd table (expected summer 2026).
 | `scripts/2_LightGBM_Tuner.py` | Optuna/LightGBMTunerCV tuning for the binary off-resonance data/MC check; currently does not tune the final four-class classifier |
 | `scripts/3_LightGBM_Binary_Training.py` | Binary data/MC BDT (off-resonance validation) |
 | `scripts/4_LightGBM_Multiclass_Training.py` | Final 4-class signal-selection BDT training |
-| `scripts/5_BBbkg_weights_optuna_minuit.py` | BBbar background weight tuning (Optuna + iminuit joint 2D Poisson fit) |
-| `scripts/tools/utilities.py` | Shared library: variable lists, MC classification (`classify_mc_dict`), corrections, MVA/BCS, BBbar reweighting, decorrelation study |
+| `scripts/5_BBbkg_tuning.py`, `5a_continuum_priors.py`, `5b_BBbkg_c_propagation.py` | BBbar tuning, its continuum priors, the σ_c propagation into the SR (`BBBAR_FIT.md`, section 13) |
+| `scripts/tools/utilities.py` | Shared library: variable lists, MC classification (`classify_mc_dict`), corrections, MVA/BCS, the deprecated old BBbar reweighting, decorrelation study |
+| `scripts/tools/bbbar_model.py`, `bbbar_fit.py`, `bbbar_io.py`, `bbbar_toys.py`, `decay_table.py`, `pdg_match.py` | BBbar background model, fit, loaders, σ_c toys, decay table and PDG comparison (`BBBAR_MODEL.md`, section 8; `BBBAR_FIT.md`, section 14; `DECAY_TABLE_AND_PDG.md`) |
 | `scripts/tools/fitting.py` | Template/workspace construction for `pyhf`, D-mass fit, `pyhf_utils`, `toy_utils` |
 | `scripts/tools/plotting.py` | Plotting helpers (`mpl` class, PID heatmap, fit projections) |
-| `scripts/tools/bdt_cut_optimization.py` | BDT working-point optimization |
+| `scripts/tools/bdt_cut_optimization.py` | BDT working-point optimization (`PART_A_SR_CUT.md`) |
 | `Notebooks/` | MC-truth checks, PID studies, BDT sample preparation, fit examples, and data/MC control-region plots |
 | `Fit_toys/` | Toy-fit workflow and example `pyhf` workspaces |
-| `BBbkg_weights/` | Small, selected BBbar reweighting results retained for downstream use |
+| `BBbkg_weights/` | BBbar tuning outputs (tuning JSON, c-NP JSON, continuum priors) and, as record, the old `best_bbbar_weights_*.json` |
+| `Samples/dec/`, `csv_output/` | Committed decay-file, PDG and model inputs; aggregated tables |
+| `Old_scripts/` | Superseded scripts, e.g. the old BBbar tuning `5_BBbkg_weights_optuna_minuit.py` |
 
 ## 7. Decisions Pending
 
@@ -172,9 +196,9 @@ pending an updated MC16rd table (expected summer 2026).
 
 ## 8. Open Questions
 
-- Is the BBbar background, after reweighting, adequate for a `pyhf` fit to
-  data (i.e. do the tuned weights generalize beyond the BDT sideband they
-  were fit in, given the WC-sample cross-check currently underperforms)?
+- Does the BBbar background model, tuned in CC-comb and WC-comb, predict the SR well enough for a `pyhf` fit
+  to data? It is tested by cross-predictions and the WC-tight check (`PART_B_PLAN.md`, section 13); the first
+  tuning on data (2026-12-04) was not usable and is to be rerun (`BBBAR_FIT.md`, section 11).
 - Are the remaining systematics (MC statistics, D**ℓν/gap-mode modeling,
   D*τν/D**τν feed-down, fakeD/continuum normalization) small enough for
   the final fit, or do they need further reduction first?
@@ -183,25 +207,20 @@ pending an updated MC16rd table (expected summer 2026).
 
 - **Run/channel parameterization:** offline work is generally evaluated for
   `run1`/`run2` and `e`/`mu`. New reusable stages should expose these choices
-  rather than silently hard-coding one combination; see `parse_arguments()`
-  in `scripts/5_BBbkg_weights_optuna_minuit.py` for an example.
-- **Category names are interfaces:** strings such as
-  `BBbar_measured_hadronic`, `BBbar_unmeasured:2-body`, and `bkg_fakeD` are
-  dictionary keys shared by classification, reweighting, and workspace code.
-  Rename them only as a coordinated migration. Missing weight-map entries can
+  rather than silently hard-coding one combination; see the `--runs` and `--channels` options of
+  `scripts/5_BBbkg_tuning.py` for an example.
+- **Category names are interfaces:** strings such as `bkg_fakeD` and `bkg_combinatorial` (`DecayMode_new`) and
+  the model classes of `bbbar_model.py` (`CLASSES`, `GROUPS`) are dictionary keys shared by classification,
+  weighting and workspace code. Rename them only as a coordinated migration. Missing weight-map entries can
   otherwise fall back to a weight of 1.
-- **Fixed weights are intentional:** `BBbar_semileptonic` and `bkg_fakeD`
-  are not free parameters in the current BBbar tuning. The fake-D correction
-  is run dependent; preserve that behavior when refactoring.
-- **The support mask is fixed:** `build_fixed_fit_mask()` derives supported
-  bins from unweighted MC once, before optimization. It must not be recomputed
-  from trial weights because doing so would make likelihood support depend on
-  the parameters being fitted.
+- **The support mask is fixed:** the fit mask comes from raw (unweighted) MC counts, not from trial weights;
+  recomputing it from the weights would make the likelihood support depend on the parameters being fitted
+  (`BBBAR_FIT.md`, section 2.2).
 - **Likelihood convention:** the iminuit cost is a Poisson deviance with
   `errordef = 1.0`. Preserve this convention when interpreting or extending
   HESSE/MINOS intervals.
-- **Physics constants are not cleanup targets:** PDG-code products,
-  `measured_pdg_norad`, and `hadronicB_replacement_map` encode decay-mode and
+- **Physics constants are not cleanup targets:** PDG-code products, the decay-table and PDG inputs in
+  `Samples/dec/`, and the old `measured_pdg_norad` and `hadronicB_replacement_map` encode decay-mode and
   branching-fraction decisions. Do not simplify or deduplicate them without
   validating the physics inputs.
 - **External paths are not portable:** grid locations and PID/systematics CSV

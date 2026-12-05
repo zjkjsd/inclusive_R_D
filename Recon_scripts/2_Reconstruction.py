@@ -234,7 +234,7 @@ if __name__ == "__main__":
     # (signed PDG code and number of daughters of the ancestor B, 10 daughter slots instead of 7;
     #  true four-vectors and MCAmbulance/HAMMER inputs for both B mesons; mcDaughter(0, M), keeping the
     #  present mcDaughter_0_M = daughterMCInvariantMass(0), the matched reco-D mass, under a new name:
-    #  decisions 4.7, 4.8 of docs/B1_PIECE4_REVIEW.md, sections 11-12).
+    #  docs/BBBAR_MODEL.md, section 7; records: docs/DECISIONS_LOG.md, 4.7-d, 4.8, 4.8-F3).
     # ============================================================================================
     Ancestor_info = []
     B_types = ['511','521']
