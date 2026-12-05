@@ -1,0 +1,346 @@
+# Part B plan: BBbar background control regions and the BBbar background model
+
+Last updated: 2026-12-05 (created from PLAN_B_BBBAR_MODEL, B_DESIGN_REVIEW, B2_COMPOSITION_REVIEW and the status parts of the B1 reviews)
+
+**How to read this file.** It is the *plan* of Part B: why the part exists, which steps (B1-B10) lead to
+the goal, what each step needs and produces, where each step stands, and what comes next. It holds no
+reference details: what the model is → `BBBAR_MODEL.md`; how every per-line correction c is derived →
+`DECAY_TABLE_AND_PDG.md`; how the model is fitted and its uncertainty propagated → `BBBAR_FIT.md`; the
+physics and MC categories → `ANALYSIS_CONTEXT.md`. Terms (comb, hadB, CC/WC, BCS, c, N₁, N₂,
+u, D) are defined in `BBBAR_MODEL.md`, section 2.1; status labels (DONE, AGREED, STATED, PROPOSED, OPEN) and the
+naming of steps, pieces and regions are in `docs/README.md`. Progress words (IMPLEMENTED = coded, not yet run
+cleanly; next; to do; not started; revisit = decided for now, to reopen at the step named) are used alongside
+these five labels and are not labels themselves. A decision appears once here, with its point id;
+the dated record (facts, options, reasons) is in `DECISIONS_LOG.md` under that id. Design-topic numbers (1-7)
+and item ids I1-I13 refer to the design-time review; their records are in `DECISIONS_LOG.md` too.
+
+## Summary
+
+- **Goal.** Predict the comb + hadB background in the signal region (SR) from control regions, with a
+  physics-based correction of the generator and an uncertainty the SR fit can use. The generator models this
+  background badly (mainly hadronic B decays with wrong or missing branching fractions and the PYTHIA "rest"),
+  so a single normalization uncertainty is not enough.
+- **How.** A model of the background by decay class (step B1) is tuned on data in two control regions
+  (CC-comb and WC-comb), checked in a third (WC-tight), and handed over to the SR fit as weights plus nuisance
+  parameters (B10). The CC-comb cut itself is re-optimized (B7) so that the region predicts the SR best.
+- **Where we are (2026-12-05).** The model, its code, the composition study, the σ_c propagation and the
+  tuning code are done (B1 pieces 1-4, M1-M6; B2). The first fit on data (2026-12-04) was not usable; the
+  code fixes M6.6-M6.8 are done. **Next: the analyst's rerun** of the tuning, then B4 (which parameters the
+  data can determine), B3 (why data and MC differ before the tuning) and C1 (K_L check), in parallel.
+- **What is not started.** B5-B10: the settings, the pre-tuning with model choice, the cut optimization, the
+  final tuning, the WC-tight check and the hand-over to the SR.
+
+## Big picture: steps B1-B10
+
+Order (AGREED, design topic 6): B1-B4 and C1 can run in parallel; then B5 → B6 (pre-tuning at the baseline
+CC-comb) → B7 (cut, MC only) → B8 (final tuning) → B9 → B10. If the model chosen at B6 fails in the new CC-comb
+at B8, one more iteration from B6. Step contents are PROPOSED unless marked.
+
+| Step | What it does | Needs | Produces | Status | Details |
+|---|---|---|---|---|---|
+| B1 | decay table, PDG comparison, model code: every B decay in a class, c ± σ_c, class weights, toys, propagation, tuning code | decay file, PDG; no data | `decay_table.py`, `pdg_match.py`, `bbbar_model.py`, `bbbar_toys.py`, `bbbar_fit.py`, `5_BBbkg_tuning.py` | pieces 1-4 DONE / AGREED; M1-M5 DONE; M6 IMPLEMENTED, fixes DONE 2026-12-05; open: analyst's rerun, piece 5 | section 3 |
+| B2 | composition: model-class shares in SR, CC-comb, its band, WC-comb, WC-tight; distances D(X, Y) | MC only (mode tables) | `bbbar_composition_{shares,distances,leverage}.csv` | DONE (rerun on 16 tables 2026-12-02); missing inputs PROPOSED | section 4 |
+| B3 | fingerprints of generator weaknesses H1-H3; diagnostics of the data/MC difference | MC + CR data (analyst runs) | diagnosis; candidate parameters | method AGREED; first input 2026-12-04; script not yet coded | section 5 |
+| B4 | Fisher model design (Use A): which parameters free, with prior, merged or fixed | MC only; committed 5b Fisher matrix | parameter list | method AGREED; next | section 6 |
+| B5 | settings of the tuning (fit model, regions, free/constrained/fixed, mask) | B4; tuning code | settings | code DONE (M6); settings to decide | section 7 |
+| B6 | pre-tuning at the baseline CC-comb: models simple → complex, cross-predictions, choice of model, u | MC + data; C1 done | chosen model, u, class set of D | not started | section 8 |
+| B7 | CC-comb cut optimization (Use B): the cut that best predicts SR comb + hadB | MC only (+ fakeD, continuum measurements) | new CC-comb cut | not started; target AGREED in principle | section 9 |
+| B8 | final tuning in the new CC-comb | MC + data | weights + covariance = SR prior | not started | section 10 |
+| B9 | WC-tight check of the frozen model | MC + data | pass / fail | not started | section 11 |
+| B10 | hand-over to the SR: replace Part A's comb placeholder, NPs in pyhf, re-check the SR optimum | B8 output; SR fit | SR templates and NPs | not started; to-do list collected | section 12 |
+
+Part C steps C1-C3 (K_L) belong to `PLAN_C_KL_CHECK.md`; C1 runs before B6 (section 16).
+
+## 1. Goal and why
+
+*Context.* Part A fixed the SR cut with a placeholder for the combinatorial background. Part B replaces that
+placeholder with a prediction that has a physical basis and an honest uncertainty.
+
+- **What the CC-comb region is for** (AGREED; `DECISIONS_LOG.md`, design topic 1): a BDT region rich in comb +
+  hadB, with other backgrounds, signal and normalization suppressed, whose comb + hadB comes from physics
+  sources similar to the SR (similar decay-class composition and a similar 2D distribution of the fit
+  variables). Today it is `lgb_comb` → BCS; B7 replaces the cut.
+- **How the SR uses it** (STATED; PROPOSED equivalence): if CC-comb is pure enough, it is a channel of a
+  simultaneous fit; otherwise a data/MC correction measured there is applied in the SR, with its uncertainty
+  as prior. Both give the same expected uncertainty if the prior keeps the correlations: one normsys per
+  eigenvector of the covariance, on all affected templates. The eigen-NPs exist (M5); the fit's role:
+  `BBBAR_FIT.md`, section 1.1.
+- **Plan-level reasons** (model-level reasons: `BBBAR_MODEL.md`, section 1.5):
+  - Judge CC-comb by the uncertainty of the SR prediction, not by its purity alone: it exists to predict the SR.
+  - Choose the cut on MC only: not looking at CC-comb data while choosing keeps the later data fit unbiased.
+  - Wrong-charge regions add equations: a model that works in one mix only fits the sample.
+  - Fingerprints before fits: test a hypothesis by its pattern in the data before adding a parameter.
+- **Design status:** design topics 1 and 3-7 AGREED; topic 2 (why the old parameters misbehaved,
+  regularization) discussed, to revisit if needed (`BBBAR_MODEL.md`, section 1.2).
+
+## 2. Samples and regions in brief
+
+*Context.* All definitions live in `BBBAR_MODEL.md`, section 2 (regions, key cuts, trees, sample tables) and
+section 2.5 (why WC differs). Only what the plan needs:
+
+- **Regions:** SR (`lgb_tight`), CC-comb (`lgb_comb`, tuning), WC-comb (wrong charge, same cut as CC-comb,
+  tuning), WC-tight (wrong charge, `lgb_tight`, validation only). Each: cut → BCS; the SR uses the D_M window; the tuning uses
+  the window and the D_M sidebands (which fix the free fakeD normalizations); e and μ jointly, run1 + run2 summed.
+- **The band next to the SR:** a part of CC-comb with a lower bound on `sig_prob`, used for a cross-prediction;
+  one band only, chosen later from the `sig_bin` column (AGREED; `DECISIONS_LOG.md`, B2.7).
+- **WC-tight** (AGREED; `DECISIONS_LOG.md`, B2.4; user 2026-12-04): not in the tuning; it only validates it. Its
+  MC is exported and used. Its data: "a control region like the others (data can be unblinded)" (STATED
+  2026-12-04) vs "blind check of the frozen model (B9)" (AGREED, B2.4). This plan reads them as "blind until B9,
+  then unblinded like any control region"; that reading is the writer's, **OPEN: to confirm with the user**
+  (section 15). B9 is called "WC-tight check" here ("WC-tight blind check" in `BBBAR_MODEL.md`, section 2.2).
+- **Working rule** (AGREED 2026-12-01, for all later steps; `DECISIONS_LOG.md`, B2.2): keep a selection as a
+  column rather than cut on it (`dm_region`, `sig_bin`).
+- **Luminosities** (STATED): run1 ≈ 365/fb, run2 (partial) ≈ 125/fb, total ≈ 490/fb; generic MC = 4 × data
+  (`BBBAR_FIT.md`, section 2.3).
+
+## 3. Step B1: decay table and model code
+
+*Context.* B1 builds everything the later steps use: the classification of every generated B decay, the
+per-line corrections c with uncertainties, the parameterized weights, the σ_c propagation and the tuning
+code. It closes when the tuning runs cleanly and piece 5 (code layout) is decided.
+
+Coding order (AGREED 2026-11-28): M1 → M2 → M3 → B2 on the mode tables → M4 → M5 → M6.
+
+| Item | What | Status | Details |
+|---|---|---|---|
+| piece 1 | decay-file parser, generator classification (exclusive vs PYTHIA) | DONE 2026-11-12 | `DECAY_TABLE_AND_PDG.md`, section 3 |
+| piece 2 | PDG comparison per final state; per-line c ± σ_c; exceptions file (166 entries) | DONE 2026-11-17 | `DECAY_TABLE_AND_PDG.md`, sections 4-7 |
+| piece 3 | decays without a measurement: N₁, N₂, r_s; LHCb-based c; c = 1 ± 1 | DONE 2026-11-20 | `BBBAR_MODEL.md`, sections 6.3, 6.5; `DECAY_TABLE_AND_PDG.md`, section 8 |
+| piece 4 | priors and how the corrections enter (4.1-4.8) | AGREED 2026-11-27; rates DONE 2026-11-26 | `BBBAR_MODEL.md`, sections 5-6 |
+| piece 5 | code layout | AGREED: separate modules, merged into or re-exported from `utilities.py` at the end of B1; final form PROPOSED (section 15) | `BBBAR_MODEL.md`, section 8 |
+| M1, M2 | class per B decay; parameterized weights | DONE 2026-11-30 | `BBBAR_MODEL.md`, sections 4, 6 |
+| M3 | gap-shape proxy (toy maps, to be replaced by gap MC) | DONE 2026-12-01 | `BBBAR_MODEL.md`, section 6.12 |
+| M4 | source model of the c and toys | DONE 2026-12-02 | `BBBAR_FIT.md`, section 8 |
+| M5 | propagation through the linearized tuning; eigen-NPs | DONE, validated 2026-12-04 (joint e + μ) | `BBBAR_FIT.md`, sections 9-10 |
+| M6 | tuning rewritten on the model (`5_BBbkg_tuning.py`, `bbbar_io.py`); old script to `Old_scripts/`; free fakeD | IMPLEMENTED 2026-12-04; first run not usable; M6.6-M6.7 DONE 2026-12-04, M6.8 DONE 2026-12-05; **analyst's rerun next** | `BBBAR_FIT.md`, sections 5-7, 11 |
+
+Also to do in B1 (AGREED): a short check of the D-chain branching fractions (D⁺ → K⁻π⁺π⁺, D\*⁺ → D⁺X, D\*\* →
+D(\*)π, D_s\*\* → DK) against PDG, as a table, with a cached D-decay table shared with Part C
+(`DECAY_TABLE_AND_PDG.md`, section 13).
+
+## 4. Step B2: composition
+
+*Context.* B2 describes what comb + hadB is made of in each region, in the model classes of B1, so that the
+tuning knows which differences its parameters follow and which go into the transfer term u × D.
+
+- **DONE** (decisions 2026-12-01, `DECISIONS_LOG.md`, B2.1-B2.9; rerun on the 16 re-exported tables
+  2026-12-02). Results: `BBBAR_MODEL.md`, section 3. Headline: the B that makes the D is over 90 % hadronic
+  everywhere; the B that makes the lepton is 61-67 % hadronic in CC-comb and the SR, 75 % semileptonic in
+  WC-comb; WC-tight resembles WC-comb (D = 4.2 %), not the SR (D = 19.7 %).
+- **Left** (PROPOSED, not decided; `BBBAR_MODEL.md`, section 10): a joint comb table (D-side × lepton-side
+  class), p\*_ℓ and p\*_D per class, Σw² per mode for the errors of D; the run1 vs run2 SR r_SL difference
+  (cause unknown). The class set of D is fixed at B6 with the model.
+
+## 5. Step B3: fingerprints and diagnostics
+
+*Context.* Before the tuning, data and MC differ in both control regions by more than the model parameters
+can absorb within their priors (≈ 10 % of the yield at first order; `BBBAR_MODEL.md`, section 6.15) (window data/MC 0.83-0.86, mostly a shape in MissM2 and p_D_l; numbers:
+`BBBAR_FIT.md`, section 11.4). B3 asks which generator weakness causes it. It only looks; it fits nothing.
+Until B3 has an answer, no data-fit value is read as physics.
+
+- **Method** (AGREED, design topic 4; `DECISIONS_LOG.md`, design topic 4): hypothesis → fingerprint →
+  comparison. Reweight the MC events a hypothesis affects (selected by truth) by a trial amount, record how
+  each histogram changes in each sample, and compare with the observed data/MC ratios.
+- **Hypotheses:**
+  - H1, PYTHIA multiplicity: too many, too soft particles → a trend in p\*_D and nROE, similar in CC and WC.
+  - H2, double-charm rate (b → cc̄s): mainly a normalization, larger in CC than in WC.
+  - H3, cascade leptons: a trend at low p\*_ℓ, mainly in CC; may be covered by H1.
+- **Observables:** p\*_D and p\*_ℓ separately (their sum blurs H1 and H3), nROE, M²_miss.
+- **Keep rule:** a parameter stays only if it improves the fit in both CC-comb and WC-comb, improves the
+  cross-predictions and has a physically sensible value. What remains after the last useful parameter sets u.
+- **Diagnostics script** (STATED request of the analyst 2026-12-04; AGREED; not yet coded): code in the scripts
+  that answers the questions directly from MC and control-region data, rather than by hand:
+  - D_M window vs D_M sidebands;
+  - before and after the BDT cut (`lgb_comb`);
+  - per run (run1, run2);
+  - per truth component, and for comb + hadB per lepton origin.
+  Written and tested here; the analyst runs it (Belle II rule: ntuples are not passed to agents) and commits
+  only aggregated outputs. Facts it starts from (STATED 2026-12-04): offset and slope already there before
+  `lgb_comb`; run1 ≈ run2.
+- **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
+  is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
+- **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).
+
+## 6. Step B4: Fisher model design (Use A)
+
+*Context.* With the CC-comb cut fixed, the expected covariance of the fit tells which parameters the data can
+determine. Tool and inputs: `BBBAR_FIT.md`, section 12 (AGREED, design topic 5).
+
+- **Next** (plan 2026-12-04): Use A from the committed 5b Fisher matrix (`setups[0].fisher`, 22 × 22). No
+  dedicated B4 script exists yet.
+- **Questions B4 answers:** which parameters are free, constrained, merged or fixed (I4); the question list is in
+  `BBBAR_MODEL.md`, section 10; the diagnostic in `BBBAR_FIT.md`, section 12.
+
+## 7. Step B5: settings of the tuning
+
+*Context.* The tuning code exists (M6: Minuit, joint CC-comb + WC-comb, joint e + μ, Barlow-Beeston-lite,
+priors; defaults in `BBBAR_FIT.md`, "Fit setup at a glance"). B5 fixes the settings with the B4 result.
+
+- To decide: fit model; which parameters free, constrained or fixed; the bin mask (≥ 1 raw MC event today, vs
+  ≥ 10 or merged bins; Part A's rule merges low-count bins rather than dropping them); the CC-comb definition
+  read from a file.
+
+## 8. Step B6: pre-tuning at the baseline CC-comb
+
+*Context.* The model is chosen on data before the cut is optimized, because the cut target needs a model and
+u, and the model needs data in a control region. The first fit of 2026-12-04 was a first B6-like fit with
+default settings (answer to the analyst's question of 2026-12-04, recorded with M6.7; `DECISIONS_LOG.md`, M6.7).
+
+- Fit models from simple to complex; cross-predictions CC-comb ↔ WC-comb and CC-comb ↔ its band; choose the
+  simplest physical model that passes (section 13); u from the remaining non-closure; fix the class set of D.
+- Needs C1 first (so B6 fits do not absorb a K_L effect) and a usable tuning.
+- Reading of a fit (same answer, M6.7, 2026-12-04): a large data/MC difference is expected (it is why we tune); a fit that
+  cannot reach a valid physical minimum is a code problem; one that converges only far outside the priors means
+  the model misses something (→ B3).
+
+## 9. Step B7: CC-comb cut optimization (Use B)
+
+*Context.* With the model fixed, choose the CC-comb cut that predicts the SR comb + hadB yield best. Its
+result replaces the combinatorial placeholder of Part A.
+
+- **Target** (AGREED in principle; details PROPOSED; `DECISIONS_LOG.md`, B7 target, design topic 5): minimize
+  σ_B/B + u × D, with σ_B/B = √(gᵀCg)/B_SR. Linear vs quadrature combination of the two terms: OPEN, decide at
+  B7 (section 15). The first part is the expected SR uncertainty from the fit on MC (formula
+  and inputs: `BBBAR_FIT.md`, section 12; the fit is the joint CC-comb + WC-comb one). The transfer term is
+  σ_transfer = u × D(CC-comb, SR), D over the classes the chosen model does not float (`BBBAR_MODEL.md`,
+  section 3.3). u is calibrated at B6: a cross-prediction that misses by Δ gives u = Δ / D, with the same D
+  definition, so its arbitrary parts cancel. Composition differences the model resolves cost precision, not
+  bias; unresolved ones enter the transfer term.
+- **MC only** (AGREED): data enter only through the fakeD (D_M sidebands) and continuum (off-resonance)
+  measurements at the candidate cut; CC-comb data are not looked at while the cut is chosen.
+- **Statistics** (PROPOSED, I8): optimize on run2 MC scaled to 490/fb, with the template statistics of
+  run1 + run2.
+- **Cut directions** (PROPOSED, I6): `sig_prob <`, `fakeD_prob <`, `continuum_prob <`, `combinatorial_prob >`;
+  optionally a lower bound on `sig_prob` for the band. Closer to the SR edge is more SR-like but more contaminated.
+- **Open question:** the BDT probabilities sum to 1, so `combinatorial_prob > 0.5` forces `sig_prob < 0.5`; a
+  band reaching the SR edge (0.52) needs a looser comb cut.
+- **WC-comb** follows the B7 cut, with its own BCS (PROPOSED, I9).
+- **After the cut:** rerun `scripts/5a_continuum_priors.py` for the new cut (the continuum priors are stale
+  otherwise); fakeD needs no separate step (free in the fit).
+- Superseded: the design-time "HESSE check with the trees' exact old chain" (I8 part); `common_cut` is dropped
+  and the Fisher tool is checked by the Asimov closure instead (`BBBAR_FIT.md`, section 12).
+
+## 10. Step B8: final tuning
+
+*Context.* The model chosen at B6 is tuned again in the optimized CC-comb (with WC-comb); its weights and
+covariance are the SR prior.
+
+- If the model fails in the new CC-comb: one more iteration from B6 (design topic 6).
+- Redo at the tuned point (`BBBAR_FIT.md`, section 15): linearization and truncation of M5, ν_nonres at its
+  fitted value, parameter block from the data fit.
+
+## 11. Step B9: WC-tight check
+
+*Context.* WC-tight is the only comb-rich data sample in the SR's BDT region without signal. B2 showed it is
+close to WC-comb and far from the SR (`BBBAR_MODEL.md`, section 3.5).
+
+- Tests the extrapolation of the frozen model in the BDT (`lgb_comb` → `lgb_tight`) on wrong-charge events,
+  not the SR composition itself. Looked at once, after B8, with pass criteria fixed beforehand (section 13).
+- Template scope and normalizations: `BBBAR_MODEL.md`, section 1.3.
+
+## 12. Step B10: hand-over to the SR
+
+*Context.* B10 puts the Part B result into the SR fit and closes the loop with Part A. Its to-do list is
+collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
+
+1. Replace Part A's combinatorial placeholder; its `applies_to` must cover hadB too (Part A, A-3). Whether
+   the control regions then enter the SR tuning: reconsider, most likely not (STATED 2026-12-01).
+2. SR templates, NPs (one normsys per eigenvector; named NPs f₊₋/f₀₀, D BFs, B⁰/B⁺ D(\*)ℓν), tuned and PID
+   weights, pyhf normsys convention: `BBBAR_FIT.md`, section 15 (B10 row). Whether the SR keeps PID weights:
+   STATED 2026-12-03 yes, to revisit.
+3. Weights on the other SR templates (the SR weights only comb + hadB): OPEN (`BBBAR_MODEL.md`, section 10).
+4. `bkg_model_only`: decide whether the comb part of B⁰ → D⁻τν follows the fitted R(D⁺).
+5. Global semileptonic weights (AGREED, point 4.8; `BBBAR_MODEL.md`, section 6.14): HAMMER form factors and
+   MCAmbulance lineshapes on the signal and own-B templates and the same weights in CC-comb and WC-comb; on
+   every semileptonic decay of the other B once its truth is stored (`NEXT_REPROCESSING.md`). Carry the PDG c
+   and the D₁ correction into the SR templates. HAMMER 1.4.1 is in the basf2 externals but has no basf2 module
+   (offline reweighting); not installed here.
+6. MCAmbulance uses release-09 masses and widths: its D₁′ℓν weights are 0.960 (e, μ) / 0.981 (τ) of the
+   right ones. Renormalize, or set the release-08 values (`m_nom`, `g_nom`); optional question to the developer.
+7. Workspace: normfactor or prior for D\*\*ℓν and the gap (now staterror only, in μ); FF eigen-NPs as histosys;
+   BBbar eigen-NPs.
+8. SR fit notebook (STATED 2026-12-03): `Notebooks/3_fitting_cabinetry_2d_SR.ipynb` is a preliminary reference,
+   not a template (Asimov only, most systematics missing; `query(lgb_tight)` without BCS, while the chain is
+   `lgb_tight` → BCS, no D\* veto; no PID or π⁰ weights; D\*\*ℓν broad × 1.435, gap × 0; e and μ exclude
+   different templates; low-count bins dropped). π⁰ weights exist only for the D\* veto region.
+9. Re-check the SR optimum (Part A, A-5).
+
+## 13. Validation ladder (design topic 7)
+
+*Context.* How we decide that a model is good enough (AGREED; `DECISIONS_LOG.md`, design topic 7).
+
+- **Cross-predictions:** fit one sample, predict the other: CC-comb ↔ WC-comb (B6), CC-comb ↔ its band (B6);
+  the final check is WC-tight (B9). The cross-predictions need single-region fits (`--regions`, a B5 setting);
+  the joint CC-comb + WC-comb fit is the default (M6.3) and is used for the final model.
+- **Choice:** the simplest physical model that passes; the remaining non-closure sets u = Δ / D.
+- **Ladder V1-V5** with pass criteria fixed before looking. **OPEN: the rungs V1-V5 and their criteria are not
+  written down in any current document; to be defined before B6.**
+- **Model closure checks** carried to this topic (S042.609, Λ_cΛ̄_cK, D_sD_sK, D(\*)πℓν nodes, per-flavor ε):
+  `BBBAR_MODEL.md`, section 9. The M5 propagation assumes the model describes the shapes, which this ladder must test.
+- nROE and tag-side conditions: section 5.
+
+## 14. Order of work and next actions
+
+*Context.* The plan of 2026-12-04 (AGREED, each point with the user's agreement; `DECISIONS_LOG.md`, M6 plan of 2026-12-04; `BBBAR_FIT.md`, section 11.5).
+
+1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`; commit the JSON, terms CSV and PDF, which replace
+   the first run (`BBBAR_FIT.md`, section 13). Check it as in `BBBAR_FIT.md`, section 11.5. 5b needs no rerun.
+2. In parallel: **B4** Use A from the 5b Fisher matrix; **B3** with the diagnostics script (to be coded, then
+   run by the analyst); **C1** after confirming that `nMC_K_L` is in the ntuples.
+3. After a usable tuning: piece 5 decision and the notebook switch to `tuned_weights` (section 15).
+4. Then B5 and B6; B7 → B8 → B9 → B10 as in the big-picture table.
+
+Independent of this list: Part A leftovers (sculpting check, PID weights regeneration).
+
+## 15. Open issues and items carried forward
+
+Model-level open items: `BBBAR_MODEL.md`, section 10; fit-level: `BBBAR_FIT.md`, section 15; decay-table:
+`DECAY_TABLE_AND_PDG.md`, section 13. Plan-level items:
+
+Items already in a step section (rerun, B3 script, B4 Use A, B7 I6/I8/I9 and the band, bin mask, D-chain BF
+check, B10 list) are kept there; this table lists only those with no step-section home.
+
+| Item | Status | Step |
+|---|---|---|
+| C1: confirm `nMC_K_L` (used by `utilities.analysis_variables`, but only in commented-out lines of `Recon_scripts/2_Reconstruction.py`) | to do before C1 | C1 |
+| Piece 5: AGREED: separate modules, merged into or re-exported from `utilities.py` at the end of B1 (`decay_table.py` and `pdg_match.py` included). Final form: keep the modules and re-export, remove the deprecated functions (`BBBAR_MODEL.md`, section 8), decide about `Old_scripts/` | final form PROPOSED, decision after a usable tuning | B1 |
+| Notebooks to `tuned_weights` (`6_Plot_BBbkg_{e,mu}_{run1,run2}`, `5_Plot_WC_e_run1`, `3_Plot_norm_e_run1` still plot the old `BB_weight`) | after a usable tuning | B1 |
+| Validation ladder V1-V5 not written down | OPEN | before B6 |
+| WC-tight data: "blind until B9, then unblinded like any control region" (section 2) | OPEN, to confirm with the user | B9 |
+| B7 target: σ_B/B and u × D combined linearly or in quadrature (section 9) | OPEN | B7 |
+| `ANALYSIS_CONTEXT.md` (and the August slides) still define the old BDT sideband (`combinatorial_prob>0.6, ...`) | to update | – |
+| File layout of the design (I12): notebook 8 (MC only, writes the CC-comb definition), the tuning script, a validation notebook 9 | AGREED in principle; notebooks 8 and 9 do not exist; the model lives in `scripts/tools/` (piece 5) | B5-B9 |
+
+## 16. Connections to Parts A and C
+
+- **Part A** (`PLAN_A_SR_BDT_CUT.md`): defines the SR cut `lgb_tight`; uses no BBbar background control region
+  (STATED 2026-12-01). Part B's result replaces its combinatorial placeholder at B10 (A-3) and B10 re-checks
+  its optimum (A-5). Part B reuses Part A tools: the automatic binning rule, the off-resonance method of the
+  continuum priors; its low-count merge rule is a B5 option (section 7). The old fakeD factors 0.87 / 1.0 are obsolete; fakeD is a free
+  normalization in the new tuning.
+- **Part C** (`PLAN_C_KL_CHECK.md`): K_L is a global effect, not a parameter of the BBbar model (design topic 1;
+  `BBBAR_MODEL.md`, section 1.4). C1 runs before B6; a C3 correction is a fixed input of B6, B8 and the SR fit.
+  A C3 correction also means redoing the D_M-sideband and off-resonance inputs (5a continuum priors; Part A,
+  A-6); C2 runs only if C1 says K_L matters. Carried to Part C: the inclusive D-decay composition (also relevant for H3), the cached D-decay table, the
+  `nMC_K_L` check.
+- **New ntuple variables** for Part B (signed ancestor-B PDG, daughter count and slots, truth of both B for
+  HAMMER and MCAmbulance): `NEXT_REPROCESSING.md`.
+
+## 17. Files
+
+Current files by step; full lists, content and tests: `DECAY_TABLE_AND_PDG.md`, section 11; `BBBAR_MODEL.md`,
+section 8; `BBBAR_FIT.md`, sections 13-14.
+
+| Step | Files | Details |
+|---|---|---|
+| B1 pieces 1-2 | `scripts/tools/decay_table.py`, `pdg_match.py`, `pdg_review_cases.py`; `Samples/dec/DECAY_BELLE2_rel08.DEC`, `evt_rel08.pdl`, `pdg_bf_B_2026.json`, `pdg_exceptions.json`; `csv_output/b_mode_pdg_table.csv` (+ nodes, isospin, review) | `DECAY_TABLE_AND_PDG.md`, section 11 |
+| B1 M1-M3, B2 | `scripts/tools/bbbar_model.py`, `plot_bbbar_composition_pies.py`; `Samples/dec/bbbar_model_norms.json`, `bbbar_gap_shape_maps.json`; `scripts/mc_truth/*.py`; `Samples/mc_truth/truth_{mixed,charged}.root`; `csv_output/bbbar_modes_*.csv` (16), `bbbar_composition_*.csv`; `Notebooks/Plotting/plots/bbbar_composition/` | `BBBAR_MODEL.md`, section 8 |
+| B1 M4-M6, B4, B5-B8 | `scripts/tools/bbbar_toys.py`, `bbbar_fit.py`, `bbbar_io.py`; drivers `scripts/5_BBbkg_tuning.py`, `5a_continuum_priors.py`, `5b_BBbkg_c_propagation.py`; `Samples/dec/c_common_sources.json`; `csv_output/b_mode_c_sources.csv`, `b_mode_c_source_list.csv`; `Notebooks/Plotting/plots/bbbar_tuning/` (tuning PDF); `BBbkg_weights/` (tuning JSON of the failed first run, to be replaced; c-NP JSON; continuum priors) | `BBBAR_FIT.md`, sections 13-14 |
+| tests | `scripts/tests/test_bbbar_{model,toys,fit,tuning}.py`, `test_pdg_match.py`, `test_decay_table.py` (16 / 8 / 9 / 7 / 38 / 15 tests, all pass 2026-12-05) | reference files above |
+| B3 | diagnostics script: not yet written | section 5 |
+| shared, old | `scripts/tools/utilities.py` (shared library; deprecated reweighting functions until piece 5); `Old_scripts/5_BBbkg_weights_optuna_minuit.py` (old tuning, the only place with `common_cut`); old `BBbkg_weights/best_bbbar_weights_*.json` (6) | `BBBAR_MODEL.md`, sections 1.2, 8 |
+| notebooks | `Notebooks/Plotting/6_Plot_BBbkg_*` (CC-comb export), `5_Plot_WC_*` (WC exports), `Notebooks/3_fitting_cabinetry_2d_SR.ipynb` (SR fit, B10) | sections 12, 15 |
+
+Documents of Part B: this plan; `BBBAR_MODEL.md`, `DECAY_TABLE_AND_PDG.md`, `BBBAR_FIT.md` (reference);
+`DECISIONS_LOG.md` (dated record); `NEXT_SESSION.md` (where to start a session; working rules);
+`NEXT_REPROCESSING.md`, `DECAY_FILE_ISSUES_FOR_BELLE2.md`, `SLME_NONRESONANT_DPILNU_NOTE.md`, `REFERENCES.md`.
