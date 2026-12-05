@@ -281,7 +281,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
 
 ## 14. Order of work and next actions
 
-*Context.* The plan of 2026-12-04 (AGREED, each point with the user's agreement; `DECISIONS_LOG.md`, M6 plan of 2026-12-04; `BBBAR_FIT.md`, section 11.5).
+*Context.* The plan of 2026-12-04 (AGREED, each point with the user's agreement; `DECISIONS_LOG.md`, M6-plan2; `BBBAR_FIT.md`, section 11.5).
 
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`; commit the JSON, terms CSV and PDF, which replace
    the first run (`BBBAR_FIT.md`, section 13). Check it as in `BBBAR_FIT.md`, section 11.5. 5b needs no rerun.

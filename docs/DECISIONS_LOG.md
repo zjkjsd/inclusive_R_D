@@ -18,9 +18,16 @@ Last updated: 2026-12-05 (created from the dated records of B1_PIECE1-4, B1_PIEC
   **OPEN** still to be settled. Records that are not decisions are labeled finding, record, review or traced.
 - Sections are ordered by content, not by development history; entries inside a section are in time order.
   A point recorded twice in the old files is one entry here (the other record is named in the entry).
-- Id clashes: piece-2 points M1-M4, D1, I1, P1 carry "(piece 2)" and are not the model-code points M1-M6, the
+- Id clashes: piece-2 points M1-M4 are headed "piece-2 M1" … "piece-2 M4" (with "piece-2 M2b" for the isospin case
+  of B⁰ → D₀\*⁻ℓν), and D1, I1, P1 of piece 2 carry "(piece 2)"; they are not the model-code points M1-M6, the
   design item I1 or the M4.3 draw options. Code comments that cite "M1 fact N" or old section numbers resolve to
   the entries M1-a … M4.1 (sections 6 and 7).
+- Group ids: a parent id without a heading of its own (4.1, 4.6, 4.7, M4, M5) means the group of entries whose ids
+  start with it (e.g. M4 = M4-plan, M4-facts, M4.1-M4.5, M4 implementation/choices/review; M5 = M5 plan, M5.1-M5.5,
+  M5 implementation, M5-run1, M5-validate, M5-sgap-sigma). "M6 plan of 2026-12-04" = M6-plan2.
+- Design-review sections (old `B_DESIGN_REVIEW.md`): sections 1-6 and 12 have entries "design review n"; the others
+  map to: 7 (workflow) → design topic 6, I12; 8 (validation) → design topic 7, I11; 9 (diagnosing the generator) →
+  design topic 4; 10 (still to discuss) → design topic 2, I1, I5; 11 (variables for later) → I13.
 - Line numbers are those of `Samples/dec/DECAY_BELLE2_rel08.DEC`; S041.x / S042.x / S049.x are PDG entry ids;
   "c" is BF_PDG / BF_MC of a decay-file line.
 
@@ -58,8 +65,10 @@ Last updated: 2026-12-05 (created from the dated records of B1_PIECE1-4, B1_PIEC
 | design review 1 | Goal and use of CC-comb | AGREED / STATED / PROPOSED | ≤ 2026-11-27 | 1 Design | PART_B_PLAN, 1; BBBAR_FIT, 1.1 |
 | design review 2 | Definitions of CC-comb | AGREED | ≤ 2026-11-27 | 1 Design | BBBAR_MODEL, 2.1, 2.2 |
 | design review 3 | Contamination priors in the CC-comb fit | AGREED / superseded | ≤ 2026-11-27 to 2026-12-03 | 1 Design | BBBAR_FIT, 2.5, 2.6 |
+| design review 4 | Inputs and baseline | STATED / PROPOSED / superseded | ≤ 2026-11-27 to 2026-12-01 | 1 Design | BBBAR_FIT, 1.1; BBBAR_MODEL, 1.2, 10 |
 | design review 5 | The wrong-charge sample | AGREED | ≤ 2026-11-27 | 1 Design | BBBAR_MODEL, 2.5; PART_B_PLAN, 2, 13 |
 | design review 6 | First-model parameter proposal | PROPOSED | ≤ 2026-11-27 | 1 Design | BBBAR_MODEL, 6 and "Parameters at a glance" |
+| design review 12 | Reasoning behind the main choices | AGREED | ≤ 2026-11-27 | 1 Design | BBBAR_FIT, 1.1; BBBAR_MODEL, 1.1-1.2 |
 | I1 | Which BDT-sideband definition is current | DECIDED | ≤ 2026-11-27 to 2026-12-01 | 1 Design | BBBAR_MODEL, 2.2, 2.3; PART_B_PLAN, 15 |
 | I2 | Old fakeD scale factors | AGREED / DONE | 2026-11-30 to 2026-12-04 | 1 Design | BBBAR_FIT, 1.1, 2.5 |
 | I3 | Do single and double charm share one slope a? | OPEN | ≤ 2026-11-27 | 1 Design | BBBAR_MODEL, 6.7, 10 |
@@ -485,6 +494,26 @@ Design topics 1-7, the design-review sections, items I1-I13 (design) and the ste
   (5a); fakeTracks 20 %; fakeL none (misID systematic to do). BBbar_semileptonic → I5.
 - **Now in:** BBBAR_FIT.md, sections 2.5, 2.6.
 
+### design review 4: Inputs and baseline (STATED / PROPOSED, ≤ 2026-11-27; baseline superseded 2026-12-01)
+- **Context.** Old plan B.4: the inputs of the tuning (luminosity, nominal settings, CC-comb chain) and the existing
+  tuning result the new model replaces. Diagnosis in design topic 2.
+- **Facts.** STATED: run1 ≈ 365/fb, run2 (partial) ≈ 125/fb, total ≈ 490/fb, generic MC 4 × data. Nominal tuning
+  `kinematic-2d-plus-roe`, ROE strength 1, ROE tail ≥ 14, `cap_nbody=5`, `weight_ell_side=True`, no mode replacement,
+  run1 + run2. CC-comb trees = `lgb_comb` then BCS; the tuning adds `common_cut` = 1.855 < D_M < 1.885 and
+  fakeD_prob < 0.1 and sig_prob < 0.1. Existing result (e channel): measured hadronic 2.10 ± 0.06, 2-body and 4-body
+  0.001 (lower limit), 3-body 0.69 ± 0.11, 5+-body 0.21 ± 0.04; correlations −0.77, −0.78; deviance 451 (173 2D bins)
+  and 262 (15 ROE bins). Measured list built from daughter-PDG products, top ~150 by yield compared with PDG by hand.
+- **Options.** BDT-sideband definition: the trees' chain vs ANALYSIS_CONTEXT / August slides
+  (`combinatorial_prob>0.6, sig_prob<0.1, fakeD_prob<0.1, continuum_prob<0.4`): OPEN then, settled in I1.
+- **Decision.** Baseline for comparisons (STATED) `lgb_comb` + `common_cut`, then BCS. PROPOSED: optimize on run2 MC
+  scaled to 490/fb; HESSE check with the trees' exact chain (both I8). Diagnosis of the old weights AGREED (design
+  topic 2), two physical readings (design topic 4); measured list replaced by the automatic PDG matching of B1
+  (design topic 3). **Reason.** Records the starting point the new model is compared with.
+- **Later.** 2026-12-01 (user, B2.3): all trees regenerated without BCS; baseline and tuning region `lgb_comb` → BCS
+  without `common_cut`, D_M window kept as column `dm_region`. 2026-12-04: the old objective counts every event twice,
+  its HESSE is no covariance (design topic 2); old deviance 713 = 451 + 262 treated as one fit (Writer-checks).
+- **Now in:** BBBAR_FIT.md, section 1.1; BBBAR_MODEL.md, sections 1.2, 10; details here in design topic 2, I1, I8.
+
 ### design review 5: The wrong-charge sample (AGREED in principle, ≤ 2026-11-27)
 - **Context.** A second sample with a different mix of the same physics.
 - **Facts.** Trees `B0_wc_e`, `B0_wc_mu` (run1, run2), same paths and branches as CC. Same B: charm and lepton have
@@ -516,6 +545,25 @@ Design topics 1-7, the design-review sections, items I1-I13 (design) and the ste
   superseded: M2 2026-11-30, M3 2026-12-01, M4 2026-12-02, M5 2026-12-04, M6 implemented 2026-12-04. Names
   r_broad+gap → r_bg, w_D₁ → k_d1 (PB table, 2026-12-05).
 - **Now in:** BBBAR_MODEL.md, section 6 and "Parameters at a glance".
+
+### design review 12: Reasoning behind the main choices (AGREED, ≤ 2026-11-27)
+- **Context.** Old plan "Reasoning behind the main choices" (Part B, plus the Part C bullet on the comb model): the
+  one-line reasons of the design, collected in one place.
+- **Facts.** (1) Target = uncertainty of the SR comb prediction: CC-comb exists to predict the SR, judged by that,
+  not by purity alone. (2) MC-only target: choosing the cut without CC-comb data keeps the later data fit unbiased.
+  (3) Priors on contaminations: with zero width a mismodeled contamination is silently absorbed into the BBbar
+  weights. (4) Wrong-charge sample: a different mix of the same physics adds equations; a model that works in one mix
+  only fits the sample. (5) Parameters attached to decay steps: the generator multiplies the step probabilities, so
+  such corrections multiply exactly and transfer. (6) Regularization: similar-shape classes are degenerate;
+  unregularized weights trade against each other (the 2.1 and the zeros) and do not transfer. (7) Priors from the
+  decay table and PDG: measured modes are known; floating them turns them into shape knobs. (8) Fingerprints before
+  fits: predicted patterns vs existing data/MC plots identify the missing physics without tuning on data. (9) K_L
+  outside the comb model (Part C): K_L acts on every component through the ROE; fitting it in CC-comb would make the
+  comb parameters absorb a global effect.
+- **Options.** see the points named below.
+- **Decision.** Reasons of: (1), (2) B7 target; (3) design review 3; (4) design review 5; (5), (9) design topic 1;
+  (6) design topic 2; (7) design topic 3 and 4.1-B (b3); (8) design topic 4. **Reason.** –
+- **Now in:** BBBAR_FIT.md, section 1.1; BBBAR_MODEL.md, sections 1.1-1.2; full records under the points named.
 
 ### I1: Which BDT-sideband definition is current (DECIDED, ≤ 2026-11-27 to 2026-12-01)
 - **Context.** Two definitions of the tuning region were in use.
@@ -749,7 +797,8 @@ Design topics 1-7, the design-review sections, items I1-I13 (design) and the ste
   1.92-1.95 GeV, `Recon_scripts/2_Reconstruction.py:137`); window vs sideband D = 0.9-3.0 %. hadB (window):
   CC-comb 17.9/10.8 %, SR 35.4/34.8, WC-comb 2.1/0.1, WC-tight 2.7/0.2 (e/μ). ℓ-side r_SL WC-tight 56.0/74.0 %.
   Before/after: D(SR, CC-comb) 7.12/2.33/1.67 → 7.07/2.31/1.65 %; D(CC-comb, WC-comb) 16.30/14.79/4.42 →
-  16.28/14.78/4.43 %; all other numbers within 0.05 points. WC-tight vs WC-comb mostly a (+0.57 % per 0.1), ν
+  16.28/14.78/4.43 %; all other leverages within 0.02 points; distances ≤ 0.05, CC-comb shares ≤ 0.1
+  (39.66 → 39.60), see MM3. WC-tight vs WC-comb mostly a (+0.57 % per 0.1), ν
   (+0.58 %), r_bg (−2.1 % per step).
 - **Options.** none (record).
 - **Decision.** Correction (user, 2026-12-02): the missing gap and unchanged CC-comb yields are not abnormal (a first
@@ -1540,8 +1589,8 @@ Step B1, piece 2: c = BF_PDG/BF_MC per decay-file line. Ids M1-M4, D1, I1, P1 of
 - **Options.** (a) keep, total flagged; (b) scale the resonance lines to the total (breaks M1).
 - **Decision.** (a), user decision 2026-11-17. **Reason.** M1: a line that reaches a total only through a
   resonance takes nothing from it. The PDG value travels with the flagged lines (`fed_nodes`, `node_info`, N2).
-- **Later.** Model-level check (2026-12): MC with N₂ = 2.95 ± 0.40 × the measurement (LHCb 2007.04280); a check,
-  not a constraint; to design topic 7.
+- **Later.** 2026-11-25 (4.4-c): with PYTHIA and N₂ = 0.93 the MC is 2.95 ± 0.40 × the measurement (LHCb
+  2007.04280; file lines alone 1.6 ×); kept as a closure check, not a constraint; to design topic 7.
 - **Now in:** DECAY_TABLE_AND_PDG.md, section 6.4; BBBAR_MODEL.md, sections 9 and 10.
 
 ### G5-b: Dππℓν direct lines keep the remainder (DONE, 2026-11-17; superseded 2026-11-26)
@@ -1980,10 +2029,11 @@ Step B1, piece 3: classes N₁/N₂, r_s, the LHCb-based externals, the generato
 
 ### Generator truth: generator truth of the MC16rd generic samples (finding, 2026-11-20)
 - **Context.** Needed for the 3.2 priors (PYTHIA hadron content is not in the decay file and the selected-candidate tables are biased).
-- **Facts.** One official MC16rd file each of mixed and charged generic MC (exp 18; 259,945 / 204,379 events; 519,890 B⁰, 408,758 B⁺ decays), run by the user through `scripts/mc_truth/b_decay_truth_basf2.py` (light-2609-luna); analysis `truth_analysis.py`, summary `csv_output/truth_b_decays_summary.csv`. Exclusive = daughter set (PHOTOS photons removed) listed for the B's own flavor, exact thanks to the Belle II EvtGen double-counting patch; exclusive fraction 51.65 % (file 51.68 %) B⁰, 56.59 % (56.66 %) B⁺; every mode at its BF (χ² = 910 / 789 modes; largest pulls K\*S/K\*L CP lines 2316, 2334 whose K\* flavor is conjugated with the B: ≈ 70 decays, 0.013 % of B⁰, classified PYTHIA, no open charm); no decay on a zero-BF line; same-flavor fraction of B⁰ pairs 0.190 (χ_d ≈ 0.186) → stored B = flavor at decay. Classes (B⁰/B⁺): measured exclusive 40.23 / 45.24; unmeasured exclusive ≥ 2 charm 6.69 / 6.63; PYTHIA ≥ 2 charm 5.80 / 5.11; D_s class 5.45 / 5.32 (unmeasured 3.94 / 3.93, PYTHIA 1.51 / 1.39). PYTHIA upper-vertex charm present in 6.97 / 6.26 % (quark level 8.16 / 7.43 %). MC vs measurement (piece-2 c): D_s⁺X 11.08 / 11.04 (+0.4 / +2.2σ); D_s X avg 12.4 vs Belle 11.28 (+2.6σ); D⁰+D⁺ upper 11.48 / 11.37 (+0.6 / +0.3); D⁺ upper 3.27 / 3.49 (+0.9 / +2.0); B⁰ D⁻X lower 45.7 vs 36.9 ± 3.3 (+2.7); B⁰ D̄⁰X 39.9 vs 47.4 ± 2.8 (−2.7); D± X avg 29.8 vs 23.3 ± 1.2 (+5.4) / BaBar sum 25.4 ± 1.8 (+2.4); D⁰X 67.5 vs 66.63 ± 1.77; Λ_c⁺ upper 0.086 / 0.069 (−1.7 / −3.4); J/ψ X 1.08 (−0.4); ψ(2S)/χ_c1/χ_c2 0.24/0.23/0.06 (−3.2/−4.6/−2.5); n_c 1.18. Independent check: a reimplementation reproduced every number; code review found one bug (unmeasured exclusive lines given weight 1, undoing the P7 vetoes and the half_limit of 4319), fixed before the numbers above.
+- **Facts.** One official MC16rd file each of mixed and charged generic MC (exp 18; 259,945 / 204,379 events; 519,890 B⁰, 408,758 B⁺ decays), run by the user through `scripts/mc_truth/b_decay_truth_basf2.py` (light-2609-luna); analysis `truth_analysis.py`, summary `csv_output/truth_b_decays_summary.csv`. Exclusive = daughter set (PHOTOS photons removed) listed for the B's own flavor, exact thanks to the Belle II EvtGen double-counting patch; exclusive fraction 51.65 % (file 51.68 %) B⁰, 56.59 % (56.66 %) B⁺; every mode at its BF (χ² = 910 / 789 modes; largest pulls K\*S/K\*L CP lines 2316, 2334 whose K\* flavor is conjugated with the B: ≈ 70 decays, 0.013 % of B⁰, classified PYTHIA, no open charm); no decay on a zero-BF line; same-flavor fraction of B⁰ pairs 0.190 (χ_d ≈ 0.186) → stored B = flavor at decay. Classes (B⁰/B⁺): measured exclusive 40.23 / 45.24; unmeasured exclusive ≥ 2 charm 6.69 / 6.63; PYTHIA ≥ 2 charm 5.80 / 5.11; D_s class 5.45 / 5.32 (unmeasured 3.94 / 3.93, PYTHIA 1.51 / 1.39). PYTHIA upper-vertex charm present in 6.97 / 6.26 % (quark level 8.16 / 7.43 %). MC vs measurement (piece-2 c): D_s⁺X 11.08 / 11.04 (+0.4 / +2.2σ); D_s X avg 12.4 vs Belle 11.28 (+2.6σ); D⁰+D⁺ upper 11.48 / 11.37 (+0.6 / +0.3); D⁺ upper 3.27 / 3.49 (+0.9 / +2.0); B⁰ D⁻X lower 45.7 vs 36.9 ± 3.3 (+2.7); B⁰ D̄⁰X 39.9 vs 47.4 ± 2.8 (−2.7); D± X avg 29.8 vs 23.3 ± 1.2 (+5.4) / BaBar sum 25.4 ± 1.8 (+2.4); D⁰X 67.5 (stale, see MM2; 67.1 with f₀₀ = 0.4861) vs 66.63 ± 1.77; Λ_c⁺ upper 0.086 / 0.069 (−1.7 / −3.4); J/ψ X 1.08 (−0.4); ψ(2S)/χ_c1/χ_c2 0.24/0.23/0.06 (−3.2/−4.6/−2.5); n_c 1.18. Independent check: a reimplementation reproduced every number; code review found one bug (unmeasured exclusive lines given weight 1, undoing the P7 vetoes and the half_limit of 4319), fixed before the numbers above.
 - **Options.** none (facts).
 - **Decision.** Use as the truth input of 3.2, 3.5, 3.6 and the model norms. **Reason.** Only source of PYTHIA hadron content without new generation.
-- **Later.** Summary CSV refreshed 2026-11-28 with current c (its "piece-2 c" column no longer reproduces the 2026-11-20 table; see mismatch tracing). D± X: 23.3 ± 1.2 is the PDG average S049.116 (CLEO 1997 alone 23.2 ± 1.3), see mismatches.md item 1; MC D± X 29.8 vs 29.7 and D⁰ X 67.5 vs 67.2 in different parts of the source (piece-2 c vs raw/current c).
+- **Later.** Summary CSV refreshed 2026-11-28 with current c (its "piece-2 c" column no longer reproduces the 2026-11-20 table; see mismatch tracing). D± X: 23.3 ± 1.2 is the PDG average S049.116 (CLEO 1997 alone 23.2 ± 1.3), see MM1. MC D± X 29.8 vs 29.7 and D⁰ X 67.5 vs 67.2: different Υ(4S) weights (f₀₀ = 0.4861 vs f₊₋ = 0.516), both
+  with piece-2 c; 67.5 not reproducible; current 29.8 / 67.1 (MM2).
 - **Now in:** BBBAR_MODEL.md, sections 6.2 and 7.
 
 ### 3.3: lines kept individually ("N1") and final class definitions (DONE, 2026-11-20)
@@ -2026,7 +2076,7 @@ Step B1, piece 3: classes N₁/N₂, r_s, the LHCb-based externals, the generato
 
 ### 3.5: D⁺/D⁰ composition of the MC, D± over-produced (AGREED, 2026-11-20)
 - **Context.** New finding of the generator-truth study: D± is over-produced, outside N₂ and r_s; our analysis reconstructs D⁺.
-- **Facts.** (generator truth, piece-2 c; scratch scripts p35.py, p35b.py, logic as `truth_analysis.py`) Excess in the B⁰ lower vertex: D⁻X 45.7 vs 36.9 ± 3.3 (BaBar 2007), D̄⁰X 39.9 vs 47.4 ± 2.8, sum right (85.7 vs 84.3); B⁺ lower-vertex D⁻ slightly low (8.2 vs 9.9 ± 1.2), D̄⁰ right (77.2 vs 79 ± 4). Source of B⁰ lower-vertex D⁻ (% of B⁰ decays): PYTHIA 23.2 (first-generation D⁻ 18.3, D\*⁻ 4.9), measured exclusive 18.1 (D⁻ 10.6, D\*⁻ 6.7, D\*\*⁻ 0.8), unmeasured exclusive 4.3. PYTHIA single charm (≈ 35 / 31 % of B decays) has **no D\*\*** (the "Control of L=1 mesons" PARJ(14)-(17) = 0.05 lines 291-295 are "commented out by NB/WP", also in light-2609-luna) and V/(P+V) = 0.455 / 0.458; without D\*\* the lower-vertex charm keeps the spectator's isospin (a D\*\*⁻ would go to D̄⁽\*⁾⁰π⁻ in 2/3): direction of both deviations. Inclusive D\* (avg, MC vs PDG S049.111 / S049.35, old CLEO/ARGUS): D\*± X 25.7 vs 22.5 ± 1.5; D\*⁰ X 27.3 vs 26.0 ± 2.7. Yield: PYTHIA single charm with first-generation D± = comb D side SR 30.2 %, CC-comb 33.5 %, WC-comb 39.6 %; comb ℓ side (CC) 14-15 %; hadB (CC) 1.7-4.1 %; WC-comb hadB 41 %. A simple charge-exchange fraction ε needs 0.38 ± 0.14 (B⁰) and 0.08 ± 0.06 (B⁺): ≈ 2σ apart, so the mechanism explains the direction, not the full B⁰ size. Literature check (user question: newer than BaBar 2007?): per flavor BaBar 2007 (PRD 75 072002, 231·10⁶ BB̄, hadronic tag) is still the only measurement (supersedes BaBar 2004 hep-ex/0408113; PDG does not rescale to current D BFs); B average D⁰X has Belle 2023 (arXiv:2305.10098, 66.63 ± 1.77 %) besides CLEO 1997; D±X only CLEO 1997 and older (CLEO 1992, ARGUS 1991); D\*X only CLEO 1997 / ARGUS; Belle 2024 (arXiv:2411.14032, B_s → DX with hadronic tag, 571 fb⁻¹ Υ(4S)) measured B⁺/B⁰ → D_s, D⁰, D⁺ X as a check, numbers unpublished ("good agreement"); no Belle II measurement. BaBar D⁰+D̄⁰ average ≈ 71.6 ± 2.6 % is 1.6σ above Belle 2023 (MC 67.2 % agrees with Belle), so part of BaBar's high B⁰ → D̄⁰X may be BaBar's; the D± side (MC 29.7 vs BaBar ≈ 25.4 ± 1.8 and CLEO 23.2) points the same way in two experiments.
+- **Facts.** (generator truth, piece-2 c; scratch scripts p35.py, p35b.py, logic as `truth_analysis.py`) Excess in the B⁰ lower vertex: D⁻X 45.7 vs 36.9 ± 3.3 (BaBar 2007), D̄⁰X 39.9 vs 47.4 ± 2.8, sum right (85.7 vs 84.3); B⁺ lower-vertex D⁻ slightly low (8.2 vs 9.9 ± 1.2), D̄⁰ right (77.2 vs 79 ± 4). Source of B⁰ lower-vertex D⁻ (% of B⁰ decays): PYTHIA 23.2 (first-generation D⁻ 18.3, D\*⁻ 4.9), measured exclusive 18.1 (D⁻ 10.6, D\*⁻ 6.7, D\*\*⁻ 0.8), unmeasured exclusive 4.3. PYTHIA single charm (≈ 35 / 31 % of B decays) has **no D\*\*** (the "Control of L=1 mesons" PARJ(14)-(17) = 0.05 lines 291-295 are "commented out by NB/WP", also in light-2609-luna) and V/(P+V) = 0.455 / 0.458; without D\*\* the lower-vertex charm keeps the spectator's isospin (a D\*\*⁻ would go to D̄⁽\*⁾⁰π⁻ in 2/3): direction of both deviations. Inclusive D\* (avg, MC vs PDG S049.111 / S049.35, old CLEO/ARGUS): D\*± X 25.7 vs 22.5 ± 1.5; D\*⁰ X 27.3 vs 26.0 ± 2.7. Yield: PYTHIA single charm with first-generation D± = comb D side SR 30.2 %, CC-comb 33.5 %, WC-comb 39.6 %; comb ℓ side (CC) 14-15 %; hadB (CC) 1.7-4.1 %; WC-comb hadB 41 %. A simple charge-exchange fraction ε needs 0.38 ± 0.14 (B⁰) and 0.08 ± 0.06 (B⁺): ≈ 2σ apart, so the mechanism explains the direction, not the full B⁰ size. Literature check (user question: newer than BaBar 2007?): per flavor BaBar 2007 (PRD 75 072002, 231·10⁶ BB̄, hadronic tag) is still the only measurement (supersedes BaBar 2004 hep-ex/0408113; PDG does not rescale to current D BFs); B average D⁰X has Belle 2023 (arXiv:2305.10098, 66.63 ± 1.77 %) besides CLEO 1997; D±X only CLEO 1997 and older (CLEO 1992, ARGUS 1991); D\*X only CLEO 1997 / ARGUS; Belle 2024 (arXiv:2411.14032, B_s → DX with hadronic tag, 571 fb⁻¹ Υ(4S)) measured B⁺/B⁰ → D_s, D⁰, D⁺ X as a check, numbers unpublished ("good agreement"); no Belle II measurement. BaBar D⁰+D̄⁰ average ≈ 71.6 ± 2.6 % is 1.6σ above Belle 2023 (MC 67.2 % agrees with Belle), so part of BaBar's high B⁰ → D̄⁰X may be BaBar's; the D± side (MC 29.7 vs BaBar ≈ 25.4 ± 1.8 and CLEO 23.2) points the same way in two experiments (values of 2026-11-20; current: PDG avg 23.3 ± 1.2, MC 29.8 / 67.1 with f₀₀ = 0.4861, see MM1, MM2).
 - **Options.** (a) a constrained isospin parameter for PYTHIA single-charm decays, prior from BaBar 2007 per flavor; (b) no new parameter (N₁, slope a, transfer term); (c) (a) plus a report to Belle II that PYTHIA's generic B decays contain no D\*\*.
 - **Decision.** Option (c) (user decision); definition and width in piece 4. **Reason.** Affected decays are 30-40 % of the comb D-side yield and the parameter acts directly on the D⁺ yield; the prior must be wide (one per-flavor measurement, partly in tension with Belle 2023 D⁰X).
 - **Later.** Piece 4, point 4.3 (2026-11-25/27): one common ε = 0.2 ± 0.2, BaBar per-flavor values only as a validation cross-check; R = 5.8504 / 7.1885 in code (M2-a). Possible improvement: Belle's unpublished Υ(4S) B → D X numbers (arXiv:2411.14032).
@@ -2927,7 +2977,7 @@ Source model of the c uncertainties and toys (M4), linearized propagation of the
 - **Context.** Distribution of each kind of source in toys and treatment of an unphysical c < 0 (under M4.4 these rules
   matter for the toys only).
 - **Facts.** Transfer-variance share by σ_c/c (→ SR / WC-comb / WC-tight): ≤ 10 % 18/60/46; 10-30 % 79/32/45; 30-50 %
-  1.1/6.3/8.4; 50-100 % 1.2/0.9/0.4; > 100 % 0.4/0.6/0.3. Rows ≤ 30 % (190 of 348 BFs) carry 91-97 %, P(c < 0) < 0.04 %.
+  1.1/6.3/8.4; 50-100 % 1.2/0.9/0.4; > 100 % 0.4/0.6/0.3. Rows ≤ 30 % (190 of 348 BFs; 348 is the count of this fact, 350 elsewhere in M4, see Writer-checks) carry 91-97 %, P(c < 0) < 0.04 %.
   120 BFs > 50 % are mostly charmless 1 ± 1 (85) and limits; largest in transfers: line 594 ψ(3770)K_L 0.50 ± 0.35, 4216
   D⁺D⁻K⁺ 0.43 ± 0.48, 4191 D_s\*⁺D⁻π⁺ 0.21 ± 0.12, 4162 ψ(3770)K⁺ 0.53 ± 0.37, each ≤ 0.03 % per σ. Ids with > 10 %
   asymmetry carry 0.1/0.3/0.4 % of the transfer variance, > 20 % none; leading rows (621, 710, 652, 697, 653/654, 619,
@@ -3244,8 +3294,8 @@ Source model of the c uncertainties and toys (M4), linearized propagation of the
   M5.1 fact 2); statistical expectation on MC that assumes the model describes the shapes (validation, design
   topic 7, must test). **Reason.** –
 - **Later.** Superseded by the joint e + μ setup (M6.3; rerun 2026-12-04, commit c2bb5c2): parameter block
-  shrinks, μ c block grows, 22 parameter NPs, 97.8 %, first NP 70 %. s_gap expected σ: 0.13 here vs 0.095 on the
-  joint setup (M6.7 text); difference not traced (see M5-sgap-sigma).
+  shrinks, μ c block grows, 22 parameter NPs, 97.8 %, first NP 70 %. s_gap expected σ: 0.13 here (per channel) vs 0.095 on the
+  joint setup (M6.7 text); traced in MM4 (≈ 0.13/√2).
 - **Now in:** BBBAR_FIT.md, sections 10.2-10.4 (current joint numbers; one "Was" line).
 
 ### M5-validate: validation of the linearization; M5 DONE (finding, 2026-12-04)
@@ -3258,7 +3308,7 @@ Source model of the c uncertainties and toys (M4), linearized propagation of the
 - **Decision.** **M5 DONE** (2026-12-04). **Reason.** Linearization holds on the real samples.
 - **Now in:** BBBAR_FIT.md, section 10.5.
 
-### M5-sgap-sigma: two expected σ of s_gap (finding, 2026-12-04; not traced)
+### M5-sgap-sigma: two expected σ of s_gap (finding 2026-12-04; traced 2026-12-05, MM4)
 - **Context.** The record quotes two expected σ for s_gap.
 - **Facts.** 0.13 from the first M5 Asimov run (per channel, 2026-12-04); 0.095 "on the real samples" in M6.7's
   second finding (joint e + μ setup, committed outputs `expected_sigma`). Mismatch tracing attributes 0.095 to the
@@ -3728,9 +3778,10 @@ Pieces of step B1, code layout (piece 5), renamings and the reorganization of 20
 - **Context.** The Part B documentation had grown as dated records per development step (B1_PIECE1-4_REVIEW,
   B1_PIECE2_RECORD, B1_PIECE2_CASES, B1_MODEL_CODE_REVIEW, B_DESIGN_REVIEW, B2_COMPOSITION_REVIEW, PLAN_B_BBBAR_MODEL),
   so the current value of a rule had to be searched across several files.
-- **Facts.** Reference files written 2026-12-05: `docs/BBBAR_MODEL.md` (1085 lines), `docs/DECAY_TABLE_AND_PDG.md`
+- **Facts.** Reference files written 2026-12-05 (line counts at first write): `docs/BBBAR_MODEL.md` (1085 lines), `docs/DECAY_TABLE_AND_PDG.md`
   (≈ 990), `docs/BBBAR_FIT.md` (834), `docs/PART_B_PLAN.md` (being written); each writer recorded what it left out
-  and where it should go (`.reorg_notes/*write_report.md`) and applied a review (BBBAR_MODEL 27 issues, BBBAR_FIT 26,
+  and where it should go (the writers' reports, session notes, not committed; their content is in DT-checks,
+  Writer-checks and this entry) and applied a review (BBBAR_MODEL 27 issues, BBBAR_FIT 26,
   DECAY_TABLE 31, none skipped; partial applications noted). Number mismatches were traced on the committed CSV/JSON
   files (section 10). Conflicts resolved in favor of the current source: CR scope (M5 addendum over M1-d); R for ε
   5.8504 / 7.1885 over 6.0 / 7.5; σ(w₃) 0.069 over 0.076; unitarity N₁ 1.134 / 1.170 (k = 1.10 / 1.13 named); θ
@@ -3751,7 +3802,7 @@ Pieces of step B1, code layout (piece 5), renamings and the reorganization of 20
   the B7 cut (PROPOSED), the band reaching 0.52 needs a looser comb cut, MCAmbulance rel09 widths (D₁′ℓν weights
   0.960 / 0.981, renormalize at B10); DECAY_TABLE the kinds-of-c row counts and gap-line lists; BBBAR_FIT the M4
   sizes and leading sources (S042.103 15.8 %, φπ 11.8 %, S042.87 10.7 %, R(D) 10.4 %, R(D\*) 8.1 %); BBBAR_MODEL 5.3
-  D\*\*τν sums 0.133 / 0.143 % (it says 0.135 / 0.144); luminosities (run1 ≈ 365/fb, run2 ≈ 125/fb, MC = 4 × data),
+  D\*\*τν sums 0.133 / 0.143 % (done: it now says 0.133 / 0.143); luminosities (run1 ≈ 365/fb, run2 ≈ 125/fb, MC = 4 × data),
   the Belle II rule that analysts run data and MC, and the R(X)-note secondary/fake-lepton facts to
   ANALYSIS_CONTEXT.md.
 - **Now in:** this log; README.md (file list).
@@ -3769,9 +3820,9 @@ Mismatches between records traced on the committed CSV/JSON files, and the check
 - **Options.** none.
 - **Decision.** Use the PDG average **23.3 ± 1.2 % (S049.116; CLEO 1997 alone 23.2 ± 1.3 %)**. **Reason.** 23.3 is
   the average, 23.2 is CLEO 1997 alone with its statistical error only.
-- **Later.** Proposed fix: BBBAR_MODEL 6.2 table (source "PDG S049.116 (CLEO 1997, CLEO 1992, ARGUS 1991)") and
-  DECAY_FILE_ISSUES item 6 (line 147 then); pulls move slightly (MM2).
-- **Now in:** BBBAR_MODEL.md, section 6.2 (once fixed); this log.
+- **Later.** Applied 2026-12-05 (commit a748949): BBBAR_MODEL 6.2 table (source "PDG S049.116 (CLEO 1997, CLEO 1992,
+  ARGUS 1991)") and DECAY_FILE_ISSUES item 6 (line 147); pulls move slightly (MM2).
+- **Now in:** BBBAR_MODEL.md, section 6.2; this log.
 
 ### MM2: MC average D± X 29.8 vs 29.7 %, D⁰ X 67.5 vs 67.2 % (traced, 2026-12-05)
 - **Context.** Piece 3 quoted the MC B-average rates twice with different values (independent check 4.6.2 vs
@@ -3785,9 +3836,9 @@ Mismatches between records traced on the committed CSV/JSON files, and the check
 - **Decision.** Recommended: **D± 29.8 (raw 30.9), D⁰ 67.1 with f₀₀ = 0.4861, piece-2 c**; pulls D± +5.4 (vs PDG
   23.3 ± 1.2) / +2.4 (vs BaBar 25.4 ± 1.8), D⁰ +0.3; 67.5 treated as stale. One weight everywhere. **Reason.**
   Project's f₀₀; self-consistent.
-- **Later.** Proposed fix of BBBAR_MODEL 6.2 table and 6.4 text ("MC 29.5 % with current c, 29.8 % with piece-2 c");
-  DECAY_FILE_ISSUES item 6.
-- **Now in:** BBBAR_MODEL.md, sections 6.2, 6.4 (once fixed); this log.
+- **Later.** Applied 2026-12-05 (commit a748949): BBBAR_MODEL 6.2 table (29.8 (30.9) / 67.1, pulls +5.4 / +2.4 /
+  +0.3) and 6.4 text ("MC 29.5 % with current c, 29.8 % with piece-2 c"); DECAY_FILE_ISSUES item 6 (29.8 %).
+- **Now in:** BBBAR_MODEL.md, sections 6.2, 6.4; this log.
 
 ### MM3: B2 rerun change "≤ 0.05 points" vs "CC-comb cells ≤ 0.1" (traced, 2026-12-05)
 - **Context.** B2_COMPOSITION_REVIEW and PLAN_B said every number of 2026-12-01 moved by ≤ 0.05 points in the rerun
@@ -3814,8 +3865,8 @@ Mismatches between records traced on the committed CSV/JSON files, and the check
 - **Options.** none.
 - **Decision.** Current value **0.095 (joint e + μ)**; 0.13 is per channel (≈ 0.13/√2 combined). **Reason.**
   Different setups, not limits or maps.
-- **Later.** Proposed fix: every "Exp. σ" cell of BBBAR_MODEL (parameter table and section 6) from the joint JSON;
-  delete "not yet traced" in 6.12.
+- **Later.** Applied 2026-12-05 (commit a748949): every "Exp. σ" cell of BBBAR_MODEL (parameter table and section 6)
+  from the joint JSON; "not yet traced" deleted in 6.12.
 - **Now in:** BBBAR_MODEL.md, "Parameters at a glance", section 6.12; BBBAR_FIT.md, section 10.
 
 ### MM5: unmeasured single-charm exclusive share, 0.81 / 0.90 % vs 0.67 / 0.49 % (traced, 2026-12-05)
@@ -3826,8 +3877,8 @@ Mismatches between records traced on the committed CSV/JSON files, and the check
   0.57 (limit lines, mainly 4319 0.37, 4315 0.17; 75 lines). With c (what N₁ scales): 0.81 / 0.60 % (4319 c 0.188).
 - **Options.** none.
 - **Decision.** Both correct for their definitions; 0.81 / 0.90 is current. **Reason.** Different classes and dates.
-- **Later.** Proposed wording for BBBAR_MODEL 4.1 table and 6.3 ("0.81 / 0.90 % at the file BF; 0.81 / 0.60 % with
-  c").
+- **Later.** Applied 2026-12-05 (commit a748949) in BBBAR_MODEL 6.3 ("0.81 / 0.90 % at the decay-file BF … 0.81 /
+  0.60 % with c"); the 4.1 table quotes no share.
 - **Now in:** BBBAR_MODEL.md, sections 4.1, 6.3; this log.
 
 ### MM6a: "σ on 8.2 % of the yield" of the N₁/N₂ lines (traced, 2026-12-05)

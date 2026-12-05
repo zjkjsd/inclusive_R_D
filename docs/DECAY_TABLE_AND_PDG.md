@@ -361,7 +361,7 @@ unit, product entries, conventions, hand-checked exception file) is in `DECISION
   not this line (like with like). Without an exact or product entry of its own such a line is `unmeasured`
   (class none, c = 1 ± 1). Example: the B⁰ D\*\*ℓν lines: the product-first rule gives each D\*\* state its own c,
   not one common c from the D̄\*⁰π⁻ℓν total (since 4.6 these lines are `override`, section 7; the rejected
-  node-first option: `DECISIONS_LOG.md`, point M1).
+  node-first option: `DECISIONS_LOG.md`, point piece-2 M1).
 - The product result is always stored (`c_prod`, `prod_pdgids`), whatever was used for c.
 - **Lines with < 10 % of their rate in a total** (P < 0.10, `P_MIN`) take no c from it and do not count for
   its ranking.
