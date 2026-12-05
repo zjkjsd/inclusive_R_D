@@ -6,7 +6,7 @@ Main goal: predict the comb + hadB background in the signal region (SR) from the
 (the tuning region CC-comb and the wrong-charge regions WC-comb and WC-tight), with a physics-based
 correction of the generator and an uncertainty that the SR fit can use.
 
-Last updated: 2026-12-04 (M6 first run checked; plan M6.6–M6.8; B3 input). Before: 2026-12-01 (split from the old plan, whose last update was 2026-11-27; status taken from
+Last updated: 2026-12-05 (parameter table rewritten with full definitions, section 4). Before: 2026-12-04 (M6 first run checked; plan M6.6–M6.8; B3 input). Before: 2026-12-01 (split from the old plan, whose last update was 2026-11-27; status taken from
 `docs/B1_MODEL_CODE_REVIEW.md`: M1 and M2 DONE 2026-11-30; share tables of 2026-12-01 added; regions renamed
 and B2 decisions of 2026-12-01 added).
 
@@ -248,29 +248,112 @@ Global effects are corrected globally: K_L is in Part C (`docs/PLAN_C_KL_CHECK.m
 - The contamination components get nuisances θ_k with priors (fakeD and continuum measured in their own
   CRs; fixed widths for the others); see `docs/B_DESIGN_REVIEW.md`.
 
-**Parameters**
+**Parameters at a glance.** "Prior" is a penalty in the fit, not a hard range (see "How to read the
+priors" below). Fit range: the range the minimizer may explore, set so that no weight turns negative (M6.7).
 
-| Parameter | Acts on | Value / prior | Status |
-|---|---|---|---|
-| c (per line) | measured exclusive lines (exact, product, node, isospin, external); unmeasured lines c = 1 ± 1, limit lines limit/2 ± limit/2 | from PDG and externals; 166 hand corrections | DONE (rates); source model and toys DONE (M4, 2026-12-02) |
-| N₁ | unmeasured b → c + light quarks (exclusive and PYTHIA, single charm) | free, start 1, one for B⁰ and B⁺; compare with unitarity values 1.134 / 1.170 | AGREED; coded (M2) |
-| ε | isospin of PYTHIA single charm: w_same = 1 − ε, w_other = 1 + ε·R; R = 5.8504 (B⁰), 7.1885 (B⁺) | prior 0.2 ± 0.2 | AGREED; coded (M2) |
-| N₂, r_s | unmeasured b → cc̄s(d) (two open charm or charmonium); D_s class × N₂·r_s | N₂ = 0.93 ± 0.13, r_s = 1.00 ± 0.25, correlation −0.6 | AGREED; coded (M2) |
-| θ | direct-D± share of the D(\*)D̄(\*)K\* family, rate-conserving; ratio direct/rest 0.833 (B⁰), 0.310 (B⁺) | prior −0.35 ± 0.35 | AGREED; coded (M2) |
-| a | all PYTHIA decays (charmless included): exp(a·n)/⟨exp(a·n)⟩ per (\|B\|, PYTHIA cell), n = stored daughters without PHOTOS photons (7 slots); rate kept per cell | free; one a to start | AGREED; coded (M2) |
-| w_D₁ | D₁(2420) decays on the candidate chain (`D_genMotherPDG`, `D_genGMPDG`): D\*π × 1.07311, Dππ × 0.89075 | one nuisance, ±0.046 / ±0.069 (rate kept) | AGREED; coded (M2) |
-| r_SL | D, D\*, narrow D\*\* (D₁, D₂\*) ℓν; τ lines follow their partner × R | Gaussian 1.00 ± 0.05 (B4 Fisher: prior or free) | AGREED; coded (M2) |
-| r_broad+gap | broad D\*\* (D₀\*, D₁′) ℓν and the gap modes | lognormal, median 1, σ_ln = ln 1.86 = 0.621 | AGREED; coded (M2) |
-| gap nuisances | per (flavor, lepton), rate-conserving: D/D\* (± 50 %); non-resonant D(\*)πℓν = ν × the node remainder, ν ∈ [0, 1] (half-Gaussian, nominal 0); η/ππ (± 50 %) | nuisances | AGREED; coded (M2) |
-| gap shape s_gap | D(\*)η, D(\*)ππ gap B decays reweighted by generator-level maps (recommended resonant ÷ release-08 phase space) in the reconstructed p\*_ℓ / p\*_D (4.7 d, M3) | nominal 0, Gaussian 0 ± 1 (1 = recommended shape) | DONE (M3, 2026-12-01; toy maps, to be replaced by the recommended gap MC) |
-| charmless | measured lines c, unmeasured c = 1 ± 1, PYTHIA weight 1 under a (≤ 0.17 % of the yield) | fixed | AGREED |
-| FF and lineshape | not a BBbar parameter: one global HAMMER + MCAmbulance weight set for every semileptonic B decay of the event, at B10 once both B truths are stored; meanwhile inside r_SL, r_broad+gap and the tuning | – | AGREED (4.8) |
-| p\*_D slope | PYTHIA decays | free | later, if needed |
+| Parameter | One-line meaning | Acts on (model class) | Prior | Fit range | Source of the prior | Status |
+|---|---|---|---|---|---|---|
+| c (per line) | fixed correction of one decay-file line, BF_PDG / BF_MC | measured exclusive lines | fixed; σ_c in eigen-NPs | – | PDG, piece 2 | DONE |
+| N₁ | scale of unmeasured single-charm hadronic B decays | `n1_excl`, `n1_py_*` | free (start 1) | > 0 | – (unitarity 1.134 / 1.170 for comparison) | DONE (M2) |
+| ε | isospin split of PYTHIA single charm | `n1_py_same`, `n1_py_other` | 0.2 ± 0.2 | −0.138 … 0.999 | BaBar 2007 D X rates, point 4.3 | DONE (M2) |
+| N₂ | scale of unmeasured b → cc̄s(d) decays | `n2_*` | 0.93 ± 0.13, ρ(N₂, r_s) = −0.6 | > 0 | wrong-sign D X rate, point 3.2 | DONE (M2) |
+| r_s | extra scale of the D_s subset of N₂ | `n2_ds_excl`, `n2_ds_py` | 1.00 ± 0.25 | > 0 | D_s X rate, point 3.2 | DONE (M2) |
+| θ | direct-D± share in the D(\*)D̄(\*)K\* family | `n2_theta_direct`, `n2_theta_rest` | −0.35 ± 0.35 | −0.999 … 1.199 | measured D(\*)D̄(\*)K pattern, point 4.4 | DONE (M2) |
+| a | multiplicity slope of PYTHIA decays | all `*_py` cells | free (start 0) | none | – | DONE (M2) |
+| k_d1 | D₁(2420) → D\*π vs Dππ split | events whose D comes from a D₁ | 0 ± 1 | −23.3 … 13.0 | PDG D₁ table, point 4.5 | DONE (M2) |
+| r_SL | scale of B → D, D\*, D₁, D₂\* ℓν (and τν) | `sl_rsl`, `sl_tau_rsl` | 1.00 ± 0.05 | > 0 | HFLAV / PDG exclusive SL, point 4.6 | DONE (M2) |
+| r_bg | scale of broad D\*\* and gap SL decays | `sl_broad`, `sl_tau_broad`, gap classes | lognormal, median 1, σ_ln = ln 1.86 | > 0 | inclusive − exclusive SL gap, point 4.6 | DONE (M2) |
+| k_dds | D vs D\* split inside the gap | gap classes | 0 ± 1 (± 50 % at k = ±1) | −1.999 … 2.27 | point 4.7 | DONE (M2) |
+| ν_nonres | non-resonant D(\*)πℓν taken from the D(\*)η gap | gap classes | half-Gaussian, ν ∈ [0, 1], nominal 0 | 0 … 1 | point 4.7, SL/ME note | DONE (M2) |
+| k_etapipi | D(\*)η vs D(\*)ππ split inside the gap | gap classes | 0 ± 1 | 0 … 1.599 | point 4.7 | DONE (M2, range M6.8) |
+| s_gap | shape of the gap decays: phase space (0) to resonant (1) | D(\*)η, D(\*)ππ gap lines | 0 ± 1 | −0.052 … 1.145 | point 4.7 d, M3 (toy maps) | DONE (M3) |
+| fit norms | fakeD (free), continuum and fakeTracks (normsys) per channel | non-BBbar components | see M6 | > 0 | own control regions | DONE (M6) |
+| charmless | measured lines c, unmeasured 1 ± 1, PYTHIA 1 under a | charmless classes | fixed | – | – | DONE |
+| FF, lineshape | not a BBbar parameter: global HAMMER + MCAmbulance weights at B10 | every SL B decay | – | – | point 4.8 | AGREED |
+| p\*_D slope | slope in the D momentum of PYTHIA decays | `*_py` | free | – | – | later, if needed |
+
+Values in code: `PARAMETERS` and `MVN_PRIOR` in `scripts/tools/bbbar_model.py`; fit ranges:
+`physical_limits` in `scripts/tools/bbbar_fit.py`.
+
+**Definitions in full.**
+
+*The weight of an event.* Every B decay in the MC is put into one model class (from its daughter list
+and whether it came from an exclusive decay-file line or from PYTHIA). Its weight is
+
+  w_B = c_line × (factor of its class),
+
+with c_line = 1 for PYTHIA decays. A comb event (two B decays involved) gets w_B1 × w_B2, a hadB event
+(one B) gets w_B. If the candidate D comes from a D₁(2420), the event gets the D₁ factor on top.
+Weights act on comb and hadB only; the other components have their own normalizations ("fit norms").
+"Rate-conserving" below means that the parameter moves rate between classes of one B flavor without
+changing the total branching fraction of those classes.
+
+*How to read the priors.* A prior μ ± σ is a penalty ((x − μ)/σ)² added to the fit's −2 ln L. It says
+"before looking at our data, outside sources put x near μ, with an uncertainty σ". The fit may go beyond
+μ ± σ if our data pull hard enough; the penalty grows with each σ. "Free" means no penalty: only our
+data decide. "Fixed" means not fitted. The fit range (table) is separate: it only stops the minimizer
+from reaching values where a weight would be negative.
+
+- **c (per line).** c = BF_PDG / BF_MC for one exclusive line of the decay file (product, node, isospin and
+  external rules of piece 2). Unmeasured lines carry c = 1 ± 1, lines with only a limit c = limit/2 ±
+  limit/2. The c are fixed in the tuning; their uncertainties σ_c are propagated by toys into a few eigen
+  nuisances of the SR fit (M4, M5), not fitted here.
+- **N₁.** One factor for all hadronic B decays with a single charm quark that have no measurement: the
+  unmeasured exclusive lines and all PYTHIA single-charm decays. These are the largest class of the B that
+  makes the D (about 37 % in CC-comb, table 2). Free, because no inclusive measurement pins this remainder better
+  than our data. If the B decays add up to 100 % (unitarity), N₁ would be 1.134 (B⁰) / 1.170 (B⁺); the fit
+  value is compared with these.
+- **ε (isospin split).** PYTHIA in our decay file makes no D\*\* in generic B decays (the L = 1 settings
+  are commented out, decay-file lines 291–295). So the c quark always pairs with the spectator quark of
+  the B: a B̄⁰ gives a D⁺ or D\*⁺ ("same" isospin as the spectator), almost never a D⁰. In nature, part
+  of these decays go through D\*\* and feed the "other" D. The MC therefore has too many charged D from
+  B⁰: B⁰ → D⁻X is 45.7 % in the MC against 36.9 ± 3.3 % measured (BaBar 2007). ε moves rate from "same"
+  to "other": w_same = 1 − ε, w_other = 1 + ε R, with R = N_same / N_other at generator level (5.8504 for
+  B⁰, 7.1885 for B⁺), so the total stays at N₁. One ε for both flavors; prior 0.2 ± 0.2 (point 4.3).
+- **N₂ and r_s.** N₂ scales the unmeasured b → cc̄s(d) decays: two open-charm hadrons or a charmonium
+  among the B daughters, exclusive (unmeasured lines) or PYTHIA. r_s scales the D_s subset on top
+  (weight N₂ × r_s). Two numbers are needed because two different measurements constrain them: the
+  "wrong-sign" D rate (a B̄ giving a D̄⁰ or D⁻, whose c̄ comes from the W⁻ → c̄s vertex) fixes the
+  whole class, N₂; the inclusive D_s X rate (BaBar 2007, Belle 2023) fixes the D_s part,
+  N₂ × r_s. Both measurements share inputs, hence the correlation −0.6. Prior N₂ = 0.93 ± 0.13, r_s =
+  1.00 ± 0.25 (point 3.2).
+- **θ.** Inside N₂, the D(\*)D̄(\*)K\* family (B⁰ lines 664–677, B⁺ lines 4221–4234 and conjugates)
+  has lines with a D± among the B daughters ("direct", lines 664, 666, 669–671, 4221, 4222, 4231–4233)
+  and the rest. Weights w_direct = 1 + θ and w_rest = 1 − θ S_d / S_r, with S_d / S_r the BF × c sums
+  (0.833 for B⁰, 0.310 for B⁺): rate-conserving, the family total stays with N₂. Prior −0.35 ± 0.35:
+  centered on the measured D(\*)D̄(\*)K pattern, with the decay file at 1σ (point 4.4).
+- **a (multiplicity slope).** PYTHIA decays (single charm, cc̄ and charmless) get exp(a n) / ⟨exp(a n)⟩,
+  n = number of stored daughters (photons from PHOTOS removed, at most 7 slots), and ⟨…⟩ the generator
+  average over the same (flavor, PYTHIA cell). The average keeps each cell's rate, so a only changes the
+  shape: a > 0 favors many-body decays (softer D and lepton). Free, one a for all cells.
+- **k_d1.** The D₁(2420) decay table: decay file D\*π 59.91 %, Dππ 40.09 % (lines 9622–9637); target
+  D\*π 64.29 % (point 4.5). Weights w₂ = 0.6429 / 0.5991 + 0.046 k_d1 = 1.0731 + 0.046 k_d1 for D\*π and
+  w₃ from rate conservation (0.8908 at k_d1 = 0) for Dππ. Applied once per event, from the truth of the
+  D's mother and grandmother. Prior 0 ± 1.
+- **r_SL.** Scale of B → D, D\*, D₁, D₂\* ℓν; their τν partners follow with the same factor. Prior 1.00
+  ± 0.05 (measured exclusive SL rates, point 4.6); step B4 decides whether it stays a prior or goes free.
+- **r_bg (r_broad+gap).** Scale of the broad D\*\* (D₀\*, D₁′) ℓν and τν and of the gap modes (the
+  inclusive B → X_cℓν rate not covered by the exclusive lines: D(\*)ηℓν, D(\*)ππℓν, non-resonant
+  D(\*)πℓν). Lognormal prior with median 1 and σ_ln = ln 1.86 (a factor 1.86 at 1σ), because this rate
+  is poorly known and must stay positive (point 4.6).
+- **Gap nuisances (k_dds, ν_nonres, k_etapipi).** They reshuffle the gap without changing its total (per
+  flavor and lepton), all multiplied by r_bg:
+  - k_dds: D vs D\*. D gap lines × (1 + 0.5 k_dds), D\* gap lines × (1 − 0.5 k_dds S_D / S_D\*).
+  - ν_nonres: the measured D(\*)πℓν node minus its resonant lines (the "remainder") is given to the
+    non-resonant lines (c = 0 at ν = 0, the remainder at ν = 1) and taken from the D(\*)η lines.
+    Half-Gaussian in [0, 1], nominal 0 (generic-MC recommendation: "no room"; see
+    `docs/SLME_NONRESONANT_DPILNU_NOTE.md`).
+  - k_etapipi: moves 50 % of the D(\*)η rate per unit k to D(\*)ππ. Its upper fit range 1.599 keeps the
+    η lines positive even at ν_nonres = 1 (M6.8).
+- **s_gap.** Shape of the D(\*)η and D(\*)ππ gap decays. Each gets 1 + s_gap (w(p\*) − 1), with w the
+  ratio of the recommended resonant shape to the release-08 phase space, in the lepton momentum (lepton
+  side) or D momentum (D side). 0 = phase space as in the MC, 1 = recommended. Toy maps for now (M3), to
+  be replaced by the recommended gap MC.
+- **Fit norms.** Not part of the BBbar model, but fitted with it: fakeD free per channel; continuum and
+  fakeTracks as normsys with priors from their own control regions (M6).
 
 Truth needed is already read: daughter lists of the ancestor B of the D and of the lepton, `D_mcPDG`,
-`D_genMotherPDG` / `D_genGMPDG`, `ell_genMotherPDG`. Details: `docs/B_DESIGN_REVIEW.md`, section 6 (the
-reweighting model), `docs/B1_PIECE3_REVIEW.md` (N₁, N₂, r_s), `docs/B1_PIECE4_REVIEW.md` (4.1–4.8),
-`docs/B1_MODEL_CODE_REVIEW.md` (M1, M2: classes and coded weights).
+`D_genMotherPDG` / `D_genGMPDG`, `ell_genMotherPDG`.
 
 ## 5. Steps
 
