@@ -7,7 +7,7 @@ in six coding points M1–M6: the line lookup and model classes (M1), the parame
 gap-shape proxy (M3), the source model and toys of the c (M4), their propagation into the SR prior (M5) and
 the loader hook (M6). Piece 5 of step B1 (code layout) is recorded here too.
 
-Last updated: 2026-12-04 (M6 first run checked: closure failed numerically, data fit failed; plan for M6.6–M6.8 agreed, M6.6 opened; section 3.6). Before: 2026-12-04 (M5 done and validated, section 3.5; M6 opened and implemented, section 3.6). Before: 2026-12-01 (M3 decided and implemented, section 3.3); 2026-11-30 (M1 and M2 decided and
+Last updated: 2026-12-05 (M6.7 findings decided, M6.8 opened). Before: 2026-12-04 (M6 first run checked: closure failed numerically, data fit failed; plan for M6.6–M6.8 agreed, M6.6 opened; section 3.6). Before: 2026-12-04 (M5 done and validated, section 3.5; M6 opened and implemented, section 3.6). Before: 2026-12-01 (M3 decided and implemented, section 3.3); 2026-11-30 (M1 and M2 decided and
 implemented; SLME reply on non-resonant D(\*)πℓν in 3.2).
 Restructured 2026-12-01 (summary, big-picture tables and point table added in front; the record itself,
 sections 1–3 of the details, is unchanged apart from the step names; piece 5 added from the old plan).
@@ -197,8 +197,8 @@ First-order yield changes (comb + hadB, % of the region yield, CC-comb / SR / WC
 | M5 | Propagation through the linearized tuning; eigen-NPs | AGREED, DONE (2026-12-04): M5.1–M5.5 and the addendum of 2026-12-03; run on the ntuples by the user and validated (refits within 1 % of the linearization) | – | [3.5](#35-m5-propagation-into-the-sr-prior-opened-2026-12-02) |
 | M6 | Loader hook and the tuning on the model | IMPLEMENTED (2026-12-04): M6.1–M6.5 AGREED (rewrite with the loader in `bbbar_io.py`; Minuit only; defaults kinematic-2d, CC-comb + WC-comb, joint e + μ; outputs O1, plots P2, closure C1; old reweighting deprecated). **First run (analyst, 2026-12-04): closure failed (numerical noise of the deviance), data fit failed (θ < −1, negative weights; a large data/MC difference before the tuning)**; plan M6.6–M6.8 AGREED (2026-12-04) | – | [3.6](#36-m6-loader-hook-and-the-tuning-on-the-model-opened-2026-12-04) |
 | M6.6 | Stable deviance (no rounding noise for HESSE) | AGREED, DONE (2026-12-04) | (a) stable rewrite of `deviance_terms`, HESSE flags and the Asimov deviance in the JSON, `test_stable_deviance` | [3.6](#m66-stable-deviance-opened-2026-12-04) |
-| M6.7 | Robustness of the fit (physical limits, attempts, Gauss–Newton restart, ν ≤ 0 bins, mask) | AGREED, DONE (2026-12-04); one corner open (k_etapipi with ν_nonres) | a1 physical limits, b1 every attempt recorded and the best kept, c1 safe Gauss–Newton then SIMPLEX, d1 bins with ν ≤ 0 named, e1 mask ≥ 1 raw MC event, f1 ν_nonres in two stages | [3.6](#m67-robustness-of-the-fit-opened-2026-12-04) |
-| M6.8 | Outputs: invalid fit flagged; `tuned_weights` refuses an invalid tuning | OPEN (next) | – | same |
+| M6.7 | Robustness of the fit (physical limits, attempts, Gauss–Newton restart, ν ≤ 0 bins, mask) | AGREED, DONE (2026-12-04); two findings decided 2026-12-05 (k_etapipi ≤ 1.6; s_gap range kept, flagged), implemented with M6.8 | a1 physical limits, b1 every attempt recorded and the best kept, c1 safe Gauss–Newton then SIMPLEX, d1 bins with ν ≤ 0 named, e1 mask ≥ 1 raw MC event, f1 ν_nonres in two stages | [3.6](#m67-robustness-of-the-fit-opened-2026-12-04) |
+| M6.8 | Outputs: invalid fit flagged; `tuned_weights` refuses an invalid tuning | OPEN (opened 2026-12-05) | proposed: a1 `usable` flag with reasons, b1 at/near-limit flags, c1 strict JSON, d1 status on the plots, e1 data fit runs after a failed closure but is not usable, f1 `tuned_weights` refuses an unusable tuning | [3.6](#m68-outputs-of-the-tuning-opened-2026-12-05) |
 | – | Data/MC difference before the tuning (window 0.83–0.86, a shape in MissM2 and p_D_l) | STATED answers (user, 2026-12-04): present before `lgb_comb`, run1 ≈ run2, generic MC 4 × data; diagnostics to be coded (user request) | goes to B3 | same |
 
 # Details
@@ -1992,6 +1992,47 @@ maps are toys, to be replaced by the recommended gap MC (M3).
 
 *What changed (before → after).* No committed number moves (M5 does not use `minuit_fit`); the tuning output changes
 at the analyst's next run: the fit can no longer leave the physical ranges, and the JSON shows every attempt.
+
+**Decisions on the two findings (user, 2026-12-05): both recommendations AGREED**, implemented with M6.8. (1) The upper
+limit of k_etapipi becomes 1.6 (= 2(1 − 0.200), safe for every ν_nonres in [0, 1]) instead of 2. (2) The s_gap range
+stays as computed from the toy maps; a parameter that ends on or near a limit is flagged in the outputs (M6.8), until
+the recommended gap MC replaces the toy maps.
+
+#### M6.8 Outputs of the tuning (opened 2026-12-05)
+
+*Context.* The tuning JSON and plots are what the later steps (B4–B10, the notebooks through `tuned_weights`) read. The
+first run showed that a failed fit is not marked: the numbers of an invalid point look like a result and could be
+used. This point decides how the outputs state the status of the fit and how `tuned_weights` reacts to it.
+
+*Facts (2026-12-05; `scripts/5_BBbkg_tuning.py`, `scripts/tools/bbbar_model.py`).*
+
+1. `config.covariance_valid` is set from the fit model alone (`5_BBbkg_tuning.py:283`); in the first run it was true
+   while `status.valid` was false and every error NaN.
+2. The JSON is written with `json.dump(..., default=float)` (line 296), which writes the non-standard tokens `NaN` and
+   `Infinity` (570 and 2 lines in the first run); strict JSON readers (and some tools) reject them.
+3. The plots label the fitted prediction "MC after tuning" (line 213) and the page title carries only the tag and date
+   (line 301), whatever the fit status.
+4. A failed closure is printed and recorded (`closure.passed`) but does not change anything else.
+5. `tuned_weights(samples, tuning, region, channel, ...)` (`bbbar_model.py:1000`) reads `parameters` and `norms` and
+   never looks at `status` or `closure`; it would have applied θ = −1.42. The M6.5 record above gives it with three
+   arguments; it has four (channel).
+6. Since M6.7 the parameters have limits. Minuit gives per parameter `lower_limit` / `upper_limit` and a global
+   `fmin.has_parameters_at_limit`, but no per-parameter "on a limit" flag; HESSE errors of a parameter within about
+   1σ of a limit are distorted by the bounded transform (the s_gap case of M6.7).
+7. `summary()` prints status and closure; nothing is stored about "near a limit".
+
+*Options.*
+
+| # | Item | Options | Recommended |
+|---|---|---|---|
+| a | One status flag | (a1) `status.usable` = fit valid, HESSE accurate, finite deviance, no bin with ν ≤ 0, closure passed; `status.reasons` lists what failed; `config.covariance_valid` = fit model allows it and the fit is usable; (a2) only fix `covariance_valid` | (a1) |
+| b | Parameters at a limit | (b1) per parameter `at_limit` (distance to a bound < 10⁻³ of the range or of 1) and `near_limit` (distance < 1 HESSE σ), listed in `status.at_limit` / `status.near_limit`; a parameter at a limit does not make the fit unusable but is named; (b2) none | (b1) |
+| c | Strict JSON | (c1) NaN / ∞ written as `null` (`allow_nan=False` after conversion); (c2) as now | (c1) |
+| d | Plots | (d1) the page title carries the status (usable / NOT USABLE and the reasons); when not usable the fitted curve is labelled "MC at the last fit point (fit not usable)"; parameters at a limit listed on the first page; (d2) as now | (d1) |
+| e | Closure failure | (e1) the data fit still runs (its result is informative) but `usable` is false and a warning is printed; (e2) stop before the data fit | (e1) |
+| f | `tuned_weights` | (f1) raise an error if the JSON is not `usable`, unless `allow_unusable=True` is passed (then a warning); a plain parameter dict is accepted as now; (f2) warn only | (f1) |
+
+The M6.5 text is corrected to the four-argument signature with the implementation.
 
 ## 4. Piece 5: code layout and committed inputs
 
