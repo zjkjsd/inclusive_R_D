@@ -133,9 +133,9 @@ def test_fit_robustness():
             assert (w >= -1e-12).all(), (n, v, w.min())
             if n == 'k_d1':
                 assert min(bm.d1_weights(v)) >= 0, (v, bm.d1_weights(v))
-    # the box [0, 2) of k_etapipi is exact for nu_nonres = 0; with nu_nonres = 1 the eta rows need k <= 1.6
-    # (2 (1 - moved/S_eta), moved/S_eta <= 0.200): the corner k > 1.6 with nu_nonres > 0 stays unphysical (recorded)
-    assert (W.side_weight(cls, b_abs, bm.start_params(k_etapipi=1.59, nu_nonres=1.0)) >= -1e-12).all()
+    # k_etapipi: upper limit 2 (1 - max moved/S_eta) = 1.6 (decided 2026-12-05), physical for every nu_nonres
+    assert abs(lim['k_etapipi'][1] - 1.599) < 0.01
+    assert (W.side_weight(cls, b_abs, bm.start_params(k_etapipi=lim['k_etapipi'][1], nu_nonres=1.0)) >= -1e-12).all()
     assert (W.side_weight(cls, b_abs, bm.start_params(k_etapipi=1.7, nu_nonres=1.0)) < 0).any()
     ratios = np.concatenate([np.asarray(m[v]['ratio']) for m in W.gap_maps.values() for v in m
                              if isinstance(m[v], dict) and 'ratio' in m[v]])
@@ -174,6 +174,61 @@ def test_fit_robustness():
             v = a['values'][n]
             assert (lo is None or v >= lo - 1e-9) and (hi is None or v <= hi + 1e-9), (a['name'], n, v)
     assert rj['valid'], rj['attempts']
+
+
+def test_output_flags():
+    """M6.8: parameters on / near a limit, the usable flag and its reasons, strict JSON, the plots of an unusable fit,
+    and tuned_weights refusing an unusable tuning (the committed first run of 2026-12-04 included)."""
+    import warnings
+    tun = _tuning()
+    lims = {'x': (0.0, 1.0), 'y': (0.001, None), 'z': (-1.0, 1.0)}
+    at, near = tun.limit_flags({'x': 0.0, 'y': 0.0012, 'z': 0.5, 'w': 3.0}, {'x': 0.1, 'y': 0.1, 'z': 0.6, 'w': 1.0},
+                               lims, ['x', 'y', 'z', 'w'])
+    assert at == ['x', 'y'] and near == ['z'], (at, near)
+    st = dict(valid=True, hesse=dict(accurate=True), deviance=10.0, nonpositive_bins={})
+    assert tun.usability(st, dict(passed=True)) == (True, [])
+    ok, why = tun.usability(dict(st, valid=False, deviance=np.inf), dict(passed=False))
+    assert not ok and why == ['fit not valid', 'deviance not finite', 'Asimov closure failed'], why
+    j = tun.strict_json({'a': np.nan, 'b': [np.inf, np.float64(1.5), np.int64(2)], 'c': np.array([1.0, np.nan]),
+                         'd': np.bool_(True)})
+    assert j == {'a': None, 'b': [None, 1.5, 2], 'c': [1.0, None], 'd': True}
+    json.dumps(j, allow_nan=False)
+    # plots of an unusable fit: run and stay US Letter
+    s = _samples(n_comb=600, n_hadb=200)
+    W = tf.ctx()['W']
+    e = bio.all_edges(s, regions=bio.CR_REGIONS)
+    o = tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-2d', 1.0, (), ())
+    data = bio.data_histograms(o, _data(s))
+    import re
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, 'x.pdf')
+        tun.plot_terms(o, data, o.theta0, o.theta0, path, title='t',
+                       status=dict(usable=False, reasons=['fit not valid'], at_limit=['s_gap'], near_limit=['theta']))
+        pdf = open(path, 'rb').read()
+    boxes = re.findall(rb'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]', pdf)
+    assert boxes and all(abs(float(w) - 612) < 1 and abs(float(h) - 792) < 1 for w, h in boxes)
+    # tuned_weights: the committed first run (2026-12-04; no usable flag, fit not valid) is refused
+    first = os.path.join(ROOT, 'BBbkg_weights', 'bbbar_tuning_kinematic-2d_CC+WC_run1+run2.json')
+    smp = {k: v.copy() for k, v in s['e']['CC-comb'].items()}
+    if os.path.exists(first):
+        try:
+            bm.tuned_weights(smp, first, 'CC-comb', 'e', model=tf.ctx()['mt'])
+        except ValueError as err:
+            assert 'not usable' in str(err)
+        else:
+            raise AssertionError('the failed first run was accepted')
+    doc = dict(status=dict(usable=False, reasons=['fit not valid']), parameters={'N1': dict(value=1.1)}, norms={})
+    try:
+        bm.tuned_weights(smp, doc, 'CC-comb', 'e', model=tf.ctx()['mt'])
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('an unusable tuning was accepted')
+    with warnings.catch_warnings(record=True) as wl:
+        warnings.simplefilter('always')
+        bm.tuned_weights(smp, doc, 'CC-comb', 'e', model=tf.ctx()['mt'], allow_unusable=True)
+    assert any('not usable' in str(w.message) for w in wl)
+    bm.tuned_weights(smp, {'N1': 1.1}, 'CC-comb', 'e', model=tf.ctx()['mt'])       # a parameter dict: as before
 
 
 # ------------------------------------------------------------------------------------------------
@@ -239,7 +294,8 @@ def test_tuning_dry_run():
     data = _data(s)
     with tempfile.TemporaryDirectory() as d:
         docs = tun.run(s, data, PRIORS, 'dry', out_dir=d, plot_dir=d, model_table=tf.ctx()['mt'])
-        doc = json.load(open(os.path.join(d, 'bbbar_tuning_dry.json')))
+        doc = json.load(open(os.path.join(d, 'bbbar_tuning_dry.json')),
+                        parse_constant=lambda c: (_ for _ in ()).throw(AssertionError(f'non-strict JSON token {c}')))
         tab = pd.read_csv(os.path.join(d, 'bbbar_tuning_dry_terms.csv'))
         pdf = open(os.path.join(d, 'bbbar_tuning_dry.pdf'), 'rb').read()
     assert len(docs) == 1
@@ -248,6 +304,8 @@ def test_tuning_dry_run():
     assert doc['status']['attempts'] and doc['status']['attempts'][doc['status']['kept']]['valid']
     assert doc['status']['limits']['theta'][0] > -1 and doc['status']['nonpositive_bins'] == {}
     assert abs(doc['closure']['deviance_at_start']) < 1e-12
+    assert doc['status']['usable'] and doc['status']['reasons'] == [] and doc['config']['covariance_valid']
+    assert 'at_limit' in doc['parameters']['theta'] and isinstance(doc['status']['at_limit'], list)
     assert set(doc['parameters']) >= set(bm.PARAMETERS)
     assert doc['config']['joint_channels'] and doc['config']['channels'] == ['e', 'mu']
     for n in ('r_SL', 'theta_qq_CC-comb_e', 'theta_fakeTracks_mu'):
@@ -330,7 +388,7 @@ def test_review_fixes():
         raise AssertionError('no error for a wrong setup label')
 
 
-TESTS = [test_stable_deviance, test_fit_robustness, test_minuit_closure_small, test_joint_objective_and_options, test_review_fixes, test_tuning_dry_run]
+TESTS = [test_stable_deviance, test_fit_robustness, test_output_flags, test_minuit_closure_small, test_joint_objective_and_options, test_review_fixes, test_tuning_dry_run]
 
 
 def main():

@@ -2,17 +2,17 @@
 
 *Naming (2026-12-01): Part B steps renumbered (old B0–B9 = new B1–B10); regions SR, CC-comb, WC-tight, WC-comb; RS is now CC.*
 
-Last updated: 2026-12-04. Copy the block below into a new Claude Code session in this repository.
+Last updated: 2026-12-05. Copy the block below into a new Claude Code session in this repository.
 
-**Before starting the new session (analyst):** run the M6 tuning and the M5 propagation on the ntuples and commit
-their outputs to the branch the new session will use (this session's work is on `claude/tender-meitner-g5nvri`):
+**Before starting the new session (analyst):** rerun the M6 tuning (fixed in M6.6–M6.8, 2026-12-04/05) on the
+ntuples and commit its outputs to the branch the new session will use (this session's work is on
+`claude/tender-meitner-g5nvri`):
 
     python3 scripts/5_BBbkg_tuning.py
-    python3 scripts/5b_BBbkg_c_propagation.py --validate 3
 
-Commit `BBbkg_weights/bbbar_tuning_kinematic-2d_CC+WC_run1+run2.json`, `..._terms.csv`,
-`Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_kinematic-2d_CC+WC_run1+run2.pdf`, and the new
-`BBbkg_weights/bbbar_c_nps_kinematic-2d_CC+WC_run1+run2{.json,_yields.csv,_validation_e+mu.csv}`.
+Commit `BBbkg_weights/bbbar_tuning_kinematic-2d_CC+WC_run1+run2.json`, `..._terms.csv` and
+`Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_kinematic-2d_CC+WC_run1+run2.pdf` (they replace the failed first
+run). The 5b propagation does not need a rerun (it does not use the changed code).
 Replace this file when the work moves on; the plans and review records keep the history (earlier prompts are in the
 git history of this file).
 
@@ -21,7 +21,10 @@ git history of this file).
 > I'm continuing the inclusive tagged R(D+) analysis (Belle II; D⁺ → K⁻π⁺π⁺, signal B⁰ → D⁻τν, not
 > FEI-tagged, MC16rd, decay file `Samples/dec/DECAY_BELLE2_rel08.DEC`), Part B (BBbar background model).
 > Step B1: pieces 1–4 decided and implemented; the model code M1–M5 is DONE (M5 validated on the ntuples
-> 2026-12-04); **M6 (the new tuning) was implemented on 2026-12-04** and I have now run it for the first time:
+> 2026-12-04); **M6 (the new tuning)** was implemented on 2026-12-04; its first run failed (closure: rounding noise of
+> the deviance; data fit: θ < −1 gave negative weights after a large pull by a data/MC difference present before the
+> tuning), which M6.6 (stable deviance), M6.7 (physical limits, attempts, safe restart, ν_nonres in two stages) and
+> M6.8 (usable flag, limit flags, strict JSON, `tuned_weights` refuses an unusable fit) fixed; I have now rerun it:
 > `scripts/5_BBbkg_tuning.py` (Minuit; first an Asimov closure, then the data fit; one joint e + μ fit over
 > CC-comb + WC-comb with shared physics parameters and per-channel fakeD, continuum and fakeTracks nuisances;
 > loader and objectives in `scripts/tools/bbbar_io.py`, the objective in `scripts/tools/bbbar_fit.py`, the weights
@@ -32,11 +35,11 @@ git history of this file).
 > results are done.
 >
 > Read first: `docs/README.md` (index); `docs/PLAN_B_BBBAR_MODEL.md` (steps B1–B10 with status);
-> `docs/B1_MODEL_CODE_REVIEW.md`, the Summary, the points table and section 3.6 (M6 decisions M6.1–M6.5, the
-> implementation, the review and the run instructions); section 3.5 (M5 and its addendum) when needed;
+> `docs/B1_MODEL_CODE_REVIEW.md`, the Summary, the points table and section 3.6 (M6 decisions M6.1–M6.8, the
+> first run and its review, the implementation); section 3.5 (M5 and its addendum) when needed;
 > `docs/B_DESIGN_REVIEW.md` for the design (validation ladder, B4–B9); `docs/B2_COMPOSITION_REVIEW.md`.
 >
-> Tests (all passing 2026-12-04): `scripts/tests/test_bbbar_tuning.py` (4, ~5 min), `test_bbbar_fit.py` (9, ~5 min),
+> Tests (all passing 2026-12-05): `scripts/tests/test_bbbar_tuning.py` (7, ~8 min), `test_bbbar_fit.py` (9, ~5 min),
 > `test_bbbar_toys.py` (8), `test_bbbar_model.py` (16), `test_pdg_match.py` (38), `test_decay_table.py` (15).
 >
 > How I want to work:
@@ -69,9 +72,13 @@ git history of this file).
 >   reachable). New directories with files to commit may need a whitelist line in `.gitignore` (it
 >   ignores everything by default).
 >
-> Start by checking the committed tuning outputs: the closure (passed? HESSE vs expected σ), the data fit status
-> (valid, EDM, restarts), the parameters with their prior pulls and σ_post/σ_prior, the deviance per term, and the
-> plots; compare the 5b outputs with the first M5 run (per channel, 2026-12-04) and the validation refits. Report in
-> plain words, raise anything abnormal, then propose how to close step B1 (piece-5 merge into `utilities.py`, the
-> notebooks switched to `tuned_weights`) and what comes next (B3 fingerprints, B4 Fisher design, C1 K_L
-> sensitivity, then B5/B6 tuning settings), and wait for my agreement.
+> Start by checking the rerun: the closure (passed? HESSE / expected near 1, `deviance_at_start` 0), the data fit
+> (`status.usable` and its reasons, the attempts and the one kept, parameters on or near a limit), the parameters
+> with their prior pulls and σ_post/σ_prior against the first run (2026-12-04), the deviance per term, and the plots.
+> Report in plain words and raise anything abnormal. Then the plan agreed on 2026-12-04: the pre-tuning data/MC
+> difference (D_M window data/MC 0.83–0.86, falling with MissM2, rising with p_D_l; already there before `lgb_comb`,
+> run1 ≈ run2, user) goes to B3 with a user-run diagnostics script (window vs sidebands, before/after the BDT cut,
+> per run, per truth component and lepton origin); B4 use A from the committed 5b Fisher matrix; C1 (first confirm
+> that `nMC_K_L` is in the ntuples); piece 5 (recommended: keep the modules, re-export from `utilities.py`, remove the
+> deprecated functions; decide about `Old_scripts/`) and the notebooks switched to `tuned_weights` after a usable
+> tuning. Wait for my agreement before each point.

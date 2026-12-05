@@ -997,7 +997,8 @@ def sr_sides(component):
     return DEFAULT_SCOPE.get(component)
 
 
-def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weight', norms=True):
+def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weight', norms=True,
+                  allow_unusable=False):
     """M6.5: the BBbar weight of every candidate after the tuning, in a column (default 'BB_weight'), in place.
 
     samples : {component: DataFrame} from utilities.classify_mc_dict (classified here with both sides where needed);
@@ -1006,10 +1007,25 @@ def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weigh
     candidate gets 1; in a control region every BB event is weighted as in the tuning (cr_sides) and, with norms=True,
     the fitted fakeD normalization, continuum and fakeTracks scales of that region and channel are applied too.
     WC-tight is a control region (user, 2026-12-04) used only to validate the tuning: every BB event is weighted, and
-    its normalizations stay 1 (the tuning has none for it)."""
+    its normalizations stay 1 (the tuning has none for it).
+    M6.8 f1: a tuning JSON whose fit is not usable (status.usable false; an older JSON without that flag counts as
+    usable only if its fit was valid and its closure passed) raises a ValueError, unless allow_unusable=True (then a
+    warning); a plain parameter dict is taken as it is."""
     import json as _json
     if isinstance(tuning, str):
         tuning = _json.load(open(tuning))
+    if isinstance(tuning, dict) and isinstance(tuning.get('status'), dict):
+        st = tuning['status']
+        usable = st.get('usable')
+        if usable is None:
+            usable = bool(st.get('valid')) and bool((tuning.get('closure') or {}).get('passed'))
+        if not usable:
+            msg = ('tuned_weights: the tuning fit is not usable (' + '; '.join(st.get('reasons') or
+                   ['status.valid false or closure failed']) + ')')
+            if not allow_unusable:
+                raise ValueError(msg + '; pass allow_unusable=True to use it anyway')
+            import warnings as _warnings
+            _warnings.warn(msg, stacklevel=2)
     params = dict(start_params())
     params.update(tuning.get('parameters', tuning) if isinstance(tuning, dict) else {})
     params = {k: (v['value'] if isinstance(v, dict) else v) for k, v in params.items()}

@@ -496,8 +496,8 @@ def physical_limits(W, margin=LIMIT_MARGIN):
     ModelWeights W (docs/B1_MODEL_CODE_REVIEW.md, M6.7 facts 2-3); open bounds are moved `margin` inside.
     theta: direct lines x (1 + theta), the rest x (1 - theta S_d/S_r); eps: 1 - eps and 1 + eps R; k_dds: gap D lines
     x (1 + 0.5 k), D* lines x (1 - k S_D/(2 S_D*)); s_gap: 1 + s (w - 1) over the gap-shape maps; k_d1: w2 >= 0 and
-    w3 >= 0; k_etapipi: [0, 2), the c = 0 B+ pi pi gap rows go negative for any k < 0 and the eta rows for k > 2
-    (2 - 0.4 nu_nonres with the non-resonant term; the open bound keeps the margin); a: no bound (weights stay
+    w3 >= 0; k_etapipi: [0, 1.6), the c = 0 B+ pi pi gap rows go negative for any k < 0 and the eta rows for
+    k > 2 (1 - 0.200 nu_nonres), so 1.6 keeps them >= 0 for every nu_nonres (decided 2026-12-05); a: no bound (weights stay
     positive); N1, N2, r_s, r_SL, r_bg > 0; nu_nonres [0, 1] (its prior's support)."""
     lim = {n: (margin, None) for n in POSITIVE}
     tr = np.asarray(W.theta_ratio, dtype=float)
@@ -514,7 +514,14 @@ def physical_limits(W, margin=LIMIT_MARGIN):
                     1.0 / (1.0 - ratios.min()) - margin if ratios.min() < 1 else None)
     a2, b2 = bm.D1_BF_2BODY_TARGET / bm.D1_BF_2BODY, bm.D1_SIGMA_2BODY     # w2 = a2 + b2 k; w3 >= 0: w2 <= 1/BF2
     lim['k_d1'] = (-a2 / b2 + margin, (1.0 / bm.D1_BF_2BODY - a2) / b2 - margin)
-    lim['k_etapipi'] = (0.0, 2.0 - margin)
+    # k_etapipi: eta rows c (1 - k/2) - nu c moved/S_eta >= 0 for every nu_nonres in [0, 1]: k <= 2 (1 - max moved/S_eta)
+    # (M6.7 finding, decided 2026-12-05: 1.6 instead of 2)
+    t = W.model.table
+    eta = t['m_class'].to_numpy() == 'sl_gap_eta'
+    c = np.nan_to_num(t['c'].to_numpy(dtype=float), nan=1.0)
+    ok = eta & (c > 0)
+    moved = float((-np.asarray(W.gap_add_nonres)[ok] / c[ok]).max()) if ok.any() else 0.0
+    lim['k_etapipi'] = (0.0, 2.0 * (1.0 - max(moved, 0.0)) - margin)
     lim['nu_nonres'] = (0.0, 1.0)
     return lim
 

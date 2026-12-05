@@ -137,12 +137,67 @@ def per_bin_table(obj, data, p_before, p_after):
     return pd.DataFrame(rows)
 
 
+def limit_flags(values, errors, limits, free):
+    """M6.8 b1: the free parameters on a limit (distance < 1e-3 of the range, or of max(1, |bound|) for a one-sided
+    limit) and near a limit (distance < 1 HESSE sigma: the error is distorted by Minuit's bounded transform there)."""
+    at, near = [], []
+    for n in free:
+        lo, hi = (limits.get(n) or (None, None))
+        v, e = values[n], errors.get(n, np.nan)
+        for b in (lo, hi):
+            if b is None:
+                continue
+            scale = (hi - lo) if (lo is not None and hi is not None) else max(1.0, abs(b))
+            d = abs(v - b)
+            if d < 1e-3 * scale:
+                at.append(n)
+            elif np.isfinite(e) and d < e:
+                near.append(n)
+    return sorted(set(at)), sorted(set(near) - set(at))
+
+
+def usability(st, clo):
+    """M6.8 a1: (usable, reasons) of a data fit: valid, HESSE accurate, finite deviance, no bin with nu <= 0, closure
+    passed. A parameter on a limit is reported but does not make the fit unusable."""
+    reasons = []
+    if not st['valid']:
+        reasons.append('fit not valid')
+    if not st['hesse'].get('accurate', False):
+        reasons.append('HESSE covariance not accurate')
+    if not np.isfinite(st['deviance']):
+        reasons.append('deviance not finite')
+    if st['nonpositive_bins']:
+        reasons.append('bins with a prediction <= 0')
+    if not clo['passed']:
+        reasons.append('Asimov closure failed')
+    return not reasons, reasons
+
+
+def strict_json(o):
+    """M6.8 c1: NaN and infinities as null, numpy scalars and arrays as plain JSON values."""
+    if isinstance(o, dict):
+        return {str(k): strict_json(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [strict_json(v) for v in o]
+    if isinstance(o, np.ndarray):
+        return strict_json(o.tolist())
+    if isinstance(o, (np.bool_, bool)):
+        return bool(o)
+    if isinstance(o, (np.integer,)):
+        return int(o)
+    if isinstance(o, (float, np.floating)):
+        return float(o) if np.isfinite(o) else None
+    return o
+
+
 def run_tuning(obj, data, minos=False, toys=0, label=''):
     """Closure, the data fit and the result dict of one objective (the parts of the output JSON)."""
     print(f'[{label}] Asimov closure ({len(obj.fitted)} parameters, {sum(int(m.sum()) for m in obj.mask.values())} bins)')
     _, clo = closure(obj)
     print(f'[{label}]   closure {"PASSED" if clo["passed"] else "FAILED"} (valid {clo["valid"]}, restarts '
           f'{clo["restarts"]})')
+    if not clo['passed']:
+        print(f'[{label}] WARNING: the Asimov closure failed; the data fit is run but will be marked not usable')
     print(f'[{label}] data fit')
     r = bf.minuit_fit(obj, data, minos=minos)
     p_fit = obj.params(np.array([r['values'][n] for n in obj.fitted]))
@@ -173,6 +228,14 @@ def run_tuning(obj, data, minos=False, toys=0, label=''):
                norms={nm.name: dict(groups=list(nm.groups), kind=nm.kind, width=nm.width, shape=nm.shape)
                       for nm in obj.norms},
                no_prior=sorted(obj.no_prior))
+    st = out['status']
+    st['at_limit'], st['near_limit'] = limit_flags(r['values'], r['errors'], r['limits'], r['free'])
+    for n in obj.fitted:
+        params[n]['at_limit'] = n in st['at_limit']
+        params[n]['near_limit'] = n in st['near_limit']
+    st['usable'], st['reasons'] = usability(st, clo)
+    if not st['usable']:
+        print(f'[{label}] WARNING: the data fit is NOT usable: {"; ".join(st["reasons"])}')
     if toys:
         print(f'[{label}] {toys} toys')
         tp = bf.poisson_toys(obj, toys)
@@ -182,8 +245,18 @@ def run_tuning(obj, data, minos=False, toys=0, label=''):
     return out, per_bin_table(obj, data, obj.theta0, p_fit), p_fit
 
 
-def plot_terms(obj, data, p_before, p_after, path, title=''):
-    """Data / MC per term: the projections on each axis before and after the tuning, with pulls; US Letter."""
+def plot_terms(obj, data, p_before, p_after, path, title='', status=None):
+    """Data / MC per term: the projections on each axis before and after the tuning, with pulls; US Letter.
+    M6.8 d1: every page title carries the fit status; an unusable fit is labelled as such; the parameters on or near a
+    limit are listed on the first page."""
+    usable = bool(status.get('usable', False)) if status else True
+    if status:
+        title = f"{title}: fit {'usable' if usable else 'NOT USABLE (' + '; '.join(status.get('reasons', [])) + ')'}"
+    after_label = 'MC after tuning' if usable else 'MC at the last fit point (fit not usable)'
+    limit_note = ''
+    if status and (status.get('at_limit') or status.get('near_limit')):
+        limit_note = (f"on a limit: {', '.join(status.get('at_limit', [])) or '-'}; "
+                      f"within 1 sigma of a limit: {', '.join(status.get('near_limit', [])) or '-'}")
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -210,7 +283,7 @@ def plot_terms(obj, data, p_before, p_after, path, title=''):
                 c = 0.5 * (e[1:] + e[:-1])
                 ax, axp = axes[2 * k], axes[2 * k + 1]
                 ax.stairs(b, e, label='MC before tuning', color='0.55', linestyle='--')
-                ax.stairs(a, e, label='MC after tuning', color='C0')
+                ax.stairs(a, e, label=after_label, color='C0' if usable else 'C3')
                 ax.errorbar(c, d, yerr=np.sqrt(np.clip(d, 0, None)), fmt='o', ms=3, color='k', label='data')
                 ax.set_ylabel('candidates / bin')
                 ax.set_title(f'{t.name} ({t.kind}): {v}' + (' (edge bins include overflow)' if t.fold_overflow else ''),
@@ -223,8 +296,10 @@ def plot_terms(obj, data, p_before, p_after, path, title=''):
                 axp.set_ylabel('pull')
                 axp.set_xlabel(v)
                 axp.legend(fontsize=7, ncol=2)
-            fig.suptitle(title, fontsize=9)
-            fig.tight_layout()
+            fig.suptitle(title, fontsize=9, color='k' if usable else 'C3')
+            if limit_note and t is obj.terms[0]:
+                fig.text(0.5, 0.005, limit_note, ha='center', fontsize=7)
+            fig.tight_layout(rect=(0, 0.015, 1, 1))
             pdf.savefig(fig)
             plt.close(fig)
 
@@ -280,7 +355,7 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
         ftag = tag if len(groups) == 1 else f'{tag}_{label}'
         config = dict(channels=chs, joint_channels=len(chs) > 1, regions=list(regions), fit_model=fit_model,
                       alpha=alpha if fit_model == 'kinematic-2d-plus-roe' else None,
-                      covariance_valid=fit_model != 'kinematic-2d-plus-roe', fixed=list(fix), no_prior=list(no_prior),
+                      covariance_valid=(fit_model != 'kinematic-2d-plus-roe') and bool(res['status']['usable']), fixed=list(fix), no_prior=list(no_prior),
                       d_window=bio.D_WINDOW, d_sidebands=bio.D_SIDEBANDS, mc_scale=bio.MC_SCALE,
                       mc_statistics='Barlow-Beeston-lite', fake_tracks_width=bio.FAKE_TRACKS_WIDTH,
                       continuum_priors={f'{r}|{c}': priors[(r, c)] for r in regions for c in chs},
@@ -289,16 +364,17 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
                                 + (', MINOS' if minos else ''), **(extra_config or {}))
         binning = {t.name: [np.asarray(e).tolist() for e in t.edges] for t in obj.terms}
         doc = dict(meta=dict(written_by='scripts/5_BBbkg_tuning.py', date=datetime.date.today().isoformat(),
-                             decisions='docs/B1_MODEL_CODE_REVIEW.md, section 3.6 (M6.1-M6.5)'),
+                             decisions='docs/B1_MODEL_CODE_REVIEW.md, section 3.6 (M6.1-M6.8)'),
                    config=config, binning=binning, **res)
         path = os.path.join(out_dir, f'bbbar_tuning_{ftag}.json')
         with open(path, 'w') as f:
-            json.dump(doc, f, indent=1, default=float)
+            json.dump(strict_json(doc), f, indent=1, allow_nan=False)
         table.to_csv(path.replace('.json', '_terms.csv'), index=False)
         print(f'wrote {path} and {path.replace(".json", "_terms.csv")}')
         if plots:
             pdf = os.path.join(plot_dir, f'bbbar_tuning_{ftag}.pdf')
-            plot_terms(obj, dat, obj.theta0, p_fit, pdf, title=f'BBbar tuning {ftag} ({doc["meta"]["date"]})')
+            plot_terms(obj, dat, obj.theta0, p_fit, pdf, title=f'BBbar tuning {ftag} ({doc["meta"]["date"]})',
+                       status=res['status'])
             print(f'wrote {pdf}')
         summary(doc)
         results.append(doc)
@@ -309,7 +385,9 @@ def summary(doc):
     st = doc['status']
     print(f'status: valid {st["valid"]}, EDM {st["edm"]:.2g}, deviance {st["deviance"]:.1f} over {st["n_bins"]} bins '
           f'({st["n_free"]} free parameters), restarts {st["restarts"]}; closure '
-          f'{"PASSED" if doc["closure"]["passed"] else "FAILED"}')
+          f'{"PASSED" if doc["closure"]["passed"] else "FAILED"}; '
+          f'{"USABLE" if st["usable"] else "NOT USABLE: " + "; ".join(st["reasons"])}; on a limit {st["at_limit"]}, '
+          f'near a limit {st["near_limit"]}')
     rows = [dict(parameter=n, value=v['value'], error=v['error'], expected=v['expected_sigma'],
                  prior_pull=v['prior_pull'], post_over_prior=v['sigma_post_over_prior'])
             for n, v in doc['parameters'].items()]
