@@ -142,7 +142,7 @@ def test_pipeline_and_pdf():
             D.process_file('mc', 'B0_e', run, 'e', 'CC', False, acc, util, None, veto)
     finally:
         bio._load = old
-    assert set(util.calls) == {0}                                   # no PID variations
+    assert set(util.calls) == {1}                                   # one PID variation (0 fails in sysvar)
     assert set(veto) == {'run1|e|CC', 'run2|e|CC'} and all(v > 0 for v in veto.values())   # MC only
     t = acc.table()
     assert set(t['run']) == {'run1', 'run2', 'all'}

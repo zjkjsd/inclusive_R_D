@@ -447,7 +447,10 @@ def process_file(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_m
             continue
         if d.empty:
             continue
-        d = util.apply_pid_corrections(df=d.copy(), run=run, channel=ch, corr_col_name=PID_COL, n_variations=0)
+        # n_variations=1, not 0: with 0, sysvar writes no per-particle weight columns and apply_pid_corrections
+        # fails (KeyError, analyst run 2026-12-06); the nominal weight does not depend on the number of variations
+        d = util.apply_pid_corrections(df=d.copy(), run=run, channel=ch, corr_col_name=PID_COL, n_variations=1)
+        d = d.drop(columns=[c for c in d.columns if c.startswith(PID_COL + '_')])
         d[W_COL] = d[PID_COL].to_numpy(dtype=float) * MC_SCALE
         acc.add(sample_labels(util.classify_mc_dict(d, ch, template=False)), keys, weight=W_COL, sample='mc')
     if not is_data:                       # MC bookkeeping of the veto (raw candidates); never for data
