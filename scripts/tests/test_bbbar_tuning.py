@@ -207,16 +207,28 @@ def test_output_flags():
         pdf = open(path, 'rb').read()
     boxes = re.findall(rb'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]', pdf)
     assert boxes and all(abs(float(w) - 612) < 1 and abs(float(h) - 792) < 1 for w, h in boxes)
-    # tuned_weights: the committed first run (2026-12-04; no usable flag, fit not valid) is refused
+    # tuned_weights: a fit in the first-run format (2026-12-04; no usable flag, fit not valid) is refused, and one
+    # marked unusable too. Built from the committed JSON, which since 2026-12-05 holds the usable rerun.
     first = os.path.join(ROOT, 'BBbkg_weights', 'bbbar_tuning_kinematic-2d_CC+WC_run1+run2.json')
     smp = {k: v.copy() for k, v in s['e']['CC-comb'].items()}
     if os.path.exists(first):
-        try:
-            bm.tuned_weights(smp, first, 'CC-comb', 'e', model=tf.ctx()['mt'])
-        except ValueError as err:
-            assert 'not usable' in str(err)
-        else:
-            raise AssertionError('the failed first run was accepted')
+        j = json.load(open(first))
+        old = json.loads(json.dumps(j))
+        old['status'].pop('usable', None)
+        old['status']['valid'] = False
+        bad = json.loads(json.dumps(j))
+        bad['status']['usable'] = False
+        bad['status']['reasons'] = ['fit not valid']
+        for variant in (old, bad):
+            with tempfile.TemporaryDirectory() as d:
+                path = os.path.join(d, 'tuning.json')
+                json.dump(variant, open(path, 'w'))
+                try:
+                    bm.tuned_weights(smp, path, 'CC-comb', 'e', model=tf.ctx()['mt'])
+                except ValueError as err:
+                    assert 'not usable' in str(err)
+                else:
+                    raise AssertionError('an unusable fit was accepted')
     doc = dict(status=dict(usable=False, reasons=['fit not valid']), parameters={'N1': dict(value=1.1)}, norms={})
     try:
         bm.tuned_weights(smp, doc, 'CC-comb', 'e', model=tf.ctx()['mt'])
