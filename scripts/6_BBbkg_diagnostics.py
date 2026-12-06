@@ -22,7 +22,8 @@ and MC alike and in both D_M intervals, from every selection that is not an exis
 of removed data events is never computed or written (it would be an SR yield); only the MC one is.
 
 --inputs mode (decision B3-inputs, user 2026-12-06): are the BDT inputs mis-modeled, or is the event mix wrong?
-  * the 17 BDT inputs (util.training_variables), about 20 quantile bins each from the first data sample read;
+  * the 17 BDT inputs (util.training_variables), about 20 quantile bins each from the first data sample read, and
+    p*_D and nROE with the default bins (does the p*_D slope survive at fixed composition?);
   * levels 'nocut' and 'comb', and the no-cut events in slices of the score of their BCS candidate:
     'nocut/cont_<lo|mid|hi>' (continuum_prob in [0, 0.2), [0.2, 0.5), [0.5, 1]) and 'nocut/comb_<...>'
     (combinatorial_prob); within a slice the mix changes little, so a remaining data/MC shape is mis-modeling;
@@ -93,6 +94,9 @@ INPUT_SLICES = (('cont', 'continuum_prob'), ('comb', 'combinatorial_prob'))
 SLICE_EDGES = ((0.0, 0.2, 'lo'), (0.2, 0.5, 'mid'), (0.5, 1.0001, 'hi'))
 N_INPUT_BINS = 20
 INPUT_GROUPS = ('fakeD|qq', 'fakeD|BB', 'comb+hadB', 'continuum', 'sig+norm', 'other')
+# also histogrammed in the --inputs mode, with the default mode's fixed bins (user, 2026-12-06): does the p*_D slope
+# survive at fixed composition?
+EXTRA_INPUT_VARS = ('D_CMS_p', 'B0_nROE_Tracks_my_mask')
 
 
 def levels(lgb_comb=LGB_COMB, inputs=False):
@@ -211,10 +215,12 @@ def fold_hist(x, w, edges):
 class Accumulator:
     """Sums of weights and squared weights per (run, channel, charge, level, interval, variable, sample)."""
 
-    def __init__(self, variables=VARIABLES, input_vars=None, relabel=None):
-        """variables None: quantile edges of input_vars from the first frame added (the first data sample)."""
+    def __init__(self, variables=VARIABLES, input_vars=None, relabel=None, fixed=None):
+        """variables None: quantile edges of input_vars from the first frame added (the first data sample), plus
+        the fixed {variable: (edges, label)}."""
         self.variables = variables
         self.input_vars = input_vars
+        self.fixed = fixed or {}
         self.relabel = relabel
         self.h = {}
 
@@ -223,6 +229,7 @@ class Accumulator:
             return
         if self.variables is None:
             self.variables = quantile_edges(df, self.input_vars)
+            self.variables.update(self.fixed)
         if self.relabel is not None and sample != 'data' and 'sample' in df:
             df = df.assign(sample=df['sample'].map(self.relabel))
         for iv, sel in D_INTERVALS:
@@ -650,7 +657,8 @@ def main(argv=None):
     tag = a.tag or f'{"+".join(a.charges)}_{"+".join(a.channels)}_{"+".join(a.runs)}'
     if a.inputs:
         tag += '_inputs'
-        acc = Accumulator(variables=None, input_vars=list(util.training_variables), relabel=input_group)
+        acc = Accumulator(variables=None, input_vars=list(util.training_variables), relabel=input_group,
+                          fixed={v: VARIABLES[v] for v in EXTRA_INPUT_VARS})
     else:
         acc = Accumulator()
     veto_mc, files = {}, {}
@@ -693,7 +701,7 @@ def main(argv=None):
         rank.to_csv(out + '_ranking.csv', index=False)
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
                 decisions='docs/DECISIONS_LOG.md, B3-diag, B3-inputs and SR-blind', mode='inputs' if a.inputs else 'default',
-                inputs=list(util.training_variables) if a.inputs else None, lgb_tight=util.lgb_tight,
+                inputs=list(util.training_variables) + list(EXTRA_INPUT_VARS) if a.inputs else None, lgb_tight=util.lgb_tight,
                 lgb_comb=util.lgb_comb, continuum_slice=CONTINUUM_SLICE, mc_scale=MC_SCALE,
                 d_intervals=dict(D_INTERVALS), max_files=a.max_files,
                 mc_candidates_removed_by_blinding_veto=veto_mc, files=files,

@@ -1956,7 +1956,7 @@ script 6 with a ranking by shape χ² (a) / a separate script (b). **Decision.**
 slice the mix changes little, so a remaining shape is mis-modeling; off-resonance has no composition question.
 **Later.** Coded and tested 2026-12-06 (`6_BBbkg_diagnostics.py --inputs`; slices taken from the no-cut BCS
 candidate, no new BCS; quantile bins from the first data sample read; only the run sum and off-resonance written;
-the default mode also splits fake D); the analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+the default mode also splits fake D); p\*_D and nROE added with the default bins (user, 2026-12-06); the analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
 ### 1.F4: Piece-1 role in step B1 and the five pieces (record, 2026-11-12 to 2026-11-30)
 **Context/facts.** B1 (former B0): 1 classification (2026-11-12/13); 2 PDG (11-17); 3 unmeasured (11-20); 4 priors

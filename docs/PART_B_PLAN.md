@@ -174,7 +174,7 @@ Until B3 has an answer, no data-fit value is read as physics.
   caution (user): the no-cut samples have a very different composition, so they serve as contrast, not as the
   measurement; a wrong continuum share alone can make the score ratios slope.
 - **BDT-input check** (AGREED 2026-12-06, `DECISIONS_LOG.md`, B3-inputs; coded and tested, analyst run next):
-  `python3 scripts/6_BBbkg_diagnostics.py --inputs`: the 17 BDT inputs, fake D split into continuum and BB events,
+  `python3 scripts/6_BBbkg_diagnostics.py --inputs`: the 17 BDT inputs plus p\*_D and nROE (user, 2026-12-06), fake D split into continuum and BB events,
   the no-cut events in slices of continuum_prob and combinatorial_prob, off-resonance data vs MC as reference, a
   ranking of the inputs by shape χ²/ndf (`BBbkg_weights/bbbar_diagnostics_<tag>_inputs_ranking.csv`).
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch

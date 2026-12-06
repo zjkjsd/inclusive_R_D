@@ -223,7 +223,8 @@ def test_inputs_pipeline_and_pdf():
     bio._load = lambda paths, tree, u, up: frames[paths[0]].copy()
     D._load_offres = lambda path, tree, u, up: frames[path].copy()
     try:
-        acc, veto = D.Accumulator(variables=None, input_vars=INPUTS, relabel=D.input_group), {}
+        acc, veto = D.Accumulator(variables=None, input_vars=INPUTS, relabel=D.input_group,
+                                  fixed={v: D.VARIABLES[v] for v in D.EXTRA_INPUT_VARS}), {}
         for run in ('run1', 'run2'):
             D.process_file('data', 'B0_e', run, 'e', 'CC', True, acc, util, None, veto, inputs=True)
             D.process_file('mc', 'B0_e', run, 'e', 'CC', False, acc, util, None, veto, inputs=True)
@@ -233,9 +234,10 @@ def test_inputs_pipeline_and_pdf():
                            pid_run=run)
     finally:
         bio._load, D._load_offres = old, old_off
-    assert set(acc.variables) == set(INPUTS)
+    assert set(acc.variables) == set(INPUTS) | set(D.EXTRA_INPUT_VARS)
+    assert np.array_equal(acc.variables['D_CMS_p'][0], D.VARIABLES['D_CMS_p'][0])      # fixed bins, not quantiles
     t = acc.table()
-    assert set(t['variable']) == set(INPUTS)
+    assert set(t['variable']) == set(INPUTS) | set(D.EXTRA_INPUT_VARS)
     assert set(t['sample']) <= set(D.INPUT_GROUPS) | {'data'} and {'fakeD|qq', 'fakeD|BB'} <= set(t['sample'])
     assert set(t['run']) == {'run1', 'run2', 'all', 'offres'}
     # 'all' is run1 + run2 only; offres (here the same frames twice) is not added to it
@@ -245,14 +247,16 @@ def test_inputs_pipeline_and_pdf():
     t = t[t['run'].isin(['all', 'offres'])].reset_index(drop=True)
     s = D.summarize(t)
     rank = D.input_ranking(s)
-    assert len(rank) == len(s) * len(INPUTS)
+    assert len(rank) == len(s) * (len(INPUTS) + len(D.EXTRA_INPUT_VARS))
     g = rank[(rank.run == 'all') & (rank.level == 'nocut') & (rank.interval == 'sb')]
-    assert list(g.chi2_ndf) == sorted(g.chi2_ndf, reverse=True)
+    c = g.chi2_ndf.to_numpy()
+    fin = np.isfinite(c)
+    assert list(c[fin]) == sorted(c[fin], reverse=True) and not fin[:fin.sum()].__contains__(False)   # NaN last
     from pypdf import PdfReader
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, 'inputs.pdf')
         D.make_pdf_inputs(t, rank, path, dict(date='2026-12-06', lgb_comb=D.LGB_COMB, lgb_tight=D.LGB_TIGHT,
-                                              inputs=INPUTS))
+                                              inputs=INPUTS + list(D.EXTRA_INPUT_VARS)))
         pages = PdfReader(path).pages
         assert len(pages) == 1 + 1 + 2 + 1                      # summary, inputs, two slice pages, stack
         assert all((round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792) for p in pages)
