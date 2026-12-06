@@ -316,7 +316,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | M6.8 | outputs of the tuning, items a-f | AGREED and DONE | 2026-12-05 | 8 Tuning fit |
 | M6-rerun | tuning rerun after M6.6-M6.8: usable, five parameters on a limit | finding | analyst 2026-12-05; checked 2026-12-06 | 8 Tuning fit |
 | SR-blind | SR data never unblinded; WC-tight unblinded at B9 | STATED | user 2026-12-06 | 8 Tuning fit |
-| B3-diag | design of the B3 diagnostics script | AGREED; coded 2026-12-06 | user 2026-12-06 | 8 Tuning fit |
+| B3-diag | design of the B3 diagnostics script | AGREED; coded 2026-12-06 |
+| B3-run1 | first run of the B3 diagnostics | finding | analyst 2026-12-06; checked 2026-12-06 | 8 Tuning fit | user 2026-12-06 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -1919,6 +1920,24 @@ continuum slice tests the e/μ split of θ_qq; the SR stays blind. **Later.** Co
 ## 9. Documentation and code layout
 
 Pieces of step B1, code layout (piece 5), renamings and the reorganization of 2026-12-05.
+
+### B3-run1: first run of the B3 diagnostics (finding, analyst 2026-12-06, commit 483eba1; checked 2026-12-06)
+**Context/facts.** `6_BBbkg_diagnostics.py`, all runs, channels, charges; MC = PID × 0.25 without the model's
+nominal weights. Data counts of the comb level equal the tuning's (e.g. CC-comb window e 107 758); its MC is 7.7 %
+(window) / 4.9 % (sidebands) above the tuning's start prediction, which carries the nominal c and N₂ weights on BB
+events, fakeD from BB included (BBBAR_MODEL.md, 1.3); hence window data/MC 0.77-0.79 here vs 0.83-0.86 there.
+(1) Without a BDT cut the sidebands agree (data/MC 1.006-1.012) and the window is 0.975 / 0.982 (CC e / μ), 0.941 /
+0.929 (WC); with `lgb_comb` 0.77-0.79 (window) and 0.91-0.93 (sidebands, 97 % fakeD). (2) If everything but comb +
+hadB had data/MC 1 at the no-cut level, comb + hadB would be at 0.74-0.77 in all four channel × charge cells (shares
+7.5-28 %; an estimate). (3) In the no-cut sidebands (98 % fakeD) data/MC of combinatorial_prob falls from 1.05-1.07 to
+0.83-0.86 and of continuum_prob is ≈ 1.06-1.11: the BDT scores are mis-modeled already for fake D, so `lgb_comb`
+keeps ≈ 9 % less of the data than of the MC (0.914/1.009) and the continuum slice ≈ 8 % more. (4) p\*_D carries most of
+the slope: in the no-cut sidebands data/MC rises from 0.85 to 1.14 (e CC), in the no-cut window from 0.51 to 1.26;
+relative slopes at `lgb_comb` +0.36 to +0.70 /GeV (window; WC about twice CC), p\*_ℓ +0.07 to +0.20, MissM2 −0.05
+/GeV², nROE −0.03 /track (data/MC falls above ≈ 10 ROE tracks at every level). (5) Continuum slice: 1.10-1.12 in the
+window and 1.06-1.09 in the sidebands, e and μ alike (continuum alone ≈ 1.11 e, 1.13 μ, estimate): no e/μ difference
+in the continuum rate. (6) run2 is 2-7 % above run1 at every level, also in the no-cut sidebands (0.995-1.010 vs
+1.015-1.035). **Decision.** None yet; reading and next point with the user. **Now in:** PART_B_PLAN.md, 5.
 
 ### 1.F4: Piece-1 role in step B1 and the five pieces (record, 2026-11-12 to 2026-11-30)
 **Context/facts.** B1 (former B0): 1 classification (2026-11-12/13); 2 PDG (11-17); 3 unmeasured (11-20); 4 priors
