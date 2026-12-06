@@ -33,6 +33,18 @@ of removed data events is never computed or written (it would be an SR yield); o
     the ROE Mbc and DeltaE recomputed at 10.58 GeV before the offline cut and the BDT, as 5a_continuum_priors.py;
   * only the run sum 'all' and 'offres' are written; extra output <tag>_ranking.csv (inputs by shape chi2/ndf).
 
+--grid mode (decision B3-grid, user 2026-12-06): is the window deficit the low-p*_D one seen through fakeD_prob, or
+a separate effect? 2D tables per truth group (the --inputs groups), levels 'nocut' and 'comb' (each -> BCS, blinding as
+above), per run (run1, run2, 'all'):
+  * fakeD_prob x p*_D, fakeD_prob x nROE, combinatorial_prob x p*_D (GRIDS);
+  * D_M window, sidebands, and four sideband sub-ranges (GRID_INTERVALS; the ntuples keep 1.79-1.82 and 1.92-1.95,
+    Recon_scripts/2_Reconstruction.py, DMcut2), to test whether fake D carry the same data/MC in the window;
+  * per cell: data/MC in window and sidebands, R_fD = sideband data/MC of fake D (other groups at MC), and with it the
+    window estimates R_cb (comb+hadB; continuum, sig+norm, other at MC) and R_trueD (one factor for comb+hadB,
+    sig+norm and continuum; other at MC); R_cb also with continuum x 1.15 (off-resonance no-cut 1.11-1.21);
+  * outputs <tag>_grid.csv (2D histograms), <tag>_grid_summary.csv (per cell), <tag>_grid_transfer.csv (data/MC
+    per D_M interval in fakeD_prob bins), .json and a US Letter PDF.
+
 Caveat: run1 e MC was partly used in the BDT training (docs/PART_A_SR_CUT.md, section 3.1), so its distributions
 after a BDT cut can be biased; the summary marks it.
 
@@ -45,6 +57,7 @@ Outputs (aggregated only; Belle II rule: ntuples are not passed to agents):
 
 Run (analyst):  python3 scripts/6_BBbkg_diagnostics.py [--runs run1 run2] [--channels e mu] [--max-files N]
                 python3 scripts/6_BBbkg_diagnostics.py --inputs [--no-offres]
+                python3 scripts/6_BBbkg_diagnostics.py --grid
 Test (no ntuples): python3 scripts/tests/test_bbbar_diagnostics.py
 """
 import argparse
@@ -97,6 +110,22 @@ INPUT_GROUPS = ('fakeD|qq', 'fakeD|BB', 'comb+hadB', 'continuum', 'sig+norm', 'o
 # also histogrammed in the --inputs mode, with the default mode's fixed bins (user, 2026-12-06): does the p*_D slope
 # survive at fixed composition?
 EXTRA_INPUT_VARS = ('D_CMS_p', 'B0_nROE_Tracks_my_mask')
+# --grid mode (B3-grid, user 2026-12-06): 2D tables, D_M sideband sub-ranges, per-cell estimates
+FAKED_EDGES = np.array([0.0, 0.05, 0.10, 0.15, 0.30, 0.50, 0.80, 1.0])
+PD_EDGES = np.array([0.0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.5, 3.0])
+NROE_EDGES = np.array([-0.5, 3.5, 6.5, 9.5, 11.5, 13.5, 14.5])           # 0-3, 4-6, 7-9, 10-11, 12-13, >= 14
+COMB_EDGES = np.array([0.0, 0.2, 0.5, 0.7, 0.85, 1.0])
+GRIDS = {                                                                # name: (x, x edges, y, y edges)
+    'fakeD_x_pD': ('fakeD_prob', FAKED_EDGES, 'D_CMS_p', PD_EDGES),
+    'fakeD_x_nROE': ('fakeD_prob', FAKED_EDGES, 'B0_nROE_Tracks_my_mask', NROE_EDGES),
+    'comb_x_pD': ('combinatorial_prob', COMB_EDGES, 'D_CMS_p', PD_EDGES),
+}
+# the ntuples keep D_M in 1.79-1.82, 1.855-1.885 and 1.92-1.95 (Recon_scripts/2_Reconstruction.py, DMcut2)
+GRID_INTERVALS = D_INTERVALS + (('sbL_out', 'D_M < 1.805'), ('sbL_in', '1.805 <= D_M < 1.85'),
+                                ('sbH_in', '1.9 < D_M < 1.935'), ('sbH_out', '1.935 <= D_M'))
+FAKE_GROUPS = ('fakeD|qq', 'fakeD|BB')
+CONT_SCALE_ALT = 1.15
+GRID_KEY = ['run', 'channel', 'charge', 'level', 'grid']
 
 
 def levels(lgb_comb=LGB_COMB, inputs=False):
@@ -377,6 +406,162 @@ def input_ranking(s):
 
 
 # ------------------------------------------------------------------------------------------------
+# --grid mode (testable)
+# ------------------------------------------------------------------------------------------------
+def fold_hist2d(x, y, w, xe, ye):
+    """2D sums of w and w^2, overflow folded into the edge bins; entries with a non-finite x or y dropped."""
+    x = np.clip(np.asarray(x, dtype=float), xe[0], np.nextafter(xe[-1], -np.inf))
+    y = np.clip(np.asarray(y, dtype=float), ye[0], np.nextafter(ye[-1], -np.inf))
+    w = np.asarray(w, dtype=float)
+    ok = np.isfinite(x) & np.isfinite(y)
+    sw, _, _ = np.histogram2d(x[ok], y[ok], [xe, ye], weights=w[ok])
+    sw2, _, _ = np.histogram2d(x[ok], y[ok], [xe, ye], weights=w[ok] ** 2)
+    return sw, sw2
+
+
+class GridAccumulator:
+    """2D sums per (run, channel, charge, level, interval, grid, sample); same add() interface as Accumulator."""
+
+    def __init__(self, grids=GRIDS, intervals=GRID_INTERVALS, relabel=input_group):
+        self.grids, self.intervals, self.relabel = grids, intervals, relabel
+        self.h = {}
+
+    def add(self, df, keys, weight=None, sample='data'):
+        if df is None or len(df) == 0:
+            return
+        if self.relabel is not None and sample != 'data' and 'sample' in df:
+            df = df.assign(sample=df['sample'].map(self.relabel))
+        for iv, sel in self.intervals:
+            d = df.query(sel)
+            if d.empty:
+                continue
+            groups = [(sample, d)] if 'sample' not in d or sample == 'data' else list(d.groupby('sample'))
+            for lab, g in groups:
+                w = np.ones(len(g)) if weight is None else g[weight].to_numpy(dtype=float)
+                for name, (xv, xe, yv, ye) in self.grids.items():
+                    if xv not in g or yv not in g:
+                        continue
+                    sw, sw2 = fold_hist2d(g[xv].to_numpy(), g[yv].to_numpy(), w, xe, ye)
+                    k = tuple(keys) + (iv, name, lab)
+                    if k in self.h:
+                        self.h[k][0] += sw
+                        self.h[k][1] += sw2
+                    else:
+                        self.h[k] = [sw, sw2]
+
+    def table(self):
+        cols = ['run', 'channel', 'charge', 'level', 'interval', 'grid', 'sample', 'ix', 'iy', 'xlo', 'xhi', 'ylo',
+                'yhi', 'sumw', 'sumw2']
+        parts = []
+        for (run, ch, charge, level, iv, name, lab), (sw, sw2) in self.h.items():
+            _, xe, _, ye = self.grids[name]
+            ix, iy = np.meshgrid(np.arange(len(xe) - 1), np.arange(len(ye) - 1), indexing='ij')
+            ix, iy = ix.ravel(), iy.ravel()
+            parts.append(pd.DataFrame(dict(run=run, channel=ch, charge=charge, level=level, interval=iv, grid=name,
+                                           sample=lab, ix=ix, iy=iy, xlo=xe[ix], xhi=xe[ix + 1], ylo=ye[iy],
+                                           yhi=ye[iy + 1], sumw=sw.ravel(), sumw2=sw2.ravel())))
+        t = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=cols)
+        return add_grid_run_sum(t[cols])
+
+
+def add_grid_run_sum(t):
+    """Append run 'all' = run1 + run2."""
+    if t.empty:
+        return t
+    t = t[t['run'] != 'all']
+    r = t[t['run'].isin(['run1', 'run2'])]
+    if r.empty:
+        return t
+    s = r.groupby(['channel', 'charge', 'level', 'interval', 'grid', 'sample', 'ix', 'iy', 'xlo', 'xhi', 'ylo', 'yhi'],
+                  as_index=False)[['sumw', 'sumw2']].sum()
+    s.insert(0, 'run', 'all')
+    return pd.concat([t, s[t.columns]], ignore_index=True)
+
+
+def _ratio_err(d, m, m2):
+    with np.errstate(divide='ignore', invalid='ignore'):
+        r = np.where(m > 0, d / m, np.nan)
+        e = r * np.sqrt(np.where(d > 0, 1.0 / d, np.nan) + np.where(m > 0, m2 / m ** 2, np.nan))
+    return r, e
+
+
+def grid_summary(t, cont_alt=CONT_SCALE_ALT):
+    """Per cell (run, channel, charge, level, grid, ix, iy): data, MC per group in the window and sidebands, data/MC,
+    R_fD, R_cb, R_cb with continuum x cont_alt, and R_trueD, each with its statistical error (data and MC)."""
+    if t.empty:
+        return pd.DataFrame()
+    q = t[t['interval'].isin(['win', 'sb'])]
+    cell = GRID_KEY + ['ix', 'iy', 'xlo', 'xhi', 'ylo', 'yhi']
+    w = q.pivot_table(index=cell, columns=['interval', 'sample'], values=['sumw', 'sumw2'], aggfunc='sum',
+                      fill_value=0.0)
+    out = w.index.to_frame(index=False)
+
+    def get(v, iv, labs):
+        tot = np.zeros(len(w))
+        for lab in labs:
+            if (v, iv, lab) in w.columns:
+                tot = tot + w[(v, iv, lab)].to_numpy(dtype=float)
+        return tot
+
+    groups = list(INPUT_GROUPS)
+    for iv in ('win', 'sb'):
+        out[f'data_{iv}'] = get('sumw', iv, ['data'])
+        out[f'mc_{iv}'] = get('sumw', iv, groups)
+        for g in groups:
+            out[f'{g}_{iv}'] = get('sumw', iv, [g])
+        r, e = _ratio_err(out[f'data_{iv}'].to_numpy(), out[f'mc_{iv}'].to_numpy(), get('sumw2', iv, groups))
+        out[f'ratio_{iv}'], out[f'ratio_err_{iv}'] = r, e
+    nonfake = [g for g in groups if g not in FAKE_GROUPS]
+    with np.errstate(divide='ignore', invalid='ignore'):
+        Ds, F, V_F = get('sumw', 'sb', ['data']), get('sumw', 'sb', FAKE_GROUPS), get('sumw2', 'sb', FAKE_GROUPS)
+        N, V_N = get('sumw', 'sb', nonfake), get('sumw2', 'sb', nonfake)
+        rf = np.where(F > 0, (Ds - N) / F, np.nan)
+        v_rf = (Ds + V_N) / F ** 2 + rf ** 2 * V_F / F ** 2
+        out['R_fD'], out['R_fD_err'] = rf, np.sqrt(v_rf)
+        Dw = get('sumw', 'win', ['data'])
+        Fw, V_Fw = get('sumw', 'win', FAKE_GROUPS), get('sumw2', 'win', FAKE_GROUPS)
+        fake_w = rf * Fw
+        v_fake_w = rf ** 2 * V_Fw + Fw ** 2 * v_rf
+
+        def estimate(num_groups, fixed, fixed_scale=None):
+            fixed_scale = fixed_scale or {}
+            S = get('sumw', 'win', num_groups)
+            V_S = get('sumw2', 'win', num_groups)
+            fx = sum(fixed_scale.get(g, 1.0) * get('sumw', 'win', [g]) for g in fixed)
+            v_fx = sum(fixed_scale.get(g, 1.0) ** 2 * get('sumw2', 'win', [g]) for g in fixed)
+            R = np.where(S > 0, (Dw - fake_w - fx) / S, np.nan)
+            return R, np.sqrt((Dw + v_fake_w + v_fx) / S ** 2 + R ** 2 * V_S / S ** 2)
+
+        out['R_cb'], out['R_cb_err'] = estimate(['comb+hadB'], ['continuum', 'sig+norm', 'other'])
+        out['R_cb_cont_alt'], out['R_cb_cont_alt_err'] = estimate(['comb+hadB'], ['continuum', 'sig+norm', 'other'],
+                                                                  {'continuum': cont_alt})
+        out['R_trueD'], out['R_trueD_err'] = estimate(['comb+hadB', 'sig+norm', 'continuum'], ['other'])
+        mw = out['mc_win'].to_numpy()
+        out['cb_frac_win'] = np.where(mw > 0, out['comb+hadB_win'] / mw, np.nan)
+        out['fake_frac_win'] = np.where(mw > 0, Fw / mw, np.nan)
+    out['cont_alt'] = cont_alt
+    return out
+
+
+def grid_transfer(t, grid='fakeD_x_pD'):
+    """Fake-D transfer test: per (run, channel, charge, level) and x bin of grid (summed over y), data/MC and the
+    fake-D share of the MC in each D_M interval."""
+    if t.empty:
+        return pd.DataFrame()
+    q = t[t['grid'] == grid]
+    k = ['run', 'channel', 'charge', 'level', 'ix', 'xlo', 'xhi', 'interval']
+    dat = q[q['sample'] == 'data'].groupby(k)['sumw'].sum().rename('data')
+    mc = q[q['sample'] != 'data'].groupby(k)[['sumw', 'sumw2']].sum().rename(columns=dict(sumw='mc', sumw2='mc2'))
+    fk = q[q['sample'].isin(FAKE_GROUPS)].groupby(k)['sumw'].sum().rename('fake')
+    out = pd.concat([dat, mc, fk], axis=1).fillna(0.0).reset_index()
+    out['ratio'], out['ratio_err'] = _ratio_err(out['data'].to_numpy(), out['mc'].to_numpy(), out['mc2'].to_numpy())
+    with np.errstate(divide='ignore', invalid='ignore'):
+        out['fake_frac'] = np.where(out['mc'] > 0, out['fake'] / out['mc'], np.nan)
+    out.insert(4, 'grid', grid)
+    return out.drop(columns=['mc2'])
+
+
+# ------------------------------------------------------------------------------------------------
 # plots (US Letter)
 # ------------------------------------------------------------------------------------------------
 LETTER = (8.5, 11.0)
@@ -587,6 +772,105 @@ def make_pdf_inputs(t, rank, path, meta):
                                     variables=vs, groups=INPUT_GROUPS)
 
 
+GRID_LABELS = {'fakeD_prob': 'fakeD_prob', 'combinatorial_prob': 'combinatorial_prob', 'D_CMS_p': 'p*_D [GeV]',
+               'B0_nROE_Tracks_my_mask': 'nROE tracks'}
+
+
+def _heatmap(ax, cells, col, err_col, grid, title, vmin=0.4, vmax=1.6):
+    """One grid as a colored table of col (centered at 1), value and error written in each cell."""
+    xv, xe, yv, ye = GRIDS[grid]
+    z = np.full((len(xe) - 1, len(ye) - 1), np.nan)
+    e = np.full_like(z, np.nan)
+    if not cells.empty:
+        z[cells['ix'].to_numpy(int), cells['iy'].to_numpy(int)] = cells[col].to_numpy(float)
+        e[cells['ix'].to_numpy(int), cells['iy'].to_numpy(int)] = cells[err_col].to_numpy(float)
+    ax.pcolormesh(np.arange(len(ye)), np.arange(len(xe)), np.ma.masked_invalid(z), cmap='RdBu_r', vmin=vmin,
+                  vmax=vmax, shading='flat')
+    for i in range(z.shape[0]):
+        for j in range(z.shape[1]):
+            if np.isfinite(z[i, j]):
+                ax.text(j + 0.5, i + 0.5, f'{z[i, j]:.2f}\n±{e[i, j]:.2f}', ha='center', va='center', fontsize=3.6)
+    ax.set_xticks(np.arange(len(ye)))
+    ax.set_xticklabels([f'{v:g}' for v in ye], fontsize=4.5)
+    ax.set_yticks(np.arange(len(xe)))
+    ax.set_yticklabels([f'{v:g}' for v in xe], fontsize=4.5)
+    ax.set_xlabel(GRID_LABELS.get(yv, yv), fontsize=6)
+    ax.set_ylabel(GRID_LABELS.get(xv, xv), fontsize=6)
+    ax.set_title(title, fontsize=6)
+
+
+def make_pdf_grid(s, tr, path, meta):
+    """Pages of the --grid mode: per channel x charge x level, heatmaps of R_cb, R_trueD and window data/MC (run sum),
+    R_cb per run, and the fake-D transfer test."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_pdf import PdfPages
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    grids = [g for g in GRIDS if g in set(s['grid'])]
+    with PdfPages(path) as pdf:
+        head = [f'B3 grid diagnostics ({meta["date"]}), MC before the tuning (PID x {MC_SCALE}); decision B3-grid',
+                f'levels: nocut (no BDT cut), comb ({meta["lgb_comb"]}); each -> BCS; blinding as the default mode',
+                'R_fD: sideband data/MC of fake D (other groups at MC), per cell',
+                'R_cb: window (data - R_fD fakeD - continuum - sig+norm - other) / comb+hadB',
+                f'R_cb (cont x {CONT_SCALE_ALT}): the same with continuum x {CONT_SCALE_ALT}',
+                'R_trueD: window (data - R_fD fakeD - other) / (comb+hadB + sig+norm + continuum)',
+                'errors: statistical (data and MC) only; colors 0.4 (blue) to 1.6 (red)',
+                'D_M intervals: win 1.855-1.885; sb = sbL (1.79-1.82) + sbH (1.92-1.95); sbL_out < 1.805, '
+                'sbH_out >= 1.935']
+        _text_pages(pdf, plt, head, 'B3 grid diagnostics')
+        combos = s[['channel', 'charge', 'level']].drop_duplicates().sort_values(['level', 'charge', 'channel'],
+                                                                                 ascending=[False, False, True])
+        for ch, chg, lv in combos.itertuples(index=False):
+            sel = s[(s['channel'] == ch) & (s['charge'] == chg) & (s['level'] == lv)]
+            fig = plt.figure(figsize=LETTER)
+            axes = _grid(fig, f'{ch} {chg} {lv}, run1 + run2: R_cb, R_trueD, window data/MC per cell')
+            for row, (col, lab) in enumerate((('R_cb', 'R_cb'), ('R_trueD', 'R_trueD'), ('ratio_win', 'data/MC win'))):
+                for k, g in enumerate(grids[:3]):
+                    _heatmap(axes[3 * row + k], sel[(sel['run'] == 'all') & (sel['grid'] == g)], col,
+                             col + '_err' if col != 'ratio_win' else 'ratio_err_win', g, f'{lab}: {g}')
+            fig.tight_layout(rect=(0, 0, 1, 0.97))
+            pdf.savefig(fig)
+            plt.close(fig)
+            fig = plt.figure(figsize=LETTER)
+            axes = _grid(fig, f'{ch} {chg} {lv}: R_cb per run, and with continuum x {CONT_SCALE_ALT} (run sum)')
+            for row, (run, col) in enumerate((('run1', 'R_cb'), ('run2', 'R_cb'), ('all', 'R_cb_cont_alt'))):
+                for k, g in enumerate(grids[:3]):
+                    _heatmap(axes[3 * row + k], sel[(sel['run'] == run) & (sel['grid'] == g)], col, col + '_err', g,
+                             f'{col} {run}: {g}')
+            fig.tight_layout(rect=(0, 0, 1, 0.97))
+            pdf.savefig(fig)
+            plt.close(fig)
+        if tr is not None and not tr.empty:
+            for lv in [l for l in ('comb', 'nocut') if l in set(tr['level'])]:
+                fig = plt.figure(figsize=LETTER)
+                cc = tr[['channel', 'charge']].drop_duplicates().sort_values(['charge', 'channel']).to_numpy()
+                axes = fig.subplots(3, 2).ravel()
+                fig.suptitle(f'{lv}, run1 + run2: data/MC per D_M interval in fakeD_prob bins (fake-D transfer test)',
+                             fontsize=9)
+                for ax, (ch, chg) in zip(axes, cc):
+                    q = tr[(tr['run'] == 'all') & (tr['level'] == lv) & (tr['channel'] == ch) & (tr['charge'] == chg)]
+                    for k, (iv, _) in enumerate(GRID_INTERVALS):
+                        g = q[q['interval'] == iv].sort_values('ix')
+                        if g.empty:
+                            continue
+                        ax.errorbar(g['ix'] + 0.5 + 0.06 * (k - 2.5), g['ratio'], yerr=g['ratio_err'], fmt='.', ms=3,
+                                    lw=0.7, label=iv)
+                    ax.set_xticks(np.arange(len(FAKED_EDGES)))
+                    ax.set_xticklabels([f'{v:g}' for v in FAKED_EDGES], fontsize=5)
+                    ax.axhline(1, color='grey', lw=0.5)
+                    ax.set_xlabel('fakeD_prob', fontsize=7)
+                    ax.set_ylabel('data / MC', fontsize=7)
+                    ax.set_title(f'{ch} {chg}', fontsize=7)
+                    ax.tick_params(labelsize=6)
+                    ax.legend(fontsize=5)
+                for ax in axes[len(cc):]:
+                    ax.axis('off')
+                fig.tight_layout(rect=(0, 0, 1, 0.97))
+                pdf.savefig(fig)
+                plt.close(fig)
+
+
 # ------------------------------------------------------------------------------------------------
 # loading (on the analyst's machine)
 # ------------------------------------------------------------------------------------------------
@@ -606,9 +890,9 @@ def _load_offres(path, tree, util, uproot):
 # loading (on the analyst's machine)
 # ------------------------------------------------------------------------------------------------
 def process_file(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_mc, inputs=False, offres=False,
-                 pid_run=None):
+                 pid_run=None, grid=False):
     """One file: load, BDT on every candidate, selections, histograms. run is the label ('offres' for the
-    off-resonance samples), pid_run the run of the PID tables (default run)."""
+    off-resonance samples), pid_run the run of the PID tables (default run); grid: levels 'nocut' and 'comb' only."""
     import bbbar_io as bio
     df = _load_offres(path, tree, util, uproot) if offres else bio._load([path], tree, util, uproot)
     if len(df) == 0:
@@ -618,6 +902,8 @@ def process_file(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_m
     df = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library='lgbm', model='multiclass', bcs=None)
     df = df.reset_index(drop=True)
     sel, keep = select_levels(df, util.lgb_tight, util.lgb_comb, inputs=inputs)
+    if grid:
+        sel = {k: v for k, v in sel.items() if k in ('nocut', 'comb')}
     for lv, d in sel.items():
         keys = (run, ch, charge, lv)
         if is_data:
@@ -650,12 +936,18 @@ def main(argv=None):
     ap.add_argument('--inputs', action='store_true', help='BDT-input mode (decision B3-inputs)')
     ap.add_argument('--offres-mc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/offres_{run}_luna_1')
     ap.add_argument('--no-offres', action='store_true', help='--inputs without the off-resonance samples')
+    ap.add_argument('--grid', action='store_true', help='2D grid mode (decision B3-grid)')
     a = ap.parse_args(argv)
+    if a.grid and a.inputs:
+        ap.error('--grid and --inputs are separate modes')
     import uproot
     import utilities as util
 
     tag = a.tag or f'{"+".join(a.charges)}_{"+".join(a.channels)}_{"+".join(a.runs)}'
-    if a.inputs:
+    if a.grid:
+        tag += '_grid'
+        acc = GridAccumulator()
+    elif a.inputs:
         tag += '_inputs'
         acc = Accumulator(variables=None, input_vars=list(util.training_variables), relabel=input_group,
                           fixed={v: VARIABLES[v] for v in EXTRA_INPUT_VARS})
@@ -670,10 +962,12 @@ def main(argv=None):
             for charge in a.charges:
                 tree = f'B0_{ch}' if charge == 'CC' else f'B0_wc_{ch}'
                 print(f'[{run} {ch} {charge}] data {data_file}:{tree}')
-                process_file(data_file, tree, run, ch, charge, True, acc, util, uproot, veto_mc, inputs=a.inputs)
+                process_file(data_file, tree, run, ch, charge, True, acc, util, uproot, veto_mc, inputs=a.inputs,
+                             grid=a.grid)
                 for i, p in enumerate(mc_files):
                     print(f'[{run} {ch} {charge}] MC {i + 1}/{len(mc_files)} {os.path.basename(p)}')
-                    process_file(p, tree, run, ch, charge, False, acc, util, uproot, veto_mc, inputs=a.inputs)
+                    process_file(p, tree, run, ch, charge, False, acc, util, uproot, veto_mc, inputs=a.inputs,
+                                 grid=a.grid)
     if a.inputs and not a.no_offres:
         for run in a.runs:
             od = os.path.join(a.samples_dir, 'Data', f'offres_{run}_luna_1.root')
@@ -690,6 +984,8 @@ def main(argv=None):
                         process_file(p, tree, 'offres', ch, charge, False, acc, util, uproot, veto_mc, inputs=True,
                                      offres=True, pid_run=run)
     t = acc.table()
+    if a.grid:
+        return _write_grid(t, tag, a, util, veto_mc, files)
     if a.inputs:                              # per-run tables are not kept in this mode (file size)
         t = t[t['run'].isin(['all', 'offres'])].reset_index(drop=True)
     s = summarize(t)
@@ -719,6 +1015,32 @@ def main(argv=None):
     else:
         print('\n'.join(summary_lines(s)))
     return t, s
+
+
+def _write_grid(t, tag, a, util, veto_mc, files):
+    """Outputs of the --grid mode."""
+    s = grid_summary(t)
+    tr = grid_transfer(t)
+    out = os.path.join(ROOT, 'BBbkg_weights', f'bbbar_diagnostics_{tag}')
+    t.to_csv(out + '.csv', index=False)
+    s.to_csv(out + '_summary.csv', index=False)
+    tr.to_csv(out + '_transfer.csv', index=False)
+    meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
+                decisions='docs/DECISIONS_LOG.md, B3-diag, B3-grid and SR-blind', mode='grid',
+                lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, mc_scale=MC_SCALE, cont_scale_alt=CONT_SCALE_ALT,
+                d_intervals=dict(GRID_INTERVALS), max_files=a.max_files,
+                grids={k: dict(x=x, x_edges=list(map(float, xe)), y=y, y_edges=list(map(float, ye)))
+                       for k, (x, xe, y, ye) in GRIDS.items()},
+                mc_candidates_removed_by_blinding_veto=veto_mc, files=files)
+    with open(out + '.json', 'w') as f:
+        json.dump(meta, f, indent=1, allow_nan=False)
+    if not a.no_plots:
+        make_pdf_grid(s, tr, os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics',
+                                          f'bbbar_diagnostics_{tag}.pdf'), meta)
+    q = s[(s['run'] == 'all') & (s['grid'] == 'fakeD_x_pD')]
+    print(q.groupby(['channel', 'charge', 'level', 'ix'])[['data_win', 'mc_win']].sum().assign(
+        ratio=lambda x: x.data_win / x.mc_win).to_string())
+    return t, s, tr
 
 
 if __name__ == '__main__':

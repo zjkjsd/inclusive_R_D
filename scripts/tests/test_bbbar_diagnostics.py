@@ -1,6 +1,7 @@
 """Tests of the B3 diagnostics script (scripts/6_BBbkg_diagnostics.py; decision B3-diag, docs/DECISIONS_LOG.md):
 selection levels and BCS, the blinding veto (SR-blind), lepton origin, histograms, slope and shape estimators,
-the per-file pipeline with a stand-in for utilities, the US Letter PDF, and the --inputs mode (B3-inputs). No ntuples are read (Belle II rule).
+the per-file pipeline with a stand-in for utilities, the US Letter PDF, the --inputs mode (B3-inputs) and the --grid
+mode (B3-grid). No ntuples are read (Belle II rule).
 
 Run: python3 scripts/tests/test_bbbar_diagnostics.py   (a few seconds)
 """
@@ -284,6 +285,117 @@ def test_load_offres():
     k = 10.58 / ecms
     assert len(df) == 2                                          # DeltaE of the third < -4 after the correction
     assert np.allclose(df['B0_roeDeltae_my_mask'], frame['B0_CMS_roeE_my_mask'][:2] * k - 10.58 / 2)
+
+
+def test_grid_hist_and_run_sum():
+    xe, ye = np.array([0.0, 0.5, 1.0]), np.array([0.0, 1.0, 2.0, 3.0])
+    sw, sw2 = D.fold_hist2d(np.array([0.1, 0.7, 2.0, -1, np.nan]), np.array([0.5, 2.5, 9.0, 1.5, 1.0]),
+                            np.array([1.0, 2.0, 3.0, 4.0, 5.0]), xe, ye)
+    assert sw.shape == (2, 3) and sw.sum() == 10 and sw[0, 0] == 1 and sw[1, 2] == 5 and sw[0, 1] == 4
+    assert sw2[1, 2] == 4 + 9
+    # the D_M sub-ranges partition the sidebands of the ntuples (1.79-1.82, 1.92-1.95)
+    dm = pd.DataFrame({'D_M': np.linspace(1.79, 1.95, 1601)})
+    dm = dm[(dm.D_M < 1.82) | (dm.D_M > 1.92)]
+    iv = dict(D.GRID_INTERVALS)
+    n_sub = sum(len(dm.query(iv[k])) for k in ('sbL_out', 'sbL_in', 'sbH_in', 'sbH_out'))
+    assert n_sub == len(dm.query(iv['sb'])) == len(dm)
+
+
+def _grid_table(r_fake=1.1, r_cb=0.7, r_sn=1.0):
+    """One cell, window and sidebands, with MC per group and data = r x MC per group (no fluctuation)."""
+    mc = {'win': {'fakeD|qq': 100.0, 'fakeD|BB': 300.0, 'comb+hadB': 500.0, 'continuum': 50.0, 'sig+norm': 200.0,
+                  'other': 20.0},
+          'sb': {'fakeD|qq': 250.0, 'fakeD|BB': 700.0, 'comb+hadB': 10.0, 'continuum': 5.0, 'sig+norm': 3.0,
+                 'other': 8.0}}
+    scale = {'fakeD|qq': r_fake, 'fakeD|BB': r_fake, 'comb+hadB': r_cb, 'sig+norm': r_sn}
+    rows = []
+    for iv, groups in mc.items():
+        for g, m in groups.items():
+            rows.append(dict(run='all', channel='e', charge='WC', level='comb', interval=iv, grid='fakeD_x_pD',
+                             sample=g, ix=1, iy=2, xlo=0.05, xhi=0.1, ylo=0.6, yhi=0.9, sumw=m, sumw2=m * 0.0625))
+        rows.append(dict(rows[-1], sample='data', sumw=sum(scale.get(g, 1.0) * m for g, m in groups.items()),
+                         sumw2=sum(scale.get(g, 1.0) * m for g, m in groups.items())))
+    return pd.DataFrame(rows), mc
+
+
+def test_grid_estimates():
+    t, mc = _grid_table()
+    s = D.grid_summary(t)
+    assert len(s) == 1
+    r = s.iloc[0]
+    W, S = mc['win'], mc['sb']
+    # R_fD holds the non-fake sideband groups at MC: the sideband comb+hadB deficit (0.3 x 10) is put on fake D
+    rf = 1.1 - 0.3 * S['comb+hadB'] / 950
+    assert abs(r.R_fD - rf) < 1e-12
+    d_w = 1.1 * 400 + 0.7 * 500 + 50 + 200 + 20
+    assert abs(r.R_cb - (d_w - rf * 400 - 270) / 500) < 1e-12 and abs(r.R_cb - 0.7) < 0.01
+    true = W['comb+hadB'] + W['sig+norm'] + W['continuum']
+    assert abs(r.R_trueD - (d_w - rf * 400 - 20) / true) < 1e-12
+    # continuum x 1.15: the 15 % of continuum comes out of comb+hadB
+    assert abs(r.R_cb_cont_alt - (r.R_cb - 0.15 * W['continuum'] / W['comb+hadB'])) < 1e-12
+    assert abs(r.ratio_win - r.data_win / r.mc_win) < 1e-12 and abs(r.cb_frac_win - 500 / 1170) < 1e-12
+    assert 0 < r.R_cb_err < 0.2 and 0 < r.R_fD_err < 0.1
+    # sig+norm sharing the deficit: R_cb absorbs it, R_trueD is then the common factor
+    r2 = D.grid_summary(_grid_table(r_sn=0.7)[0]).iloc[0]
+    assert abs(r2.R_trueD - (0.7 * (500 + 200) + 50) / 750) < 0.01 and r2.R_cb < 0.7 - 0.05
+    tr = D.grid_transfer(t)
+    assert set(tr['interval']) == {'win', 'sb'}
+    w = tr[tr.interval == 'sb'].iloc[0]
+    assert abs(w.fake_frac - 950 / 976) < 1e-12 and abs(w.ratio - w.data / w.mc) < 1e-12
+
+
+def test_grid_pipeline_and_pdf():
+    rng = np.random.default_rng(5)
+    util = _fake_util(rng)
+    frames = {}
+    for k, n in (('data', 500), ('mc', 2000)):
+        f = _with_inputs(_events(rng, n, k == 'data'), rng)
+        f['D_M'] = rng.choice([1.87, 1.80, 1.81, 1.93, 1.94], len(f))
+        frames[k] = f
+    bio = importlib.import_module('bbbar_io')
+    old = bio._load
+    bio._load = lambda paths, tree, u, up: frames[paths[0]].copy()
+    try:
+        acc, veto = D.GridAccumulator(), {}
+        for run in ('run1', 'run2'):
+            D.process_file('data', 'B0_wc_e', run, 'e', 'WC', True, acc, util, None, veto, grid=True)
+            D.process_file('mc', 'B0_wc_e', run, 'e', 'WC', False, acc, util, None, veto, grid=True)
+    finally:
+        bio._load = old
+    t = acc.table()
+    assert set(t['run']) == {'run1', 'run2', 'all'} and set(t['level']) == {'nocut', 'comb'}
+    assert set(t['interval']) == {k for k, _ in D.GRID_INTERVALS} and set(t['grid']) == set(D.GRIDS)
+    assert set(t['sample']) <= set(D.INPUT_GROUPS) | {'data'}
+    # blinding: the nocut data are exactly the vetoed no-cut BCS candidates (no SR candidate, p*_D = 2.95)
+    sel_d, _ = D.select_levels(frames['data'])
+    assert (sel_d['nocut']['D_CMS_p'] < 2.9).all()
+    q = t[(t.grid == 'fakeD_x_pD') & (t.level == 'nocut') & (t.run == 'run1') & (t['sample'] == 'data')
+          & (t.interval == 'win')]
+    assert q['sumw'].sum() == len(sel_d['nocut'].query(D.D_INTERVALS[0][1]))
+    # sub-ranges add up to the sidebands; every selected MC candidate counted once per grid, weight 0.25
+    for grid in D.GRIDS:
+        g = t[(t.grid == grid) & (t.run == 'run1') & (t.level == 'comb')]
+        sb = g[g.interval == 'sb'].sumw.sum()
+        assert abs(sb - g[g.interval.isin(['sbL_out', 'sbL_in', 'sbH_in', 'sbH_out'])].sumw.sum()) < 1e-9
+    sel, _ = D.select_levels(frames['mc'])
+    n = len(sel['comb'].query(D.D_INTERVALS[0][1]))
+    g = t[(t.grid == 'fakeD_x_nROE') & (t.run == 'run1') & (t.level == 'comb') & (t.interval == 'win')
+          & (t['sample'] != 'data')]
+    assert abs(g.sumw.sum() - 0.25 * n) < 1e-9
+    a = t[(t.run == 'all') & (t['sample'] == 'data')].sumw.sum()
+    assert abs(a - t[t.run.isin(['run1', 'run2']) & (t['sample'] == 'data')].sumw.sum()) < 1e-9
+    s = D.grid_summary(t)
+    cells = sum((len(xe) - 1) * (len(ye) - 1) for _, xe, _, ye in D.GRIDS.values())
+    assert len(s) <= 3 * 2 * cells and {'R_cb', 'R_trueD', 'R_fD', 'R_cb_cont_alt'} <= set(s.columns)
+    tr = D.grid_transfer(t)
+    assert set(tr['interval']) == {k for k, _ in D.GRID_INTERVALS}
+    from pypdf import PdfReader
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, 'grid.pdf')
+        D.make_pdf_grid(s, tr, path, dict(date='2026-12-06', lgb_comb=D.LGB_COMB))
+        pages = PdfReader(path).pages
+        assert len(pages) == 1 + 2 * 2 + 2                   # text, 2 pages per level (e WC), transfer per level
+        assert all((round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792) for p in pages)
 
 
 def test_constants_match_utilities():

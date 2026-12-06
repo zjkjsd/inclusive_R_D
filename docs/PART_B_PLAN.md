@@ -183,7 +183,13 @@ Until B3 has an answer, no data-fit value is read as physics.
   combinatorial_prob (the ≈ 9 % sideband loss). Window: the deficit sits at p\*_D < 1.2 GeV; fake D move from sideband
   to window within 2 %, so a low-p\*_D true-D BB background (comb + hadB, maybe sig+norm) is over-predicted by
   ≈ 25-50 %. nROE: BB tails too high in MC, continuum too low. Run2 3-5 % above run1 at the comb level. No τ-pair
-  MC; off-resonance MC scale 0.25 not checked. A single comb + hadB scale will not fit.
+  MC (left out on purpose, user: almost nothing after reconstruction); off-resonance MC is 4 × data luminosity
+  (user, 2026-12-06). A single comb + hadB scale will not fit.
+- **Grid check** (AGREED 2026-12-06, `DECISIONS_LOG.md`, B3-grid; coded and tested, analyst run next):
+  `python3 scripts/6_BBbkg_diagnostics.py --grid`: 2D tables fakeD_prob × p\*_D, fakeD_prob × nROE and
+  combinatorial_prob × p\*_D per MC group, per run, in the D_M window, sidebands and four sideband sub-ranges; per cell
+  the sideband fake-D data/MC (R_fD) and the window estimates R_cb (comb + hadB) and R_trueD (all true D). Question:
+  is the window deficit one low-p\*_D effect, or also a D-reconstruction effect in fakeD_prob?
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).
@@ -313,7 +319,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`: DONE 2026-12-05, checked 2026-12-06 (usable;
    `BBBAR_FIT.md`, section 11.6).
 2. In parallel: **B3** with the diagnostics script (designed 2026-12-06; coded and tested here, then run by the
-   analyst: `python3 scripts/6_BBbkg_diagnostics.py`, coded and tested 2026-12-06); profile scans of θ and the gap nuisances (proposed); **B4** Use A from the 5b Fisher matrix; **C1**
+   analyst: `python3 scripts/6_BBbkg_diagnostics.py`, coded and tested 2026-12-06; `--inputs` run and checked 2026-12-06; `--grid` next); profile scans of θ and the gap nuisances (proposed); **B4** Use A from the 5b Fisher matrix; **C1**
    after confirming that `nMC_K_L` is in the ntuples.
 3. After a usable tuning: piece 5 decision and the notebook switch to `tuned_weights` (section 15).
 4. Then B5 and B6; B7 → B8 → B9 → B10 as in the big-picture table.

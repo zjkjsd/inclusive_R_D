@@ -320,6 +320,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-run1 | first run of the B3 diagnostics | finding | analyst 2026-12-06; checked 2026-12-06 | 8 Tuning fit |
 | B3-inputs | data/MC of the BDT inputs: composition vs modeling | AGREED | user 2026-12-06 | 8 Tuning fit |
 | B3-inputs-run1 | first run of the BDT-input check | finding | analyst 2026-12-06; checked 2026-12-06 | 8 Tuning fit |
+| B3-grid | 2D grid check of the window deficit (fakeD_prob × p\*_D, × nROE), per run | AGREED; coded 2026-12-06 | user 2026-12-06 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -1987,8 +1988,28 @@ double ratio is about the same in both runs (≈ 0.85). **Abnormal, raised:** no
 matter: a few percent at most, and it would make the deficit worse); the off-resonance MC scale 0.25 is assumed,
 not checked; the run1/run2 offset; e above μ off-resonance. **Reading (critic, ≈ 75 % confidence for (5)).** Two
 BB-side effects: BB fake D pushed to high combinatorial_prob with too many ROE tracks, and a low-p\*_D true-D BB
-background over-predicted by 25-50 %. A single comb + hadB scale will not do. **Decision.** None yet; next point
-with the user. **Now in:** PART_B_PLAN.md, 5.
+background over-predicted by 25-50 %. A single comb + hadB scale will not do. **Decision.** Next point B3-grid
+(user, 2026-12-06). **Later (user, 2026-12-06).** τ-pair MC is left out on purpose: it contributes almost nothing
+after the reconstruction. The off-resonance MC is also 4 × the data luminosity (MC × 0.25 confirmed). Off-resonance
+MC may be mis-modeled differently from on-resonance, since it has only continuum events. Cause of the run1/run2
+offset unknown. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-grid: 2D grid check of the window deficit (AGREED, user 2026-12-06)
+**Context/facts.** B3-inputs-run1: after `lgb_comb` the window deficit sits at p\*_D < 1.2 GeV; fake D move from
+sideband to window within 2 % at fakeD_prob > 0.8; the estimated comb + hadB data/MC depends on fakeD_prob (critic);
+run2 is 3-5 % above run1. Open: is the fakeD_prob dependence the low-p\*_D deficit seen another way (low-p\* D look
+fake-like), or a separate D-reconstruction effect? Does the fake-D transfer hold at fakeD_prob < 0.5? The ntuples
+keep D_M in 1.79-1.82, 1.855-1.885 and 1.92-1.95 (`Recon_scripts/2_Reconstruction.py`, DMcut2). **Options.** (a) a
+small extra diagnostic mode (2D tables, sideband sub-ranges, per-run split); (b) go straight to the fingerprint
+tests (H1 multiplicity, low-p\* comb + hadB); (c) pause B3. **Decision.** (a) (user). **Reason.** Says which variable a
+correction must depend on before one is designed. **Later.** Coded and tested 2026-12-06: `6_BBbkg_diagnostics.py
+--grid`; grids fakeD_prob × p\*_D, fakeD_prob × nROE and combinatorial_prob × p\*_D (the last one added: the
+deficit also tracks combinatorial_prob); MC in the `--inputs` groups; levels no cut and `lgb_comb` (blinding as
+before); run1, run2 and their sum; D_M window, sidebands and sub-ranges sbL_out (< 1.805), sbL_in, sbH_in, sbH_out
+(≥ 1.935); per cell R_fD (sideband fake-D data/MC, other groups at MC), R_cb (comb + hadB; continuum, sig+norm,
+other at MC), R_cb with continuum × 1.15, R_trueD (one factor for all true-D groups); statistical errors only;
+outputs `_grid.csv`, `_grid_summary.csv`, `_grid_transfer.csv`, `.json`, US Letter PDF; no off-resonance samples in
+this mode. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
 ### 1.F4: Piece-1 role in step B1 and the five pieces (record, 2026-11-12 to 2026-11-30)
 **Context/facts.** B1 (former B0): 1 classification (2026-11-12/13); 2 PDG (11-17); 3 unmeasured (11-20); 4 priors

@@ -1,6 +1,6 @@
 # `scripts/`
 
-Last updated: 2026-12-06 (6_BBbkg_diagnostics.py added); 2026-12-05 (reduced to how to run each script; meaning and decisions are in `docs/`, index
+Last updated: 2026-12-06 (6_BBbkg_diagnostics.py added; --grid mode); 2026-12-05 (reduced to how to run each script; meaning and decisions are in `docs/`, index
 `docs/README.md`)
 
 Offline analysis scripts (after grid reconstruction) and the Python modules they share. Notebooks in
@@ -44,7 +44,7 @@ relative to the working directory, so running from inside `scripts/` will not fi
 | `5a_continuum_priors.py` | analyst | off-resonance data and MC → `BBbkg_weights/continuum_priors.json` | once per region cut; rerun after a cut change (`--regions R --cut "..."`); meaning: `docs/BBBAR_FIT.md`, section 2.6 |
 | `5_BBbkg_tuning.py` | analyst | `Samples/4S_<run>_deimos_BDT_<ch>_3.root` (CC), WC trees under `--wc-dir`, the 5a priors → `BBbkg_weights/bbbar_tuning_<tag>.json`, `<tag>_terms.csv`, PDF in `Notebooks/Plotting/plots/bbbar_tuning/` | defaults: kinematic-2d, CC-comb + WC-comb, joint e + μ, run1 + run2; Asimov closure first, then the data fit; options `--toys N`, `--minos`, `--fix`, `--no-prior`, `--separate-channels`, `--regions`, `--runs`, `--fit-model`. Meaning, checks and what to commit: `docs/BBBAR_FIT.md`, sections 2-7 and 13 |
 | `5b_BBbkg_c_propagation.py` | analyst | same samples (SR MC included), the 5a priors → `BBbkg_weights/bbbar_c_nps_<tag>.json`, `<tag>_yields.csv` (aggregated, may be committed) | `--validate N` full refits per setup (default 3); meaning: `docs/BBBAR_FIT.md`, sections 9-10 |
-| `6_BBbkg_diagnostics.py` | analyst | CC trees `B0_<ch>` and WC trees `B0_wc_<ch>` of the deimos_1 data (`--samples-dir`) and MC (`--mc-dir`), BDT evaluated → `BBbkg_weights/bbbar_diagnostics_<tag>.csv`, `_summary.csv`, `.json`, PDF in `Notebooks/Plotting/plots/bbbar_diagnostics/` (aggregated, may be committed) | B3: data/MC per D_M interval, selection level (no cut, `lgb_comb`, continuum slice), run, channel, truth component and lepton origin; SR events removed (never unblinded); `--max-files N` for a quick test; `--inputs`: the BDT inputs, score slices and off-resonance data vs MC (extra `_inputs_ranking.csv`); meaning: `docs/PART_B_PLAN.md`, section 5 |
+| `6_BBbkg_diagnostics.py` | analyst | CC trees `B0_<ch>` and WC trees `B0_wc_<ch>` of the deimos_1 data (`--samples-dir`) and MC (`--mc-dir`), BDT evaluated → `BBbkg_weights/bbbar_diagnostics_<tag>.csv`, `_summary.csv`, `.json`, PDF in `Notebooks/Plotting/plots/bbbar_diagnostics/` (aggregated, may be committed) | B3: data/MC per D_M interval, selection level (no cut, `lgb_comb`, continuum slice), run, channel, truth component and lepton origin; SR events removed (never unblinded); `--max-files N` for a quick test; `--inputs`: the BDT inputs, score slices and off-resonance data vs MC (extra `_inputs_ranking.csv`); `--grid`: 2D tables (fakeD_prob × p\*_D, × nROE, combinatorial_prob × p\*_D), D_M sideband sub-ranges, per run, per-cell R_fD / R_cb / R_trueD (`_grid.csv`, `_grid_summary.csv`, `_grid_transfer.csv`); meaning: `docs/PART_B_PLAN.md`, section 5 |
 
 The old tuning `5_BBbkg_weights_optuna_minuit.py` is in `Old_scripts/` (not the default workflow).
 
@@ -123,7 +123,7 @@ python3 scripts/tests/test_bbbar_model.py            # 16 tests; also reads csv_
 python3 scripts/tests/test_bbbar_toys.py             # 8 tests
 python3 scripts/tests/test_bbbar_fit.py              # 9 tests, ~5 min
 python3 scripts/tests/test_bbbar_tuning.py           # 7 tests, ~8 min; 5_BBbkg_tuning.py end to end on synthetic samples
-python3 scripts/tests/test_bbbar_diagnostics.py      # 10 tests, seconds; 6_BBbkg_diagnostics.py (selection, blinding, --inputs, off-resonance loader, PDF)
+python3 scripts/tests/test_bbbar_diagnostics.py      # 13 tests, seconds; 6_BBbkg_diagnostics.py (selection, blinding, --inputs, --grid, off-resonance loader, PDF)
 ```
 
 What each test file covers: `docs/DECAY_TABLE_AND_PDG.md`, section 11; `docs/BBBAR_MODEL.md`, section 8;
