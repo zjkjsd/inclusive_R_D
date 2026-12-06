@@ -321,6 +321,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-inputs | data/MC of the BDT inputs: composition vs modeling | AGREED | user 2026-12-06 | 8 Tuning fit |
 | B3-inputs-run1 | first run of the BDT-input check | finding | analyst 2026-12-06; checked 2026-12-06 | 8 Tuning fit |
 | B3-grid | 2D grid check of the window deficit (fakeD_prob × p\*_D, × nROE), per run | AGREED; coded 2026-12-06 | user 2026-12-06 | 8 Tuning fit |
+| MERGE-20 | bins merged until the error of what is shown is ≤ 20 %, for every diagnostic | AGREED; applied 2026-12-06 | user 2026-12-06 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -1994,6 +1995,28 @@ after the reconstruction. The off-resonance MC is also 4 × the data luminosity 
 MC may be mis-modeled differently from on-resonance, since it has only continuum events. Cause of the run1/run2
 offset unknown. **Now in:** PART_B_PLAN.md, 5.
 
+### MERGE-20: merge bins until the error is at most 20 % (AGREED, user 2026-12-06; standing rule)
+**Context/facts.** User (2026-12-06): when error bars exceed about 20 %, bins should be wider; otherwise the noise is
+too large for conclusions. A 20 % data error is about 25 events. Merging driven by the data/MC values could create or
+hide a trend; fine bins can be merged later, merged ones cannot be split. **Options.** (a) merge in the summary and
+plots, the CSV keeps the fine bins; cells still above 20 % greyed out and flagged; (b) grey out and flag only; (c)
+coarser fixed bins. **Decision.** (a), for every diagnostic, the existing ones and future ones (user). **Reason.**
+Conclusions only from bins known to 20 %, without losing the fine information. **Rule.** Adjacent bins are merged, left
+to right, until the statistical error (data and MC) of the quantity shown is ≤ 0.2 (relative for data/MC; absolute for
+the R estimates of the grid, which are ratios near 1); the decision uses the errors (counts), never the values; the
+run sum decides and run1 / run2 use the same edges; curves shown together share edges (a curve empty in a bin does not
+block it); a failing last group joins the one before; merged points sit at the MC-weighted centre; whatever stays above
+0.2 is drawn hollow / hatched and flagged (`low_stat`, `lowstat_bins_<var>`). **Later.** Coded 2026-12-06 in
+`6_BBbkg_diagnostics.py` (`merge_groups`, `group_centers`; summary slopes and χ², ratio and stack pages, grid cells
+along y, transfer table along fakeD_prob); `--from-csv` redoes summaries and PDFs from a committed table without
+ntuples. Applied to the committed outputs of B3-run1 and B3-inputs-run1 (summaries, ranking, PDFs, JSON note; tables
+unchanged): overall ratios unchanged; on-resonance slopes moved by ≤ 1.1σ (default mode ≤ 1.0σ); top-3 of the input
+ranking changed in 1 of 64 on-resonance selections (nROE and KSFWV5 swapped in μ WC comb_hi window) and in 22 of 64
+small off-resonance ones (order among nROE, roeDeltaE and the KSFW moments, and off-resonance `lgb_comb`, ≈ 1.5k
+events, merged to 3-10 bins); the conclusions of B3-run1 and B3-inputs-run1 stand. One number changed: off-resonance
+normalized nROE data/MC at ≥ 13 tracks "up to 4.9 ± 1.2" becomes 4.2-4.4 ± 0.6-0.9 (e sidebands); 2.3-2.9 ± 0.2-0.5
+at ≥ 12 elsewhere. **Now in:** PART_B_PLAN.md, 5; NEXT_SESSION.md (working rules).
+
 ### B3-grid: 2D grid check of the window deficit (AGREED, user 2026-12-06)
 **Context/facts.** B3-inputs-run1: after `lgb_comb` the window deficit sits at p\*_D < 1.2 GeV; fake D move from
 sideband to window within 2 % at fakeD_prob > 0.8; the estimated comb + hadB data/MC depends on fakeD_prob (critic);
@@ -2009,7 +2032,15 @@ before); run1, run2 and their sum; D_M window, sidebands and sub-ranges sbL_out 
 (≥ 1.935); per cell R_fD (sideband fake-D data/MC, other groups at MC), R_cb (comb + hadB; continuum, sig+norm,
 other at MC), R_cb with continuum × 1.15, R_trueD (one factor for all true-D groups); statistical errors only;
 outputs `_grid.csv`, `_grid_summary.csv`, `_grid_transfer.csv`, `.json`, US Letter PDF; no off-resonance samples in
-this mode. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+this mode. Independent review 2026-12-06 (three reviewers, two verifiers per finding; the design-finding verifiers
+stopped at a usage limit, so those findings were checked here): fixed: a cell with no fake D in the sidebands gave
+NaN even with none in the window; error 'nan' for zero data; infinite values and weights in the 2D fill; crash on an
+empty table; the run1 e BDT-training note; the transfer page now names the fake-D share per interval and says that
+only the sideband sub-ranges test the transfer; grey empty cells, colorbar, scale 0.6-1.4; the continuum × 1.15
+labelled a sensitivity variation; exact error formulas tested. Kept: R_fD holds the true-D sideband groups at MC
+(second order, pulls R toward 1; both verifiers). Open for the first run: `bkg_fakeTracks` sits in 'other' at MC; its
+size is in `other_sb` / `other_win`. With MERGE-20 the summary has two merge schemes per cell ('Rcb' for R_cb,
+R_trueD; 'ratio' for data/MC and R_fD). The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
 ### 1.F4: Piece-1 role in step B1 and the five pieces (record, 2026-11-12 to 2026-11-30)
 **Context/facts.** B1 (former B0): 1 classification (2026-11-12/13); 2 PDG (11-17); 3 unmeasured (11-20); 4 priors

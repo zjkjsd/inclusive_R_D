@@ -190,6 +190,10 @@ Until B3 has an answer, no data-fit value is read as physics.
   combinatorial_prob × p\*_D per MC group, per run, in the D_M window, sidebands and four sideband sub-ranges; per cell
   the sideband fake-D data/MC (R_fD) and the window estimates R_cb (comb + hadB) and R_trueD (all true D). Question:
   is the window deficit one low-p\*_D effect, or also a D-reconstruction effect in fakeD_prob?
+- **Binning rule MERGE-20** (AGREED 2026-12-06, every diagnostic, now and later; `DECISIONS_LOG.md`, MERGE-20): bins
+  are merged until the error of what is shown is ≤ 20 %, decided from the errors on the run sum, the CSV keeps the fine
+  bins, what stays above 20 % is flagged. The committed B3 outputs were re-derived under it (`--from-csv`); the
+  conclusions stand.
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).

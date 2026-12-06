@@ -126,6 +126,14 @@ GRID_INTERVALS = D_INTERVALS + (('sbL_out', 'D_M < 1.805'), ('sbL_in', '1.805 <=
 FAKE_GROUPS = ('fakeD|qq', 'fakeD|BB')
 CONT_SCALE_ALT = 1.15
 GRID_KEY = ['run', 'channel', 'charge', 'level', 'grid']
+# rule MERGE-20 (user, 2026-12-06, for every diagnostic): adjacent bins are merged until the statistical error of the
+# quantity shown is <= 20 %; the merge is decided from the errors (counts), never from the values; the CSV keeps the
+# fine bins; the run sum decides and run1 / run2 use the same edges; curves shown side by side share the edges; what
+# stays above 20 % is greyed out and flagged (low_stat)
+MAX_REL_ERR = 0.20
+MERGE_RULE = ('MERGE-20 (user 2026-12-06): adjacent bins merged until the statistical error of the quantity shown '
+              'is <= 0.2, decided on the run sum from the errors, never the values; same edges for run1/run2 and for '
+              'curves shown together; the CSV keeps the fine bins; what stays above 0.2 is flagged low_stat')
 
 
 def levels(lgb_comb=LGB_COMB, inputs=False):
@@ -364,10 +372,76 @@ def shape_chi2(d, m, m2):
     return float(np.sum((d[ok] - k * m[ok]) ** 2 / var)), int(ok.sum() - 1)
 
 
+def rel_err(d, m, m2):
+    """Relative statistical error of data/MC (data Poisson, MC sumw2); inf where data or MC is empty."""
+    d, m, m2 = (np.asarray(v, dtype=float) for v in (d, m, m2))
+    with np.errstate(divide='ignore', invalid='ignore'):
+        return np.where((d > 0) & (m > 0), np.sqrt(1.0 / np.where(d > 0, d, 1) + m2 / np.where(m > 0, m, 1) ** 2),
+                        np.inf)
+
+
+def merge_groups(curves, max_rel=MAX_REL_ERR):
+    """Rule MERGE-20. curves: [(d, m, m2)] on the same bins. Contiguous groups [(start, stop)], built left to right:
+    a group closes as soon as every curve with entries in it has rel_err <= max_rel (a curve with no data and no MC
+    there shows no point and does not block); a last group that fails joins the one before. Decided from counts
+    only."""
+    curves = [tuple(np.asarray(a, dtype=float) for a in c) for c in curves]
+    n = len(curves[0][0]) if curves else 0
+    active = [c for c in curves if c[0].sum() > 0 and c[1].sum() > 0]
+    if n == 0:
+        return []
+    if not active:
+        return [(i, i + 1) for i in range(n)]
+    groups, start = [], 0
+    acc = np.zeros((len(active), 3))
+    for i in range(n):
+        acc += [(c[0][i], c[1][i], c[2][i]) for c in active]
+        filled = [a for a in acc if a[0] > 0 or a[1] > 0]       # a curve empty here shows no point: no say
+        if filled and all(rel_err(*a) <= max_rel for a in filled):
+            groups.append((start, i + 1))
+            start = i + 1
+            acc[:] = 0
+    if start < n:
+        if groups:
+            groups[-1] = (groups[-1][0], n)
+        else:
+            groups = [(0, n)]
+    return groups
+
+
+def apply_groups(a, groups):
+    a = np.asarray(a, dtype=float)
+    return np.array([a[i:j].sum() for i, j in groups])
+
+
+def group_edges(edges, groups):
+    return np.array([edges[i] for i, _ in groups] + [edges[groups[-1][1]]]) if groups else np.asarray(edges)
+
+
+def group_centers(x, m, groups):
+    """MC-weighted mean of the fine-bin centres x in each group (geometric mean of the centres where the MC is
+    empty), so that empty bins merged into a group do not move its position."""
+    x, m = np.asarray(x, dtype=float), np.asarray(m, dtype=float)
+    out = []
+    for i, j in groups:
+        w = np.clip(m[i:j], 0, None)
+        out.append(np.sum(w * x[i:j]) / w.sum() if w.sum() > 0 else x[i:j].mean())
+    return np.array(out)
+
+
+def _ref_run(run, runs):
+    """Run whose counts decide the merge: the run sum for run1 / run2 (rule MERGE-20), else the run itself."""
+    return 'all' if run in ('run1', 'run2') and 'all' in runs else run
+
+
 def summarize(t):
+    """Per selection: data, MC, data/MC; per variable the slope and shape chi2 on bins merged by rule MERGE-20
+    (decided on the run sum for run1 / run2), the number of merged bins and the bins still above 20 %."""
     rows = []
     if t.empty:
         return pd.DataFrame()
+    runs = set(t['run'])
+    by_key = {k: g for k, g in t.groupby(KEY)}
     for key, q in t.groupby(KEY):
         vs = set(q['variable'])
         v0 = 'p_D_l' if 'p_D_l' in vs else sorted(vs)[0]      # no NaN in p_D_l; every event in one bin
@@ -376,15 +450,23 @@ def summarize(t):
         r = D / M if M > 0 else np.nan
         dr = r * np.sqrt(1.0 / D + M2 / M ** 2) if D > 0 and M > 0 else np.nan
         row = dict(zip(KEY, key), data=D, mc=M, ratio=r, ratio_err=dr,
+                   low_stat=bool(not np.isfinite(dr) or dr > MAX_REL_ERR * r),
                    note='run1 e MC partly used in the BDT training' if key[0] == 'run1' and key[1] == 'e' else '')
+        ref = by_key.get((_ref_run(key[0], runs),) + tuple(key[1:]), q)
         for var in [v for v in VARIABLES if v in vs] + sorted(vs - set(VARIABLES)):
             x, d, m, m2 = data_mc(q, None, var)
+            _, dr_, mr, m2r = data_mc(ref, None, var)
+            g = merge_groups([(dr_, mr, m2r)])
+            x = group_centers(x, mr, g)
+            d, m, m2 = apply_groups(d, g), apply_groups(m, g), apply_groups(m2, g)
             s, ds = ratio_slope(x, d, m, m2)
             c2, ndf = shape_chi2(d, m, m2)
             row[f'slope_{var}'] = s
             row[f'slope_err_{var}'] = ds
             row[f'shape_chi2_{var}'] = c2
             row[f'ndf_{var}'] = ndf
+            row[f'nbins_{var}'] = len(g)
+            row[f'lowstat_bins_{var}'] = int((rel_err(d, m, m2) > MAX_REL_ERR).sum())
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -409,11 +491,11 @@ def input_ranking(s):
 # --grid mode (testable)
 # ------------------------------------------------------------------------------------------------
 def fold_hist2d(x, y, w, xe, ye):
-    """2D sums of w and w^2, overflow folded into the edge bins; entries with a non-finite x or y dropped."""
-    x = np.clip(np.asarray(x, dtype=float), xe[0], np.nextafter(xe[-1], -np.inf))
-    y = np.clip(np.asarray(y, dtype=float), ye[0], np.nextafter(ye[-1], -np.inf))
-    w = np.asarray(w, dtype=float)
-    ok = np.isfinite(x) & np.isfinite(y)
+    """2D sums of w and w^2, finite overflow folded into the edge bins; entries with a non-finite x, y or w dropped."""
+    x, y, w = (np.asarray(v, dtype=float) for v in (x, y, w))
+    ok = np.isfinite(x) & np.isfinite(y) & np.isfinite(w)
+    x = np.clip(x, xe[0], np.nextafter(xe[-1], -np.inf))
+    y = np.clip(y, ye[0], np.nextafter(ye[-1], -np.inf))
     sw, _, _ = np.histogram2d(x[ok], y[ok], [xe, ye], weights=w[ok])
     sw2, _, _ = np.histogram2d(x[ok], y[ok], [xe, ye], weights=w[ok] ** 2)
     return sw, sw2
@@ -479,38 +561,48 @@ def add_grid_run_sum(t):
 
 
 def _ratio_err(d, m, m2):
+    """data/MC and its statistical error (data and MC); for d = 0 the data error of one event, 1/m."""
     with np.errstate(divide='ignore', invalid='ignore'):
         r = np.where(m > 0, d / m, np.nan)
-        e = r * np.sqrt(np.where(d > 0, 1.0 / d, np.nan) + np.where(m > 0, m2 / m ** 2, np.nan))
+        e = np.sqrt(np.maximum(d, 1.0) / m ** 2 + r ** 2 * m2 / m ** 2)
+        e = np.where(m > 0, e, np.nan)
     return r, e
 
 
-def grid_summary(t, cont_alt=CONT_SCALE_ALT):
-    """Per cell (run, channel, charge, level, grid, ix, iy): data, MC per group in the window and sidebands, data/MC,
-    R_fD, R_cb, R_cb with continuum x cont_alt, and R_trueD, each with its statistical error (data and MC)."""
-    if t.empty:
-        return pd.DataFrame()
+def _grid_pivot(t):
+    """Window and sideband sums per cell: (cells frame, matrix W, column list [(value, interval, sample)])."""
     q = t[t['interval'].isin(['win', 'sb'])]
     cell = GRID_KEY + ['ix', 'iy', 'xlo', 'xhi', 'ylo', 'yhi']
-    w = q.pivot_table(index=cell, columns=['interval', 'sample'], values=['sumw', 'sumw2'], aggfunc='sum',
-                      fill_value=0.0)
-    out = w.index.to_frame(index=False)
+    long = pd.concat([q.assign(value='sumw', v=q['sumw']), q.assign(value='sumw2', v=q['sumw2'])])
+    w = long.pivot_table(index=cell, columns=['value', 'interval', 'sample'], values='v', aggfunc='sum',
+                         fill_value=0.0)
+    return w.index.to_frame(index=False), w.to_numpy(dtype=float), list(w.columns)
+
+
+def _estimates(W, cols, cont_alt=CONT_SCALE_ALT):
+    """Per row of W (sums per (value, interval, sample)): data, MC per group, data/MC, R_fD, R_cb, R_cb with
+    continuum x cont_alt, R_trueD and their statistical errors (data and MC), as a dict of arrays."""
+    W = np.atleast_2d(W)
+    idx = {c: k for k, c in enumerate(cols)}
 
     def get(v, iv, labs):
-        tot = np.zeros(len(w))
+        tot = np.zeros(len(W))
         for lab in labs:
-            if (v, iv, lab) in w.columns:
-                tot = tot + w[(v, iv, lab)].to_numpy(dtype=float)
+            k = idx.get((v, iv, lab))
+            if k is not None:
+                tot = tot + W[:, k]
         return tot
 
+    out = {}
     groups = list(INPUT_GROUPS)
     for iv in ('win', 'sb'):
         out[f'data_{iv}'] = get('sumw', iv, ['data'])
         out[f'mc_{iv}'] = get('sumw', iv, groups)
         for g in groups:
             out[f'{g}_{iv}'] = get('sumw', iv, [g])
-        r, e = _ratio_err(out[f'data_{iv}'].to_numpy(), out[f'mc_{iv}'].to_numpy(), get('sumw2', iv, groups))
-        out[f'ratio_{iv}'], out[f'ratio_err_{iv}'] = r, e
+        out[f'ratio_{iv}'], out[f'ratio_err_{iv}'] = _ratio_err(out[f'data_{iv}'], out[f'mc_{iv}'],
+                                                                get('sumw2', iv, groups))
+        out[f'rel_err_{iv}'] = rel_err(out[f'data_{iv}'], out[f'mc_{iv}'], get('sumw2', iv, groups))
     nonfake = [g for g in groups if g not in FAKE_GROUPS]
     with np.errstate(divide='ignore', invalid='ignore'):
         Ds, F, V_F = get('sumw', 'sb', ['data']), get('sumw', 'sb', FAKE_GROUPS), get('sumw2', 'sb', FAKE_GROUPS)
@@ -520,15 +612,17 @@ def grid_summary(t, cont_alt=CONT_SCALE_ALT):
         out['R_fD'], out['R_fD_err'] = rf, np.sqrt(v_rf)
         Dw = get('sumw', 'win', ['data'])
         Fw, V_Fw = get('sumw', 'win', FAKE_GROUPS), get('sumw2', 'win', FAKE_GROUPS)
-        fake_w = rf * Fw
-        v_fake_w = rf ** 2 * V_Fw + Fw ** 2 * v_rf
+        fake_w = np.where(Fw > 0, rf * Fw, 0.0)                 # no fake D in the window: nothing to subtract
+        v_fake_w = np.where(Fw > 0, rf ** 2 * V_Fw + Fw ** 2 * v_rf, 0.0)
 
         def estimate(num_groups, fixed, fixed_scale=None):
             fixed_scale = fixed_scale or {}
-            S = get('sumw', 'win', num_groups)
-            V_S = get('sumw2', 'win', num_groups)
-            fx = sum(fixed_scale.get(g, 1.0) * get('sumw', 'win', [g]) for g in fixed)
-            v_fx = sum(fixed_scale.get(g, 1.0) ** 2 * get('sumw2', 'win', [g]) for g in fixed)
+            S, V_S = get('sumw', 'win', num_groups), get('sumw2', 'win', num_groups)
+            fx = np.zeros(len(W))
+            v_fx = np.zeros(len(W))
+            for g in fixed:
+                fx = fx + fixed_scale.get(g, 1.0) * get('sumw', 'win', [g])
+                v_fx = v_fx + fixed_scale.get(g, 1.0) ** 2 * get('sumw2', 'win', [g])
             R = np.where(S > 0, (Dw - fake_w - fx) / S, np.nan)
             return R, np.sqrt((Dw + v_fake_w + v_fx) / S ** 2 + R ** 2 * V_S / S ** 2)
 
@@ -536,29 +630,146 @@ def grid_summary(t, cont_alt=CONT_SCALE_ALT):
         out['R_cb_cont_alt'], out['R_cb_cont_alt_err'] = estimate(['comb+hadB'], ['continuum', 'sig+norm', 'other'],
                                                                   {'continuum': cont_alt})
         out['R_trueD'], out['R_trueD_err'] = estimate(['comb+hadB', 'sig+norm', 'continuum'], ['other'])
-        mw = out['mc_win'].to_numpy()
+        mw = out['mc_win']
         out['cb_frac_win'] = np.where(mw > 0, out['comb+hadB_win'] / mw, np.nan)
         out['fake_frac_win'] = np.where(mw > 0, Fw / mw, np.nan)
-    out['cont_alt'] = cont_alt
     return out
 
 
+def _passes(est, scheme, active):
+    """Rule MERGE-20 criterion of one merged cell. 'Rcb': error of R_cb <= 0.2 (absolute, R_cb is a ratio near 1);
+    'ratio': relative error of window and sideband data/MC <= 0.2 (intervals empty in the whole row ignored)."""
+    if scheme == 'Rcb':
+        return bool(np.all(est['R_cb_err'] <= MAX_REL_ERR))
+    return all(bool(np.all(est[f'rel_err_{iv}'] <= MAX_REL_ERR)) for iv in active)
+
+
+def grid_summary_cells(t, cont_alt=CONT_SCALE_ALT):
+    """Per cell of t (no merging): the estimates of _estimates."""
+    if t.empty:
+        return pd.DataFrame()
+    cells, W, cols = _grid_pivot(t)
+    est = _estimates(W, cols, cont_alt)
+    out = pd.concat([cells, pd.DataFrame(est)], axis=1)
+    out['cont_alt'] = cont_alt
+    out['note'] = np.where((out['run'] == 'run1') & (out['channel'] == 'e'),
+                           'run1 e MC partly used in the BDT training', '')
+    return out
+
+
+def grid_merge_map(t, scheme):
+    """Rule MERGE-20 along y in each row (channel, charge, level, grid, ix): groups of iy decided on the run sum
+    ('all'; the run itself when there is no run sum) and used for every run. {row key: [(iy start, iy stop)]}."""
+    cells, W, cols = _grid_pivot(t)
+    runs = set(cells['run'])
+    ref = 'all' if 'all' in runs else None
+    out = {}
+    for key, g in cells.groupby(['run', 'channel', 'charge', 'level', 'grid', 'ix']):
+        if ref is not None and key[0] != ref:
+            continue
+        rk = key[1:]
+        g = g.sort_values('iy')
+        n = len(GRIDS[rk[3]][3]) - 1
+        M = np.zeros((n, W.shape[1]))
+        M[g['iy'].to_numpy(int)] = W[g.index.to_numpy()]
+        tot = _estimates(M.sum(axis=0), cols)
+        active = [iv for iv in ('win', 'sb') if tot[f'data_{iv}'][0] > 0 and tot[f'mc_{iv}'][0] > 0]
+        groups, start, acc = [], 0, np.zeros(W.shape[1])
+        for i in range(n):
+            acc = acc + M[i]
+            if _passes(_estimates(acc, cols), scheme, active):
+                groups.append((start, i + 1))
+                start, acc = i + 1, np.zeros(W.shape[1])
+        if start < n:
+            groups = groups[:-1] + [(groups[-1][0], n)] if groups else [(0, n)]
+        out[rk] = groups
+    return out
+
+
+def merge_grid_table(t, gmap):
+    """t with the iy bins of each row merged by gmap (rows without an entry: unchanged)."""
+    t = t.copy()
+    new_iy = t['iy'].to_numpy().copy()
+    ylo, yhi = t['ylo'].to_numpy(dtype=float).copy(), t['yhi'].to_numpy(dtype=float).copy()
+    for rk, idx in t.groupby(['channel', 'charge', 'level', 'grid', 'ix']).indices.items():
+        groups = gmap.get(rk)
+        if not groups:
+            continue
+        ye = GRIDS[rk[3]][3]
+        lut = np.empty(len(ye) - 1, dtype=int)
+        for k, (a, b) in enumerate(groups):
+            lut[a:b] = k
+        iy = t['iy'].to_numpy()[idx]
+        new_iy[idx] = lut[iy]
+        ylo[idx] = [ye[groups[k][0]] for k in lut[iy]]
+        yhi[idx] = [ye[groups[k][1]] for k in lut[iy]]
+    t['iy'], t['ylo'], t['yhi'] = new_iy, ylo, yhi
+    k = ['run', 'channel', 'charge', 'level', 'interval', 'grid', 'sample', 'ix', 'iy', 'xlo', 'xhi', 'ylo', 'yhi']
+    return t.groupby(k, as_index=False)[['sumw', 'sumw2']].sum()
+
+
+def grid_summary(t, cont_alt=CONT_SCALE_ALT):
+    """Per merged cell, two merge schemes (column 'merge'; rule MERGE-20): 'Rcb' (bins merged until the error of
+    R_cb is <= 0.2; read R_cb, R_cb_cont_alt, R_trueD from these rows) and 'ratio' (until the window and sideband
+    data/MC are known to 20 %; read ratio_win, ratio_sb, R_fD from these). low_stat: still above 20 %."""
+    if t.empty:
+        return pd.DataFrame()
+    parts = []
+    for scheme in ('Rcb', 'ratio'):
+        s = grid_summary_cells(merge_grid_table(t, grid_merge_map(t, scheme)), cont_alt)
+        s.insert(5, 'merge', scheme)
+        if scheme == 'Rcb':
+            s['low_stat'] = ~(s['R_cb_err'] <= MAX_REL_ERR)
+        else:
+            s['low_stat'] = ~((s['rel_err_win'] <= MAX_REL_ERR)
+                              & ((s['rel_err_sb'] <= MAX_REL_ERR) | (s['data_sb'] + s['mc_sb'] == 0)))
+        parts.append(s)
+    return pd.concat(parts, ignore_index=True)
+
+
 def grid_transfer(t, grid='fakeD_x_pD'):
-    """Fake-D transfer test: per (run, channel, charge, level) and x bin of grid (summed over y), data/MC and the
-    fake-D share of the MC in each D_M interval."""
+    """Fake-D transfer test: per (run, channel, charge, level), in x bins of grid (summed over y) merged by rule
+    MERGE-20 with edges common to all D_M intervals (decided on the run sum), data/MC and the fake-D share of the MC
+    in each D_M interval."""
     if t.empty:
         return pd.DataFrame()
     q = t[t['grid'] == grid]
-    k = ['run', 'channel', 'charge', 'level', 'ix', 'xlo', 'xhi', 'interval']
-    dat = q[q['sample'] == 'data'].groupby(k)['sumw'].sum().rename('data')
-    mc = q[q['sample'] != 'data'].groupby(k)[['sumw', 'sumw2']].sum().rename(columns=dict(sumw='mc', sumw2='mc2'))
-    fk = q[q['sample'].isin(FAKE_GROUPS)].groupby(k)['sumw'].sum().rename('fake')
-    out = pd.concat([dat, mc, fk], axis=1).fillna(0.0).reset_index()
-    out['ratio'], out['ratio_err'] = _ratio_err(out['data'].to_numpy(), out['mc'].to_numpy(), out['mc2'].to_numpy())
-    with np.errstate(divide='ignore', invalid='ignore'):
-        out['fake_frac'] = np.where(out['mc'] > 0, out['fake'] / out['mc'], np.nan)
-    out.insert(4, 'grid', grid)
-    return out.drop(columns=['mc2'])
+    xe = GRIDS[grid][1]
+    n = len(xe) - 1
+    ivs = [iv for iv, _ in GRID_INTERVALS]
+
+    def arrays(g):
+        out = {}
+        for iv in ivs:
+            h = g[g['interval'] == iv]
+            d, m, m2, f = (np.zeros(n) for _ in range(4))
+            hd = h[h['sample'] == 'data'].groupby('ix')['sumw'].sum()
+            hm = h[h['sample'] != 'data'].groupby('ix')[['sumw', 'sumw2']].sum()
+            hf = h[h['sample'].isin(FAKE_GROUPS)].groupby('ix')['sumw'].sum()
+            d[hd.index.to_numpy(int)] = hd.to_numpy()
+            m[hm.index.to_numpy(int)] = hm['sumw'].to_numpy()
+            m2[hm.index.to_numpy(int)] = hm['sumw2'].to_numpy()
+            f[hf.index.to_numpy(int)] = hf.to_numpy()
+            out[iv] = (d, m, m2, f)
+        return out
+
+    by = {k: arrays(g) for k, g in q.groupby(['run', 'channel', 'charge', 'level'])}
+    runs = {k[0] for k in by}
+    rows = []
+    for k, a in by.items():
+        ref = by.get((_ref_run(k[0], runs),) + k[1:], a)
+        groups = merge_groups([ref[iv][:3] for iv in ivs])
+        for iv in ivs:
+            d, m, m2, f = (apply_groups(v, groups) for v in a[iv])
+            r, e = _ratio_err(d, m, m2)
+            for j, (lo, hi) in enumerate(groups):
+                if d[j] == 0 and m[j] == 0:
+                    continue
+                rows.append(dict(run=k[0], channel=k[1], charge=k[2], level=k[3], grid=grid, ix=j, xlo=xe[lo],
+                                 xhi=xe[hi], interval=iv, data=d[j], mc=m[j], fake=f[j], ratio=r[j], ratio_err=e[j],
+                                 fake_frac=f[j] / m[j] if m[j] > 0 else np.nan,
+                                 low_stat=bool(rel_err(d[j], m[j], m2[j]) > MAX_REL_ERR)))
+    return pd.DataFrame(rows)
 
 
 # ------------------------------------------------------------------------------------------------
@@ -599,21 +810,43 @@ def _var_labels(variables):
     return [(v, lab) for v, (_, lab) in (variables or VARIABLES).items()]
 
 
+def _merged_curves(t, keys, var):
+    """Rule MERGE-20 for curves shown together: common groups decided on the reference runs of all curves.
+    Returns (edges, MC-weighted centres, [(d, m, m2)]) on the merged bins."""
+    runs = set(t['run'])
+    full = [data_mc(t, k, var) for k in keys]
+    refs = [data_mc(t, (_ref_run(k[0], runs),) + tuple(k[1:]), var) for k in keys]
+    g = merge_groups([(d, m, m2) for _, d, m, m2 in refs])
+    q = t[t['variable'] == var]
+    for k, v in zip(KEY, keys[0]):
+        q = q[q[k] == v]
+    e = group_edges(table_edges(q), g)
+    xc = group_centers(refs[0][0], np.sum([r[2] for r in refs], axis=0), g)
+    return e, xc, [(apply_groups(d, g), apply_groups(m, g), apply_groups(m2, g)) for _, d, m, m2 in full]
+
+
 def _ratio_page(pdf, plt, t, curves, title, variables=None):
-    """curves: [(label, key tuple)]; 3 x 3 panels of data/MC per variable (variables: [(name, label)], <= 9)."""
+    """curves: [(label, key tuple)]; 3 x 3 panels of data/MC per variable (variables: [(name, label)], <= 9).
+    Bins merged by rule MERGE-20 with edges common to the curves of a panel; points still above 20 % hollow."""
     fig = plt.figure(figsize=LETTER)
     axes = _grid(fig, title)
     for ax in axes[len(variables or _var_labels(None)):]:
         ax.axis('off')
     for ax, (var, lab) in zip(axes, variables or _var_labels(None)):
-        for cl, key in curves:
-            x, d, m, m2 = data_mc(t, key, var)
+        if not curves:
+            continue
+        edges, x, arrs = _merged_curves(t, [k for _, k in curves], var)
+        hw = np.vstack([x - edges[:-1], edges[1:] - x])           # bar spans the merged bin
+        for (cl, key), (d, m, m2) in zip(curves, arrs):
             ok = m > 0
             if not ok.any():
                 continue
-            r = np.where(ok, d / np.where(ok, m, 1), np.nan)
-            e = np.where(ok, np.sqrt(np.maximum(d, 1)) / np.where(ok, m, 1), np.nan)
-            ax.errorbar(x, r, yerr=e, fmt='.', ms=3, lw=0.7, label=cl)
+            r, e = _ratio_err(d, m, m2)
+            low = rel_err(d, m, m2) > MAX_REL_ERR
+            h = ax.errorbar(x[~low], r[~low], xerr=hw[:, ~low], yerr=e[~low], fmt='.', ms=3, lw=0.7, label=cl)
+            if low.any():
+                ax.errorbar(x[low], r[low], xerr=hw[:, low], yerr=e[low], fmt='o', ms=3, lw=0.5, mfc='none',
+                            color=h[0].get_color(), alpha=0.5)
         ax.axhline(1, color='grey', lw=0.5)
         ax.set_xlabel(lab, fontsize=7)
         ax.set_ylabel('data / MC', fontsize=7)
@@ -634,7 +867,10 @@ def _stack_page(pdf, plt, t, key, title, by_origin=False, variables=None, groups
     q0 = _sel(t, **dict(zip(KEY, key)))
     for ax, (var, lab) in zip(axes, variables):
         q = q0[q0['variable'] == var]
-        edges = table_edges(q)
+        edges, _, [(dm, mm, mm2)] = _merged_curves(t, [key], var)       # rule MERGE-20: data vs all MC
+        fine = table_edges(q)
+        g = [(int(np.searchsorted(fine, a)), int(np.searchsorted(fine, b))) for a, b in zip(edges[:-1], edges[1:])]
+        width = np.diff(edges)
         mc = q[q['sample'] != 'data'].copy()
         if groups is not None:
             mc['group'] = mc['sample']
@@ -646,19 +882,21 @@ def _stack_page(pdf, plt, t, key, title, by_origin=False, variables=None, groups
         else:
             mc['group'] = mc['sample'].map(plot_group)
             order = [g for g, _ in PLOT_GROUPS] + ['other']
-        n = len(edges) - 1
-        bottom = np.zeros(n)
-        for g in order:
-            y = np.zeros(n)
-            gg = mc[mc['group'] == g].groupby('bin')['sumw'].sum()
+        nf = len(fine) - 1
+        bottom = np.zeros(len(width))
+        for grp in order:
+            y = np.zeros(nf)
+            gg = mc[mc['group'] == grp].groupby('bin')['sumw'].sum()
             y[gg.index.to_numpy(dtype=int)] = gg.to_numpy()
             if y.sum() <= 0:
                 continue
-            ax.bar(edges[:-1], y, width=np.diff(edges), bottom=bottom, align='edge', label=g, lw=0)
+            y = apply_groups(y, g) / width
+            ax.bar(edges[:-1], y, width=width, bottom=bottom, align='edge', label=grp, lw=0)
             bottom += y
         if not by_origin:
-            x, d, m, m2 = data_mc(q, None, var)
-            ax.errorbar(x, d, yerr=np.sqrt(d), fmt='k.', ms=3, lw=0.7, label='data')
+            ax.errorbar(0.5 * (edges[1:] + edges[:-1]), dm / width, xerr=0.5 * width, yerr=np.sqrt(dm) / width,
+                        fmt='k.', ms=3, lw=0.7, label='data')
+        ax.set_ylabel('entries / bin width', fontsize=6)
         ax.set_xlabel(lab, fontsize=7)
         ax.tick_params(labelsize=6)
     axes[0].legend(fontsize=5)
@@ -702,7 +940,9 @@ def make_pdf(t, s, path, meta):
         head = [f'B3 diagnostics ({meta["date"]}), MC before the tuning (PID x {MC_SCALE})',
                 f'levels: nocut (no BDT cut), comb ({meta["lgb_comb"]}), qq ({CONTINUUM_SLICE}); each -> BCS',
                 f'blinding: events with a candidate passing {meta["lgb_tight"]} removed from nocut and qq',
-                '(SR never unblinded; WC-tight blind until B9); data counts of removed events are not computed.', '']
+                '(SR never unblinded; WC-tight blind until B9); data counts of removed events are not computed.',
+                'rule MERGE-20: adjacent bins merged until data/MC is known to 20 % (decided on the run sum, shared by the '
+                'curves of a panel); hollow points: still above 20 %; slopes and chi2 on the merged bins', '']
         _text_pages(pdf, plt, head + summary_lines(s), 'Summary: data/MC per selection')
         for ch in chans:
             for chg in charges:
@@ -742,7 +982,9 @@ def make_pdf_inputs(t, rank, path, meta):
                 f'levels: nocut (no BDT cut), comb ({meta["lgb_comb"]}); slices of the no-cut BCS candidate: '
                 'cont/comb = continuum_prob/combinatorial_prob in [0, 0.2), [0.2, 0.5), [0.5, 1]',
                 'offres: off-resonance data vs MC (pure continuum; ROE Mbc/DeltaE corrected to 10.58 GeV as in 5a)',
-                f'blinding: events with a candidate passing {meta["lgb_tight"]} removed from nocut and its slices', '',
+                f'blinding: events with a candidate passing {meta["lgb_tight"]} removed from nocut and its slices',
+                'rule MERGE-20: adjacent bins merged until data/MC is known to 20 % (decided on the run sum, shared by the '
+                'curves of a panel); hollow points: still above 20 %; slopes and chi2 on the merged bins', '',
                 'Inputs ranked by shape chi2/ndf of data vs MC (MC scaled to the data), 5 worst per selection:', '']
         lines = []
         for key, g in rank.groupby(KEY, sort=False):
@@ -776,46 +1018,85 @@ GRID_LABELS = {'fakeD_prob': 'fakeD_prob', 'combinatorial_prob': 'combinatorial_
                'B0_nROE_Tracks_my_mask': 'nROE tracks'}
 
 
-def _heatmap(ax, cells, col, err_col, grid, title, vmin=0.4, vmax=1.6):
-    """One grid as a colored table of col (centered at 1), value and error written in each cell."""
+def _heatmap(ax, cells, col, err_col, grid, title, vmin=0.6, vmax=1.4):
+    """One grid as colored merged cells of col (centered at 1; value and error written in each cell). Rows at
+    fakeD_prob / combinatorial_prob with no entry are cropped; grey = empty; hatched = still above 20 %
+    (rule MERGE-20). Returns the color mapping for a colorbar."""
+    import matplotlib
+    from matplotlib.patches import Rectangle
     xv, xe, yv, ye = GRIDS[grid]
-    z = np.full((len(xe) - 1, len(ye) - 1), np.nan)
-    e = np.full_like(z, np.nan)
-    if not cells.empty:
-        z[cells['ix'].to_numpy(int), cells['iy'].to_numpy(int)] = cells[col].to_numpy(float)
-        e[cells['ix'].to_numpy(int), cells['iy'].to_numpy(int)] = cells[err_col].to_numpy(float)
-    ax.pcolormesh(np.arange(len(ye)), np.arange(len(xe)), np.ma.masked_invalid(z), cmap='RdBu_r', vmin=vmin,
-                  vmax=vmax, shading='flat')
-    for i in range(z.shape[0]):
-        for j in range(z.shape[1]):
-            if np.isfinite(z[i, j]):
-                ax.text(j + 0.5, i + 0.5, f'{z[i, j]:.2f}\n±{e[i, j]:.2f}', ha='center', va='center', fontsize=3.6)
+    cmap = matplotlib.colormaps['RdBu_r']
+    norm = matplotlib.colors.Normalize(vmin, vmax)
+    ax.set_facecolor('lightgrey')
+    rows = []
+    for c in cells.itertuples(index=False):
+        v, e = getattr(c, col), getattr(c, err_col)
+        if not np.isfinite(v):
+            continue
+        x0, x1 = np.searchsorted(xe, c.xlo), np.searchsorted(xe, c.xhi)
+        y0, y1 = np.searchsorted(ye, c.ylo), np.searchsorted(ye, c.yhi)
+        low = bool(getattr(c, 'low_stat', False))
+        ax.add_patch(Rectangle((y0, x0), y1 - y0, x1 - x0, facecolor='white' if low else cmap(norm(v)),
+                               edgecolor='k', lw=0.3, hatch='////' if low else None))
+        ax.text(0.5 * (y0 + y1), 0.5 * (x0 + x1), f'{v:.2f}\n±{e:.2f}', ha='center', va='center', fontsize=4.5,
+                color='grey' if low else 'k')
+        rows += [x0, x1]
+    lo, hi = (min(rows), max(rows)) if rows else (0, len(xe) - 1)
+    ax.set_xlim(0, len(ye) - 1)
+    ax.set_ylim(lo, hi)
     ax.set_xticks(np.arange(len(ye)))
     ax.set_xticklabels([f'{v:g}' for v in ye], fontsize=4.5)
-    ax.set_yticks(np.arange(len(xe)))
-    ax.set_yticklabels([f'{v:g}' for v in xe], fontsize=4.5)
+    ax.set_yticks(np.arange(lo, hi + 1))
+    ax.set_yticklabels([f'{v:g}' for v in xe[lo:hi + 1]], fontsize=4.5)
     ax.set_xlabel(GRID_LABELS.get(yv, yv), fontsize=6)
     ax.set_ylabel(GRID_LABELS.get(xv, xv), fontsize=6)
     ax.set_title(title, fontsize=6)
+    return matplotlib.cm.ScalarMappable(norm=norm, cmap=cmap)
+
+
+def _heat_page(pdf, plt, panels, title, run1e=False):
+    """panels: [(cells, col, err_col, grid, panel title)], up to 9, with one colorbar."""
+    fig = plt.figure(figsize=LETTER)
+    axes = _grid(fig, title + ('   * run1 e MC partly used in the BDT training' if run1e else ''))
+    sm = None
+    for ax, p in zip(axes, panels):
+        sm = _heatmap(ax, *p)
+    for ax in axes[len(panels):]:
+        ax.axis('off')
+    fig.tight_layout(rect=(0, 0.04, 1, 0.97))
+    if sm is not None:
+        cax = fig.add_axes((0.3, 0.015, 0.4, 0.008))
+        fig.colorbar(sm, cax=cax, orientation='horizontal').ax.tick_params(labelsize=5)
+    pdf.savefig(fig)
+    plt.close(fig)
 
 
 def make_pdf_grid(s, tr, path, meta):
-    """Pages of the --grid mode: per channel x charge x level, heatmaps of R_cb, R_trueD and window data/MC (run sum),
-    R_cb per run, and the fake-D transfer test."""
+    """Pages of the --grid mode, per channel x charge x level: R_cb, R_trueD, R_cb (continuum x 1.15) on the 'Rcb'
+    merge; window data/MC, sideband data/MC, R_fD on the 'ratio' merge (run sum); R_cb per run; the fake-D
+    transfer test."""
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
     from matplotlib.backends.backend_pdf import PdfPages
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    grids = [g for g in GRIDS if g in set(s['grid'])]
+    grids = [g for g in GRIDS if g in set(s['grid'])][:3]
     with PdfPages(path) as pdf:
         head = [f'B3 grid diagnostics ({meta["date"]}), MC before the tuning (PID x {MC_SCALE}); decision B3-grid',
                 f'levels: nocut (no BDT cut), comb ({meta["lgb_comb"]}); each -> BCS; blinding as the default mode',
                 'R_fD: sideband data/MC of fake D (other groups at MC), per cell',
                 'R_cb: window (data - R_fD fakeD - continuum - sig+norm - other) / comb+hadB',
-                f'R_cb (cont x {CONT_SCALE_ALT}): the same with continuum x {CONT_SCALE_ALT}',
+                f'R_cb (cont x {CONT_SCALE_ALT}): the same with continuum x {CONT_SCALE_ALT} (off-resonance no-cut '
+                'data/MC 1.11-1.21; a sensitivity variation, not measured at the comb level)',
                 'R_trueD: window (data - R_fD fakeD - other) / (comb+hadB + sig+norm + continuum)',
-                'errors: statistical (data and MC) only; colors 0.4 (blue) to 1.6 (red)',
+                'errors: statistical (data and MC) only; colors 0.6 (blue) to 1.4 (red), clipped; grey = empty',
+                'rule MERGE-20: along the x axis of each panel, adjacent cells merged until the error is <= 0.2,',
+                '  decided on the run sum (R_cb error for the R pages, window and sideband data/MC for the ratio pages),',
+                '  run1 / run2 on the same cells; hatched = still above 0.2 (do not read)',
+                'R_cb is unstable where comb+hadB is a small share of the window (see cb_frac_win in _grid_summary.csv)',
+                'run1 e MC was partly used in the BDT training: after a BDT cut its MC can be biased (pages marked *)',
+                'transfer page: data/MC over all MC per D_M interval; win also holds true D, so only the sideband',
+                'sub-ranges test the fake-D transfer directly; fake_frac per interval in _grid_transfer.csv',
                 'D_M intervals: win 1.855-1.885; sb = sbL (1.79-1.82) + sbH (1.92-1.95); sbL_out < 1.805, '
                 'sbH_out >= 1.935']
         _text_pages(pdf, plt, head, 'B3 grid diagnostics')
@@ -823,24 +1104,20 @@ def make_pdf_grid(s, tr, path, meta):
                                                                                  ascending=[False, False, True])
         for ch, chg, lv in combos.itertuples(index=False):
             sel = s[(s['channel'] == ch) & (s['charge'] == chg) & (s['level'] == lv)]
-            fig = plt.figure(figsize=LETTER)
-            axes = _grid(fig, f'{ch} {chg} {lv}, run1 + run2: R_cb, R_trueD, window data/MC per cell')
-            for row, (col, lab) in enumerate((('R_cb', 'R_cb'), ('R_trueD', 'R_trueD'), ('ratio_win', 'data/MC win'))):
-                for k, g in enumerate(grids[:3]):
-                    _heatmap(axes[3 * row + k], sel[(sel['run'] == 'all') & (sel['grid'] == g)], col,
-                             col + '_err' if col != 'ratio_win' else 'ratio_err_win', g, f'{lab}: {g}')
-            fig.tight_layout(rect=(0, 0, 1, 0.97))
-            pdf.savefig(fig)
-            plt.close(fig)
-            fig = plt.figure(figsize=LETTER)
-            axes = _grid(fig, f'{ch} {chg} {lv}: R_cb per run, and with continuum x {CONT_SCALE_ALT} (run sum)')
-            for row, (run, col) in enumerate((('run1', 'R_cb'), ('run2', 'R_cb'), ('all', 'R_cb_cont_alt'))):
-                for k, g in enumerate(grids[:3]):
-                    _heatmap(axes[3 * row + k], sel[(sel['run'] == run) & (sel['grid'] == g)], col, col + '_err', g,
-                             f'{col} {run}: {g}')
-            fig.tight_layout(rect=(0, 0, 1, 0.97))
-            pdf.savefig(fig)
-            plt.close(fig)
+
+            def cells(run, merge, g):
+                return sel[(sel['run'] == run) & (sel['merge'] == merge) & (sel['grid'] == g)]
+            panels = [(cells('all', 'Rcb', g), col, col + '_err', g, f'{col}: {g}')
+                      for col in ('R_cb', 'R_trueD', 'R_cb_cont_alt') for g in grids]
+            _heat_page(pdf, plt, panels, f'{ch} {chg} {lv}, run1 + run2: R_cb, R_trueD, R_cb (cont x {CONT_SCALE_ALT})')
+            panels = [(cells('all', 'ratio', g), col, err, g, f'{lab}: {g}')
+                      for col, err, lab in (('ratio_win', 'ratio_err_win', 'data/MC win'),
+                                            ('ratio_sb', 'ratio_err_sb', 'data/MC sb'), ('R_fD', 'R_fD_err', 'R_fD'))
+                      for g in grids]
+            _heat_page(pdf, plt, panels, f'{ch} {chg} {lv}, run1 + run2: data/MC window, sidebands, R_fD')
+            panels = [(cells(run, 'Rcb', g), 'R_cb', 'R_cb_err', g, f'R_cb {run}: {g}')
+                      for run in ('run1', 'run2') for g in grids]
+            _heat_page(pdf, plt, panels, f'{ch} {chg} {lv}: R_cb per run (cells of the run sum)', run1e=ch == 'e')
         if tr is not None and not tr.empty:
             for lv in [l for l in ('comb', 'nocut') if l in set(tr['level'])]:
                 fig = plt.figure(figsize=LETTER)
@@ -854,16 +1131,22 @@ def make_pdf_grid(s, tr, path, meta):
                         g = q[q['interval'] == iv].sort_values('ix')
                         if g.empty:
                             continue
-                        ax.errorbar(g['ix'] + 0.5 + 0.06 * (k - 2.5), g['ratio'], yerr=g['ratio_err'], fmt='.', ms=3,
-                                    lw=0.7, label=iv)
-                    ax.set_xticks(np.arange(len(FAKED_EDGES)))
-                    ax.set_xticklabels([f'{v:g}' for v in FAKED_EDGES], fontsize=5)
+                        x = 0.5 * (g['xlo'] + g['xhi']).to_numpy() + 0.004 * (k - 2.5)
+                        ok = ~g['low_stat'].to_numpy(bool)
+                        h = ax.errorbar(x[ok], g['ratio'].to_numpy()[ok], yerr=g['ratio_err'].to_numpy()[ok],
+                                        fmt='.', ms=3, lw=0.7, label=f'{iv} (fake {g["fake_frac"].mean():.0%})')
+                        if (~ok).any():
+                            ax.errorbar(x[~ok], g['ratio'].to_numpy()[~ok], yerr=g['ratio_err'].to_numpy()[~ok],
+                                        fmt='o', ms=3, lw=0.5, mfc='none', color=h[0].get_color(), alpha=0.5)
+                    edges = np.unique(np.concatenate([q['xlo'].to_numpy(), q['xhi'].to_numpy()])) if len(q) else FAKED_EDGES
+                    for e_ in edges:
+                        ax.axvline(e_, color='lightgrey', lw=0.4)
                     ax.axhline(1, color='grey', lw=0.5)
-                    ax.set_xlabel('fakeD_prob', fontsize=7)
+                    ax.set_xlabel('fakeD_prob (merged bins: grey lines)', fontsize=7)
                     ax.set_ylabel('data / MC', fontsize=7)
                     ax.set_title(f'{ch} {chg}', fontsize=7)
                     ax.tick_params(labelsize=6)
-                    ax.legend(fontsize=5)
+                    ax.legend(fontsize=4.5)
                 for ax in axes[len(cc):]:
                     ax.axis('off')
                 fig.tight_layout(rect=(0, 0, 1, 0.97))
@@ -937,7 +1220,12 @@ def main(argv=None):
     ap.add_argument('--offres-mc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/offres_{run}_luna_1')
     ap.add_argument('--no-offres', action='store_true', help='--inputs without the off-resonance samples')
     ap.add_argument('--grid', action='store_true', help='2D grid mode (decision B3-grid)')
+    ap.add_argument('--from-csv', default=None, metavar='TABLE.csv',
+                    help='redo summary, ranking / transfer and PDF from a table CSV of this script (rule MERGE-20); '
+                         'reads no ntuples')
     a = ap.parse_args(argv)
+    if a.from_csv:
+        return rederive(a.from_csv, a.no_plots)
     if a.grid and a.inputs:
         ap.error('--grid and --inputs are separate modes')
     import uproot
@@ -988,59 +1276,101 @@ def main(argv=None):
         return _write_grid(t, tag, a, util, veto_mc, files)
     if a.inputs:                              # per-run tables are not kept in this mode (file size)
         t = t[t['run'].isin(['all', 'offres'])].reset_index(drop=True)
-    s = summarize(t)
     out = os.path.join(ROOT, 'BBbkg_weights', f'bbbar_diagnostics_{tag}')
     t.to_csv(out + '.csv', index=False)
-    s.to_csv(out + '_summary.csv', index=False)
-    rank = input_ranking(s) if a.inputs else None
-    if a.inputs:
-        rank.to_csv(out + '_ranking.csv', index=False)
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
                 decisions='docs/DECISIONS_LOG.md, B3-diag, B3-inputs and SR-blind', mode='inputs' if a.inputs else 'default',
                 inputs=list(util.training_variables) + list(EXTRA_INPUT_VARS) if a.inputs else None, lgb_tight=util.lgb_tight,
                 lgb_comb=util.lgb_comb, continuum_slice=CONTINUUM_SLICE, mc_scale=MC_SCALE,
                 d_intervals=dict(D_INTERVALS), max_files=a.max_files,
                 mc_candidates_removed_by_blinding_veto=veto_mc, files=files,
-                variables={v: list(map(float, e)) for v, (e, _) in (acc.variables or {}).items()})
+                variables={v: list(map(float, e)) for v, (e, _) in (acc.variables or {}).items()},
+                merge_rule=MERGE_RULE)
     with open(out + '.json', 'w') as f:
         json.dump(meta, f, indent=1, allow_nan=False)
-    pdf = os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics', f'bbbar_diagnostics_{tag}.pdf')
-    if not a.no_plots:
-        if a.inputs:
-            make_pdf_inputs(t, rank, pdf, meta)
-        else:
-            make_pdf(t, s, pdf, meta)
-    if a.inputs:
-        print(rank.groupby(KEY, sort=False).head(3).to_string(index=False))
-    else:
-        print('\n'.join(summary_lines(s)))
+    s, _ = _derive_1d(t, out, tag, meta, a.no_plots)
     return t, s
 
 
 def _write_grid(t, tag, a, util, veto_mc, files):
     """Outputs of the --grid mode."""
-    s = grid_summary(t)
-    tr = grid_transfer(t)
     out = os.path.join(ROOT, 'BBbkg_weights', f'bbbar_diagnostics_{tag}')
     t.to_csv(out + '.csv', index=False)
-    s.to_csv(out + '_summary.csv', index=False)
-    tr.to_csv(out + '_transfer.csv', index=False)
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
                 decisions='docs/DECISIONS_LOG.md, B3-diag, B3-grid and SR-blind', mode='grid',
                 lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, mc_scale=MC_SCALE, cont_scale_alt=CONT_SCALE_ALT,
                 d_intervals=dict(GRID_INTERVALS), max_files=a.max_files,
                 grids={k: dict(x=x, x_edges=list(map(float, xe)), y=y, y_edges=list(map(float, ye)))
                        for k, (x, xe, y, ye) in GRIDS.items()},
-                mc_candidates_removed_by_blinding_veto=veto_mc, files=files)
+                mc_candidates_removed_by_blinding_veto=veto_mc, files=files, merge_rule=MERGE_RULE)
     with open(out + '.json', 'w') as f:
         json.dump(meta, f, indent=1, allow_nan=False)
-    if not a.no_plots:
+    s, tr = _derive_grid(t, out, tag, meta, a.no_plots)
+    return t, s, tr
+
+
+def _derive_grid(t, out, tag, meta, no_plots):
+    """Summary, transfer table and PDF of the --grid mode from its table t."""
+    s = grid_summary(t)
+    tr = grid_transfer(t)
+    s.to_csv(out + '_summary.csv', index=False)
+    tr.to_csv(out + '_transfer.csv', index=False)
+    if s.empty:
+        print('no entries: nothing to summarize')
+        return s, tr
+    if not no_plots:
         make_pdf_grid(s, tr, os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics',
                                           f'bbbar_diagnostics_{tag}.pdf'), meta)
-    q = s[(s['run'] == 'all') & (s['grid'] == 'fakeD_x_pD')]
+    q = s[(s['run'] == 'all') & (s['grid'] == 'fakeD_x_pD') & (s['merge'] == 'ratio')]
     print(q.groupby(['channel', 'charge', 'level', 'ix'])[['data_win', 'mc_win']].sum().assign(
         ratio=lambda x: x.data_win / x.mc_win).to_string())
-    return t, s, tr
+    return s, tr
+
+
+def _derive_1d(t, out, tag, meta, no_plots):
+    """Summary (and for --inputs the ranking) and PDF of the default and --inputs modes from their table t."""
+    inputs = meta.get('mode') == 'inputs'
+    s = summarize(t)
+    s.to_csv(out + '_summary.csv', index=False)
+    rank = input_ranking(s) if inputs else None
+    if inputs:
+        rank.to_csv(out + '_ranking.csv', index=False)
+    pdf = os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics', f'bbbar_diagnostics_{tag}.pdf')
+    if not no_plots:
+        if inputs:
+            make_pdf_inputs(t, rank, pdf, meta)
+        else:
+            make_pdf(t, s, pdf, meta)
+    if inputs:
+        print(rank.groupby(KEY, sort=False).head(3).to_string(index=False))
+    else:
+        print('\n'.join(summary_lines(s)))
+    return s, rank
+
+
+def rederive(path, no_plots=False):
+    """--from-csv: summaries and PDF again from a table CSV written by this script (rule MERGE-20 applied); the
+    table itself is not changed; the JSON next to it gets the rule and the date of the re-derivation."""
+    out = path[:-4] if path.endswith('.csv') else path
+    tag = os.path.basename(out)[len('bbbar_diagnostics_'):]
+    with open(out + '.json') as f:
+        meta = json.load(f)
+    meta.setdefault('mode', 'grid' if tag.endswith('_grid') else 'inputs' if tag.endswith('_inputs') else 'default')
+    if meta['mode'] == 'inputs' and not meta.get('inputs'):
+        meta['inputs'] = list(meta.get('variables', {}))
+    meta['rederived'] = datetime.date.today().isoformat()
+    meta['merge_rule'] = MERGE_RULE
+    meta.setdefault('date', meta['rederived'])
+    t = pd.read_csv(out + '.csv', keep_default_na=False, na_values=[''])
+    for c in ('run', 'channel', 'charge', 'level', 'interval', 'sample'):
+        t[c] = t[c].astype(str)
+    if meta['mode'] == 'grid':
+        res = _derive_grid(t, out, tag, meta, no_plots)
+    else:
+        res = _derive_1d(t, out, tag, meta, no_plots)
+    with open(out + '.json', 'w') as f:
+        json.dump(meta, f, indent=1, allow_nan=False)
+    return res
 
 
 if __name__ == '__main__':

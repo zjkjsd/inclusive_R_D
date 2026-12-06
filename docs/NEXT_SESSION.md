@@ -52,6 +52,9 @@ prompts are in the git history of this file).
 > How I want to work:
 > - Explain in plain words first and keep messages short; give details when I ask.
 > - PDF files made for me use the US Letter page size.
+> - Histograms and diagnostics (rule MERGE-20, 2026-12-06): merge adjacent bins until the statistical error of what is
+>   shown is at most 20 %; decide from the errors (counts), never from the values; keep the fine bins in the CSV;
+>   flag and grey out what stays above 20 %; no conclusions from such bins.
 > - Before the options of each point, explain the context briefly: what problem the point solves and
 >   where it sits in the model (also as a short context paragraph in the record).
 > - One point at a time. For each point, show me the facts (with decay-file line numbers and PDG

@@ -163,7 +163,10 @@ def test_pipeline_and_pdf():
     r = s[(s['run'] == 'all') & (s['level'] == 'comb') & (s['interval'] == 'win')].iloc[0]
     assert abs(r['ratio'] - r['data'] / r['mc']) < 1e-12
     assert s[(s['run'] == 'run1')]['note'].str.contains('BDT training').all()
-    assert np.isfinite(s['slope_B0_recMissM2']).all()
+    # slopes on the bins merged by rule MERGE-20: defined where at least 3 merged bins remain
+    many = s['nbins_B0_recMissM2'] >= 3
+    assert many.any() and np.isfinite(s.loc[many, 'slope_B0_recMissM2']).all()
+    assert (s['nbins_B0_recMissM2'] <= len(D.VARIABLES['B0_recMissM2'][0]) - 1).all()
     from pypdf import PdfReader
     with tempfile.TemporaryDirectory() as tmp:
         path = os.path.join(tmp, 'x', 'diag.pdf')
@@ -312,7 +315,7 @@ def _grid_table(r_fake=1.1, r_cb=0.7, r_sn=1.0):
     for iv, groups in mc.items():
         for g, m in groups.items():
             rows.append(dict(run='all', channel='e', charge='WC', level='comb', interval=iv, grid='fakeD_x_pD',
-                             sample=g, ix=1, iy=2, xlo=0.05, xhi=0.1, ylo=0.6, yhi=0.9, sumw=m, sumw2=m * 0.0625))
+                             sample=g, ix=1, iy=2, xlo=0.05, xhi=0.1, ylo=0.6, yhi=0.9, sumw=m, sumw2=m * D.MC_SCALE))
         rows.append(dict(rows[-1], sample='data', sumw=sum(scale.get(g, 1.0) * m for g, m in groups.items()),
                          sumw2=sum(scale.get(g, 1.0) * m for g, m in groups.items())))
     return pd.DataFrame(rows), mc
@@ -320,7 +323,7 @@ def _grid_table(r_fake=1.1, r_cb=0.7, r_sn=1.0):
 
 def test_grid_estimates():
     t, mc = _grid_table()
-    s = D.grid_summary(t)
+    s = D.grid_summary_cells(t)
     assert len(s) == 1
     r = s.iloc[0]
     W, S = mc['win'], mc['sb']
@@ -334,14 +337,91 @@ def test_grid_estimates():
     # continuum x 1.15: the 15 % of continuum comes out of comb+hadB
     assert abs(r.R_cb_cont_alt - (r.R_cb - 0.15 * W['continuum'] / W['comb+hadB'])) < 1e-12
     assert abs(r.ratio_win - r.data_win / r.mc_win) < 1e-12 and abs(r.cb_frac_win - 500 / 1170) < 1e-12
-    assert 0 < r.R_cb_err < 0.2 and 0 < r.R_fD_err < 0.1
+    # errors: closed forms (data Poisson, MC sumw2 = 0.25 x sumw), independent data in window and sidebands
+    w2 = D.MC_SCALE
+    Ds = 1.1 * 950 + 0.7 * 10 + 16
+    F, N = 950.0, 26.0
+    v_rf = (Ds + w2 * N) / F ** 2 + rf ** 2 * w2 * F / F ** 2
+    assert abs(r.R_fD_err - np.sqrt(v_rf)) < 1e-12
+    v_fw = rf ** 2 * w2 * 400 + 400 ** 2 * v_rf
+
+    def err(R, S, fixed_var):
+        return np.sqrt((d_w + v_fw + fixed_var) / S ** 2 + R ** 2 * w2 * S / S ** 2)
+    assert abs(r.R_cb_err - err(r.R_cb, 500, w2 * 270)) < 1e-12
+    assert abs(r.R_cb_cont_alt_err - err(r.R_cb_cont_alt, 500, w2 * (1.15 ** 2 * 50 + 220))) < 1e-12
+    assert abs(r.R_trueD_err - err(r.R_trueD, 750, w2 * 20)) < 1e-12
+    assert abs(r.ratio_err_win - np.sqrt(d_w / 1170 ** 2 + r.ratio_win ** 2 * w2 / 1170)) < 1e-12
+    # no fake D anywhere in a cell: R_cb still defined (nothing to subtract), R_fD NaN
+    t0 = t[~t['sample'].isin(D.FAKE_GROUPS)].copy()
+    t0.loc[t0['sample'] == 'data', 'sumw'] = [0.7 * 500 + 270, 0.7 * 10 + 16]
+    r0 = D.grid_summary_cells(t0).iloc[0]
+    assert np.isnan(r0.R_fD) and abs(r0.R_cb - 0.7) < 1e-12
     # sig+norm sharing the deficit: R_cb absorbs it, R_trueD is then the common factor
-    r2 = D.grid_summary(_grid_table(r_sn=0.7)[0]).iloc[0]
+    r2 = D.grid_summary_cells(_grid_table(r_sn=0.7)[0]).iloc[0]
     assert abs(r2.R_trueD - (0.7 * (500 + 200) + 50) / 750) < 0.01 and r2.R_cb < 0.7 - 0.05
     tr = D.grid_transfer(t)
     assert set(tr['interval']) == {'win', 'sb'}
     w = tr[tr.interval == 'sb'].iloc[0]
     assert abs(w.fake_frac - 950 / 976) < 1e-12 and abs(w.ratio - w.data / w.mc) < 1e-12
+
+
+def test_merge_rule():
+    """Rule MERGE-20 (user 2026-12-06): contiguous groups, decided from counts, every group within 20 % if possible."""
+    d = np.array([5, 10, 40, 0, 3, 100, 2, 1.0])
+    m = d * 1.0
+    g = D.merge_groups([(d, m, 0.25 * m)])
+    assert g[0][0] == 0 and g[-1][1] == len(d) and all(a[1] == b[0] for a, b in zip(g, g[1:]))
+    assert all(D.rel_err(d[i:j].sum(), m[i:j].sum(), 0.25 * m[i:j].sum()) <= 0.2 for i, j in g[:-1])
+    # needs 1.25 / d <= 0.04, i.e. d >= 31.25: (5, 10, 40), then (0, 3, 100), and the failing tail (2, 1) joins it
+    assert g == [(0, 3), (3, 8)]
+    # the ratio value does not enter: MC scaled by any factor (same MC counts, m2 x k^2) gives the same groups
+    for k in (0.5, 1.3, 2.0):
+        assert D.merge_groups([(d, k * m, k ** 2 * 0.25 * m)]) == g
+    # two curves shown together share edges: each group satisfies both
+    d2 = d[::-1].copy()
+    g2 = D.merge_groups([(d, m, 0.25 * m), (d2, d2, 0.25 * d2)])
+    for i, j in g2[:-1]:
+        assert D.rel_err(d[i:j].sum(), m[i:j].sum(), 0.25 * m[i:j].sum()) <= 0.2
+        assert D.rel_err(d2[i:j].sum(), d2[i:j].sum(), 0.25 * d2[i:j].sum()) <= 0.2
+    assert D.merge_groups([(np.zeros(3), np.zeros(3), np.zeros(3))]) == [(0, 1), (1, 2), (2, 3)]
+    # a curve empty in part of the range (e.g. after lgb_comb, fakeD_prob > 0.15) does not merge the other curves there
+    full = np.full(6, 400.0)
+    part = np.array([400, 400, 0, 0, 0, 0.0])
+    assert D.merge_groups([(full, full, 0.25 * full), (part, part, 0.25 * part)]) == [(i, i + 1) for i in range(6)]
+    assert D.merge_groups([(np.ones(4), np.ones(4), np.ones(4))]) == [(0, 4)]          # never enough: one bin
+    # empty bins merged into a group do not move its position (MC-weighted centre)
+    x = np.array([0.025, 0.075, 0.125, 0.2, 0.4])
+    assert np.allclose(D.group_centers(x, np.array([10, 20, 30, 0, 0.0]), [(0, 1), (1, 5)]), [0.025, (1.5 + 3.75) / 50])
+
+
+def test_grid_merge():
+    """Rule MERGE-20 in the grid: along y per row, decided on the run sum, the same cells for run1 / run2."""
+    xe, ye = D.GRIDS['fakeD_x_pD'][1], D.GRIDS['fakeD_x_pD'][3]
+    rows = []
+    rng = np.random.default_rng(1)
+    for run in ('run1', 'run2'):
+        for iy in range(len(ye) - 1):
+            n = 400.0 if iy < 4 else 6.0                        # sparse above p*_D = 1.2 GeV
+            for iv in ('win', 'sb'):
+                for g, f in (('comb+hadB', 0.6), ('fakeD|BB', 0.3), ('sig+norm', 0.1)):
+                    rows.append(dict(run=run, channel='e', charge='WC', level='comb', interval=iv, grid='fakeD_x_pD',
+                                     sample=g, ix=0, iy=iy, xlo=xe[0], xhi=xe[1], ylo=ye[iy], yhi=ye[iy + 1],
+                                     sumw=f * n * 4 * 0.25, sumw2=f * n * 4 * 0.25 ** 2))
+                rows.append(dict(rows[-1], sample='data', sumw=float(rng.poisson(n)), sumw2=0.0))
+    t = D.add_grid_run_sum(pd.DataFrame(rows))
+    gm = D.grid_merge_map(t, 'ratio')
+    groups = gm[('e', 'WC', 'comb', 'fakeD_x_pD', 0)]
+    assert groups[:4] == [(0, 1), (1, 2), (2, 3), (3, 4)] and len(groups) < len(ye) - 1
+    s = D.grid_summary(t)
+    assert set(s['merge']) == {'Rcb', 'ratio'}
+    a = s[(s['merge'] == 'ratio') & (s['run'] == 'all')]
+    assert not a['low_stat'].any() and (a['rel_err_win'] <= 0.2).all()
+    for run in ('run1', 'run2'):                                  # per run: the cells of the run sum
+        r = s[(s['merge'] == 'ratio') & (s['run'] == run)]
+        assert list(r.sort_values('iy')['ylo']) == list(a.sort_values('iy')['ylo'])
+    # totals conserved by the merge
+    m = D.merge_grid_table(t, gm)
+    assert abs(m['sumw'].sum() - t['sumw'].sum()) < 1e-9
 
 
 def test_grid_pipeline_and_pdf():
@@ -394,8 +474,40 @@ def test_grid_pipeline_and_pdf():
         path = os.path.join(tmp, 'grid.pdf')
         D.make_pdf_grid(s, tr, path, dict(date='2026-12-06', lgb_comb=D.LGB_COMB))
         pages = PdfReader(path).pages
-        assert len(pages) == 1 + 2 * 2 + 2                   # text, 2 pages per level (e WC), transfer per level
+        assert len(pages) == 1 + 3 * 2 + 2                   # text, 3 pages per level (e WC), transfer per level
         assert all((round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792) for p in pages)
+
+
+def test_rederive_from_csv():
+    """--from-csv: summary (and ranking / transfer) again from a committed table, the table unchanged."""
+    import json
+    rng = np.random.default_rng(2)
+    acc = D.Accumulator()
+    for run in ('run1', 'run2'):
+        for lab, n in (('data', 300), ('mc', 1200)):
+            f = _events(rng, n, lab == 'data')
+            sel, _ = D.select_levels(f)
+            for lv, dd in sel.items():
+                if lab == 'data':
+                    acc.add(dd, (run, 'e', 'CC', lv))
+                else:
+                    dd = dd.assign(sample='bkg_fakeD', w=0.25)
+                    acc.add(dd, (run, 'e', 'CC', lv), weight='w', sample='mc')
+    t = acc.table()
+    with tempfile.TemporaryDirectory() as tmp:
+        base = os.path.join(tmp, 'bbbar_diagnostics_X')
+        t.to_csv(base + '.csv', index=False)
+        with open(base + '.json', 'w') as fh:
+            json.dump(dict(mode='default', date='2026-12-06', lgb_comb=D.LGB_COMB, lgb_tight=D.LGB_TIGHT), fh)
+        before = open(base + '.csv').read()
+        s, _ = D.rederive(base + '.csv', no_plots=True)
+        assert open(base + '.csv').read() == before
+        s2 = pd.read_csv(base + '_summary.csv')
+        assert len(s2) == len(s) == len(D.summarize(t)) and 'nbins_D_CMS_p' in s2 and 'low_stat' in s2
+        meta = json.load(open(base + '.json'))
+        assert meta['merge_rule'].startswith('MERGE-20') and meta['rederived']
+    # the grid mode with no entries writes empty tables and stops
+    assert D.grid_summary(D.GridAccumulator().table()).empty
 
 
 def test_constants_match_utilities():
