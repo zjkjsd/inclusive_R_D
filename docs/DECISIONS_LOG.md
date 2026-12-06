@@ -316,9 +316,10 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | M6.8 | outputs of the tuning, items a-f | AGREED and DONE | 2026-12-05 | 8 Tuning fit |
 | M6-rerun | tuning rerun after M6.6-M6.8: usable, five parameters on a limit | finding | analyst 2026-12-05; checked 2026-12-06 | 8 Tuning fit |
 | SR-blind | SR data never unblinded; WC-tight unblinded at B9 | STATED | user 2026-12-06 | 8 Tuning fit |
-| B3-diag | design of the B3 diagnostics script | AGREED; coded 2026-12-06 |
+| B3-diag | design of the B3 diagnostics script | AGREED; coded 2026-12-06 | user 2026-12-06 | 8 Tuning fit |
 | B3-run1 | first run of the B3 diagnostics | finding | analyst 2026-12-06; checked 2026-12-06 | 8 Tuning fit |
-| B3-inputs | data/MC of the BDT inputs: composition vs modeling | AGREED | user 2026-12-06 | 8 Tuning fit | user 2026-12-06 | 8 Tuning fit |
+| B3-inputs | data/MC of the BDT inputs: composition vs modeling | AGREED | user 2026-12-06 | 8 Tuning fit |
+| B3-inputs-run1 | first run of the BDT-input check | finding | analyst 2026-12-06; checked 2026-12-06 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -1957,6 +1958,37 @@ slice the mix changes little, so a remaining shape is mis-modeling; off-resonanc
 **Later.** Coded and tested 2026-12-06 (`6_BBbkg_diagnostics.py --inputs`; slices taken from the no-cut BCS
 candidate, no new BCS; quantile bins from the first data sample read; only the run sum and off-resonance written;
 the default mode also splits fake D); p\*_D and nROE added with the default bins (user, 2026-12-06); the analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-inputs-run1: first run of the BDT-input check (finding, analyst 2026-12-06, commit e761c12; checked 2026-12-06)
+**Context/facts.** Outputs `BBbkg_weights/bbbar_diagnostics_CC+WC_e+mu_run1+run2_inputs*`. Checked with a workflow:
+five analysts, two independent re-computations per claim, one critic; claims below are as the re-computations left
+them. Ratios are statistical errors only; MC × 0.25. (1) **Composition explains part, not most.** Rescaling MC to
+data in each score slice cuts the summed shape χ² of the 19 inputs by 9-27 % in the sidebands and 23-46 % in the
+window; one qq and one BB scale cannot fit the six slices (sideband χ² 2368/543/1124/204 for 4 ndf, eCC/eWC/μCC/μWC).
+(2) **Continuum is mis-modeled in score, not only in rate.** Off-resonance (pure qq) data/MC 1.11-1.21 (e above μ by
+0.04 CC, 0.08 WC; window = sidebands); it falls with combinatorial_prob (μCC 1.141 → 0.940, eCC 1.165 → 1.083).
+With qq fixed per slice from off-resonance, the continuum-slice misfit mostly goes (χ² ÷ 5-14). (3) **BB fake D fall
+with combinatorial_prob.** With qq fixed that way, the sideband BB data/MC goes comb_lo → comb_hi 0.993 → 0.894 (eCC),
+0.958 → 0.908 (eWC), 0.994 → 0.908 (μCC), 0.984 → 0.914 (μWC); this is the ≈ 9 % sideband loss after `lgb_comb`.
+(4) **Continuum cannot explain the post-cut deficit.** After `lgb_comb` qq is 2.4-11.4 % of MC; scaling it by the
+off-resonance ratio moves the MC by −0.5 to +1.9 %; window stays 0.77-0.79. (5) **Window deficit = low p\*_D.**
+After `lgb_comb` window data/MC rises from ≈ 0.25 at p\*_D ≈ 0 to 1.0-1.3 above 1.3-1.7 GeV; no deficit above
+≈ 1.2 GeV; present at every nROE. Fake D move from sideband to window within 0-2 % (fakeD_prob > 0.8: window/sideband
+1.023/1.011 eCC, 1.027/1.026 eWC, 1.017/1.000 μCC, 1.023/1.020 μWC; rechecked by hand). So a true-D BB background
+(comb + hadB, maybe part of sig+norm) is over-predicted: estimated comb + hadB data/MC 0.46-0.56 CC, 0.69-0.71 WC at
+the comb level (depends on fixing sig+norm at MC); in WC ≈ 0.97 for fakeD_prob < 0.05 and ≈ 0.66 above 0.15 (critic,
+not re-verified). (6) **nROE:** worst input everywhere; BB events have too many high-multiplicity tails in MC
+(data/MC 0.55-0.66 at nROE ≥ 14), continuum the opposite (off-resonance 1.8-2.8 at nROE ≥ 10; even nROE ≈ 10 %
+below odd, continuum only). (7) **p\*_D slope in the sidebands** is tied to BB events (off-resonance below 2.5 GeV
+flat); in the window true-D continuum also rises (off-resonance cont_hi +0.19/+0.21 per GeV, most of it a true-D vs
+fake-D yield ratio). cosTBTO is fine off-resonance but bad on-resonance; cause open. (8) **Run2 above run1** by 3-5 %
+after `lgb_comb` in window and sidebands (rechecked: e.g. eCC win 0.769/0.801, sb 0.905/0.942); the window/sideband
+double ratio is about the same in both runs (≈ 0.85). **Abnormal, raised:** no τ-pair MC sample (judged unlikely to
+matter: a few percent at most, and it would make the deficit worse); the off-resonance MC scale 0.25 is assumed,
+not checked; the run1/run2 offset; e above μ off-resonance. **Reading (critic, ≈ 75 % confidence for (5)).** Two
+BB-side effects: BB fake D pushed to high combinatorial_prob with too many ROE tracks, and a low-p\*_D true-D BB
+background over-predicted by 25-50 %. A single comb + hadB scale will not do. **Decision.** None yet; next point
+with the user. **Now in:** PART_B_PLAN.md, 5.
 
 ### 1.F4: Piece-1 role in step B1 and the five pieces (record, 2026-11-12 to 2026-11-30)
 **Context/facts.** B1 (former B0): 1 classification (2026-11-12/13); 2 PDG (11-17); 3 unmeasured (11-20); 4 priors

@@ -177,6 +177,13 @@ Until B3 has an answer, no data-fit value is read as physics.
   `python3 scripts/6_BBbkg_diagnostics.py --inputs`: the 17 BDT inputs plus p\*_D and nROE (user, 2026-12-06), fake D split into continuum and BB events,
   the no-cut events in slices of continuum_prob and combinatorial_prob, off-resonance data vs MC as reference, a
   ranking of the inputs by shape χ²/ndf (`BBbkg_weights/bbbar_diagnostics_<tag>_inputs_ranking.csv`).
+- **BDT-input check, first run** (analyst 2026-12-06; `DECISIONS_LOG.md`, B3-inputs-run1). Composition explains
+  part of the slopes, not most. Continuum: off-resonance data/MC 1.11-1.21, falling with combinatorial_prob; it moves
+  the post-cut MC by ≤ 2 %, so it is not the cause. BB fake D: sideband data/MC 0.99 → 0.89-0.91 from low to high
+  combinatorial_prob (the ≈ 9 % sideband loss). Window: the deficit sits at p\*_D < 1.2 GeV; fake D move from sideband
+  to window within 2 %, so a low-p\*_D true-D BB background (comb + hadB, maybe sig+norm) is over-predicted by
+  ≈ 25-50 %. nROE: BB tails too high in MC, continuum too low. Run2 3-5 % above run1 at the comb level. No τ-pair
+  MC; off-resonance MC scale 0.25 not checked. A single comb + hadB scale will not fit.
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).
