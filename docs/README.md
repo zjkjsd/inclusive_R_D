@@ -1,6 +1,6 @@
 # Documentation index
 
-Last updated: 2026-12-05 (rewritten for the reorganization by topic; the old plan and review files are replaced,
+Last updated: 2026-12-06 (SR never unblinded); 2026-12-05 (rewritten for the reorganization by topic; the old plan and review files are replaced,
 see the last section)
 
 **How to read.** This folder documents the inclusive tagged R(D+) analysis of Belle II: signal B⁰ → D⁻τν with
@@ -57,7 +57,7 @@ in `BBBAR_FIT.md`, section 1.2. MC event categories: `ANALYSIS_CONTEXT.md`, sect
 
 | Term | Meaning |
 |---|---|
-| SR | signal region: correct charge, `lgb_tight` → BCS → D_M signal window (cut from Part A) |
+| SR | signal region: correct charge, `lgb_tight` → BCS → D_M signal window (cut from Part A); its data are never unblinded in this work (user, 2026-12-06) |
 | CR | control region (generic) |
 | CC / WC | correct-charge reconstruction (the regular one: D and ℓ of opposite charge, as for signal; formerly "RS", right sign) / wrong-charge (same-sign) reconstruction |
 | CC-comb | correct charge, `lgb_comb` (later the tuned comb cut of step B7): the tuning region, rich in comb + hadB (former "comb CR") |

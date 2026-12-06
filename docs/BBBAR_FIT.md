@@ -1,6 +1,6 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
+Last updated: 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
 **How to read this file.** It says *how the BBbar model is fitted and how its uncertainty reaches the SR*: the
 tuning fit (regions, terms, components, likelihood, minimizer, checks, outputs), the uncertainty of the per-line
@@ -31,9 +31,9 @@ B7 cut, validation ladder → `PART_B_PLAN.md`; physics and MC categories → `A
 - **Status.** The fit code is DONE (M6, 2026-12-04; fixes M6.6-M6.8 DONE 2026-12-04/05). The σ_c source model
   (M4, 2026-12-02) and the propagation (M5, validated 2026-12-04, joint e + μ setup) are DONE. The first fit on
   data (2026-12-04) was **not usable**: the closure failed on rounding noise and the data fit ran into negative
-  weights after a large data/MC difference pulled it far from the priors. **Next: the analyst's rerun** of
-  `scripts/5_BBbkg_tuning.py` (section 11.5). The committed tuning JSON is the failed first run;
-  `tuned_weights` refuses it.
+  weights after a large data/MC difference pulled it far from the priors. The analyst's rerun (2026-12-05,
+  checked 2026-12-06; section 11.6) is **usable**, with θ and the four gap nuisances on a limit and large pulls in the
+  direction of the pre-tuning data/MC difference: technically sound, not physics until B3 explains that difference.
 
 ## Big picture
 
@@ -280,7 +280,7 @@ normalization prior. The μ WC-comb shape term rests on 14 dof.
 
 CC-comb: trees `MC_<ch>_comb` / `Data_<ch>_comb` of `4S_<run>_deimos_BDT_<ch>_3.root` (stored BDT outputs);
 WC-comb: `B0_wc_<ch>` (MC `Samples/MC16rd/4S_<run>_deimos_1/*.root`, data `Samples/Data/4S_<run>_deimos_1.root`),
-BDT evaluated; SR: `MC_<ch>_loose`, BDT evaluated, data never loaded (blind until B9). Chain: `offline_cut` (at
+BDT evaluated; SR: `MC_<ch>_loose`, BDT evaluated, data never loaded (never unblinded; `DECISIONS_LOG.md`, SR-blind). Chain: `offline_cut` (at
 reading) → region cut → BCS → PID weights (MC) → `util.classify_mc_dict` → `bbbar_model.classify_samples` (both
 sides in the CRs).
 
@@ -764,7 +764,7 @@ diagnosis (B3 fingerprints and the user-run diagnostics script) is in `PART_B_PL
 M6.6, M6.7, M6.8 one at a time (all DONE 2026-12-04/05; sections 3.3, 5, 6), then the analyst's rerun; the data/MC
 difference goes to B3; no data-fit value is read as physics until then.
 
-**Current state (2026-12-05): awaiting the analyst's rerun** (`python3 scripts/5_BBbkg_tuning.py`; commit the
+**State on 2026-12-05 (done; result in section 11.6): awaiting the analyst's rerun** (`python3 scripts/5_BBbkg_tuning.py`; commit the
 JSON, terms CSV and PDF, which replace the first run). Check first, in this order:
 1. Closure passed; HESSE/expected ≈ 1 for every parameter away from a limit; `closure.deviance_at_start` ≈ 0.
 2. `status.usable` and `status.reasons`; `status.attempts` and which one was kept.
@@ -773,6 +773,43 @@ JSON, terms CSV and PDF, which replace the first run). Check first, in this orde
 
 Reading: if the fit does not reach a valid physical minimum, it is a code problem (M6.7 follow-up); if it is
 valid but far outside the priors, the model is missing something → B3 (`PART_B_PLAN.md`).
+
+### 11.6 The rerun (analyst 2026-12-05, commit 4ba2864; checked 2026-12-06)
+
+*Context.* The same setup as section 11.1, after M6.6-M6.8. Record: `DECISIONS_LOG.md`, M6-rerun.
+
+- **Closure: passed.** Valid, start values returned exactly, `deviance_at_start` 0.0; HESSE/expected 0.99998-1.00001
+  for all 22 compared parameters (ν_nonres not compared).
+- **Data fit: `usable` true, no reasons.** Stage 1 (ν_nonres fixed) MIGRAD valid, deviance 1829.2; stage 2 MIGRAD
+  valid, 1826.5, kept. EDM 1.0·10⁻⁵, HESSE accurate (not forced positive), no bin ≤ 0, prior penalty 118.6.
+- **On a limit** (why: `BBBAR_MODEL.md`, sections 6.6, 6.11, 6.12; section 5.2):
+
+| Parameter | Value | Limit | Reading |
+|---|---|---|---|
+| θ | −0.999 | lower, w_direct = 1 + θ = 0 | real pull: 3.6 expected σ (0.18) from −0.35; −1.42 without limits in the first run |
+| k_dds | −1.999 | lower, D-type gap lines at weight 0 | gap composition barely seen (below) |
+| ν_nonres | 1.000 | upper end of its prior support | idem |
+| k_etapipi | 0.000 | lower, c = 0 B⁺ ππ rows | idem; k < 0 alternative recorded for B4 |
+| s_gap | 1.145 | upper, smallest map ratio 0.127 | idem; leans to harder leptons |
+
+  The four gap nuisances are multiplied by r_bg = 0.128, so their data-only σ grows to ≈ expected σ / r_bg ≈ 1.5
+  (k_dds), 1.4 (k_etapipi), 0.7 (s_gap) (estimate): the minimum is flat and they end in corners; stage 1 sat in
+  another corner (k_dds +0.38, ν 0, k_etapipi 1.60, s_gap 0.93). HESSE errors and correlations of parameters on a
+  limit are transform artifacts (θ: 1.37, σ_post/σ_prior 3.9; correlations ≈ 0).
+- **Values** (prior pull, σ_post/σ_prior; first run in brackets): N₁ 1.080 ± 0.023 (1.072); N₂ 0.335 ± 0.052 (−4.6,
+  0.40; 0.399); r_s 1.62 ± 0.22 (+2.5, 0.86; 1.575); ε −0.020 ± 0.022 (−1.1, 0.11); a −1.70 ± 0.11 (free; −1.74);
+  r_SL 1.100 ± 0.009 (+2.0, 0.18; 1.115); r_bg 0.128 ± 0.028 (−3.3, 0.04; 0.109); k_d1 0.10 (prior); fakeD 1.03-1.05;
+  θ_qq CC-comb / WC-comb e +4.5 / +6.7, μ +1.0 / +1.9 (first run +3.0 / +5.1, +0.2 / +0.9); fakeTracks ±0.9-1.0.
+- **Deviance per term** before → after: windows 3130-5203 → 210-245, sidebands 360-485 → 181-221; per bin
+  CC-comb 0.91-1.24, WC-comb sidebands 1.22-1.41, WC-comb windows 1.52 (e) / 1.67 (μ).
+- **Plots:** projections follow the data; worst residual a data excess (pull +3 to +5) at p_D_l ≈ 3-3.5 GeV in the
+  WC-comb windows, e and μ.
+- **Raised:** (1) all large pulls (N₂, θ, r_bg, a) remove soft-D / high-MissM2 components, the direction of the
+  pre-tuning difference (section 11.4): the physics parameters absorb it → B3; (2) a = −1.70 puts 7-body PYTHIA
+  decays at ≈ 10⁻³ of 3-body; (3) the e/μ split of θ_qq is not produced by shared physics parameters; (4) WC-comb
+  windows fit worst; (5) the JSON's `meta.decisions` points to the deleted `B1_MODEL_CODE_REVIEW.md`.
+- **Next:** B3 diagnostics (`PART_B_PLAN.md`, section 5); profile scans of θ and the gap nuisances (proposed, a
+  separate point).
 
 ## 12. The Fisher design tool (design topic 5; Use A at B4, Use B at B7)
 

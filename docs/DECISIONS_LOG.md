@@ -1,6 +1,6 @@
 # Decisions log: inclusive tagged R(D+), Part B (BBbar background model) and Part C (K_L check)
 
-Last updated: 2026-12-05 (created from the dated records of B1_PIECE1-4, B1_PIECE2_RECORD, B1_MODEL_CODE_REVIEW,
+Last updated: 2026-12-06 (M6-rerun, SR-blind, B3-diag added); 2026-12-05 (created from the dated records of B1_PIECE1-4, B1_PIECE2_RECORD, B1_MODEL_CODE_REVIEW,
 B_DESIGN_REVIEW, B2_COMPOSITION_REVIEW, PLAN_B); condensed 2026-12-05 to about five lines per entry, user agreed;
 section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05.
 
@@ -314,6 +314,9 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | M6.7-F1 | k_etapipi upper limit depends on ν_nonres | finding | 2026-12-04, AGREED 2026-12-05 | 8 Tuning fit |
 | M6.7-F2 | s_gap range from the toy maps | finding | 2026-12-04, AGREED 2026-12-05 | 8 Tuning fit |
 | M6.8 | outputs of the tuning, items a-f | AGREED and DONE | 2026-12-05 | 8 Tuning fit |
+| M6-rerun | tuning rerun after M6.6-M6.8: usable, five parameters on a limit | finding | analyst 2026-12-05; checked 2026-12-06 | 8 Tuning fit |
+| SR-blind | SR data never unblinded; WC-tight unblinded at B9 | STATED | user 2026-12-06 | 8 Tuning fit |
+| B3-diag | design of the B3 diagnostics script | AGREED; coded 2026-12-06 | user 2026-12-06 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -1874,6 +1877,44 @@ BBBAR_FIT.md, 5.2.
 data fit after failed closure (unusable) / stop; f `tuned_weights` raises unless `allow_unusable` / warn.
 **Decision.** a1-f1 (user). **Reason.** Outputs must state plainly whether usable. **Later.** `tuned_weights`
 refuses the first-run JSON. **Now in:** BBBAR_FIT.md, 6.2, 7.1, 7.2.
+
+### M6-rerun: tuning rerun after M6.6-M6.8 (finding, analyst 2026-12-05, commit 4ba2864; checked 2026-12-06)
+**Context/facts.** Closure passed (HESSE/expected 0.99998-1.00001, `deviance_at_start` 0). Data fit usable: two
+MIGRAD stages valid, stage 2 kept (deviance 1826.5 vs 1829.2), EDM 1·10⁻⁵, HESSE accurate, prior penalty 118.6. On a
+limit: θ −0.999 (direct-D± lines of D(\*)D̄(\*)K\* at weight 0: a real pull, 3.6 expected σ from −0.35), k_dds −1.999,
+ν_nonres 1.000, k_etapipi 0.000, s_gap 1.145. The four gap nuisances are multiplied by r_bg = 0.128, so the data
+barely see the gap composition (data-only σ ≈ expected σ / r_bg ≈ 0.7-1.5, an estimate): flat minimum, corners;
+stage 1 sat in another corner 2.7 deviance units higher. HESSE errors and correlations of parameters on a limit are
+transform artifacts. Large pulls (N₂ −4.6, r_bg −3.3, r_s +2.5, r_SL +2.0, a = −1.70 free; θ_qq e +4.5/+6.7 vs μ
++1.0/+1.9) all remove soft-D / high-MissM2 components, the direction of the pre-tuning data/MC difference.
+Deviance per bin 0.91-1.67, worst in the WC-comb windows; residual excess at p_D_l ≈ 3-3.5 GeV there. Stale
+`meta.decisions` pointer to the deleted B1_MODEL_CODE_REVIEW.md. **Decision.** Technically usable, not physics
+until B3 explains the data/MC difference; profile scans of θ and the gap nuisances proposed as a separate point.
+**Now in:** BBBAR_FIT.md, 11.6.
+
+### SR-blind: SR data never unblinded; WC-tight unblinded at B9 (STATED, user 2026-12-06)
+**Context/facts.** Some files said "SR blind until B9". **Decision.** The SR data stay blind for the whole of this
+work and are never unblinded here; WC-tight data stay blind until B9, then are unblinded like any control region
+(SR-blind applies to every script and selection that could contain SR events). **Now in:** README.md, terms;
+BBBAR_FIT.md, 2.7; PART_B_PLAN.md, 2, 5.
+
+### B3-diag: design of the B3 diagnostics script (AGREED, user 2026-12-06)
+**Context/facts.** Before the tuning, window data/MC is 0.83-0.86 (sidebands 0.95-0.98), falling with MissM2 and
+rising with p_D_l; the tuning absorbs it with large pulls (M6-rerun). The analyst asked (M6-run1-QA) for code that
+answers directly: window vs sidebands, before/after `lgb_comb`, per run, per truth component, per lepton origin.
+Facts: no tree is BCS-applied; the CC-comb trees carry stored BDT outputs, the deimos_1 trees `B0_<ch>`,
+`B0_wc_<ch>` need the BDT evaluated; CC data without a BDT cut contain the SR (never unblinded, SR-blind), WC data
+without a cut contain WC-tight (blind until B9); run1 e MC was partly used in the BDT training (PART_A_SR_CUT.md,
+3.1). **Options.** 1 form: a script with CSV + US Letter PDF + summary (a) / a notebook (b); 2 variables: p\*_D,
+p\*_ℓ, p_D_l, MissM2, nROE (a) / plus the three BDT scores (b); 3 blinding at the no-cut level: remove events whose
+BCS candidate passes `lgb_tight` (a) / remove `lgb_tight` candidates before BCS (b) / MC only (c); 4 MC weights:
+before the tuning only (a) / also after (b); 5 a continuum-rich slice per channel (a) / none (b).
+**Decision.** 1a, 2b, 3a, 4a, 5a (user). Implementation of 3a (precision, to be confirmed): an event is in the SR
+(or WC-tight) if any of its candidates passes `lgb_tight`, so every such event is removed, data and MC alike, in
+both D_M intervals, at every selection that is not an existing control region (no-cut level, continuum slice);
+CC-comb and WC-comb are kept as tuned (`lgb_comb` and `lgb_tight` are disjoint). **Reason.** Answers the
+analyst's questions from one place; the BDT scores show whether the mismatch is already in the BDT inputs; the
+continuum slice tests the e/μ split of θ_qq; the SR stays blind. **Later.** Coded and tested 2026-12-06 (`scripts/6_BBbkg_diagnostics.py`, 6 tests); the analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
 ## 9. Documentation and code layout
 

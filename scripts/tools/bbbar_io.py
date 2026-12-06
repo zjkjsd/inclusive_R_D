@@ -82,7 +82,7 @@ def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False):
         lib, kw = 'lgbm', dict(model='multiclass')
     elif region == 'SR':
         if data:
-            return None, None                                  # blind until B9
+            return None, None                                  # never unblinded (SR-blind, 2026-12-06)
         df = _load([bdt_file], f'MC_{ch}_loose', util, uproot)
         lib, kw = 'lgbm', dict(model='multiclass')
     else:

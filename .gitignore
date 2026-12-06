@@ -12,6 +12,7 @@
 !Notebooks/Plotting/plots/bdt_cut_optimization/
 !Notebooks/Plotting/plots/bbbar_composition/
 !Notebooks/Plotting/plots/bbbar_tuning/
+!Notebooks/Plotting/plots/bbbar_diagnostics/
 !csv_output/
 !csv_output/*.csv
 !Notebooks/Old_tests/
