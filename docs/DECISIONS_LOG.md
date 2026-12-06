@@ -1909,7 +1909,7 @@ without a cut contain WC-tight (blind until B9); run1 e MC was partly used in th
 p\*_ℓ, p_D_l, MissM2, nROE (a) / plus the three BDT scores (b); 3 blinding at the no-cut level: remove events whose
 BCS candidate passes `lgb_tight` (a) / remove `lgb_tight` candidates before BCS (b) / MC only (c); 4 MC weights:
 before the tuning only (a) / also after (b); 5 a continuum-rich slice per channel (a) / none (b).
-**Decision.** 1a, 2b, 3a, 4a, 5a (user). Implementation of 3a (precision, to be confirmed): an event is in the SR
+**Decision.** 1a, 2b, 3a, 4a, 5a (user). Implementation of 3a (stricter form, confirmed by the user 2026-12-06): an event is in the SR
 (or WC-tight) if any of its candidates passes `lgb_tight`, so every such event is removed, data and MC alike, in
 both D_M intervals, at every selection that is not an existing control region (no-cut level, continuum slice);
 CC-comb and WC-comb are kept as tuned (`lgb_comb` and `lgb_tight` are disjoint). **Reason.** Answers the
