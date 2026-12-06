@@ -170,7 +170,13 @@ Until B3 has an answer, no data-fit value is read as physics.
   PDF in `Notebooks/Plotting/plots/bbbar_diagnostics/`. Main facts: no BDT cut → sidebands agree (1.01), window
   0.93-0.98; with `lgb_comb` window 0.77-0.79, sidebands 0.91-0.93; the BDT scores are mis-modeled already for fake
   D (combinatorial_prob data/MC 1.07 → 0.83 in the no-cut sidebands); p\*_D carries most of the slope, also for fake
-  D; nROE falls above ≈ 10 tracks; continuum slice 1.10 in e and μ alike; run2 2-7 % above run1. Reading: open.
+  D; nROE falls above ≈ 10 tracks; continuum slice 1.10 in e and μ alike; run2 2-7 % above run1. Reading: open;
+  caution (user): the no-cut samples have a very different composition, so they serve as contrast, not as the
+  measurement; a wrong continuum share alone can make the score ratios slope.
+- **BDT-input check** (AGREED 2026-12-06, `DECISIONS_LOG.md`, B3-inputs; coded and tested, analyst run next):
+  `python3 scripts/6_BBbkg_diagnostics.py --inputs`: the 17 BDT inputs, fake D split into continuum and BB events,
+  the no-cut events in slices of continuum_prob and combinatorial_prob, off-resonance data vs MC as reference, a
+  ranking of the inputs by shape χ²/ndf (`BBbkg_weights/bbbar_diagnostics_<tag>_inputs_ranking.csv`).
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).

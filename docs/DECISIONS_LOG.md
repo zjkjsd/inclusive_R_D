@@ -317,7 +317,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | M6-rerun | tuning rerun after M6.6-M6.8: usable, five parameters on a limit | finding | analyst 2026-12-05; checked 2026-12-06 | 8 Tuning fit |
 | SR-blind | SR data never unblinded; WC-tight unblinded at B9 | STATED | user 2026-12-06 | 8 Tuning fit |
 | B3-diag | design of the B3 diagnostics script | AGREED; coded 2026-12-06 |
-| B3-run1 | first run of the B3 diagnostics | finding | analyst 2026-12-06; checked 2026-12-06 | 8 Tuning fit | user 2026-12-06 | 8 Tuning fit |
+| B3-run1 | first run of the B3 diagnostics | finding | analyst 2026-12-06; checked 2026-12-06 | 8 Tuning fit |
+| B3-inputs | data/MC of the BDT inputs: composition vs modeling | AGREED | user 2026-12-06 | 8 Tuning fit | user 2026-12-06 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -1938,6 +1939,24 @@ relative slopes at `lgb_comb` +0.36 to +0.70 /GeV (window; WC about twice CC), p
 window and 1.06-1.09 in the sidebands, e and μ alike (continuum alone ≈ 1.11 e, 1.13 μ, estimate): no e/μ difference
 in the continuum rate. (6) run2 is 2-7 % above run1 at every level, also in the no-cut sidebands (0.995-1.010 vs
 1.015-1.035). **Decision.** None yet; reading and next point with the user. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-inputs: data/MC of the BDT inputs, composition vs modeling (AGREED, user 2026-12-06)
+**Context/facts.** B3-run1: with `lgb_comb` data/MC drops by ≈ 9 % even in the fake-D sidebands and p\*_D carries a
+slope. User (2026-12-06): with and without a BDT cut the samples have very different composition, so a real
+mis-modeling can be diluted without a cut; conclusions from the no-cut samples need care. Agreed reading: the
+sideband fake D come from continuum and from BB events, which the BDT separates, so a wrong continuum share alone
+(the continuum slice suggests ≈ +10 % in data) would make data/MC of the scores slope with perfectly modeled inputs;
+the no-cut samples serve as contrast, not as the measurement. Inputs: 17 (`utilities.training_variables`: 10
+continuum-suppression, 3 D, 4 B variables); `B0_isContinuumEvent` splits fake D; off-resonance data
+(`Samples/Data/offres_<run>_luna_1.root`, MC `MC16rd/offres_<run>_luna_1/`) are pure continuum. **Options.** 1 fake D
+split qq / BB (a) / not (b); 2 each input in three slices of continuum_prob and of combinatorial_prob (a) / 1D only
+(b); 3 off-resonance data vs continuum MC as composition-free reference (a) / not (b); 4 window and sidebands,
+no-cut and `lgb_comb`, both charges and channels, same blinding (a) / sidebands only (b); 5 an `--inputs` mode of
+script 6 with a ranking by shape χ² (a) / a separate script (b). **Decision.** 1a-5a (user). **Reason.** Within a
+slice the mix changes little, so a remaining shape is mis-modeling; off-resonance has no composition question.
+**Later.** Coded and tested 2026-12-06 (`6_BBbkg_diagnostics.py --inputs`; slices taken from the no-cut BCS
+candidate, no new BCS; quantile bins from the first data sample read; only the run sum and off-resonance written;
+the default mode also splits fake D); the analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
 ### 1.F4: Piece-1 role in step B1 and the five pieces (record, 2026-11-12 to 2026-11-30)
 **Context/facts.** B1 (former B0): 1 classification (2026-11-12/13); 2 PDG (11-17); 3 unmeasured (11-20); 4 priors

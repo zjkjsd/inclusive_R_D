@@ -1,6 +1,6 @@
 """Tests of the B3 diagnostics script (scripts/6_BBbkg_diagnostics.py; decision B3-diag, docs/DECISIONS_LOG.md):
 selection levels and BCS, the blinding veto (SR-blind), lepton origin, histograms, slope and shape estimators,
-the per-file pipeline with a stand-in for utilities, and the US Letter PDF. No ntuples are read (Belle II rule).
+the per-file pipeline with a stand-in for utilities, the US Letter PDF, and the --inputs mode (B3-inputs). No ntuples are read (Belle II rule).
 
 Run: python3 scripts/tests/test_bbbar_diagnostics.py   (a few seconds)
 """
@@ -171,6 +171,115 @@ def test_pipeline_and_pdf():
         assert len(pages) == 1 + 3 + 2 + 1
         for p in pages:
             assert (round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792)
+
+
+INPUTS = ['B0_cosTBTO', 'B0_KSFWV3', 'D_A1FflightDistanceSig_IP']
+
+
+def _with_inputs(df, rng):
+    df = df.copy()
+    df['B0_cosTBTO'] = rng.uniform(0, 1, len(df))
+    df['B0_KSFWV3'] = rng.normal(0, 1, len(df))
+    df['D_A1FflightDistanceSig_IP'] = rng.exponential(2, len(df))
+    df['B0_isContinuumEvent'] = (df['truth'] == 2) & (rng.uniform(size=len(df)) < 0.5)
+    df['B0_isContinuumEvent'] = df['B0_isContinuumEvent'].astype(int)
+    return df
+
+
+def test_inputs_helpers():
+    assert D.input_group('bkg_fakeD|qq') == 'fakeD|qq' and D.input_group('bkg_fakeD') == 'fakeD|BB'
+    assert D.input_group('bkg_combinatorial|tau') == 'comb+hadB' and D.input_group('bkg_hadronicB_secondaryL|B') == 'comb+hadB'
+    assert D.input_group(r'$D\ell\nu$') == 'sig+norm' and D.input_group('bkg_fakeTracks') == 'other'
+    df = _frame([_cand(i, 1.0, COMB, truth=2) for i in range(4)])
+    df['B0_isContinuumEvent'] = [1, 0, 1, 0]
+    lab = D.sample_labels({'bkg_fakeD': df})
+    assert list(lab['sample']) == ['bkg_fakeD|qq', 'bkg_fakeD|BB'] * 2
+    e = D.quantile_edges(pd.DataFrame({'x': np.arange(1000.0), 'c': np.ones(1000)}), ['x', 'c', 'missing'], n=10)
+    assert len(e['x'][0]) == 11 and e['x'][0][0] == 0 and e['x'][0][-1] == 999 and len(e['c'][0]) == 3
+    assert 'missing' not in e
+    t = pd.DataFrame(dict(run=['run1', 'run2', 'offres'], channel='e', charge='CC', level='nocut', interval='sb',
+                          variable='x', sample='data', bin=0, lo=0.0, hi=1.0, sumw=[1.0, 2.0, 5.0], sumw2=[1.0, 2.0, 5.0]))
+    a = D.add_run_sum(t)
+    assert a[a.run == 'all'].sumw.sum() == 3.0 and a[a.run == 'offres'].sumw.sum() == 5.0
+
+
+def test_inputs_slices():
+    df = _frame([_cand(1, 1.0, dict(COMB, continuum_prob=0.1)), _cand(2, 1.0, dict(QQ, continuum_prob=0.3)),
+                 _cand(3, 1.0, dict(QQ, continuum_prob=0.7)), _cand(4, 1.0, TIGHT)])
+    sel, _ = D.select_levels(df, inputs=True)
+    assert set(sel) == {'nocut', 'comb'} | {f'nocut/{t}_{n}' for t in ('cont', 'comb') for n in ('lo', 'mid', 'hi')}
+    assert list(sel['nocut/cont_lo']['__event__']) == [1] and list(sel['nocut/cont_mid']['__event__']) == [2]
+    assert list(sel['nocut/cont_hi']['__event__']) == [3]
+    for t in ('cont', 'comb'):                                    # the slices partition the no-cut events
+        assert sum(len(sel[f'nocut/{t}_{n}']) for n in ('lo', 'mid', 'hi')) == len(sel['nocut']) == 3
+
+
+def test_inputs_pipeline_and_pdf():
+    rng = np.random.default_rng(11)
+    util = _fake_util(rng)
+    frames = {'data': _with_inputs(_events(rng, 500, True), rng), 'mc': _with_inputs(_events(rng, 2000, False), rng)}
+    bio = importlib.import_module('bbbar_io')
+    old, old_off = bio._load, D._load_offres
+    bio._load = lambda paths, tree, u, up: frames[paths[0]].copy()
+    D._load_offres = lambda path, tree, u, up: frames[path].copy()
+    try:
+        acc, veto = D.Accumulator(variables=None, input_vars=INPUTS, relabel=D.input_group), {}
+        for run in ('run1', 'run2'):
+            D.process_file('data', 'B0_e', run, 'e', 'CC', True, acc, util, None, veto, inputs=True)
+            D.process_file('mc', 'B0_e', run, 'e', 'CC', False, acc, util, None, veto, inputs=True)
+            D.process_file('data', 'B0_e', 'offres', 'e', 'CC', True, acc, util, None, veto, inputs=True, offres=True,
+                           pid_run=run)
+            D.process_file('mc', 'B0_e', 'offres', 'e', 'CC', False, acc, util, None, veto, inputs=True, offres=True,
+                           pid_run=run)
+    finally:
+        bio._load, D._load_offres = old, old_off
+    assert set(acc.variables) == set(INPUTS)
+    t = acc.table()
+    assert set(t['variable']) == set(INPUTS)
+    assert set(t['sample']) <= set(D.INPUT_GROUPS) | {'data'} and {'fakeD|qq', 'fakeD|BB'} <= set(t['sample'])
+    assert set(t['run']) == {'run1', 'run2', 'all', 'offres'}
+    # 'all' is run1 + run2 only; offres (here the same frames twice) is not added to it
+    q = t[(t.variable == 'B0_KSFWV3') & (t.level == 'nocut') & (t.interval == 'sb') & (t['sample'] == 'data')]
+    assert abs(q[q.run == 'all'].sumw.sum() - q[q.run.isin(['run1', 'run2'])].sumw.sum()) < 1e-9
+    assert abs(q[q.run == 'offres'].sumw.sum() - q[q.run == 'all'].sumw.sum()) < 1e-9
+    t = t[t['run'].isin(['all', 'offres'])].reset_index(drop=True)
+    s = D.summarize(t)
+    rank = D.input_ranking(s)
+    assert len(rank) == len(s) * len(INPUTS)
+    g = rank[(rank.run == 'all') & (rank.level == 'nocut') & (rank.interval == 'sb')]
+    assert list(g.chi2_ndf) == sorted(g.chi2_ndf, reverse=True)
+    from pypdf import PdfReader
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, 'inputs.pdf')
+        D.make_pdf_inputs(t, rank, path, dict(date='2026-12-06', lgb_comb=D.LGB_COMB, lgb_tight=D.LGB_TIGHT,
+                                              inputs=INPUTS))
+        pages = PdfReader(path).pages
+        assert len(pages) == 1 + 1 + 2 + 1                      # summary, inputs, two slice pages, stack
+        assert all((round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792) for p in pages)
+
+
+def test_load_offres():
+    """Beam-energy correction before the offline cut, as 5a: the read cut leaves out the ROE Mbc / DeltaE terms."""
+    txt = open(os.path.join(ROOT, 'scripts', 'tools', 'utilities.py')).read()
+    offline = txt.split("offline_cut = '")[1].split("'")[0]
+    seen = {}
+    ecms = 10.52
+    frame = pd.DataFrame({'Ecms': [ecms] * 3, 'B0_CMS_roeP_my_mask': [0.3, 0.3, 0.3],
+                          'B0_CMS_roeE_my_mask': [ecms / 2 - 0.2, ecms / 2 + 0.5, ecms / 2 - 6.0],
+                          'B0_dr': [0.01] * 3, 'ell_p': [1.5] * 3})
+    frame['B0_roeMbc_my_mask'] = np.sqrt((ecms / 2) ** 2 - 0.3 ** 2)
+    frame['B0_roeDeltae_my_mask'] = frame['B0_CMS_roeE_my_mask'] - ecms / 2
+
+    def concatenate(paths, library, cut, filter_branch):
+        seen['cut'] = cut
+        return frame.copy()
+    up = types.SimpleNamespace(concatenate=concatenate)
+    util = types.SimpleNamespace(offline_cut=offline, all_relevant_variables=list(frame.columns))
+    df = D._load_offres('f.root', 'B0_e', util, up)
+    assert 'roeMbc' not in seen['cut'] and 'roeDeltae' not in seen['cut'] and 'B0_dr' in seen['cut']
+    k = 10.58 / ecms
+    assert len(df) == 2                                          # DeltaE of the third < -4 after the correction
+    assert np.allclose(df['B0_roeDeltae_my_mask'], frame['B0_CMS_roeE_my_mask'][:2] * k - 10.58 / 2)
 
 
 def test_constants_match_utilities():
