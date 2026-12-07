@@ -704,6 +704,101 @@ def test_modes_pipeline_and_pdf():
         assert all((round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792) for p in pages)
 
 
+def test_cands_selection_and_means():
+    df = _frame([
+        _cand(1, 1.0, COMB), _cand(1, 2.0, TIGHT, dcms=2.95),         # SR event: out of nocut, comb keeps 1 candidate
+        _cand(2, 3.0, COMB, dm=1.80), _cand(2, 0.5, QQ), _cand(2, 0.7, COMB),   # 3 candidates, 2 of them comb
+        _cand(4, 1.0, QQ),
+    ])
+    sel, keep = D.select_levels_cands(df)
+    assert set(sel) == {'nocut', 'nocut/all', 'comb', 'comb/all'}
+    assert sorted(sel['nocut/all']['__event__']) == [2, 2, 2, 4]
+    assert list(sel['nocut/all']['n_cand']) == [3, 3, 3, 1]
+    n = sel['nocut'].set_index('__event__')
+    assert n.loc[2, 'B_D_ReChi2'] == 0.5 and n.loc[2, 'n_cand'] == 3 and n.loc[4, 'n_cand'] == 1
+    c = sel['comb'].set_index('__event__')
+    assert c.loc[1, 'n_cand'] == 1 and c.loc[2, 'n_cand'] == 2 and c.loc[2, 'B_D_ReChi2'] == 0.7
+    # same BCS candidates as the plain selection
+    plain, _ = D.select_levels(df)
+    for lv in ('nocut', 'comb'):
+        assert sorted(plain[lv]['B_D_ReChi2']) == sorted(sel[lv]['B_D_ReChi2'])
+    # mean candidates per event: data 1, 3 -> 2; MC weights 0.5, 0.5 on n = 2, 4 -> 3 (N_eff 2)
+    cc = D.CandCounter()
+    d = sel['nocut'].assign(D_M=1.87)
+    cc.add(d, ('run1', 'e', 'CC', 'nocut'))
+    m = d.assign(sample='bkg_combinatorial|B', w=0.5, n_cand=[2.0, 4.0])
+    cc.add(m, ('run1', 'e', 'CC', 'nocut'), weight='w', sample='mc')
+    cc.add(sel['nocut/all'], ('run1', 'e', 'CC', 'nocut/all'))           # all-candidate levels are skipped
+    tc = cc.table()
+    assert set(tc['level']) == {'nocut'} and set(tc['run']) == {'run1', 'all'}
+    mm = D.cand_means(tc)
+    r = mm[(mm.run == 'all') & (mm.variable == 'D_CMS_p') & (mm.data > 0)].iloc[0]
+    assert np.isclose(r.mean_data, 2.0) and np.isclose(r.mean_mc, 3.0) and np.isclose(r.mean_ratio, 2 / 3)
+    assert np.isclose(r.mean_data_err, 1 / np.sqrt(2)) and np.isclose(r.mean_mc_err, 1 / np.sqrt(2))
+    assert np.isclose(r['mean_mc_comb+hadB'], 3.0) and r.low_stat
+
+
+def test_cands_pipeline_and_pdf():
+    import json
+    rng = np.random.default_rng(13)
+    util = _fake_util(rng)
+    frames = {}
+    for k, n in (('data', 600), ('mc', 2400)):
+        f = _with_inputs(_events(rng, n, k == 'data'), rng)
+        f['B0_nROE_Tracks_my_mask'] = rng.poisson(6, len(f))
+        frames[k] = f
+    bio = importlib.import_module('bbbar_io')
+    old = bio._load
+    bio._load = lambda paths, tree, u, up: frames[paths[0]].copy()
+    try:
+        acc = D.MultiAccumulator(hist=D.Accumulator(variables={v: D.VARIABLES[v] for v in D.CAND_VARS},
+                                                    relabel=D.input_group), counts=D.CandCounter())
+        veto = {}
+        for run in ('run1', 'run2'):
+            for chg, tree in (('CC', 'B0_e'), ('WC', 'B0_wc_e')):
+                D.process_file('data', tree, run, 'e', chg, True, acc, util, None, veto, cands=True)
+                D.process_file('mc', tree, run, 'e', chg, False, acc, util, None, veto, cands=True)
+    finally:
+        bio._load = old
+    t, tc = acc.accs['hist'].table(), acc.accs['counts'].table()
+    assert set(t['level']) == {'nocut', 'nocut/all', 'comb', 'comb/all'}
+    assert set(tc['level']) == {'nocut', 'comb'}
+    # every event has one BCS candidate: the BCS histogram of n_cand counts events, sum n_cand x events = candidates
+    for lv in ('nocut', 'comb'):
+        q = t[(t.run == 'all') & (t['sample'] == 'data') & (t.variable == 'n_cand')]
+        ev = q[q.level == lv].groupby('bin').sumw.sum()
+        ncand = (ev * (ev.index + 1)).sum()
+        allc = t[(t.run == 'all') & (t['sample'] == 'data') & (t.variable == 'D_CMS_p') & (t.level == lv + '/all')]
+        assert np.isclose(ncand, allc.sumw.sum())
+    rat = D.cand_ratios(t, 'D_CMS_p')
+    assert not rat.empty and set(rat['level']) == {'nocut', 'comb'}
+    g = rat[(rat.run == 'all') & (rat.interval == 'win')].groupby(['charge', 'level'])
+    assert all(np.isclose(h.data_bcs.sum(), t[(t.run == 'all') & (t['sample'] == 'data') & (t.variable == 'D_CMS_p') &
+                                             (t.level == lv) & (t.charge == chg) & (t.interval == 'win')].sumw.sum())
+               for (chg, lv), h in g)
+    means = D.cand_means(tc)
+    assert (means['mean_data'].dropna() >= 1).all() and (means['mean_mc'].dropna() >= 1).all()
+    from pypdf import PdfReader
+    with tempfile.TemporaryDirectory() as tmp:
+        base = os.path.join(tmp, 'bbbar_diagnostics_X_cands')
+        D._save_table(t, base + '.csv')
+        D._save_table(tc, base + '_counts.csv')
+        with open(base + '.json', 'w') as fh:
+            json.dump(dict(mode='cands', date='2026-12-07', lgb_comb=D.LGB_COMB), fh)
+        old_root = D.ROOT
+        D.ROOT = tmp
+        try:
+            rat2, means2 = D.rederive(base + '.csv', no_plots=False, summaries=True)
+        finally:
+            D.ROOT = old_root
+        assert len(rat2) == len(D.pd.concat([D.cand_ratios(t, v) for v in ('D_CMS_p', 'B0_nROE_Tracks_my_mask')]))
+        assert len(means2) == len(means) and os.path.exists(base + '_ratios.csv') and os.path.exists(base + '_means.csv')
+        pages = PdfReader(os.path.join(tmp, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics',
+                                       'bbbar_diagnostics_X_cands.pdf')).pages
+        assert len(pages) == 1 + 2 * 2                                  # text, (CC, WC) x level
+        assert all((round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792) for p in pages)
+
+
 def test_constants_match_utilities():
     """The fallback cut strings equal those of utilities.py (read as text: importing it needs the analysis env)."""
     txt = open(os.path.join(ROOT, 'scripts', 'tools', 'utilities.py')).read()

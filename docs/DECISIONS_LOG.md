@@ -329,6 +329,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-modes-run1 | first mode run: the soft D come from many-body PYTHIA decays; no single mode | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
 | B3-slope-a | can the PYTHIA multiplicity slope a (with N1/N2) make the soft-D shape? no | finding | user 2026-12-07 (option a); done 2026-12-07 | 8 Tuning fit |
 | OUT-SLIM | script 6 writes only the necessary outputs; derived tables only on request | DONE | user 2026-12-07 | 8 Tuning fit |
+| B3-cands | candidates per event and data/MC before the BCS: does candidate selection make the soft-D deficit? | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2018,6 +2019,23 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-cands: does the candidate selection make the soft-D deficit? (AGREED, user 2026-12-07)
+**Context/facts.** B3-slope-a: a factor ≈ 10 in p\*_D inside the PYTHIA soft D cannot come from the multiplicity
+slope; a technical cause should be ruled out first. The BCS keeps the candidate with minimum `B_D_ReChi2` per event
+among all candidates of the level, both D_M intervals (`best_candidates`); R_cb falls to ≈ 0 at low p\*_D and high
+nROE (B3-truth-run1), where events have many tracks and so many D⁺ → K⁻π⁺π⁺ combinations. **Options.** (a) compare
+data and MC in the number of candidates per event (vs p\*_D and nROE) and in the distributions before the BCS;
+(b) accept it as physics and give the tuning a p\*_D-dependent PYTHIA weight; (c) go to the tuning fit with p\*_D as
+an observable. **Decision.** (a) (user). **Reason.** A candidate-count or BCS effect would make a correction of the
+B decays wrong. **Later.** Coded and tested 2026-12-07: `6_BBbkg_diagnostics.py --cands`; levels no cut and
+`lgb_comb` (blinding as before), per run; '<level>' (BCS candidate) and '<level>/all' (every candidate passing the
+level) in p\*_D, nROE, p\*_ℓ and n_cand (candidates per event at the level); mean n_cand per p\*_D and nROE bin in
+data and MC (and per MC group). Derived (with `--summaries`): `_cands_ratios.csv` (data/MC of BCS and of all
+candidates on common MERGE-20 bins, double ratio), `_cands_means.csv`. Outputs `_cands.csv`, `_cands_counts.csv`,
+`.json`, US Letter PDF. Reading: if data/MC of all candidates is flat where the BCS one falls, the BCS is
+involved; if both fall alike, the deficit is in the events. Errors of all-candidate histograms treat candidates as
+independent. 22 tests pass. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
 ### OUT-SLIM: fewer output files of script 6 (DONE, user 2026-12-07)
 **Context/facts.** The first `--modes` run wrote a 130 MB cell table (above GitHub's 100 MB limit); every mode

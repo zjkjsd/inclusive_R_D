@@ -59,6 +59,13 @@ the BBbar model (bbbar_model.classify_side, side 'D', merged into MODE_GROUPS) a
 the enrichment against p*_D 1.2-3 GeV. Outputs <tag>_modes.csv (both splits, column 'split'), _modes_cells.csv (group
 totals and the 25 leading final states per cell, run sum), .json, PDF; derived _modes_summary.csv, _modes_mult_summary.csv.
 
+--cands mode (decision B3-cands, user 2026-12-07): is the soft-D deficit made by the best-candidate selection (BCS,
+minimum B_D_ReChi2) or by the candidate count? Levels 'nocut' and 'comb', per run: '<level>' (BCS candidate) and
+'<level>/all' (every candidate passing the level, no BCS) in p*_D, nROE, p*_l and n_cand (candidates per event passing
+the level, both D_M intervals); mean n_cand in data and MC per p*_D and nROE bin (and per MC group). Outputs
+<tag>_cands.csv, _cands_counts.csv, .json, PDF; derived _cands_ratios.csv (data/MC BCS vs all, double ratio),
+_cands_means.csv.
+
 Caveat: run1 e MC was partly used in the BDT training (docs/PART_A_SR_CUT.md, section 3.1), so its distributions
 after a BDT cut can be biased; the summary marks it.
 
@@ -77,6 +84,7 @@ Run (analyst):  python3 scripts/6_BBbkg_diagnostics.py [--runs run1 run2] [--cha
                 python3 scripts/6_BBbkg_diagnostics.py --grid
                 python3 scripts/6_BBbkg_diagnostics.py --truth
                 python3 scripts/6_BBbkg_diagnostics.py --modes
+                python3 scripts/6_BBbkg_diagnostics.py --cands
 Test (no ntuples): python3 scripts/tests/test_bbbar_diagnostics.py
 """
 import argparse
@@ -115,6 +123,7 @@ VARIABLES = {
     'fakeD_prob': (np.round(np.linspace(0, 1, 21), 6), 'fakeD_prob'),
     'continuum_prob': (np.round(np.linspace(0, 1, 21), 6), 'continuum_prob'),
     'combinatorial_prob': (np.round(np.linspace(0, 1, 21), 6), 'combinatorial_prob'),
+    'n_cand': (np.arange(0.5, 15.5001, 1.0), r'candidates per event at this level (last bin $\geq$ 15)'),
 }
 SPLIT_BY_ORIGIN = ('bkg_combinatorial', 'bkg_hadronicB_secondaryL')
 ORIGINS = ('B', 'tau', 'charm', 'charmonium', 'other')
@@ -172,6 +181,10 @@ MODE_PD_EDGES = PARENT_PD_EDGES                                          # p*_D 
 MODE_NROE_EDGES = (-0.5, 6.5, 9.5, 14.5)                                  # nROE 0-6, 7-9, >= 10
 MODE_REF_CELL = ('1.2-3', 'all')                                          # reference cell of the enrichment
 MODE_TOP = 25                                                             # modes kept per cell in the summary
+# --cands mode (B3-cands, user 2026-12-07): candidates per event and the distributions before the BCS
+CAND_VARS = ('D_CMS_p', 'B0_nROE_Tracks_my_mask', 'ell_CMS_p', 'n_cand')
+CAND_COUNT_VARS = {'D_CMS_p': PD_EDGES, 'B0_nROE_Tracks_my_mask': NROE_EDGES}
+ALL_SUFFIX = '/all'                                                       # level of all candidates (no BCS)
 GRID_KEY = ['run', 'channel', 'charge', 'level', 'grid']
 ALL_GRIDS = {**GRIDS, **TRUTH_GRIDS}
 # rule MERGE-20 (user, 2026-12-06, for every diagnostic): adjacent bins are merged until the statistical error of the
@@ -225,6 +238,24 @@ def select_levels(df, tight_cut=LGB_TIGHT, lgb_comb=LGB_COMB, inputs=False):
             v = base[var].to_numpy(dtype=float)
             for lo, hi, nm in SLICE_EDGES:
                 out[f'nocut/{tag}_{nm}'] = base[(v >= lo) & (v < hi)]
+    return out, keep
+
+
+def select_levels_cands(df, tight_cut=LGB_TIGHT, lgb_comb=LGB_COMB):
+    """--cands: for the levels 'nocut' and 'comb' the candidates passing the level (blinding as select_levels) with
+    n_cand = number of such candidates in the event (both D_M intervals: the BCS chooses among all of them), as
+    '<level>/all' (every candidate, no BCS) and '<level>' (the BCS candidate, carrying its event's n_cand)."""
+    keep = blind_event_mask(df, tight_cut)
+    out = {}
+    for name, cut, veto in levels(lgb_comb):
+        if name not in ('nocut', 'comb'):
+            continue
+        d = df[keep] if veto else df
+        d = d if cut is None else d.query(cut)
+        d = d.assign(n_cand=d.groupby(GROUP_COLS)[BCS_COL].transform('size').to_numpy(dtype=float)) if len(d) else \
+            d.assign(n_cand=np.zeros(0))
+        out[name + ALL_SUFFIX] = d
+        out[name] = best_candidates(d)
     return out, keep
 
 
@@ -813,6 +844,115 @@ def mode_cells(tab, top=MODE_TOP, ref=MODE_REF_CELL):
     s = s.sort_values(cols + ['pD_range', 'nroe_range', 'is_group', 'mc'],
                       ascending=[True] * 6 + [False, False]).reset_index(drop=True)
     return s.drop(columns='is_group')
+
+
+class CandCounter:
+    """Sums of w, w*n_cand, w*n_cand^2 and w^2 of the BCS candidates per (run, channel, charge, level, interval,
+    variable, sample, bin) in p*_D and nROE (CAND_COUNT_VARS): the mean number of candidates per event, data vs MC.
+    Levels with ALL_SUFFIX are skipped (there n_cand is counted once per candidate)."""
+
+    COLS = ['run', 'channel', 'charge', 'level', 'interval', 'variable', 'sample', 'bin', 'lo', 'hi', 'sumw', 'sumwn',
+            'sumwn2', 'sumw2']
+
+    def __init__(self, variables=None):
+        self.variables = variables or CAND_COUNT_VARS
+        self.h = {}
+
+    def add(self, df, keys, weight=None, sample='data'):
+        if df is None or len(df) == 0 or str(keys[-1]).endswith(ALL_SUFFIX) or 'n_cand' not in df:
+            return
+        if sample != 'data' and 'sample' in df:
+            df = df.assign(sample=df['sample'].map(input_group))
+        for iv, sel in D_INTERVALS:
+            d = df.query(sel)
+            if d.empty:
+                continue
+            groups = [(sample, d)] if sample == 'data' or 'sample' not in d else list(d.groupby('sample'))
+            for lab, g in groups:
+                w = np.ones(len(g)) if weight is None else g[weight].to_numpy(dtype=float)
+                n = g['n_cand'].to_numpy(dtype=float)
+                for var, edges in self.variables.items():
+                    sums = [fold_hist(g[var].to_numpy(), w * f, edges)[0] for f in (np.ones_like(n), n, n * n)]
+                    sw2 = fold_hist(g[var].to_numpy(), w, edges)[1]
+                    k = tuple(keys) + (iv, var, lab)
+                    cur = self.h.setdefault(k, [np.zeros(len(edges) - 1) for _ in range(4)])
+                    for i, a_ in enumerate(sums + [sw2]):
+                        cur[i] += a_
+
+    def table(self):
+        rows = []
+        for (run, ch, chg, lv, iv, var, lab), (sw, swn, swn2, sw2) in self.h.items():
+            e = self.variables[var]
+            for i in range(len(sw)):
+                rows.append((run, ch, chg, lv, iv, var, lab, i, e[i], e[i + 1], sw[i], swn[i], swn2[i], sw2[i]))
+        return add_count_run_sum(pd.DataFrame(rows, columns=self.COLS))
+
+
+def add_count_run_sum(t):
+    """Append run 'all' = run1 + run2 to a CandCounter table (unchanged if there is nothing to sum)."""
+    r = t[t['run'].isin(['run1', 'run2'])] if not t.empty else t
+    if r.empty:
+        return t
+    t = t[t['run'] != 'all']
+    s = r.groupby(CandCounter.COLS[1:10], as_index=False)[['sumw', 'sumwn', 'sumwn2', 'sumw2']].sum()
+    s.insert(0, 'run', 'all')
+    return pd.concat([t, s[t.columns]], ignore_index=True)
+
+
+def cand_means(tc):
+    """Per selection, interval, variable and bin: mean number of candidates per event in data and in MC (all groups,
+    and per group), their ratio and errors. Error of a mean: sqrt(variance / N_eff), N_eff = (sum w)^2 / sum w^2
+    (data: N). low_stat: fewer than 25 data events (MERGE-20 on the count: 1/sqrt(25) = 20 %)."""
+    rows = []
+    if tc.empty:
+        return pd.DataFrame()
+    key = ['run', 'channel', 'charge', 'level', 'interval', 'variable', 'bin', 'lo', 'hi']
+    for k, g in tc.groupby(key):
+        dat = g[g['sample'] == 'data']
+        mc = g[g['sample'] != 'data']
+
+        def mean(sw, swn, swn2, sw2):
+            if sw <= 0:
+                return np.nan, np.nan
+            mu = swn / sw
+            var = max(swn2 / sw - mu * mu, 0.0)
+            neff = sw * sw / sw2 if sw2 > 0 else 0.0
+            return mu, np.sqrt(var / neff) if neff > 0 else np.nan
+        dsum = dat[['sumw', 'sumwn', 'sumwn2']].sum()
+        md, ed = mean(dsum['sumw'], dsum['sumwn'], dsum['sumwn2'], dsum['sumw'])
+        msum = mc[['sumw', 'sumwn', 'sumwn2', 'sumw2']].sum()
+        mm, em = mean(*msum.to_numpy())
+        row = dict(zip(key, k), data=dsum['sumw'], mc=msum['sumw'], mean_data=md, mean_data_err=ed, mean_mc=mm,
+                   mean_mc_err=em, mean_ratio=md / mm if mm and np.isfinite(mm) else np.nan,
+                   low_stat=bool(dsum['sumw'] < 25))
+        row['mean_ratio_err'] = row['mean_ratio'] * np.sqrt((ed / md) ** 2 + (em / mm) ** 2) if md and mm else np.nan
+        for lab, h in mc.groupby('sample'):
+            row[f'mean_mc_{lab}'] = mean(*h[['sumw', 'sumwn', 'sumwn2', 'sumw2']].sum().to_numpy())[0]
+            row[f'frac_mc_{lab}'] = h['sumw'].sum() / msum['sumw'] if msum['sumw'] > 0 else np.nan
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def cand_ratios(t, var):
+    """Per selection pair (BCS level, same level before the BCS) and interval: data/MC on common MERGE-20 bins for the
+    BCS candidates and for all candidates, and the double ratio (all / BCS). If the soft-D deficit is made by the
+    BCS, data/MC of all candidates is flat where the BCS one falls."""
+    rows = []
+    q = t[(t['variable'] == var) & ~t['level'].str.endswith(ALL_SUFFIX)]
+    have = set(map(tuple, t[KEY].drop_duplicates().to_numpy()))
+    for key in sorted(set(map(tuple, q[KEY].drop_duplicates().to_numpy()))):
+        kall = key[:3] + (key[3] + ALL_SUFFIX,) + key[4:]
+        if kall not in have:
+            continue
+        e, xc, [(d1, m1, s1), (d2, m2, s2)] = _merged_curves(t, [key, kall], var)
+        r1, e1 = _ratio_err(d1, m1, s1)
+        r2, e2 = _ratio_err(d2, m2, s2)
+        for j in range(len(e) - 1):
+            rows.append(dict(zip(KEY, key), variable=var, lo=e[j], hi=e[j + 1], x=xc[j], data_bcs=d1[j], mc_bcs=m1[j],
+                             ratio_bcs=r1[j], ratio_bcs_err=e1[j], data_all=d2[j], mc_all=m2[j], ratio_all=r2[j],
+                             ratio_all_err=e2[j], double_ratio=r2[j] / r1[j] if r1[j] else np.nan,
+                             low_stat=bool(max(rel_err(d1[j], m1[j], s1[j]), rel_err(d2[j], m2[j], s2[j])) > MAX_REL_ERR)))
+    return pd.DataFrame(rows)
 
 
 class MultiAccumulator:
@@ -1717,6 +1857,96 @@ def make_pdf_modes(tm, tu, shm, shu, cells, path, meta):
                     plt.close(fig)
 
 
+def make_pdf_cands(t, rat, means, path, meta):
+    """Pages of the --cands mode, per channel x charge x level (run sum, D_M window): data/MC of the BCS candidates and of
+    all candidates in p*_D and nROE; the n_cand distribution; the mean n_cand in data and MC vs p*_D and nROE."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_pdf import PdfPages
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    have = set(map(tuple, t[KEY].drop_duplicates().to_numpy()))
+    lab = {v: VARIABLES[v][1] for v in CAND_VARS}
+    with PdfPages(path) as pdf:
+        head = [f'B3 candidate-multiplicity diagnostics ({meta["date"]}), MC before the tuning (PID x {MC_SCALE}); '
+                'decision B3-cands',
+                f'levels: nocut (no BDT cut), comb ({meta["lgb_comb"]}); blinding as the default mode',
+                "'<level>': the BCS candidate (minimum B_D_ReChi2 per event); '<level>/all': every candidate passing the level",
+                'n_cand: candidates per event passing the level, both D_M intervals (the BCS chooses among them)',
+                'question: does the BCS (or the candidate count) make the soft-D deficit? If data/MC of all candidates is flat',
+                'where the BCS one falls, the BCS is involved; if both fall alike, the deficit is in the events themselves.',
+                'all-candidate errors treat candidates as independent (they are not: several per event); MERGE-20 bins',
+                'derived tables (with --summaries): _cands_ratios.csv, _cands_means.csv']
+        _text_pages(pdf, plt, head, 'B3 candidate diagnostics')
+        for lv in ('comb', 'nocut'):
+            for chg in ('WC', 'CC'):
+                for ch in ('e', 'mu'):
+                    key = ('all', ch, chg, lv, 'win')
+                    if key not in have:
+                        continue
+                    fig = plt.figure(figsize=LETTER)
+                    axes = _grid(fig, f'{ch} {chg} {lv}, D_M window, run1 + run2: BCS vs all candidates; candidates per event')
+                    for ax, var in zip(axes[:2], ('D_CMS_p', 'B0_nROE_Tracks_my_mask')):
+                        r = _sel(rat, run='all', channel=ch, charge=chg, level=lv, interval='win', variable=var)
+                        if r.empty:
+                            ax.axis('off')
+                            continue
+                        xe = [r['x'] - r['lo'], r['hi'] - r['x']]
+                        for col, c, lab_ in (('bcs', 'k', 'BCS candidate'), ('all', 'tab:red', 'all candidates')):
+                            ax.errorbar(r['x'], r[f'ratio_{col}'], xerr=xe, yerr=r[f'ratio_{col}_err'], fmt='.', color=c,
+                                        ms=3, lw=0.7, label=lab_)
+                        ax.axhline(1, color='grey', lw=0.5)
+                        ax.set_xlabel(lab[var], fontsize=7)
+                        ax.set_ylabel('data / MC', fontsize=6)
+                        ax.legend(fontsize=5)
+                        ax.tick_params(labelsize=6)
+                    ax = axes[2]
+                    q = _sel(t, run='all', channel=ch, charge=chg, level=lv, interval='win', variable='n_cand')
+                    e = table_edges(q) if len(q) else None
+                    if e is not None:
+                        _, d, m, _ = data_mc(q, None, 'n_cand')
+                        xc = 0.5 * (e[1:] + e[:-1])
+                        ax.step(xc, m / max(m.sum(), 1e-12), where='mid', color='tab:blue', lw=0.8, label='MC (shape)')
+                        ax.errorbar(xc, d / max(d.sum(), 1), yerr=np.sqrt(d) / max(d.sum(), 1), fmt='k.', ms=3, lw=0.7,
+                                    label='data (shape)')
+                        ax.set_yscale('log')
+                        ax.set_xlabel(lab['n_cand'], fontsize=6)
+                        ax.legend(fontsize=5)
+                        ax.tick_params(labelsize=6)
+                    for ax, var in zip(axes[3:5], ('D_CMS_p', 'B0_nROE_Tracks_my_mask')):
+                        r = _sel(means, run='all', channel=ch, charge=chg, level=lv, interval='win', variable=var)
+                        if r.empty:
+                            ax.axis('off')
+                            continue
+                        x = 0.5 * (r['lo'] + r['hi'])
+                        ax.errorbar(x, r['mean_data'], yerr=r['mean_data_err'], fmt='k.', ms=3, lw=0.7, label='data')
+                        ax.errorbar(x, r['mean_mc'], yerr=r['mean_mc_err'], fmt='s', color='tab:blue', ms=2, lw=0.7,
+                                    label='MC')
+                        for c in [c for c in r.columns if c.startswith('mean_mc_') and c != 'mean_mc_err']:
+                            ax.plot(x, r[c], '-', lw=0.6, label='MC ' + c[len('mean_mc_'):])
+                        ax.set_xlabel(lab[var], fontsize=7)
+                        ax.set_ylabel('mean candidates per event', fontsize=6)
+                        ax.legend(fontsize=4)
+                        ax.tick_params(labelsize=6)
+                    ax = axes[5]
+                    for var, c in (('D_CMS_p', 'k'), ('B0_nROE_Tracks_my_mask', 'tab:red')):
+                        r = _sel(means, run='all', channel=ch, charge=chg, level=lv, interval='win', variable=var)
+                        if not r.empty:
+                            x = (0.5 * (r['lo'] + r['hi'])) / (3.0 if var == 'D_CMS_p' else 14.5)
+                            ax.errorbar(x, r['mean_ratio'], yerr=r['mean_ratio_err'], fmt='.-', color=c, ms=3, lw=0.7,
+                                        label='vs p*_D / 3 GeV' if var == 'D_CMS_p' else 'vs nROE / 14.5')
+                    ax.axhline(1, color='grey', lw=0.5)
+                    ax.set_xlabel('scaled variable', fontsize=7)
+                    ax.set_ylabel('mean n_cand: data / MC', fontsize=6)
+                    ax.legend(fontsize=5)
+                    ax.tick_params(labelsize=6)
+                    for ax in axes[6:]:
+                        ax.axis('off')
+                    fig.tight_layout(rect=(0, 0, 1, 0.97))
+                    pdf.savefig(fig)
+                    plt.close(fig)
+
+
 # ------------------------------------------------------------------------------------------------
 # loading (on the analyst's machine)
 # ------------------------------------------------------------------------------------------------
@@ -1736,7 +1966,7 @@ def _load_offres(path, tree, util, uproot):
 # loading (on the analyst's machine)
 # ------------------------------------------------------------------------------------------------
 def process_file(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_mc, inputs=False, offres=False,
-                 pid_run=None, grid=False, truth=False, modes=False):
+                 pid_run=None, grid=False, truth=False, modes=False, cands=False):
     """One file: load, BDT on every candidate, selections, histograms. run is the label ('offres' for the
     off-resonance samples), pid_run the run of the PID tables (default run); grid: levels 'nocut' and 'comb' only."""
     import bbbar_io as bio
@@ -1747,7 +1977,10 @@ def process_file(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_m
     util.add_derived_variables([df])
     df = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library='lgbm', model='multiclass', bcs=None)
     df = df.reset_index(drop=True)
-    sel, keep = select_levels(df, util.lgb_tight, util.lgb_comb, inputs=inputs)
+    if cands:
+        sel, keep = select_levels_cands(df, util.lgb_tight, util.lgb_comb)
+    else:
+        sel, keep = select_levels(df, util.lgb_tight, util.lgb_comb, inputs=inputs)
     if grid or truth or modes:
         sel = {k: v for k, v in sel.items() if k in ('nocut', 'comb')}
     for lv, d in sel.items():
@@ -1792,6 +2025,8 @@ def main(argv=None):
     ap.add_argument('--summaries', action='store_true',
                     help='also write the derived tables (_summary, _ranking, _transfer, ...); by default only the '
                          'histogram tables, the JSON and the PDF are written (user, 2026-12-07)')
+    ap.add_argument('--cands', action='store_true', help='candidates per event and distributions before the BCS '
+                                                          '(decision B3-cands)')
     ap.add_argument('--modes', action='store_true', help='B-decay-mode truth mode (decision B3-modes)')
     ap.add_argument('--from-csv', default=None, metavar='TABLE.csv',
                     help='redo summary, ranking / transfer and PDF from a table CSV of this script (rule MERGE-20); '
@@ -1799,13 +2034,17 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.from_csv:
         return rederive(a.from_csv, a.no_plots, a.summaries)
-    if sum(map(bool, (a.grid, a.inputs, a.truth, a.modes))) > 1:
-        ap.error('--grid, --inputs, --truth and --modes are separate modes')
+    if sum(map(bool, (a.grid, a.inputs, a.truth, a.modes, a.cands))) > 1:
+        ap.error('--grid, --inputs, --truth, --modes and --cands are separate modes')
     import uproot
     import utilities as util
 
     tag = a.tag or f'{"+".join(a.charges)}_{"+".join(a.channels)}_{"+".join(a.runs)}'
-    if a.modes:
+    if a.cands:
+        tag += '_cands'
+        acc = MultiAccumulator(hist=Accumulator(variables={v: VARIABLES[v] for v in CAND_VARS}, relabel=input_group),
+                               counts=CandCounter())
+    elif a.modes:
         tag += '_modes'
         hv = {v: VARIABLES[v] for v in TRUTH_VARS}
         acc = MultiAccumulator(hist=TruthAccumulator(col='mode_sample', variables=hv),
@@ -1833,11 +2072,11 @@ def main(argv=None):
                 tree = f'B0_{ch}' if charge == 'CC' else f'B0_wc_{ch}'
                 print(f'[{run} {ch} {charge}] data {data_file}:{tree}')
                 process_file(data_file, tree, run, ch, charge, True, acc, util, uproot, veto_mc, inputs=a.inputs,
-                             grid=a.grid, truth=a.truth, modes=a.modes)
+                             grid=a.grid, truth=a.truth, modes=a.modes, cands=a.cands)
                 for i, p in enumerate(mc_files):
                     print(f'[{run} {ch} {charge}] MC {i + 1}/{len(mc_files)} {os.path.basename(p)}')
                     process_file(p, tree, run, ch, charge, False, acc, util, uproot, veto_mc, inputs=a.inputs,
-                                 grid=a.grid, truth=a.truth, modes=a.modes)
+                                 grid=a.grid, truth=a.truth, modes=a.modes, cands=a.cands)
     if a.inputs and not a.no_offres:
         for run in a.runs:
             od = os.path.join(a.samples_dir, 'Data', f'offres_{run}_luna_1.root')
@@ -1857,6 +2096,8 @@ def main(argv=None):
         return _write_truth(acc, tag, a, util, veto_mc, files)
     if a.modes:
         return _write_modes(acc, tag, a, util, veto_mc, files)
+    if a.cands:
+        return _write_cands(acc, tag, a, util, veto_mc, files)
     t = acc.table()
     if a.grid:
         return _write_grid(t, tag, a, util, veto_mc, files)
@@ -1975,6 +2216,41 @@ def _write_modes(acc, tag, a, util, veto_mc, files):
     return (tm, tu, cells) + res
 
 
+def _write_cands(acc, tag, a, util, veto_mc, files):
+    """Outputs of the --cands mode: 1D histograms (BCS and all candidates) and the candidate-count table."""
+    out = os.path.join(ROOT, 'BBbkg_weights', f'bbbar_diagnostics_{tag}')
+    t = acc.accs['hist'].table()
+    tc = acc.accs['counts'].table()
+    _save_table(t, out + '.csv')
+    _save_table(tc, out + '_counts.csv')
+    meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
+                decisions='docs/DECISIONS_LOG.md, B3-cands, MERGE-20 and SR-blind', mode='cands',
+                lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, mc_scale=MC_SCALE, bcs=BCS_COL,
+                count_vars={k: list(map(float, v)) for k, v in CAND_COUNT_VARS.items()}, d_intervals=dict(D_INTERVALS),
+                max_files=a.max_files, merge_rule=MERGE_RULE, mc_candidates_removed_by_blinding_veto=veto_mc,
+                files=files)
+    with open(out + '.json', 'w') as f:
+        json.dump(meta, f, indent=1, allow_nan=False)
+    return (t, tc) + _derive_cands(t, tc, out, tag, meta, a.no_plots, a.summaries)
+
+
+def _derive_cands(t, tc, out, tag, meta, no_plots, summaries=False):
+    """Summaries and PDF of the --cands mode."""
+    t, tc = add_run_sum(t), add_count_run_sum(tc)
+    rat = pd.concat([cand_ratios(t, v) for v in ('D_CMS_p', 'B0_nROE_Tracks_my_mask')], ignore_index=True)
+    means = cand_means(tc)
+    _write_csv(rat, out + '_ratios.csv', summaries)
+    _write_csv(means, out + '_means.csv', summaries)
+    if not no_plots and not rat.empty:
+        make_pdf_cands(t, rat, means, os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics',
+                                                   f'bbbar_diagnostics_{tag}.pdf'), meta)
+    if not rat.empty:
+        q = rat[(rat['run'] == 'all') & (rat['interval'] == 'win') & (rat['variable'] == 'D_CMS_p')]
+        print(q[['level', 'channel', 'charge', 'lo', 'hi', 'ratio_bcs', 'ratio_all', 'double_ratio']].round(3)
+              .to_string(index=False))
+    return rat, means
+
+
 def join_mode_tables(tm, tu):
     """One --modes table: the model-group split (split 'group', all rows) and the comb+hadB rows of the multiplicity
     split (split 'mult'; data and the other groups are the same in both)."""
@@ -2055,7 +2331,8 @@ def rederive(path, no_plots=False, summaries=False):
     with open(out + '.json') as f:
         meta = json.load(f)
     meta.setdefault('mode', 'grid' if tag.endswith('_grid') else 'inputs' if tag.endswith('_inputs') else
-                    'truth' if tag.endswith('_truth') else 'modes' if tag.endswith('_modes') else 'default')
+                    'truth' if tag.endswith('_truth') else 'modes' if tag.endswith('_modes') else
+                    'cands' if tag.endswith('_cands') else 'default')
     if meta['mode'] == 'inputs' and not meta.get('inputs'):
         meta['inputs'] = list(meta.get('variables', {}))
     meta['rederived'] = datetime.date.today().isoformat()
@@ -2064,7 +2341,12 @@ def rederive(path, no_plots=False, summaries=False):
     t = pd.read_csv(out + '.csv', keep_default_na=False, na_values=[''])
     for c in ('run', 'channel', 'charge', 'level', 'interval', 'sample'):
         t[c] = t[c].astype(str)
-    if meta['mode'] == 'modes':
+    if meta['mode'] == 'cands':
+        tc = pd.read_csv(out + '_counts.csv', keep_default_na=False, na_values=[''])
+        for c in ('run', 'channel', 'charge', 'level', 'interval', 'variable', 'sample'):
+            tc[c] = tc[c].astype(str)
+        res = _derive_cands(t, tc, out, tag, meta, no_plots, summaries)
+    elif meta['mode'] == 'modes':
         tm, tu = split_mode_table(t)
         cells = pd.read_csv(out + '_cells.csv', keep_default_na=False, na_values=[''])
         for c in ('run', 'channel', 'charge', 'level', 'pD_range', 'nroe_range', 'group', 'mode'):

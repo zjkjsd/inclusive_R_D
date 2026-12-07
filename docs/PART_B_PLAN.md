@@ -218,6 +218,9 @@ Until B3 has an answer, no data-fit value is read as physics.
 - **Slope a check** (2026-12-07; `DECISIONS_LOG.md`, B3-slope-a). The PYTHIA multiplicity slope a (with N1/N2 rates)
   cannot make the soft-D shape (fits end on their bounds, χ²/ndf 6-300): a factor ≈ 10 in p\*_D inside the PYTHIA
   decays, or a technical cause. Script 6 outputs slimmed (OUT-SLIM): derived tables only with `--summaries`.
+- **Candidate check** (AGREED 2026-12-07, `DECISIONS_LOG.md`, B3-cands; coded and tested, analyst run next):
+  `python3 scripts/6_BBbkg_diagnostics.py --cands`: candidates per event (data vs MC, vs p\*_D and nROE) and data/MC of
+  all candidates before the BCS against the BCS candidate.
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).
