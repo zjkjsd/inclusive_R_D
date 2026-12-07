@@ -324,6 +324,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | MERGE-20 | bins merged until the error of what is shown is ≤ 20 %, for every diagnostic | AGREED; applied 2026-12-06 | user 2026-12-06 | 8 Tuning fit |
 | B3-grid-run1 | first run of the grid check: the comb + hadB deficit is a p\*_D shape | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
 | B3-truth | D-parent truth breakdown of the soft D and a p\*_D × nROE grid | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
+| B3-truth-run1 | first truth run: no D parent isolates the soft D; nROE is a second, independent effect | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2013,6 +2014,26 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-truth-run1: first run of the truth check (finding, analyst 2026-12-07, commit 7fd45fe; checked 2026-12-07)
+**Context/facts.** Run of B3-truth, levels no cut and `lgb_comb`, run1 + run2; counts equal the grid run
+(e.g. `lgb_comb` e CC window data/MC 107758 / 138727.4 = 0.777). Numbers below: run sum, window, MERGE-20 bins.
+**Findings.** (1) *D parent.* The comb + hadB parent mix hardly moves with p\*_D: below 1.2 GeV ≈ 70-78 % D directly
+from a B (mother B⁰ or B⁺, grandmother Υ(4S)) and ≈ 21-28 % D\*+ from a B; D\*\* 0-9 % (rising with p\*_D); ψ(3770)
+≤ 3 %; D\*+ not from a B ≤ 3 %; D_s\*\* and none 0. At 1.2-1.6 GeV the D\*+ share rises to ≈ 30-35 %; above 2.2 GeV
+almost all D come directly from a B. Data/MC meanwhile goes from ≈ 0.22 to ≈ 1.3. So no parent category carries the
+soft excess; "D directly from a B" does not say which B decay. Same in e and μ, WC and CC, with and without `lgb_comb`.
+(2) *p\*_D × nROE* (`lgb_comb`, R_cb). nROE is a second effect, not only a proxy for p\*_D, and its sign flips with
+p\*_D. Below 0.6 GeV R_cb falls with nROE (e WC: 0.39 ± 0.10 → 0.08 ± 0.02 from nROE 0-3 to 7-9 at p\*_D < 0.3;
+0.47 → 0.11 at 0.3-0.6 GeV) and reaches ≈ 0 above nROE 10, i.e. the window data there are already filled by fake D,
+continuum and the rest. Above 1.2 GeV R_cb rises with nROE (μ WC 1.8-2.1 GeV: 1.35 ± 0.11 → 2.11 ± 0.16; e WC
+weaker: 1.41 → 1.62). Same pattern without `lgb_comb`. (3) *CC.* sig+norm is ≈ 1-5 % of the window MC below 0.6 GeV
+but 20-29 % at 1.2-2.0 GeV (e and μ), exactly where CC data/MC (≈ 0.84-0.92) stays below WC (≈ 0.92-1.4).
+sig+norm there is ≈ 30-50 % D directly from a B, 25-35 % D\*+ from a B, ≈ 20-25 % D\*\*. A too-high sig+norm
+(e.g. D\*\*ℓν) is one possible cause, not shown. (4) Highest p\*_D bin (2.5-3 GeV): R_cb undefined (comb + hadB MC
+≈ 0), flagged low_stat; ignore. **Raised as abnormal.** The low-p\*_D, high-nROE corner: MC comb + hadB with almost
+no data counterpart. Together with (2) this looks like a multiplicity / soft-track effect in generic B decays, not a
+single D source. **Now in:** PART_B_PLAN.md, 5.
 
 ### B3-grid-run1: first run of the grid check (finding, analyst 2026-12-07, commit a505e14; checked 2026-12-07)
 **Context/facts.** Outputs `BBbkg_weights/bbbar_diagnostics_CC+WC_e+mu_run1+run2_grid*` (rule MERGE-20 applied by the

@@ -204,6 +204,10 @@ Until B3 has an answer, no data-fit value is read as physics.
   `python3 scripts/6_BBbkg_diagnostics.py --truth`: comb + hadB (and sig+norm, continuum) true D split by the D parent
   (B, D\*+, D\*\*, D_s\*\*, ψ(3770), other) in p\*_D, nROE, p\*_ℓ; mother / grandmother table of the window comb + hadB in
   p\*_D ranges; grid p\*_D × nROE (does R_cb depend on nROE at fixed p\*_D?).
+- **Truth check, first run** (analyst 2026-12-07; `DECISIONS_LOG.md`, B3-truth-run1). No D parent carries the soft
+  excess: comb + hadB is ≈ 75 % D directly from a B and ≈ 24 % D\*+ from a B at all p\*_D, D\*\* and ψ(3770) small.
+  At fixed p\*_D, R_cb depends on nROE: it falls with nROE below 0.6 GeV (to ≈ 0 above nROE 10) and rises with nROE
+  above 1.2 GeV. CC: sig+norm is 20-29 % of the window MC at 1.2-2.0 GeV, where CC data/MC lags WC.
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).
