@@ -500,9 +500,16 @@ def test_rederive_from_csv():
         with open(base + '.json', 'w') as fh:
             json.dump(dict(mode='default', date='2026-12-06', lgb_comb=D.LGB_COMB, lgb_tight=D.LGB_TIGHT), fh)
         before = open(base + '.csv').read()
-        s, _ = D.rederive(base + '.csv', no_plots=True)
+        s, _ = D.rederive(base + '.csv', no_plots=True, summaries=True)
         assert open(base + '.csv').read() == before
         s2 = pd.read_csv(base + '_summary.csv')
+        # a table written without the run sum gives the same summary
+        D._save_table(t, base + '.csv')
+        assert 'all' not in set(pd.read_csv(base + '.csv')['run'])
+        s3, _ = D.rederive(base + '.csv', no_plots=True)
+        assert len(s3) == len(s) and np.allclose(s3['mc'], s['mc'])
+        only_all = D.add_run_sum(t)[lambda x: x['run'] == 'all']        # a table with only the sum stays as it is
+        assert len(D.add_run_sum(only_all)) == len(only_all)
         assert len(s2) == len(s) == len(D.summarize(t)) and 'nbins_D_CMS_p' in s2 and 'low_stat' in s2
         meta = json.load(open(base + '.json'))
         assert meta['merge_rule'].startswith('MERGE-20') and meta['rederived']
@@ -671,15 +678,23 @@ def test_modes_pipeline_and_pdf():
     from pypdf import PdfReader
     with tempfile.TemporaryDirectory() as tmp:
         base = os.path.join(tmp, 'bbbar_diagnostics_X_modes')
-        tm.to_csv(base + '.csv', index=False)
-        tu.to_csv(base + '_mult.csv', index=False)
-        tc.to_csv(base + '_cells.csv.gz', index=False)
+        D._save_table(D.join_mode_tables(tm, tu), base + '.csv')
+        cells.to_csv(base + '_cells.csv', index=False)
+        tm2, tu2 = D.split_mode_table(pd.read_csv(base + '.csv'))
+        for a_, b_ in ((tm, tm2), (tu, tu2)):                          # round trip, the run sum recomputed
+            a_, b_ = D.add_run_sum(a_), D.add_run_sum(b_)
+            k = ['run', 'channel', 'charge', 'level', 'interval', 'variable', 'sample', 'bin']
+            m_ = a_.merge(b_, on=k, suffixes=('', '_2'))
+            assert len(m_) == len(a_) == len(b_) and np.allclose(m_['sumw'], m_['sumw_2'])
         with open(base + '.json', 'w') as fh:
             json.dump(dict(mode='modes', date='2026-12-07', lgb_comb=D.LGB_COMB), fh)
         old_root = D.ROOT
         D.ROOT = tmp
         try:
             shm2, shu2, cells2 = D.rederive(base + '.csv', no_plots=False)
+            assert not os.path.exists(base + '_summary.csv')             # derived tables only with summaries=True
+            D.rederive(base + '.csv', no_plots=True, summaries=True)
+            assert os.path.exists(base + '_summary.csv') and os.path.exists(base + '_mult_summary.csv')
         finally:
             D.ROOT = old_root
         assert len(cells2) == len(cells)

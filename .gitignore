@@ -3,8 +3,6 @@
 # Whitelist all directories
 !BBbkg_weights/
 !BBbkg_weights/*.csv
-!BBbkg_weights/*_cells.csv.gz
-BBbkg_weights/bbbar_diagnostics_CC+WC_e+mu_run1+run2_modes_cells.csv
 !BDTs/
 !BDTs/LightGBM/
 !docs/

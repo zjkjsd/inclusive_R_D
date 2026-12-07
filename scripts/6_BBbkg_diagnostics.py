@@ -31,7 +31,7 @@ of removed data events is never computed or written (it would be an SR yield); o
     sig+norm, other (the default mode also splits fake D this way);
   * off-resonance data vs MC (run label 'offres'; pure continuum, a reference free of the composition question),
     the ROE Mbc and DeltaE recomputed at 10.58 GeV before the offline cut and the BDT, as 5a_continuum_priors.py;
-  * only the run sum 'all' and 'offres' are written; extra output <tag>_ranking.csv (inputs by shape chi2/ndf).
+  * only the run sum 'all' and 'offres' are written; derived <tag>_ranking.csv (inputs by shape chi2/ndf).
 
 --grid mode (decision B3-grid, user 2026-12-06): is the window deficit the low-p*_D one seen through fakeD_prob, or
 a separate effect? 2D tables per truth group (the --inputs groups), levels 'nocut' and 'comb' (each -> BCS, blinding as
@@ -42,32 +42,35 @@ above), per run (run1, run2, 'all'):
   * per cell: data/MC in window and sidebands, R_fD = sideband data/MC of fake D (other groups at MC), and with it the
     window estimates R_cb (comb+hadB; continuum, sig+norm, other at MC) and R_trueD (one factor for comb+hadB,
     sig+norm and continuum; other at MC); R_cb also with continuum x 1.15 (off-resonance no-cut 1.11-1.21);
-  * outputs <tag>_grid.csv (2D histograms), <tag>_grid_summary.csv (per cell), <tag>_grid_transfer.csv (data/MC
-    per D_M interval in fakeD_prob bins), .json and a US Letter PDF.
+  * outputs <tag>_grid.csv (2D histograms), .json and a US Letter PDF; derived <tag>_grid_summary.csv (per cell),
+    <tag>_grid_transfer.csv (data/MC per D_M interval in fakeD_prob bins).
 
 --truth mode (decision B3-truth, user 2026-12-07): where do the soft D of the comb+hadB background come from? Levels
 'nocut' and 'comb', per run: the true-D groups (comb+hadB, sig+norm, continuum) split by the parent of the D
 (d_parent: B, D*+ from a B or not, D**, Ds**, psi(3770), other, none) in p*_D, nROE and p*_l; the mother / grandmother
 table of comb+hadB in the window (<tag>_truth_parents.csv); the grid p*_D x nROE with R_cb and R_trueD (does R_cb
-depend on nROE at fixed p*_D?). Outputs <tag>_truth.csv, _truth_summary.csv, _truth_grid.csv, _truth_grid_summary.csv,
-_truth_parents.csv, .json, PDF.
+depend on nROE at fixed p*_D?). Outputs <tag>_truth.csv, _truth_grid.csv, _truth_parents.csv, .json, PDF; derived
+_truth_summary.csv, _truth_grid_summary.csv.
 
 --modes mode (decision B3-modes, user 2026-12-07): which B decays make the soft D? Levels 'nocut' and 'comb', per run:
 the comb+hadB true D split by the decay of the ancestor B of the D (D_<511|521>_<i>_daughterPDG), (1) in the classes of
 the BBbar model (bbbar_model.classify_side, side 'D', merged into MODE_GROUPS) and (2) in multiplicity classes
 (MULT_CLASSES), in p*_D, nROE and p*_l; the table of final states of comb+hadB in the window per p*_D x nROE cell, with
-the enrichment against p*_D 1.2-3 GeV. Outputs <tag>_modes.csv, _modes_mult.csv, _modes_cells.csv.gz (gzip), _modes_summary.csv,
-_modes_mult_summary.csv, _modes_cells_summary.csv, .json, PDF.
+the enrichment against p*_D 1.2-3 GeV. Outputs <tag>_modes.csv (both splits, column 'split'), _modes_cells.csv (group
+totals and the 25 leading final states per cell, run sum), .json, PDF; derived _modes_summary.csv, _modes_mult_summary.csv.
 
 Caveat: run1 e MC was partly used in the BDT training (docs/PART_A_SR_CUT.md, section 3.1), so its distributions
 after a BDT cut can be biased; the summary marks it.
 
-Outputs (aggregated only; Belle II rule: ntuples are not passed to agents):
-  BBbkg_weights/bbbar_diagnostics_<tag>.csv          1D histograms, one row per bin and sample
-  BBbkg_weights/bbbar_diagnostics_<tag>_summary.csv  per selection: data, MC, data/MC; per variable the relative
-                                                     slope of data/MC and the shape chi2 of data vs MC
+Outputs (aggregated only; Belle II rule: ntuples are not passed to agents; user 2026-12-07: keep only the necessary
+files):
+  BBbkg_weights/bbbar_diagnostics_<tag>.csv          histograms, one row per bin and sample, per run (run1, run2; the
+                                                     sum 'all' is recomputed on reading)
   BBbkg_weights/bbbar_diagnostics_<tag>.json         settings, MC removed by the blinding veto, file list
   Notebooks/Plotting/plots/bbbar_diagnostics/bbbar_diagnostics_<tag>.pdf   US Letter pages
+Derived tables (<tag>_summary.csv: per selection data, MC, data/MC, slopes and shape chi2 of data/MC; and the
+ranking / transfer / grid-summary tables of the modes) are written only with --summaries; they are redone in seconds
+from the histogram table: python3 scripts/6_BBbkg_diagnostics.py --from-csv <tag>.csv --summaries [--no-plots]
 
 Run (analyst):  python3 scripts/6_BBbkg_diagnostics.py [--runs run1 run2] [--channels e mu] [--max-files N]
                 python3 scripts/6_BBbkg_diagnostics.py --inputs [--no-offres]
@@ -375,12 +378,10 @@ KEY = ['run', 'channel', 'charge', 'level', 'interval']
 
 def add_run_sum(t):
     """Append run 'all' = sum of run1 and run2 (other labels, e.g. 'offres', are not summed)."""
-    if t.empty:
+    r = t[t['run'].isin(['run1', 'run2'])] if not t.empty else t
+    if r.empty:                         # nothing to sum (e.g. --inputs tables: 'all' and 'offres' only): unchanged
         return t
     t = t[t['run'] != 'all']
-    r = t[t['run'].isin(['run1', 'run2'])]
-    if r.empty:
-        return t
     s = r.groupby(['channel', 'charge', 'level', 'interval', 'variable', 'sample', 'bin', 'lo', 'hi'],
                   as_index=False)[['sumw', 'sumw2']].sum()
     s.insert(0, 'run', 'all')
@@ -620,12 +621,10 @@ class GridAccumulator:
 
 def add_grid_run_sum(t):
     """Append run 'all' = run1 + run2."""
-    if t.empty:
+    r = t[t['run'].isin(['run1', 'run2'])] if not t.empty else t
+    if r.empty:                         # nothing to sum (e.g. --inputs tables: 'all' and 'offres' only): unchanged
         return t
     t = t[t['run'] != 'all']
-    r = t[t['run'].isin(['run1', 'run2'])]
-    if r.empty:
-        return t
     s = r.groupby(['channel', 'charge', 'level', 'interval', 'grid', 'sample', 'ix', 'iy', 'xlo', 'xhi', 'ylo', 'yhi'],
                   as_index=False)[['sumw', 'sumw2']].sum()
     s.insert(0, 'run', 'all')
@@ -1790,13 +1789,16 @@ def main(argv=None):
     ap.add_argument('--no-offres', action='store_true', help='--inputs without the off-resonance samples')
     ap.add_argument('--grid', action='store_true', help='2D grid mode (decision B3-grid)')
     ap.add_argument('--truth', action='store_true', help='D-parent truth mode and p*_D x nROE grid (decision B3-truth)')
+    ap.add_argument('--summaries', action='store_true',
+                    help='also write the derived tables (_summary, _ranking, _transfer, ...); by default only the '
+                         'histogram tables, the JSON and the PDF are written (user, 2026-12-07)')
     ap.add_argument('--modes', action='store_true', help='B-decay-mode truth mode (decision B3-modes)')
     ap.add_argument('--from-csv', default=None, metavar='TABLE.csv',
                     help='redo summary, ranking / transfer and PDF from a table CSV of this script (rule MERGE-20); '
                          'reads no ntuples')
     a = ap.parse_args(argv)
     if a.from_csv:
-        return rederive(a.from_csv, a.no_plots)
+        return rederive(a.from_csv, a.no_plots, a.summaries)
     if sum(map(bool, (a.grid, a.inputs, a.truth, a.modes))) > 1:
         ap.error('--grid, --inputs, --truth and --modes are separate modes')
     import uproot
@@ -1861,7 +1863,7 @@ def main(argv=None):
     if a.inputs:                              # per-run tables are not kept in this mode (file size)
         t = t[t['run'].isin(['all', 'offres'])].reset_index(drop=True)
     out = os.path.join(ROOT, 'BBbkg_weights', f'bbbar_diagnostics_{tag}')
-    t.to_csv(out + '.csv', index=False)
+    _save_table(t, out + '.csv')
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
                 decisions='docs/DECISIONS_LOG.md, B3-diag, B3-inputs and SR-blind', mode='inputs' if a.inputs else 'default',
                 inputs=list(util.training_variables) + list(EXTRA_INPUT_VARS) if a.inputs else None, lgb_tight=util.lgb_tight,
@@ -1872,14 +1874,29 @@ def main(argv=None):
                 merge_rule=MERGE_RULE)
     with open(out + '.json', 'w') as f:
         json.dump(meta, f, indent=1, allow_nan=False)
-    s, _ = _derive_1d(t, out, tag, meta, a.no_plots)
+    s, _ = _derive_1d(t, out, tag, meta, a.no_plots, a.summaries)
     return t, s
+
+
+def _save_table(t, path):
+    """Write a histogram table without the run sum 'all' when run1 / run2 are present (it is recomputed on reading:
+    add_run_sum, add_grid_run_sum); the --inputs tables keep only 'all' and 'offres' and are written as they are."""
+    if 'run' in t and t['run'].isin(['run1', 'run2']).any():
+        t = t[t['run'] != 'all']
+    t.to_csv(path, index=False)
+
+
+def _write_csv(df, path, summaries):
+    """Derived tables (summaries, ranking, transfer) are written only with --summaries: they are redone from the
+    histogram table in seconds (--from-csv), so they are not kept by default (user, 2026-12-07)."""
+    if summaries:
+        df.to_csv(path, index=False)
 
 
 def _write_grid(t, tag, a, util, veto_mc, files):
     """Outputs of the --grid mode."""
     out = os.path.join(ROOT, 'BBbkg_weights', f'bbbar_diagnostics_{tag}')
-    t.to_csv(out + '.csv', index=False)
+    _save_table(t, out + '.csv')
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
                 decisions='docs/DECISIONS_LOG.md, B3-diag, B3-grid and SR-blind', mode='grid',
                 lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, mc_scale=MC_SCALE, cont_scale_alt=CONT_SCALE_ALT,
@@ -1889,7 +1906,7 @@ def _write_grid(t, tag, a, util, veto_mc, files):
                 mc_candidates_removed_by_blinding_veto=veto_mc, files=files, merge_rule=MERGE_RULE)
     with open(out + '.json', 'w') as f:
         json.dump(meta, f, indent=1, allow_nan=False)
-    s, tr = _derive_grid(t, out, tag, meta, a.no_plots)
+    s, tr = _derive_grid(t, out, tag, meta, a.no_plots, a.summaries)
     return t, s, tr
 
 
@@ -1899,8 +1916,8 @@ def _write_truth(acc, tag, a, util, veto_mc, files):
     t = acc.accs['hist'].table()
     tg = acc.accs['grid'].table()
     par = acc.accs['parents'].table()
-    t.to_csv(out + '.csv', index=False)
-    tg.to_csv(out + '_grid.csv', index=False)
+    _save_table(t, out + '.csv')
+    _save_table(tg, out + '_grid.csv')
     par.to_csv(out + '_parents.csv', index=False)
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
                 decisions='docs/DECISIONS_LOG.md, B3-truth, B3-grid, MERGE-20 and SR-blind', mode='truth',
@@ -1913,16 +1930,17 @@ def _write_truth(acc, tag, a, util, veto_mc, files):
                 mc_candidates_removed_by_blinding_veto=veto_mc, files=files)
     with open(out + '.json', 'w') as f:
         json.dump(meta, f, indent=1, allow_nan=False)
-    res = _derive_truth(t, tg, out, tag, meta, a.no_plots)
+    res = _derive_truth(t, tg, out, tag, meta, a.no_plots, a.summaries)
     return (t, tg, par) + res
 
 
-def _derive_truth(t, tg, out, tag, meta, no_plots):
+def _derive_truth(t, tg, out, tag, meta, no_plots, summaries=False):
     """Summaries and PDF of the --truth mode."""
+    t, tg = add_run_sum(t), add_grid_run_sum(tg)
     sh = truth_shares(t)
     sg = grid_summary(tg)
-    sh.to_csv(out + '_summary.csv', index=False)
-    sg.to_csv(out + '_grid_summary.csv', index=False)
+    _write_csv(sh, out + '_summary.csv', summaries)
+    _write_csv(sg, out + '_grid_summary.csv', summaries)
     if not no_plots and not sh.empty:
         make_pdf_truth(t, sh, sg, os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics',
                                                f'bbbar_diagnostics_{tag}.pdf'), meta)
@@ -1934,14 +1952,16 @@ def _derive_truth(t, tg, out, tag, meta, no_plots):
 
 
 def _write_modes(acc, tag, a, util, veto_mc, files):
-    """Outputs of the --modes mode: 1D tables by model group and by multiplicity, the cell table of B decays."""
+    """Outputs of the --modes mode: one 1D table (model-group split and multiplicity split, column 'split') and the
+    cell table of B decays (group totals and the leading final states per cell; the full list of final states is
+    not written: 130 MB in the first run)."""
     out = os.path.join(ROOT, 'BBbkg_weights', f'bbbar_diagnostics_{tag}')
     tm = acc.accs['hist'].table()
     tu = acc.accs['mult'].table()
-    tc = acc.accs['cells'].table()
-    tm.to_csv(out + '.csv', index=False)
-    tu.to_csv(out + '_mult.csv', index=False)
-    tc.to_csv(out + '_cells.csv.gz', index=False)          # gzip: the plain CSV exceeds GitHub's 100 MB limit
+    cells = mode_cells(acc.accs['cells'].table())
+    cells = cells[cells['run'] == 'all'].reset_index(drop=True)        # run sum only (runs differ in normalization)
+    _save_table(join_mode_tables(tm, tu), out + '.csv')
+    cells.to_csv(out + '_cells.csv', index=False)
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
                 decisions='docs/DECISIONS_LOG.md, B3-modes, B3-truth, MERGE-20 and SR-blind', mode='modes',
                 lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, mc_scale=MC_SCALE, mode_groups=list(MODE_GROUPS),
@@ -1951,20 +1971,34 @@ def _write_modes(acc, tag, a, util, veto_mc, files):
                 mc_candidates_removed_by_blinding_veto=veto_mc, files=files)
     with open(out + '.json', 'w') as f:
         json.dump(meta, f, indent=1, allow_nan=False)
-    res = _derive_modes(tm, tu, tc, out, tag, meta, a.no_plots)
-    return (tm, tu, tc) + res
+    res = _derive_modes(tm, tu, cells, out, tag, meta, a.no_plots, a.summaries)
+    return (tm, tu, cells) + res
 
 
-def _derive_modes(tm, tu, tc, out, tag, meta, no_plots):
-    """Summaries and PDF of the --modes mode."""
+def join_mode_tables(tm, tu):
+    """One --modes table: the model-group split (split 'group', all rows) and the comb+hadB rows of the multiplicity
+    split (split 'mult'; data and the other groups are the same in both)."""
+    return pd.concat([tm.assign(split='group'),
+                      tu[tu['sample'].str.startswith('comb+hadB|')].assign(split='mult')], ignore_index=True)
+
+
+def split_mode_table(t):
+    """Inverse of join_mode_tables: (group table, multiplicity table)."""
+    g = t[t['split'] == 'group'].drop(columns='split')
+    m = pd.concat([g[~g['sample'].str.startswith('comb+hadB|')], t[t['split'] == 'mult'].drop(columns='split')],
+                  ignore_index=True)
+    return g.reset_index(drop=True), m
+
+
+def _derive_modes(tm, tu, cells, out, tag, meta, no_plots, summaries=False):
+    """Summaries and PDF of the --modes mode (cells: output of mode_cells)."""
+    tm, tu = add_run_sum(tm), add_run_sum(tu)
     shm = pd.concat([truth_shares(tm, v, MODE_GROUPS) for v in ('D_CMS_p', 'B0_nROE_Tracks_my_mask')],
                     ignore_index=True)
     shu = pd.concat([truth_shares(tu, v, MULT_CLASSES) for v in ('D_CMS_p', 'B0_nROE_Tracks_my_mask')],
                     ignore_index=True)
-    cells = mode_cells(tc)
-    shm.to_csv(out + '_summary.csv', index=False)
-    shu.to_csv(out + '_mult_summary.csv', index=False)
-    cells.to_csv(out + '_cells_summary.csv', index=False)
+    _write_csv(shm, out + '_summary.csv', summaries)
+    _write_csv(shu, out + '_mult_summary.csv', summaries)
     if not no_plots and not shm.empty:
         make_pdf_modes(tm, tu, shm, shu, cells, os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots',
                                                              'bbbar_diagnostics', f'bbbar_diagnostics_{tag}.pdf'), meta)
@@ -1972,12 +2006,13 @@ def _derive_modes(tm, tu, tc, out, tag, meta, no_plots):
     return shm, shu, cells
 
 
-def _derive_grid(t, out, tag, meta, no_plots):
+def _derive_grid(t, out, tag, meta, no_plots, summaries=False):
     """Summary, transfer table and PDF of the --grid mode from its table t."""
+    t = add_grid_run_sum(t)
     s = grid_summary(t)
     tr = grid_transfer(t)
-    s.to_csv(out + '_summary.csv', index=False)
-    tr.to_csv(out + '_transfer.csv', index=False)
+    _write_csv(s, out + '_summary.csv', summaries)
+    _write_csv(tr, out + '_transfer.csv', summaries)
     if s.empty:
         print('no entries: nothing to summarize')
         return s, tr
@@ -1990,14 +2025,15 @@ def _derive_grid(t, out, tag, meta, no_plots):
     return s, tr
 
 
-def _derive_1d(t, out, tag, meta, no_plots):
+def _derive_1d(t, out, tag, meta, no_plots, summaries=False):
     """Summary (and for --inputs the ranking) and PDF of the default and --inputs modes from their table t."""
     inputs = meta.get('mode') == 'inputs'
+    t = add_run_sum(t)
     s = summarize(t)
-    s.to_csv(out + '_summary.csv', index=False)
+    _write_csv(s, out + '_summary.csv', summaries)
     rank = input_ranking(s) if inputs else None
     if inputs:
-        rank.to_csv(out + '_ranking.csv', index=False)
+        _write_csv(rank, out + '_ranking.csv', summaries)
     pdf = os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics', f'bbbar_diagnostics_{tag}.pdf')
     if not no_plots:
         if inputs:
@@ -2011,7 +2047,7 @@ def _derive_1d(t, out, tag, meta, no_plots):
     return s, rank
 
 
-def rederive(path, no_plots=False):
+def rederive(path, no_plots=False, summaries=False):
     """--from-csv: summaries and PDF again from a table CSV written by this script (rule MERGE-20 applied); the
     table itself is not changed; the JSON next to it gets the rule and the date of the re-derivation."""
     out = path[:-4] if path.endswith('.csv') else path
@@ -2029,23 +2065,20 @@ def rederive(path, no_plots=False):
     for c in ('run', 'channel', 'charge', 'level', 'interval', 'sample'):
         t[c] = t[c].astype(str)
     if meta['mode'] == 'modes':
-        tu = pd.read_csv(out + '_mult.csv', keep_default_na=False, na_values=[''])
-        for c in ('run', 'channel', 'charge', 'level', 'interval', 'sample'):
-            tu[c] = tu[c].astype(str)
-        cpath = out + '_cells.csv.gz' if os.path.exists(out + '_cells.csv.gz') else out + '_cells.csv'
-        tc = pd.read_csv(cpath, keep_default_na=False, na_values=[''])
+        tm, tu = split_mode_table(t)
+        cells = pd.read_csv(out + '_cells.csv', keep_default_na=False, na_values=[''])
         for c in ('run', 'channel', 'charge', 'level', 'pD_range', 'nroe_range', 'group', 'mode'):
-            tc[c] = tc[c].astype(str)
-        res = _derive_modes(t, tu, tc, out, tag, meta, no_plots)
+            cells[c] = cells[c].astype(str)
+        res = _derive_modes(tm, tu, cells, out, tag, meta, no_plots, summaries)
     elif meta['mode'] == 'truth':
         tg = pd.read_csv(out + '_grid.csv', keep_default_na=False, na_values=[''])
         for c in ('run', 'channel', 'charge', 'level', 'interval', 'sample', 'grid'):
             tg[c] = tg[c].astype(str)
-        res = _derive_truth(t, tg, out, tag, meta, no_plots)
+        res = _derive_truth(t, tg, out, tag, meta, no_plots, summaries)
     elif meta['mode'] == 'grid':
-        res = _derive_grid(t, out, tag, meta, no_plots)
+        res = _derive_grid(t, out, tag, meta, no_plots, summaries)
     else:
-        res = _derive_1d(t, out, tag, meta, no_plots)
+        res = _derive_1d(t, out, tag, meta, no_plots, summaries)
     with open(out + '.json', 'w') as f:
         json.dump(meta, f, indent=1, allow_nan=False)
     return res

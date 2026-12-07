@@ -327,6 +327,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-truth-run1 | first truth run: no D parent isolates the soft D; nROE is a second, independent effect | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
 | B3-modes | soft D split by the decay of the ancestor B (BBbar-model groups, multiplicity) | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
 | B3-modes-run1 | first mode run: the soft D come from many-body PYTHIA decays; no single mode | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
+| B3-slope-a | can the PYTHIA multiplicity slope a (with N1/N2) make the soft-D shape? no | finding | user 2026-12-07 (option a); done 2026-12-07 | 8 Tuning fit |
+| OUT-SLIM | script 6 writes only the necessary outputs; derived tables only on request | DONE | user 2026-12-07 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2016,6 +2018,43 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### OUT-SLIM: fewer output files of script 6 (DONE, user 2026-12-07)
+**Context/facts.** The first `--modes` run wrote a 130 MB cell table (above GitHub's 100 MB limit); every mode
+also wrote derived tables (summaries, ranking, transfer) that are redone from the histogram table in seconds, and
+each histogram table repeated the run sum 'all' (= run1 + run2). **Request (user).** Reduce the output files of
+script 6 when they are large and unnecessary, keep only the necessary ones, remove those no longer needed.
+**Done.** (1) Histogram tables no longer store run 'all' (recomputed on reading; `--inputs` keeps 'all' and
+'offres' as before): about − 1/3 in size. (2) Derived tables (`_summary`, `_ranking`, `_transfer`,
+`_grid_summary`, `_truth_summary`, `_truth_grid_summary`, `_modes_summary`, `_modes_mult_summary`) are written only
+with `--summaries` (also with `--from-csv`), and are no longer committed. (3) `--modes`: one table `_modes.csv`
+(column `split`: group / mult) instead of two, and `_modes_cells.csv` holds only the group totals and the 25 leading
+final states per cell, run sum (≈ 0.7 MB instead of 130 MB); the gzip variant of 2026-12-07 is dropped. Kept per
+mode: histogram table(s), `_truth_parents.csv`, `_modes_cells.csv`, `.json`, PDF. (4) The committed outputs were
+converted; every derived table rebuilt from the slim tables equals the old one (all rows and numbers), and the
+PDFs were regenerated from them. Other `BBbkg_weights/` files (tuning, c propagation, priors, old
+`best_bbbar_weights_*`) belong to other scripts and were not touched. 20 tests pass. **Now in:**
+`scripts/README.md`, docstring of `6_BBbkg_diagnostics.py`.
+
+### B3-slope-a: can the PYTHIA multiplicity slope make the soft-D shape? (finding, user 2026-12-07 option (a); done 2026-12-07)
+**Context/facts.** B3-modes-run1: soft D come from many-body PYTHIA decays; group normalizations alone do not fit.
+The BBbar model has the slope a: each PYTHIA decay weighted exp(a n) / ⟨exp(a n)⟩, n = stored daughters
+(BBBAR_MODEL.md, 6.7). **Options** (2026-12-07): (a) quick fit here from the committed tables; (b) a joint
+PYTHIA × multiplicity label and a rerun; (c) the tuning fit with a free and p\*_D as an observable. **Decision.**
+(a) (user). **Method (approximate).** Per selection, fit data in p\*_D bins (window, run sum, MERGE-20 bins) with
+R × (MC not comb + hadB) + comb + hadB, where the PYTHIA part of comb + hadB (share N1 + N2 PYTHIA per bin) is spread
+over n = 3, 4, 5, 6, 7 (7+ = full list) with the multiplicity shares of that bin (PYTHIA assumed to have the same
+n distribution as all ≥ 3-body decays of the bin) and weighted N exp(a n)/⟨exp(a n)⟩; exclusive and semileptonic
+decays at MC. Free: a, N, R; statistical errors only. **Result.** Unconstrained, the fit runs off to unphysical values
+(N < 0, |a| ≈ 20). With bounds (a in [− 2, 2], N in [0, 3], R in [0.8, 1.3]) every fit ends on a bound (a = − 2,
+N → 0 or R at its limit), χ²/ndf 6-300 (`lgb_comb` WC: 1194/27 e, 799/25 μ, from 2084/28 and 1593/26 at a = 0; no gain at all in CC or without a BDT
+cut). **Conclusion.** A multiplicity slope cannot make the shape: the multiplicity mix changes slowly with p\*_D
+(share of ≥ 5 bodies 75 % → 47 % from 0 to 0.7 GeV) while data/MC changes by × 3, and below 0.3 GeV the other
+groups alone already fill the data, so the PYTHIA soft D would need a factor ≈ 0.1 there but ≈ 1 at 1 GeV. That is
+a strong p\*_D dependence inside the PYTHIA decays (their D spectrum), or a non-physics (reconstruction /
+candidate-selection) cause. The approximation (PYTHIA n shares) does not change this: the failure comes from the
+p\*_D lever, not from the n split. **Raised as abnormal.** A factor ≈ 10 in the soft-D yield of generic B decays
+is large for generator mis-modeling alone; a technical cause should be ruled out first. **Now in:** PART_B_PLAN.md, 5.
 
 ### B3-modes-run1: first run of the B-decay-mode check (finding, analyst 2026-12-07, commit bcf4b98; checked 2026-12-07)
 **Context/facts.** Run of B3-modes, run1 + run2; `_modes_cells.csv` (130 MB) not committed, the checks below use the
