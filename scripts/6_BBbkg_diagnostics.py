@@ -66,6 +66,13 @@ the level, both D_M intervals); mean n_cand in data and MC per p*_D and nROE bin
 <tag>_cands.csv, _cands_counts.csv, .json, PDF; derived _cands_ratios.csv (data/MC BCS vs all, double ratio),
 _cands_means.csv.
 
+--cutflow mode (decision B3-cutflow, user 2026-12-07): does an offline-cut term make the soft-D deficit? Candidates
+read without the offline cut (util.offline_cut; chunks of whole events), bases 'nocut' and 'comb', each level -> BCS:
+no offline cut, the full cut, and the cut without each one of its terms (N-1); per term the efficiency in data and
+MC vs p*_D and nROE; the offline-cut variables in p*_D slices without the offline cut. Blinding: events with any
+candidate passing lgb_tight are removed, with or without the offline cut. Outputs <tag>_cutflow.csv, .json, PDF;
+derived _cutflow_eff.csv.
+
 Caveat: run1 e MC was partly used in the BDT training (docs/PART_A_SR_CUT.md, section 3.1), so its distributions
 after a BDT cut can be biased; the summary marks it.
 
@@ -85,6 +92,7 @@ Run (analyst):  python3 scripts/6_BBbkg_diagnostics.py [--runs run1 run2] [--cha
                 python3 scripts/6_BBbkg_diagnostics.py --truth
                 python3 scripts/6_BBbkg_diagnostics.py --modes
                 python3 scripts/6_BBbkg_diagnostics.py --cands
+                python3 scripts/6_BBbkg_diagnostics.py --cutflow
 Test (no ntuples): python3 scripts/tests/test_bbbar_diagnostics.py
 """
 import argparse
@@ -185,6 +193,16 @@ MODE_TOP = 25                                                             # mode
 CAND_VARS = ('D_CMS_p', 'B0_nROE_Tracks_my_mask', 'ell_CMS_p', 'n_cand')
 CAND_COUNT_VARS = {'D_CMS_p': PD_EDGES, 'B0_nROE_Tracks_my_mask': NROE_EDGES}
 ALL_SUFFIX = '/all'                                                       # level of all candidates (no BCS)
+# --cutflow mode (B3-cutflow, user 2026-12-07): data/MC vs p*_D after each term of the offline cut
+CUTFLOW_VARS = {
+    'B0_roeMbc_my_mask': (np.round(np.arange(4.0, 5.3001, 0.05), 6), r'ROE $M_{bc}$ [GeV] (my_mask)'),
+    'B0_roeDeltae_my_mask': (np.round(np.arange(-6.0, 3.0001, 0.25), 6), r'ROE $\Delta E$ [GeV] (my_mask)'),
+    'B0_dr': (np.round(np.arange(0.0, 0.3001, 0.01), 6), r'$d_r$ of the B vertex [cm]'),
+    'ell_p': (np.round(np.arange(0.0, 5.0001, 0.1), 6), r'$p_\ell$ [GeV]'),
+}
+CUTFLOW_HIST_VARS = ('D_CMS_p', 'B0_nROE_Tracks_my_mask')
+CUTFLOW_PD_SLICES = ((0.0, 0.6), (0.6, 1.2), (1.2, 3.0))                 # p*_D slices of the cut-variable plots
+CUTFLOW_STEP = 500000                                                    # entries read per chunk (memory)
 GRID_KEY = ['run', 'channel', 'charge', 'level', 'grid']
 ALL_GRIDS = {**GRIDS, **TRUTH_GRIDS}
 # rule MERGE-20 (user, 2026-12-06, for every diagnostic): adjacent bins are merged until the statistical error of the
@@ -256,6 +274,52 @@ def select_levels_cands(df, tight_cut=LGB_TIGHT, lgb_comb=LGB_COMB):
             d.assign(n_cand=np.zeros(0))
         out[name + ALL_SUFFIX] = d
         out[name] = best_candidates(d)
+    return out, keep
+
+
+def cut_terms(cut):
+    """Terms of an '&'-joined cut string: [(name, term)], name = 't<i>_<variable>' (B0_ and _my_mask dropped)."""
+    import re
+    out = []
+    for i, term in enumerate(s.strip() for s in cut.split('&')):
+        term = term.strip()
+        while term.startswith('(') and term.endswith(')'):
+            term = term[1:-1].strip()
+        var = next((v for v in re.findall(r'[A-Za-z_][A-Za-z0-9_]*', term)), f'term{i}')
+        out.append((f't{i}_' + var.replace('B0_', '').replace('_my_mask', ''), term))
+    return out
+
+
+def cut_variables(cut):
+    """Branch names used by a cut string."""
+    import re
+    return sorted(set(re.findall(r'[A-Za-z_][A-Za-z0-9_]*', cut)))
+
+
+def select_levels_cutflow(df, terms, tight_cut=LGB_TIGHT, lgb_comb=LGB_COMB):
+    """--cutflow selections on candidates read without the offline cut; each level -> BCS, for the bases 'nocut'
+    (no BDT cut, blinding veto) and 'comb' (lgb_comb): '<base>/none' (no offline-cut term), '<base>/full' (all terms,
+    = the usual level), '<base>/nm1_<term>' (all terms but one: the efficiency of that term is full / nm1), and
+    the no-offline-cut events in p*_D slices
+    of their BCS candidate, '<base>/none|pD<lo>-<hi>' (cut-variable plots). Blinding: an event is removed if any of
+    its candidates passes lgb_tight, with or without the offline cut (stricter than the other modes)."""
+    keep = blind_event_mask(df, tight_cut)
+    masks = {name: df.eval(term).to_numpy(dtype=bool) for name, term in terms}
+    allm = np.logical_and.reduce(list(masks.values())) if masks else np.ones(len(df), dtype=bool)
+    out = {}
+    for base, cut, veto in (('nocut', None, True), ('comb', lgb_comb, False)):
+        b = (keep if veto else np.ones(len(df), dtype=bool)) & \
+            (df.eval(cut).to_numpy(dtype=bool) if cut else np.ones(len(df), dtype=bool))
+        out[f'{base}/none'] = best_candidates(df[b])
+        out[f'{base}/full'] = best_candidates(df[b & allm])
+        for name, _ in terms:
+            others = np.logical_and.reduce([masks[n] for n, _ in terms if n != name]) if len(terms) > 1 else \
+                np.ones(len(df), dtype=bool)
+            out[f'{base}/nm1_{name}'] = best_candidates(df[b & others])
+        none = out[f'{base}/none']
+        p = none['D_CMS_p'].to_numpy(dtype=float) if len(none) else np.zeros(0)
+        for lo, hi in CUTFLOW_PD_SLICES:
+            out[f'{base}/none|pD{lo:g}-{hi:g}'] = none[(p >= lo) & (p < hi)]
     return out, keep
 
 
@@ -382,7 +446,7 @@ class Accumulator:
             groups = [(sample, d)] if 'sample' not in d or sample == 'data' else list(d.groupby('sample'))
             for lab, g in groups:
                 w = np.ones(len(g)) if weight is None else g[weight].to_numpy(dtype=float)
-                for var, (edges, _) in self.variables.items():
+                for var, (edges, _) in self._vars_for(keys).items():
                     if var not in g:
                         continue
                     sw, sw2 = fold_hist(g[var].to_numpy(), w, edges)
@@ -392,6 +456,10 @@ class Accumulator:
                         self.h[k][1] += sw2
                     else:
                         self.h[k] = [sw, sw2]
+
+    def _vars_for(self, keys):
+        """Variables histogrammed for one selection (all by default)."""
+        return self.variables
 
     def table(self):
         rows = []
@@ -952,6 +1020,68 @@ def cand_ratios(t, var):
                              ratio_bcs=r1[j], ratio_bcs_err=e1[j], data_all=d2[j], mc_all=m2[j], ratio_all=r2[j],
                              ratio_all_err=e2[j], double_ratio=r2[j] / r1[j] if r1[j] else np.nan,
                              low_stat=bool(max(rel_err(d1[j], m1[j], s1[j]), rel_err(d2[j], m2[j], s2[j])) > MAX_REL_ERR)))
+    return pd.DataFrame(rows)
+
+
+class CutflowAccumulator(Accumulator):
+    """--cutflow histograms: p*_D and nROE for every level but the p*_D slices; the offline-cut variables only for
+    '<base>/none' and its p*_D slices (keeps the table small)."""
+
+    def __init__(self):
+        v = {k: VARIABLES[k] for k in CUTFLOW_HIST_VARS}
+        v.update(CUTFLOW_VARS)
+        super().__init__(variables=v, relabel=input_group)
+
+    def _vars_for(self, keys):
+        lv = str(keys[-1])
+        if '|' in lv:
+            return {k: self.variables[k] for k in CUTFLOW_VARS}
+        if lv.endswith('/none'):
+            return self.variables
+        return {k: self.variables[k] for k in CUTFLOW_HIST_VARS}
+
+
+def _eff_err(a, b, a2, b2):
+    """Efficiency a/b of a subset (sums of weights a <= b, squared weights a2 <= b2) and its error: the passing and
+    failing parts are independent, var = ((1 - e)^2 a2 + e^2 (b2 - a2)) / b^2 (data: a2 = a, b2 = b)."""
+    with np.errstate(divide='ignore', invalid='ignore'):
+        e = np.where(b > 0, a / b, np.nan)
+        v = ((1 - e) ** 2 * a2 + e ** 2 * np.maximum(b2 - a2, 0)) / b ** 2
+    return e, np.sqrt(np.where(b > 0, v, np.nan))
+
+
+def cutflow_eff(t, var='D_CMS_p'):
+    """Per selection base (nocut, comb), offline-cut term and interval: the efficiency of the term (full / nm1) in data
+    and MC on MERGE-20 bins (decided on the nm1 curves), their ratio, and data/MC before (none) and after (full) the
+    offline cut. A term whose data/MC efficiency ratio falls at low p*_D makes (part of) the soft-D deficit.
+    Per event, full is a subset of nm1; per bin it is almost one: the BCS may pick another candidate (another bin)
+    (or another D_M interval) once the term is applied, so a bin efficiency can exceed 1 slightly (≈ 1.1 candidates per event, B3-cands-run1)
+    and the binomial error is then approximate."""
+    rows = []
+    q = t[t['variable'] == var]
+    have = set(map(tuple, q[KEY].drop_duplicates().to_numpy()))
+    for key in sorted(k for k in have if k[3].endswith('/full')):
+        base = key[3][:-len('/full')]
+        terms = sorted({k[3].split('/nm1_', 1)[1] for k in have if k[:3] == key[:3] and k[4] == key[4]
+                        and k[3].startswith(base + '/nm1_')})
+        for term in terms:
+            knm1 = key[:3] + (f'{base}/nm1_{term}',) + key[4:]
+            knone = key[:3] + (f'{base}/none',) + key[4:]
+            e, xc, [(dn, mn, sn), (df_, mf, sf), (d0, m0, s0)] = _merged_curves(t, [knm1, key, knone], var)
+            ed, eed = _eff_err(df_, dn, df_, dn)
+            em, eem = _eff_err(mf, mn, sf, sn)
+            with np.errstate(divide='ignore', invalid='ignore'):
+                er = ed / em
+                err = er * np.sqrt((eed / ed) ** 2 + (eem / em) ** 2)
+            r0, e0 = _ratio_err(d0, m0, s0)
+            rf, ef = _ratio_err(df_, mf, sf)
+            for j in range(len(e) - 1):
+                rows.append(dict(zip(KEY, key[:3]), base=base, interval=key[4], term=term, variable=var, lo=e[j],
+                                 hi=e[j + 1], x=xc[j], data_nm1=dn[j], mc_nm1=mn[j], eff_data=ed[j],
+                                 eff_data_err=eed[j], eff_mc=em[j], eff_mc_err=eem[j], eff_ratio=er[j],
+                                 eff_ratio_err=err[j], ratio_none=r0[j], ratio_none_err=e0[j], ratio_full=rf[j],
+                                 ratio_full_err=ef[j],
+                                 low_stat=bool(rel_err(dn[j], mn[j], sn[j]) > MAX_REL_ERR)))
     return pd.DataFrame(rows)
 
 
@@ -1947,6 +2077,108 @@ def make_pdf_cands(t, rat, means, path, meta):
                     plt.close(fig)
 
 
+def make_pdf_cutflow(t, eff, path, meta):
+    """Pages of the --cutflow mode, per base x charge x channel (run sum, D_M window): data/MC vs p*_D with and without
+    the offline cut, and the data/MC efficiency of each offline-cut term vs p*_D; then the offline-cut variables
+    (data vs MC shapes, no offline cut) in p*_D slices."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_pdf import PdfPages
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    have = set(map(tuple, t[KEY].drop_duplicates().to_numpy()))
+    with PdfPages(path) as pdf:
+        head = [f'B3 offline-cut flow ({meta["date"]}), MC before the tuning (PID x {MC_SCALE}); decision B3-cutflow',
+                f'candidates read without the offline cut: {meta.get("offline_cut", "")}',
+                f"bases: nocut (no BDT cut, blinding veto), comb ({meta['lgb_comb']}; the BDT uses roeMbc and roeDeltaE,",
+                '  so without the offline cut it extrapolates); each level -> BCS',
+                "'<base>/none': no offline-cut term; '/full': all terms (the usual selection); '/nm1_<term>': all but one",
+                'efficiency of a term = full / nm1, in data and MC; their ratio falling at low p*_D = the term makes the deficit',
+                'blinding: events with any candidate passing lgb_tight are removed (with or without the offline cut)',
+                'MERGE-20 bins; derived table (with --summaries): _cutflow_eff.csv']
+        _text_pages(pdf, plt, head, 'B3 offline-cut flow')
+        for base in ('comb', 'nocut'):
+            for chg in ('WC', 'CC'):
+                for ch in ('e', 'mu'):
+                    r = _sel(eff, run='all', channel=ch, charge=chg, base=base, interval='win')
+                    if r.empty:
+                        continue
+                    fig = plt.figure(figsize=LETTER)
+                    axes = _grid(fig, f'{ch} {chg} {base}, D_M window, run1 + run2: offline-cut flow in p*_D')
+                    terms = sorted(set(r['term']))
+                    ax = axes[0]
+                    h = r[r['term'] == terms[0]]
+                    xe = [h['x'] - h['lo'], h['hi'] - h['x']]
+                    ax.errorbar(h['x'], h['ratio_none'], xerr=xe, yerr=h['ratio_none_err'], fmt='.', color='tab:red', ms=3,
+                                lw=0.7, label='no offline cut')
+                    ax.errorbar(h['x'], h['ratio_full'], xerr=xe, yerr=h['ratio_full_err'], fmt='k.', ms=3, lw=0.7,
+                                label='offline cut')
+                    ax.axhline(1, color='grey', lw=0.5)
+                    ax.set_xlabel(VARIABLES['D_CMS_p'][1], fontsize=7)
+                    ax.set_ylabel('data / MC', fontsize=6)
+                    ax.legend(fontsize=5)
+                    ax.tick_params(labelsize=6)
+                    for ax, term in zip(axes[1:], terms):
+                        h = r[r['term'] == term]
+                        xe = [h['x'] - h['lo'], h['hi'] - h['x']]
+                        ax.errorbar(h['x'], h['eff_data'], xerr=xe, yerr=h['eff_data_err'], fmt='k.', ms=3, lw=0.7,
+                                    label='eff. data')
+                        ax.errorbar(h['x'], h['eff_mc'], xerr=xe, yerr=h['eff_mc_err'], fmt='s', color='tab:blue', ms=2,
+                                    lw=0.7, label='eff. MC')
+                        ax2 = ax.twinx()
+                        ax2.errorbar(h['x'], h['eff_ratio'], yerr=h['eff_ratio_err'], fmt='.-', color='tab:red', ms=2,
+                                     lw=0.6, label='data / MC (right)')
+                        ax2.axhline(1, color='tab:red', lw=0.4, ls=':')
+                        ax2.tick_params(labelsize=5)
+                        ax.set_title(term, fontsize=7)
+                        ax.set_xlabel(VARIABLES['D_CMS_p'][1], fontsize=7)
+                        ax.set_ylabel('efficiency of the term', fontsize=6)
+                        ax.legend(fontsize=4.5, loc='lower left')
+                        ax2.legend(fontsize=4.5, loc='lower right')
+                        ax.tick_params(labelsize=6)
+                    for ax in axes[1 + len(terms):]:
+                        ax.axis('off')
+                    fig.tight_layout(rect=(0, 0, 1, 0.97))
+                    pdf.savefig(fig)
+                    plt.close(fig)
+                    # cut variables in p*_D slices, no offline cut
+                    fig, axs = plt.subplots(len(CUTFLOW_VARS), len(CUTFLOW_PD_SLICES), figsize=LETTER)
+                    fig.suptitle(f'{ch} {chg} {base}, D_M window, run1 + run2, no offline cut: cut variables in p*_D '
+                                 'slices (shapes)', fontsize=9)
+                    cut = dict(cut_terms(meta.get('offline_cut', '')))
+                    for i, (var, (_, lab)) in enumerate(CUTFLOW_VARS.items()):
+                        for j, (lo, hi) in enumerate(CUTFLOW_PD_SLICES):
+                            ax = axs[i, j]
+                            key = ('all', ch, chg, f'{base}/none|pD{lo:g}-{hi:g}', 'win')
+                            if key not in have:
+                                ax.axis('off')
+                                continue
+                            q = _sel(t, **dict(zip(KEY, key)))
+                            q = q[q['variable'] == var]
+                            if q.empty:
+                                ax.axis('off')
+                                continue
+                            e = table_edges(q)
+                            _, d, m, _ = data_mc(q, None, var)
+                            xc = 0.5 * (e[1:] + e[:-1])
+                            ax.step(xc, m / max(m.sum(), 1e-12), where='mid', color='tab:blue', lw=0.8, label='MC')
+                            ax.errorbar(xc, d / max(d.sum(), 1), yerr=np.sqrt(d) / max(d.sum(), 1), fmt='k.', ms=2,
+                                        lw=0.6, label='data')
+                            for name, term in cut.items():
+                                if var in term:
+                                    num = __import__('re').sub(r'[A-Za-z_][A-Za-z0-9_]*', ' ', term)
+                                    for x in [float(s) for s in __import__('re').findall(r'-?\d+\.?\d*', num)]:
+                                        ax.axvline(x, color='tab:red', lw=0.6, ls='--')
+                            ax.set_title(f'p*_D {lo:g}-{hi:g} GeV', fontsize=6)
+                            ax.set_xlabel(lab, fontsize=6)
+                            ax.tick_params(labelsize=5)
+                            if i == 0 and j == 0:
+                                ax.legend(fontsize=5)
+                    fig.tight_layout(rect=(0, 0, 1, 0.97))
+                    pdf.savefig(fig)
+                    plt.close(fig)
+
+
 # ------------------------------------------------------------------------------------------------
 # loading (on the analyst's machine)
 # ------------------------------------------------------------------------------------------------
@@ -1971,13 +2203,49 @@ def process_file(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_m
     off-resonance samples), pid_run the run of the PID tables (default run); grid: levels 'nocut' and 'comb' only."""
     import bbbar_io as bio
     df = _load_offres(path, tree, util, uproot) if offres else bio._load([path], tree, util, uproot)
+    _process_frame(df, run, ch, charge, is_data, acc, util, veto_mc, inputs=inputs, pid_run=pid_run, grid=grid,
+                   truth=truth, modes=modes, cands=cands)
+
+
+def _iter_nocut(path, tree, util, uproot, step=CUTFLOW_STEP):
+    """Candidates of one file without the offline cut, in chunks of whole events (the last event of a chunk is
+    carried over to the next, so that no event is split)."""
+    branches = set(util.all_relevant_variables) | set(cut_variables(util.offline_cut)) | set(GROUP_COLS)
+    carry = None
+    for df in uproot.iterate([f'{path}:{tree}'], library='pd', step_size=step,
+                             filter_name=lambda n: n in branches):
+        df = df.reset_index(drop=True)
+        if carry is not None:
+            df = pd.concat([carry, df], ignore_index=True)
+        if len(df) == 0:
+            continue
+        last = df[GROUP_COLS].iloc[-1]
+        tail = (df[GROUP_COLS] == last).all(axis=1).to_numpy()
+        carry = df[tail]
+        if (~tail).any():
+            yield df[~tail].reset_index(drop=True)
+    if carry is not None and len(carry):
+        yield carry.reset_index(drop=True)
+
+
+def process_file_cutflow(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_mc):
+    """--cutflow: one file read without the offline cut, chunk by chunk."""
+    for df in _iter_nocut(path, tree, util, uproot):
+        _process_frame(df, run, ch, charge, is_data, acc, util, veto_mc, cutflow=True)
+
+
+def _process_frame(df, run, ch, charge, is_data, acc, util, veto_mc, inputs=False, pid_run=None, grid=False,
+                   truth=False, modes=False, cands=False, cutflow=False):
+    """BDT on every candidate, selections, histograms of one frame of candidates."""
     if len(df) == 0:
         return
     df = df.reset_index(drop=True)
     util.add_derived_variables([df])
     df = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library='lgbm', model='multiclass', bcs=None)
     df = df.reset_index(drop=True)
-    if cands:
+    if cutflow:
+        sel, keep = select_levels_cutflow(df, cut_terms(util.offline_cut), util.lgb_tight, util.lgb_comb)
+    elif cands:
         sel, keep = select_levels_cands(df, util.lgb_tight, util.lgb_comb)
     else:
         sel, keep = select_levels(df, util.lgb_tight, util.lgb_comb, inputs=inputs)
@@ -2025,6 +2293,8 @@ def main(argv=None):
     ap.add_argument('--summaries', action='store_true',
                     help='also write the derived tables (_summary, _ranking, _transfer, ...); by default only the '
                          'histogram tables, the JSON and the PDF are written (user, 2026-12-07)')
+    ap.add_argument('--cutflow', action='store_true', help='offline-cut flow vs p*_D, read without the offline cut '
+                                                            '(decision B3-cutflow)')
     ap.add_argument('--cands', action='store_true', help='candidates per event and distributions before the BCS '
                                                           '(decision B3-cands)')
     ap.add_argument('--modes', action='store_true', help='B-decay-mode truth mode (decision B3-modes)')
@@ -2034,13 +2304,16 @@ def main(argv=None):
     a = ap.parse_args(argv)
     if a.from_csv:
         return rederive(a.from_csv, a.no_plots, a.summaries)
-    if sum(map(bool, (a.grid, a.inputs, a.truth, a.modes, a.cands))) > 1:
-        ap.error('--grid, --inputs, --truth, --modes and --cands are separate modes')
+    if sum(map(bool, (a.grid, a.inputs, a.truth, a.modes, a.cands, a.cutflow))) > 1:
+        ap.error('--grid, --inputs, --truth, --modes, --cands and --cutflow are separate modes')
     import uproot
     import utilities as util
 
     tag = a.tag or f'{"+".join(a.charges)}_{"+".join(a.channels)}_{"+".join(a.runs)}'
-    if a.cands:
+    if a.cutflow:
+        tag += '_cutflow'
+        acc = CutflowAccumulator()
+    elif a.cands:
         tag += '_cands'
         acc = MultiAccumulator(hist=Accumulator(variables={v: VARIABLES[v] for v in CAND_VARS}, relabel=input_group),
                                counts=CandCounter())
@@ -2071,6 +2344,12 @@ def main(argv=None):
             for charge in a.charges:
                 tree = f'B0_{ch}' if charge == 'CC' else f'B0_wc_{ch}'
                 print(f'[{run} {ch} {charge}] data {data_file}:{tree}')
+                if a.cutflow:
+                    process_file_cutflow(data_file, tree, run, ch, charge, True, acc, util, uproot, veto_mc)
+                    for i, p in enumerate(mc_files):
+                        print(f'[{run} {ch} {charge}] MC {i + 1}/{len(mc_files)} {os.path.basename(p)}')
+                        process_file_cutflow(p, tree, run, ch, charge, False, acc, util, uproot, veto_mc)
+                    continue
                 process_file(data_file, tree, run, ch, charge, True, acc, util, uproot, veto_mc, inputs=a.inputs,
                              grid=a.grid, truth=a.truth, modes=a.modes, cands=a.cands)
                 for i, p in enumerate(mc_files):
@@ -2098,6 +2377,8 @@ def main(argv=None):
         return _write_modes(acc, tag, a, util, veto_mc, files)
     if a.cands:
         return _write_cands(acc, tag, a, util, veto_mc, files)
+    if a.cutflow:
+        return _write_cutflow(acc, tag, a, util, veto_mc, files)
     t = acc.table()
     if a.grid:
         return _write_grid(t, tag, a, util, veto_mc, files)
@@ -2251,6 +2532,37 @@ def _derive_cands(t, tc, out, tag, meta, no_plots, summaries=False):
     return rat, means
 
 
+def _write_cutflow(acc, tag, a, util, veto_mc, files):
+    """Outputs of the --cutflow mode: one histogram table, JSON, PDF."""
+    out = os.path.join(ROOT, 'BBbkg_weights', f'bbbar_diagnostics_{tag}')
+    t = acc.table()
+    _save_table(t, out + '.csv')
+    meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
+                decisions='docs/DECISIONS_LOG.md, B3-cutflow, MERGE-20 and SR-blind', mode='cutflow',
+                lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, offline_cut=util.offline_cut,
+                terms=dict(cut_terms(util.offline_cut)), mc_scale=MC_SCALE, d_intervals=dict(D_INTERVALS),
+                pd_slices=[list(s) for s in CUTFLOW_PD_SLICES], max_files=a.max_files, merge_rule=MERGE_RULE,
+                mc_candidates_removed_by_blinding_veto=veto_mc, files=files)
+    with open(out + '.json', 'w') as f:
+        json.dump(meta, f, indent=1, allow_nan=False)
+    return (t,) + _derive_cutflow(t, out, tag, meta, a.no_plots, a.summaries)
+
+
+def _derive_cutflow(t, out, tag, meta, no_plots, summaries=False):
+    """Summary and PDF of the --cutflow mode."""
+    t = add_run_sum(t)
+    eff = pd.concat([cutflow_eff(t, v) for v in CUTFLOW_HIST_VARS], ignore_index=True)
+    _write_csv(eff, out + '_eff.csv', summaries)
+    if not no_plots and not eff.empty:
+        make_pdf_cutflow(t, eff[eff['variable'] == 'D_CMS_p'], os.path.join(
+            ROOT, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics', f'bbbar_diagnostics_{tag}.pdf'), meta)
+    if not eff.empty:
+        q = eff[(eff['run'] == 'all') & (eff['interval'] == 'win') & (eff['variable'] == 'D_CMS_p')]
+        print(q[['base', 'channel', 'charge', 'term', 'lo', 'hi', 'eff_data', 'eff_mc', 'eff_ratio']].round(3)
+              .to_string(index=False))
+    return (eff,)
+
+
 def join_mode_tables(tm, tu):
     """One --modes table: the model-group split (split 'group', all rows) and the comb+hadB rows of the multiplicity
     split (split 'mult'; data and the other groups are the same in both)."""
@@ -2332,7 +2644,7 @@ def rederive(path, no_plots=False, summaries=False):
         meta = json.load(f)
     meta.setdefault('mode', 'grid' if tag.endswith('_grid') else 'inputs' if tag.endswith('_inputs') else
                     'truth' if tag.endswith('_truth') else 'modes' if tag.endswith('_modes') else
-                    'cands' if tag.endswith('_cands') else 'default')
+                    'cands' if tag.endswith('_cands') else 'cutflow' if tag.endswith('_cutflow') else 'default')
     if meta['mode'] == 'inputs' and not meta.get('inputs'):
         meta['inputs'] = list(meta.get('variables', {}))
     meta['rederived'] = datetime.date.today().isoformat()
@@ -2341,7 +2653,9 @@ def rederive(path, no_plots=False, summaries=False):
     t = pd.read_csv(out + '.csv', keep_default_na=False, na_values=[''])
     for c in ('run', 'channel', 'charge', 'level', 'interval', 'sample'):
         t[c] = t[c].astype(str)
-    if meta['mode'] == 'cands':
+    if meta['mode'] == 'cutflow':
+        res = _derive_cutflow(t, out, tag, meta, no_plots, summaries)
+    elif meta['mode'] == 'cands':
         tc = pd.read_csv(out + '_counts.csv', keep_default_na=False, na_values=[''])
         for c in ('run', 'channel', 'charge', 'level', 'interval', 'variable', 'sample'):
             tc[c] = tc[c].astype(str)

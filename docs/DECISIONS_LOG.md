@@ -331,6 +331,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | OUT-SLIM | script 6 writes only the necessary outputs; derived tables only on request | DONE | user 2026-12-07 | 8 Tuning fit |
 | B3-cands | candidates per event and data/MC before the BCS: does candidate selection make the soft-D deficit? | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
 | B3-cands-run1 | first candidate run: neither the BCS nor the candidate count makes the soft-D deficit | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
+| B3-cutflow | offline-cut flow vs p\*_D: does an offline-cut term make the soft-D deficit? | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2020,6 +2021,25 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-cutflow: does an offline-cut term make the soft-D deficit? (AGREED, user 2026-12-07)
+**Context/facts.** B3-cands-run1: the deficit is in the event yield, not in the BCS or the candidate count. The
+ntuples are read with `utilities.offline_cut` = `(5<B0_roeMbc_my_mask) & (-4<B0_roeDeltae_my_mask) &
+(B0_roeDeltae_my_mask<1) & (B0_dr<0.1) & (ell_p<4)` (`bbbar_io._load`); the ROE quantities depend on the extra
+tracks and photons, as does the deficit. **Options.** (a) cut flow: read without the offline cut, data/MC vs p\*_D
+with and without each term, and the cut variables in p\*_D slices; (b) the BDT inputs for soft D only (why `lgb_comb`
+doubles the effect); (c) a data-driven p\*_D correction in the tuning. **Decision.** (a) (user). **Reason.** Rule out
+a technical cause before any correction. **Later.** Coded and tested 2026-12-07: `6_BBbkg_diagnostics.py --cutflow`;
+files read in chunks of whole events without the offline cut; bases no cut and `lgb_comb`, each level → BCS:
+no offline cut, full cut, and the cut without each of its five terms (N-1); the efficiency of each term = full / N-1
+in data and MC vs p\*_D and nROE, and its data/MC ratio; the four cut variables (data vs MC shapes, no offline cut) in
+p\*_D slices 0-0.6, 0.6-1.2, 1.2-3 GeV. Blinding stricter than the other modes: an event is removed if any candidate
+passes `lgb_tight`, with or without the offline cut. Caveats: the BDT uses roeMbc and roeDeltaE, so for `lgb_comb`
+without the offline cut it extrapolates; the D vertex cut (`vtxReChi2 < 13`) is applied at reconstruction and cannot
+be tested; per bin the BCS can move a candidate once a term is applied (≈ 1.1 candidates per event), so a bin
+efficiency can exceed 1 slightly. Outputs `_cutflow.csv`, `.json`, US Letter PDF; derived `_cutflow_eff.csv` (with
+`--summaries`). Reading without the offline cut takes more time and memory than the other modes. 25 tests pass.
+The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
 ### B3-cands-run1: first run of the candidate check (finding, analyst 2026-12-07, commit 4da1f45; checked 2026-12-07)
 **Context/facts.** Run of B3-cands, run1 + run2; derived tables redone here (`--from-csv --summaries`, not

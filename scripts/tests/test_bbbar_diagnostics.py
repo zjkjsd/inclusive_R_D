@@ -799,6 +799,122 @@ def test_cands_pipeline_and_pdf():
         assert all((round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792) for p in pages)
 
 
+OFFLINE = '(5<B0_roeMbc_my_mask) & (-4<B0_roeDeltae_my_mask) & (B0_roeDeltae_my_mask<1) & (B0_dr<0.1) & (ell_p<4)'
+
+
+def test_cut_terms_and_iter_chunks():
+    terms = D.cut_terms(OFFLINE)
+    assert [n for n, _ in terms] == ['t0_roeMbc', 't1_roeDeltae', 't2_roeDeltae', 't3_dr', 't4_ell_p']
+    assert terms[0][1] == '5<B0_roeMbc_my_mask' and terms[4][1] == 'ell_p<4'
+    assert D.cut_variables(OFFLINE) == ['B0_dr', 'B0_roeDeltae_my_mask', 'B0_roeMbc_my_mask', 'ell_p']
+    # chunks of whole events: an event split by the reader is put back together
+    ev = [1, 1, 2, 2, 2, 3, 4, 4]
+    full = pd.DataFrame({'__experiment__': 26, '__run__': 1, '__event__': ev, '__production__': 1, 'x': range(8)})
+
+    class FakeUproot:
+        @staticmethod
+        def iterate(files, library, step_size, filter_name):
+            assert filter_name('ell_p') and filter_name('__event__') and not filter_name('nonsense')
+            for a in range(0, len(full), step_size):
+                yield full.iloc[a:a + step_size]
+    util = types.SimpleNamespace(all_relevant_variables=['x', 'ell_p'], offline_cut=OFFLINE)
+    for step in (1, 2, 3, 4, 8):
+        chunks = list(D._iter_nocut('f', 't', util, FakeUproot, step=step))
+        assert sum(len(c) for c in chunks) == len(full)
+        seen = [set(c['__event__']) for c in chunks]
+        assert all(not (a & b) for i, a in enumerate(seen) for b in seen[i + 1:]), (step, seen)
+
+
+def test_cutflow_selection_and_eff():
+    df = _frame([
+        _cand(1, 1.0, COMB, B0_roeMbc_my_mask=5.2, B0_roeDeltae_my_mask=0.0, B0_dr=0.01),     # passes everything
+        _cand(1, 0.5, COMB, B0_roeMbc_my_mask=4.5, B0_roeDeltae_my_mask=0.0, B0_dr=0.01),     # fails roeMbc, lower chi2
+        _cand(2, 1.0, COMB, B0_roeMbc_my_mask=5.2, B0_roeDeltae_my_mask=0.0, B0_dr=0.5),      # fails dr
+        _cand(3, 1.0, TIGHT, dcms=2.95, B0_roeMbc_my_mask=4.0, B0_roeDeltae_my_mask=0.0, B0_dr=0.01),  # SR-like, fails
+        _cand(3, 2.0, QQ, B0_roeMbc_my_mask=5.2, B0_roeDeltae_my_mask=0.0, B0_dr=0.01),
+    ])
+    terms = D.cut_terms(OFFLINE)
+    sel, keep = D.select_levels_cutflow(df, terms)
+    # event 3 is vetoed although its tight candidate fails the offline cut (stricter blinding)
+    assert list(keep) == [True, True, True, False, False]
+    assert sorted(sel['nocut/none']['__event__']) == [1, 2]
+    assert sel['nocut/none'].set_index('__event__').loc[1, 'B_D_ReChi2'] == 0.5     # BCS before the cut
+    assert list(sel['nocut/full']['__event__']) == [1] and sel['nocut/full']['B_D_ReChi2'].iloc[0] == 1.0
+    assert sorted(sel['nocut/nm1_t3_dr']['__event__']) == [1, 2]
+    assert list(sel['nocut/nm1_t0_roeMbc']['__event__']) == [1]
+    assert sel['nocut/nm1_t0_roeMbc']['B_D_ReChi2'].iloc[0] == 0.5
+    assert set(sel) >= {'comb/none', 'comb/full', 'nocut/none|pD0-0.6', 'nocut/none|pD0.6-1.2', 'nocut/none|pD1.2-3'}
+    assert not any('cum' in k for k in sel)
+    # efficiency errors: data binomial, MC with weights
+    e, s = D._eff_err(np.array([3.0]), np.array([4.0]), np.array([3.0]), np.array([4.0]))
+    assert np.isclose(e[0], 0.75) and np.isclose(s[0], np.sqrt(0.75 * 0.25 / 4))
+
+
+def test_cutflow_pipeline_and_pdf():
+    import json
+    rng = np.random.default_rng(17)
+    util = _fake_util(rng)
+    util.offline_cut = OFFLINE
+    frames = {}
+    for k, n in (('data', 800), ('mc', 3200)):
+        f = _with_inputs(_events(rng, n, k == 'data'), rng)
+        f['B0_nROE_Tracks_my_mask'] = rng.poisson(6, len(f))
+        f['B0_roeMbc_my_mask'] = rng.normal(5.15 if k == 'mc' else 5.1, 0.15, len(f))
+        f['B0_roeDeltae_my_mask'] = rng.normal(-0.5, 1.0, len(f))
+        f['B0_dr'] = np.abs(rng.normal(0, 0.05, len(f)))
+        frames[k] = f
+    old = D._iter_nocut
+    D._iter_nocut = lambda path, tree, u, up, step=None: iter([frames[path].iloc[:len(frames[path]) // 2],
+                                                               frames[path].iloc[len(frames[path]) // 2:]])
+    try:
+        acc = D.CutflowAccumulator()
+        veto = {}
+        for run in ('run1', 'run2'):
+            for chg, tree in (('CC', 'B0_e'), ('WC', 'B0_wc_e')):
+                D.process_file_cutflow('data', tree, run, 'e', chg, True, acc, util, None, veto)
+                D.process_file_cutflow('mc', tree, run, 'e', chg, False, acc, util, None, veto)
+    finally:
+        D._iter_nocut = old
+    t = acc.table()
+    lv = set(t['level'])
+    assert {'nocut/none', 'nocut/full', 'comb/none', 'comb/full', 'nocut/nm1_t3_dr'} <= lv
+    # cut variables only where needed
+    cv = set(D.CUTFLOW_VARS)
+    assert set(t[t.level == 'nocut/full']['variable']) == set(D.CUTFLOW_HIST_VARS)
+    assert set(t[t.level == 'nocut/none|pD0-0.6']['variable']) == cv
+    assert set(t[t.level == 'nocut/none']['variable']) == cv | set(D.CUTFLOW_HIST_VARS)
+    eff = D.cutflow_eff(t)
+    assert set(eff['term']) == {n for n, _ in D.cut_terms(OFFLINE)} and set(eff['base']) == {'nocut', 'comb'}
+    # per event full is a subset of nm1: the efficiency summed over bins is <= 1 (per bin the BCS may move a candidate)
+    tot = eff.assign(nd=eff.eff_data * eff.data_nm1, nm=eff.eff_mc * eff.mc_nm1).groupby(
+        ['run', 'channel', 'charge', 'base', 'term'])[['nd', 'data_nm1', 'nm', 'mc_nm1']].sum()   # BCS may also move
+    # between the D_M intervals: only the sum over both is a subset
+    assert (tot.nd <= tot.data_nm1 + 1e-9).all() and (tot.nm <= tot.mc_nm1 + 1e-9).all()
+    assert (eff.eff_data.dropna() >= 0).all()
+    # the roeMbc term is the one that differs between data and MC here (data has a lower roeMbc)
+    w = eff[(eff.run == 'all') & (eff.interval == 'win') & (eff.base == 'nocut')]
+    r = w.groupby('term').apply(lambda h: (h.eff_data * h.data_nm1).sum() / (h.eff_mc * h.mc_nm1).sum() *
+                                h.mc_nm1.sum() / h.data_nm1.sum())
+    assert r['t0_roeMbc'] < 0.95 and abs(r['t4_ell_p'] - 1) < 0.05
+    from pypdf import PdfReader
+    with tempfile.TemporaryDirectory() as tmp:
+        base = os.path.join(tmp, 'bbbar_diagnostics_X_cutflow')
+        D._save_table(t, base + '.csv')
+        with open(base + '.json', 'w') as fh:
+            json.dump(dict(mode='cutflow', date='2026-12-07', lgb_comb=D.LGB_COMB, offline_cut=OFFLINE), fh)
+        old_root = D.ROOT
+        D.ROOT = tmp
+        try:
+            (eff2,) = D.rederive(base + '.csv', no_plots=False, summaries=True)
+        finally:
+            D.ROOT = old_root
+        assert os.path.exists(base + '_eff.csv') and len(eff2) >= len(eff)
+        pages = PdfReader(os.path.join(tmp, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics',
+                                       'bbbar_diagnostics_X_cutflow.pdf')).pages
+        assert len(pages) == 1 + 2 * 2 * 2                              # text, (base x charge) x (flow, variables)
+        assert all((round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792) for p in pages)
+
+
 def test_constants_match_utilities():
     """The fallback cut strings equal those of utilities.py (read as text: importing it needs the analysis env)."""
     txt = open(os.path.join(ROOT, 'scripts', 'tools', 'utilities.py')).read()
