@@ -323,6 +323,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-grid | 2D grid check of the window deficit (fakeD_prob × p\*_D, × nROE), per run | AGREED; coded 2026-12-06 | user 2026-12-06 | 8 Tuning fit |
 | MERGE-20 | bins merged until the error of what is shown is ≤ 20 %, for every diagnostic | AGREED; applied 2026-12-06 | user 2026-12-06 | 8 Tuning fit |
 | B3-grid-run1 | first run of the grid check: the comb + hadB deficit is a p\*_D shape | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
+| B3-truth | D-parent truth breakdown of the soft D and a p\*_D × nROE grid | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -1995,6 +1996,23 @@ background over-predicted by 25-50 %. A single comb + hadB scale will not do. **
 after the reconstruction. The off-resonance MC is also 4 × the data luminosity (MC × 0.25 confirmed). Off-resonance
 MC may be mis-modeled differently from on-resonance, since it has only continuum events. Cause of the run1/run2
 offset unknown. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-truth: where do the soft D come from? (AGREED, user 2026-12-07)
+**Context/facts.** B3-grid-run1: in WC the comb + hadB data/MC rises from ≈ 0.1-0.15 below p\*_D = 0.3 GeV to ≈ 1.4
+above 1.8 GeV, independent of the BDT scores; a factor 7-10 at low p\*_D is abnormal. nROE and p\*_D are correlated,
+so the nROE dependence is not yet separated. True D: `D_mcErrors == 0` (`utilities.TRUE_D`); the ntuples carry
+`D_genMotherPDG` and `D_genGMPDG`. Ids from `Samples/dec/evt_rel08.pdl`: D\*+ 413; D\*\* 10411, 10421, 10413, 10423,
+20413, 20423, 415, 425 and the 2S states 100411, 100421, 100413, 100423; D_s\*\* 10431, 20433, 10433, 435; ψ(3770)
+30443. **Options.** (a) truth breakdown of comb + hadB by D parent in p\*_D bins, plus a p\*_D × nROE grid, one run;
+(b) go straight to the H1 multiplicity reweighting; (c) the CC question first (sig+norm vs comb + hadB at mid p\*_D).
+**Decision.** (a) (user). **Reason.** Physics (which decays) or technical cause before any correction is designed.
+**Later.** Coded and tested 2026-12-07: `6_BBbkg_diagnostics.py --truth`; levels no cut and `lgb_comb` (blinding as
+before), per run; the true-D groups (comb + hadB, sig+norm, continuum) split by D parent (B; D\*+ from a B; D\*+ not
+from a B; D\*\*; D_s\*\*; ψ(3770); other; none) in p\*_D, nROE, p\*_ℓ; parent shares per merged p\*_D bin; the
+mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0.3-0.6, 0.6-1.2, 1.2-3 GeV
+(`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
+Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
+US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
 ### B3-grid-run1: first run of the grid check (finding, analyst 2026-12-07, commit a505e14; checked 2026-12-07)
 **Context/facts.** Outputs `BBbkg_weights/bbbar_diagnostics_CC+WC_e+mu_run1+run2_grid*` (rule MERGE-20 applied by the

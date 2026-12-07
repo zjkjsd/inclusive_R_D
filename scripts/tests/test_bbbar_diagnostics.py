@@ -1,7 +1,7 @@
 """Tests of the B3 diagnostics script (scripts/6_BBbkg_diagnostics.py; decision B3-diag, docs/DECISIONS_LOG.md):
 selection levels and BCS, the blinding veto (SR-blind), lepton origin, histograms, slope and shape estimators,
-the per-file pipeline with a stand-in for utilities, the US Letter PDF, the --inputs mode (B3-inputs) and the --grid
-mode (B3-grid). No ntuples are read (Belle II rule).
+the per-file pipeline with a stand-in for utilities, the US Letter PDF, the --inputs mode (B3-inputs), the --grid
+mode (B3-grid), the --truth mode (B3-truth) and the binning rule MERGE-20. No ntuples are read (Belle II rule).
 
 Run: python3 scripts/tests/test_bbbar_diagnostics.py   (a few seconds)
 """
@@ -508,6 +508,74 @@ def test_rederive_from_csv():
         assert meta['merge_rule'].startswith('MERGE-20') and meta['rederived']
     # the grid mode with no entries writes empty tables and stops
     assert D.grid_summary(D.GridAccumulator().table()).empty
+
+
+def test_truth_parents():
+    df = pd.DataFrame({'D_genMotherPDG': [511, -521, 413, -413, 10413, 415, 20433, 30443, 0, 211, np.nan],
+                       'D_genGMPDG': [300553, 300553, -511, 10423, 511, 521, 521, 300553, 0, 3, np.nan]})
+    assert list(D.d_parent(df)) == ['B', 'B', 'D*+<-B', 'D*+<-other', 'D**', 'D**', 'Ds**', 'psi(3770)', 'none',
+                                    'other', 'none']
+    f = pd.concat([df.iloc[:4]] * 1, ignore_index=True)
+    f['sample'] = ['bkg_combinatorial|B', 'bkg_fakeD|qq', r'$D\ell\nu$', 'bkg_continuum']
+    assert list(D.truth_labels(f)) == ['comb+hadB|B', 'fakeD|qq', 'sig+norm|D*+<-B', 'continuum|D*+<-other']
+
+
+def test_truth_pipeline_and_pdf():
+    import json
+    rng = np.random.default_rng(9)
+    util = _fake_util(rng)
+    frames = {}
+    for k, n in (('data', 600), ('mc', 2400)):
+        f = _with_inputs(_events(rng, n, k == 'data'), rng)
+        f['D_genMotherPDG'] = rng.choice([511, 413, 10413, 0, 211], len(f))
+        f['D_genGMPDG'] = np.where(f['D_genMotherPDG'] == 413, rng.choice([511, 10423], len(f)), 300553)
+        f['B0_nROE_Tracks_my_mask'] = rng.poisson(6, len(f))
+        frames[k] = f
+    bio = importlib.import_module('bbbar_io')
+    old = bio._load
+    bio._load = lambda paths, tree, u, up: frames[paths[0]].copy()
+    try:
+        acc = D.MultiAccumulator(hist=D.TruthAccumulator(variables={v: D.VARIABLES[v] for v in D.TRUTH_VARS}),
+                                 grid=D.GridAccumulator(grids=D.TRUTH_GRIDS), parents=D.ParentCounter())
+        veto = {}
+        for run in ('run1', 'run2'):
+            for chg, tree in (('CC', 'B0_e'), ('WC', 'B0_wc_e')):
+                D.process_file('data', tree, run, 'e', chg, True, acc, util, None, veto, truth=True)
+                D.process_file('mc', tree, run, 'e', chg, False, acc, util, None, veto, truth=True)
+    finally:
+        bio._load = old
+    t = acc.accs['hist'].table()
+    assert set(t['level']) == {'nocut', 'comb'} and set(t['variable']) == set(D.TRUTH_VARS)
+    labs = set(t['sample']) - {'data'}
+    assert {'comb+hadB|B', 'comb+hadB|D*+<-B', 'comb+hadB|D**', 'sig+norm|B'} <= labs
+    assert not any(l.startswith('fakeD|') and l.count('|') > 1 for l in labs)
+    # the truth split keeps every MC entry: same MC total as the plain groups
+    tg = acc.accs['grid'].table()
+    a = t[(t.variable == 'D_CMS_p') & (t.interval == 'win') & (t['sample'] != 'data')].sumw.sum()
+    b = tg[(tg.interval == 'win') & (tg['sample'] != 'data')].sumw.sum()
+    assert abs(a - b) < 1e-9
+    sh = D.truth_shares(t)
+    cb = sh[[f'cb_{p}' for p in D.D_PARENTS]].sum(axis=1)
+    assert np.allclose(cb[sh['cb_frac'] > 0], 1.0)
+    par = acc.accs['parents'].table()
+    assert np.allclose(par.groupby(['run', 'channel', 'charge', 'level', 'pD_range'])['share'].sum(), 1.0)
+    assert set(par['run']) == {'run1', 'run2', 'all'}
+    sg = D.grid_summary(tg)
+    assert set(sg['grid']) == {'pD_x_nROE'} and {'R_cb', 'R_trueD'} <= set(sg.columns)
+    from pypdf import PdfReader
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, 'truth.pdf')
+        D.make_pdf_truth(t, sh, sg, path, dict(date='2026-12-07', lgb_comb=D.LGB_COMB))
+        pages = PdfReader(path).pages
+        assert len(pages) == 1 + 2 * 2 + 2 * 2                 # text, (CC, WC) x level, 2 heat pages per level
+        assert all((round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792) for p in pages)
+        base = os.path.join(tmp, 'bbbar_diagnostics_X_truth')
+        t.to_csv(base + '.csv', index=False)
+        tg.to_csv(base + '_grid.csv', index=False)
+        with open(base + '.json', 'w') as fh:
+            json.dump(dict(mode='truth', date='2026-12-07', lgb_comb=D.LGB_COMB), fh)
+        sh2, sg2 = D.rederive(base + '.csv', no_plots=True)
+        assert len(sh2) == len(sh) and len(sg2) == len(sg)
 
 
 def test_constants_match_utilities():

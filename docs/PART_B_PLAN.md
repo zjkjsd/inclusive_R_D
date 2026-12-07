@@ -200,6 +200,10 @@ Until B3 has an answer, no data-fit value is read as physics.
   1.8 GeV, in e and μ alike, with and without `lgb_comb`. The size (7-10 × too many soft D in MC) is raised as
   abnormal. CC also needs a lower sig+norm or a different comb + hadB at mid p\*_D. nROE vs p\*_D not separated yet.
   run2 vs run1: normalization only.
+- **Truth check** (AGREED 2026-12-07, `DECISIONS_LOG.md`, B3-truth; coded and tested, analyst run next):
+  `python3 scripts/6_BBbkg_diagnostics.py --truth`: comb + hadB (and sig+norm, continuum) true D split by the D parent
+  (B, D\*+, D\*\*, D_s\*\*, ψ(3770), other) in p\*_D, nROE, p\*_ℓ; mother / grandmother table of the window comb + hadB in
+  p\*_D ranges; grid p\*_D × nROE (does R_cb depend on nROE at fixed p\*_D?).
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).
@@ -329,7 +333,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`: DONE 2026-12-05, checked 2026-12-06 (usable;
    `BBBAR_FIT.md`, section 11.6).
 2. In parallel: **B3** with the diagnostics script (designed 2026-12-06; coded and tested here, then run by the
-   analyst: `python3 scripts/6_BBbkg_diagnostics.py`, coded and tested 2026-12-06; `--inputs` run and checked 2026-12-06; `--grid` next); profile scans of θ and the gap nuisances (proposed); **B4** Use A from the 5b Fisher matrix; **C1**
+   analyst: `python3 scripts/6_BBbkg_diagnostics.py`, coded and tested 2026-12-06; `--inputs` run and checked 2026-12-06; `--grid` run and checked 2026-12-07; `--truth` next); profile scans of θ and the gap nuisances (proposed); **B4** Use A from the 5b Fisher matrix; **C1**
    after confirming that `nMC_K_L` is in the ntuples.
 3. After a usable tuning: piece 5 decision and the notebook switch to `tuned_weights` (section 15).
 4. Then B5 and B6; B7 → B8 → B9 → B10 as in the big-picture table.

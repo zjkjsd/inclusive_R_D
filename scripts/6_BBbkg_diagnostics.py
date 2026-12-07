@@ -45,6 +45,13 @@ above), per run (run1, run2, 'all'):
   * outputs <tag>_grid.csv (2D histograms), <tag>_grid_summary.csv (per cell), <tag>_grid_transfer.csv (data/MC
     per D_M interval in fakeD_prob bins), .json and a US Letter PDF.
 
+--truth mode (decision B3-truth, user 2026-12-07): where do the soft D of the comb+hadB background come from? Levels
+'nocut' and 'comb', per run: the true-D groups (comb+hadB, sig+norm, continuum) split by the parent of the D
+(d_parent: B, D*+ from a B or not, D**, Ds**, psi(3770), other, none) in p*_D, nROE and p*_l; the mother / grandmother
+table of comb+hadB in the window (<tag>_truth_parents.csv); the grid p*_D x nROE with R_cb and R_trueD (does R_cb
+depend on nROE at fixed p*_D?). Outputs <tag>_truth.csv, _truth_summary.csv, _truth_grid.csv, _truth_grid_summary.csv,
+_truth_parents.csv, .json, PDF.
+
 Caveat: run1 e MC was partly used in the BDT training (docs/PART_A_SR_CUT.md, section 3.1), so its distributions
 after a BDT cut can be biased; the summary marks it.
 
@@ -58,6 +65,7 @@ Outputs (aggregated only; Belle II rule: ntuples are not passed to agents):
 Run (analyst):  python3 scripts/6_BBbkg_diagnostics.py [--runs run1 run2] [--channels e mu] [--max-files N]
                 python3 scripts/6_BBbkg_diagnostics.py --inputs [--no-offres]
                 python3 scripts/6_BBbkg_diagnostics.py --grid
+                python3 scripts/6_BBbkg_diagnostics.py --truth
 Test (no ntuples): python3 scripts/tests/test_bbbar_diagnostics.py
 """
 import argparse
@@ -124,8 +132,20 @@ GRIDS = {                                                                # name:
 GRID_INTERVALS = D_INTERVALS + (('sbL_out', 'D_M < 1.805'), ('sbL_in', '1.805 <= D_M < 1.85'),
                                 ('sbH_in', '1.9 < D_M < 1.935'), ('sbH_out', '1.935 <= D_M'))
 FAKE_GROUPS = ('fakeD|qq', 'fakeD|BB')
+# --truth mode (B3-truth, user 2026-12-07): parent of the reconstructed D+ (D_genMotherPDG, D_genGMPDG) for the true-D
+# groups; ids from Samples/dec/evt_rel08.pdl
+TRUE_D_GROUPS = ('comb+hadB', 'sig+norm', 'continuum')
+D_STAR_PLUS = 413
+D_STARSTAR = (10411, 10421, 10413, 10423, 20413, 20423, 415, 425, 100411, 100421, 100413, 100423)
+DS_STARSTAR = (10431, 20433, 10433, 435)
+B_MESONS = (511, 521)
+D_PARENTS = ('B', 'D*+<-B', 'D*+<-other', 'D**', 'Ds**', 'psi(3770)', 'other', 'none')
+TRUTH_GRIDS = {'pD_x_nROE': ('D_CMS_p', PD_EDGES, 'B0_nROE_Tracks_my_mask', NROE_EDGES)}
+TRUTH_VARS = ('D_CMS_p', 'B0_nROE_Tracks_my_mask', 'ell_CMS_p')
+PARENT_PD_EDGES = (0.0, 0.3, 0.6, 1.2, 3.0)
 CONT_SCALE_ALT = 1.15
 GRID_KEY = ['run', 'channel', 'charge', 'level', 'grid']
+ALL_GRIDS = {**GRIDS, **TRUTH_GRIDS}
 # rule MERGE-20 (user, 2026-12-06, for every diagnostic): adjacent bins are merged until the statistical error of the
 # quantity shown is <= 20 %; the merge is decided from the errors (counts), never from the values; the CSV keeps the
 # fine bins; the run sum decides and run1 / run2 use the same edges; curves shown side by side share the edges; what
@@ -221,6 +241,33 @@ def input_group(sample):
     if sample.startswith('$') or sample == 'bkg_other_signal':
         return 'sig+norm'
     return 'other'
+
+
+def d_parent(df):
+    """Parent category of the reconstructed D+ from its generator mother and grandmother (D_PARENTS)."""
+    m = np.abs(np.nan_to_num(df['D_genMotherPDG'].to_numpy(dtype=float))).astype(int)
+    gm = np.abs(np.nan_to_num(df['D_genGMPDG'].to_numpy(dtype=float))).astype(int)
+    out = np.full(len(df), 'other', dtype=object)
+    out[m == 0] = 'none'
+    out[m == 30443] = 'psi(3770)'
+    out[np.isin(m, DS_STARSTAR)] = 'Ds**'
+    out[np.isin(m, D_STARSTAR)] = 'D**'
+    out[(m == D_STAR_PLUS) & ~np.isin(gm, B_MESONS)] = 'D*+<-other'
+    out[(m == D_STAR_PLUS) & np.isin(gm, B_MESONS)] = 'D*+<-B'
+    out[np.isin(m, B_MESONS)] = 'B'
+    return out
+
+
+def truth_labels(frame):
+    """--truth labels: the --inputs group, with the D parent appended for the true-D groups ('comb+hadB|D**')."""
+    g = frame['sample'].map(input_group).to_numpy(dtype=object)
+    if 'D_genMotherPDG' not in frame or 'D_genGMPDG' not in frame:
+        return g
+    par = d_parent(frame)
+    true = np.isin(g, TRUE_D_GROUPS)
+    out = g.copy()
+    out[true] = [f'{a}|{b}' for a, b in zip(g[true], par[true])]
+    return out
 
 
 def quantile_edges(df, variables, n=N_INPUT_BINS):
@@ -560,6 +607,104 @@ def add_grid_run_sum(t):
     return pd.concat([t, s[t.columns]], ignore_index=True)
 
 
+class TruthAccumulator(Accumulator):
+    """1D histograms with the --truth labels (column 'truth_sample' of the MC frames)."""
+
+    def add(self, df, keys, weight=None, sample='data'):
+        if df is not None and len(df) and sample != 'data' and 'truth_sample' in df:
+            df = df.assign(sample=df['truth_sample'])
+        super().add(df, keys, weight, sample)
+
+
+class ParentCounter:
+    """MC weight of comb+hadB true D in the D_M window per (run, channel, charge, level, p*_D range, |mother|,
+    |grandmother|): which decays make the soft D."""
+
+    def __init__(self, edges=PARENT_PD_EDGES):
+        self.edges = np.asarray(edges, dtype=float)
+        self.h = {}
+
+    def add(self, df, keys, weight=None, sample='data'):
+        if sample == 'data' or df is None or len(df) == 0 or 'truth_sample' not in df:
+            return
+        d = df[df['truth_sample'].str.startswith('comb+hadB|')].query(D_INTERVALS[0][1])
+        if d.empty:
+            return
+        p = np.clip(d['D_CMS_p'].to_numpy(dtype=float), self.edges[0], np.nextafter(self.edges[-1], -np.inf))
+        k = np.searchsorted(self.edges, p, side='right') - 1
+        w = d[weight].to_numpy(dtype=float) if weight else np.ones(len(d))
+        m = np.abs(np.nan_to_num(d['D_genMotherPDG'].to_numpy(dtype=float))).astype(int)
+        gm = np.abs(np.nan_to_num(d['D_genGMPDG'].to_numpy(dtype=float))).astype(int)
+        for kk, mm, gg, ww in zip(k, m, gm, w):
+            key = tuple(keys) + (f'{self.edges[kk]:g}-{self.edges[kk + 1]:g}', int(mm), int(gg))
+            self.h[key] = self.h.get(key, 0.0) + ww
+
+    def table(self):
+        cols = ['run', 'channel', 'charge', 'level', 'pD_range', 'mother', 'grandmother', 'mc']
+        t = pd.DataFrame([k + (v,) for k, v in self.h.items()], columns=cols)
+        if t.empty:
+            return t
+        r = t[t['run'].isin(['run1', 'run2'])].groupby(cols[1:-1], as_index=False)['mc'].sum()
+        r.insert(0, 'run', 'all')
+        t = pd.concat([t, r[cols]], ignore_index=True)
+        tot = t.groupby(['run', 'channel', 'charge', 'level', 'pD_range'])['mc'].transform('sum')
+        t['share'] = t['mc'] / tot
+        return t.sort_values(['run', 'channel', 'charge', 'level', 'pD_range', 'mc'],
+                             ascending=[True] * 5 + [False]).reset_index(drop=True)
+
+
+class MultiAccumulator:
+    """Forwards add() to several accumulators."""
+
+    def __init__(self, **accs):
+        self.accs = accs
+
+    def add(self, df, keys, weight=None, sample='data'):
+        for a in self.accs.values():
+            a.add(df, keys, weight=weight, sample=sample)
+
+
+def truth_shares(t, var='D_CMS_p'):
+    """Per selection and bin of var merged by rule MERGE-20 (data vs all MC, on the run sum): data/MC, the share of
+    comb+hadB in the MC, and the share of each D parent in comb+hadB (and in sig+norm)."""
+    rows = []
+    q = t[t['variable'] == var]
+    runs = set(q['run'])
+    for key, g in q.groupby(KEY):
+        ref = q
+        for k_, v_ in zip(KEY, (_ref_run(key[0], runs),) + tuple(key[1:])):
+            ref = ref[ref[k_] == v_]
+        _, dr, mr, m2r = data_mc(ref, None, var)
+        grp = merge_groups([(dr, mr, m2r)])
+        x, d, m, m2 = data_mc(g, None, var)
+        e = group_edges(table_edges(g), grp)
+        D, M, M2 = (apply_groups(a, grp) for a in (d, m, m2))
+        r, er = _ratio_err(D, M, M2)
+        n = len(e) - 1
+        mc = g[g['sample'] != 'data']
+
+        def by(prefix):
+            out = {}
+            for lab, h in mc[mc['sample'].str.startswith(prefix + '|')].groupby('sample'):
+                y = np.zeros(len(x))
+                hh = h.groupby('bin')['sumw'].sum()
+                y[hh.index.to_numpy(int)] = hh.to_numpy()
+                out[lab.split('|', 1)[1]] = apply_groups(y, grp)
+            return out
+        cb, sn = by('comb+hadB'), by('sig+norm')
+        CB = sum(cb.values()) if cb else np.zeros(n)
+        SN = sum(sn.values()) if sn else np.zeros(n)
+        for j in range(n):
+            row = dict(zip(KEY, key), variable=var, lo=e[j], hi=e[j + 1], data=D[j], mc=M[j], ratio=r[j],
+                       ratio_err=er[j], low_stat=bool(rel_err(D[j], M[j], M2[j]) > MAX_REL_ERR),
+                       cb_frac=CB[j] / M[j] if M[j] > 0 else np.nan, sn_frac=SN[j] / M[j] if M[j] > 0 else np.nan)
+            for par in D_PARENTS:
+                row[f'cb_{par}'] = cb[par][j] / CB[j] if par in cb and CB[j] > 0 else 0.0
+                row[f'sn_{par}'] = sn[par][j] / SN[j] if par in sn and SN[j] > 0 else 0.0
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def _ratio_err(d, m, m2):
     """data/MC and its statistical error (data and MC); for d = 0 the data error of one event, 1/m."""
     with np.errstate(divide='ignore', invalid='ignore'):
@@ -669,7 +814,7 @@ def grid_merge_map(t, scheme):
             continue
         rk = key[1:]
         g = g.sort_values('iy')
-        n = len(GRIDS[rk[3]][3]) - 1
+        n = len(ALL_GRIDS[rk[3]][3]) - 1
         M = np.zeros((n, W.shape[1]))
         M[g['iy'].to_numpy(int)] = W[g.index.to_numpy()]
         tot = _estimates(M.sum(axis=0), cols)
@@ -695,7 +840,7 @@ def merge_grid_table(t, gmap):
         groups = gmap.get(rk)
         if not groups:
             continue
-        ye = GRIDS[rk[3]][3]
+        ye = ALL_GRIDS[rk[3]][3]
         lut = np.empty(len(ye) - 1, dtype=int)
         for k, (a, b) in enumerate(groups):
             lut[a:b] = k
@@ -1024,7 +1169,7 @@ def _heatmap(ax, cells, col, err_col, grid, title, vmin=0.6, vmax=1.4):
     (rule MERGE-20). Returns the color mapping for a colorbar."""
     import matplotlib
     from matplotlib.patches import Rectangle
-    xv, xe, yv, ye = GRIDS[grid]
+    xv, xe, yv, ye = ALL_GRIDS[grid]
     cmap = matplotlib.colormaps['RdBu_r']
     norm = matplotlib.colors.Normalize(vmin, vmax)
     ax.set_facecolor('lightgrey')
@@ -1154,6 +1299,124 @@ def make_pdf_grid(s, tr, path, meta):
                 plt.close(fig)
 
 
+PARENT_COLORS = dict(zip(D_PARENTS, ('#1f77b4', '#ff7f0e', '#ffbb78', '#2ca02c', '#9467bd', '#8c564b', '#7f7f7f',
+                                     '#c7c7c7')))
+
+
+def make_pdf_truth(t, sh, sg, path, meta):
+    """Pages of the --truth mode: per channel x charge x level (run sum, D_M window) the MC by group with comb+hadB
+    split by D parent, against the data (p*_D, nROE, p*_l), the parent shares of comb+hadB vs p*_D, and heatmaps of
+    R_cb, R_trueD and window data/MC in p*_D x nROE."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_pdf import PdfPages
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    have = set(map(tuple, t[KEY].drop_duplicates().to_numpy()))
+    groups = [f'comb+hadB|{p}' for p in D_PARENTS] + ['sig+norm|' + p for p in D_PARENTS] + \
+        [f'continuum|{p}' for p in D_PARENTS] + ['fakeD|qq', 'fakeD|BB', 'other']
+    vs = [(v, VARIABLES[v][1]) for v in TRUTH_VARS]
+    with PdfPages(path) as pdf:
+        head = [f'B3 truth diagnostics ({meta["date"]}), MC before the tuning (PID x {MC_SCALE}); decision B3-truth',
+                f'levels: nocut (no BDT cut), comb ({meta["lgb_comb"]}); each -> BCS; blinding as the default mode',
+                'D parent of true D (D_mcErrors == 0) from D_genMotherPDG / D_genGMPDG (ids: Samples/dec/evt_rel08.pdl):',
+                '  B: B0 or B+ directly; D*+<-B / D*+<-other: from a D*+ whose mother is / is not a B; D**: D_0*, D_1,',
+                "  D'_1, D_2*, 2S states; Ds**: D_s0*, D_s1, D'_s1, D_s2*; psi(3770); other; none (no generator mother)",
+                'rule MERGE-20: bins merged until data/MC is known to 20 % (run sum); hatched / hollow: still above',
+                'grid p*_D x nROE: merged along nROE within each p*_D row; R_cb, R_trueD as in the --grid mode',
+                'mother / grandmother table of comb+hadB in the window: _truth_parents.csv']
+        _text_pages(pdf, plt, head, 'B3 truth diagnostics')
+        for lv in ('comb', 'nocut'):
+            for chg in ('WC', 'CC'):
+                for ch in ('e', 'mu'):
+                    key = ('all', ch, chg, lv, 'win')
+                    if key not in have:
+                        continue
+                    fig = plt.figure(figsize=LETTER)
+                    axes = _grid(fig, f'{ch} {chg} {lv}, D_M window, run1 + run2: comb+hadB by D parent; parent shares')
+                    q0 = _sel(t, **dict(zip(KEY, key)))
+                    for ax, (var, lab) in zip(axes[:3], vs):
+                        edges, xc, [(dm, mm, mm2)] = _merged_curves(t, [key], var)
+                        q = q0[q0['variable'] == var]
+                        fine = table_edges(q)
+                        g = [(int(np.searchsorted(fine, a_)), int(np.searchsorted(fine, b_)))
+                             for a_, b_ in zip(edges[:-1], edges[1:])]
+                        width = np.diff(edges)
+                        bottom = np.zeros(len(width))
+                        mc = q[q['sample'] != 'data']
+                        for grp in groups:
+                            y = np.zeros(len(fine) - 1)
+                            hh = mc[mc['sample'] == grp].groupby('bin')['sumw'].sum()
+                            y[hh.index.to_numpy(int)] = hh.to_numpy()
+                            if y.sum() <= 0:
+                                continue
+                            y = apply_groups(y, g) / width
+                            par = grp.split('|', 1)[1] if grp.startswith('comb+hadB|') else None
+                            ax.bar(edges[:-1], y, width=width, bottom=bottom, align='edge', lw=0,
+                                   color=PARENT_COLORS.get(par) if par else
+                                   {'sig+norm': '#d62728', 'continuum': '#e377c2', 'fakeD': '#17becf'}.get(
+                                       grp.split('|')[0], '#bcbd22'),
+                                   alpha=1.0 if par else 0.35, label=f'cb: {par}' if par else grp.split('|')[0])
+                            bottom += y
+                        ax.errorbar(0.5 * (edges[1:] + edges[:-1]), dm / width, xerr=0.5 * width,
+                                    yerr=np.sqrt(dm) / width, fmt='k.', ms=3, lw=0.7, label='data')
+                        ax.set_xlabel(lab, fontsize=7)
+                        ax.set_ylabel('entries / bin width', fontsize=6)
+                        ax.tick_params(labelsize=6)
+                        hs, ls = ax.get_legend_handles_labels()
+                        uniq = dict(zip(ls, hs))
+                        if var == 'D_CMS_p':
+                            ax.legend(uniq.values(), uniq.keys(), fontsize=4)
+                    r = sh[(sh['run'] == 'all') & (sh['channel'] == ch) & (sh['charge'] == chg) &
+                           (sh['level'] == lv) & (sh['interval'] == 'win')]
+                    ax = axes[3]
+                    xs = 0.5 * (r['lo'] + r['hi']).to_numpy()
+                    for par in D_PARENTS:
+                        if r[f'cb_{par}'].max() > 0.01:
+                            ax.plot(xs, r[f'cb_{par}'], '.-', color=PARENT_COLORS[par], lw=0.8, ms=3, label=par)
+                    ax.set_xlabel('p*_D [GeV]', fontsize=7)
+                    ax.set_ylabel('share of comb+hadB (MC)', fontsize=6)
+                    ax.legend(fontsize=4.5)
+                    ax.tick_params(labelsize=6)
+                    ax = axes[4]
+                    ax.errorbar(xs, r['ratio'], xerr=0.5 * (r['hi'] - r['lo']).to_numpy(), yerr=r['ratio_err'], fmt='k.',
+                                ms=3, lw=0.7, label='data/MC')
+                    ax.plot(xs, r['cb_frac'], 'b.-', lw=0.8, ms=3, label='comb+hadB share of MC')
+                    ax.plot(xs, r['sn_frac'], 'r.-', lw=0.8, ms=3, label='sig+norm share of MC')
+                    ax.axhline(1, color='grey', lw=0.5)
+                    ax.set_xlabel('p*_D [GeV]', fontsize=7)
+                    ax.legend(fontsize=4.5)
+                    ax.tick_params(labelsize=6)
+                    for ax in axes[5:]:
+                        ax.axis('off')
+                    fig.tight_layout(rect=(0, 0, 1, 0.97))
+                    pdf.savefig(fig)
+                    plt.close(fig)
+        if sg is not None and not sg.empty:
+            for lv in ('comb', 'nocut'):
+                panels = []
+                for chg in ('WC', 'CC'):
+                    for ch in ('e', 'mu'):
+                        c = sg[(sg['run'] == 'all') & (sg['channel'] == ch) & (sg['charge'] == chg) & (sg['level'] == lv)
+                               & (sg['merge'] == 'Rcb')]
+                        if not c.empty:
+                            panels.append((c, 'R_cb', 'R_cb_err', 'pD_x_nROE', f'R_cb {ch} {chg}'))
+                if panels:
+                    _heat_page(pdf, plt, panels[:9], f'{lv}, run1 + run2: R_cb in p*_D (rows) x nROE (columns)')
+                panels = []
+                for chg in ('WC', 'CC'):
+                    for ch in ('e', 'mu'):
+                        c = sg[(sg['run'] == 'all') & (sg['channel'] == ch) & (sg['charge'] == chg) & (sg['level'] == lv)]
+                        if not c.empty:
+                            panels.append((c[c['merge'] == 'ratio'], 'ratio_win', 'ratio_err_win', 'pD_x_nROE',
+                                           f'data/MC win {ch} {chg}'))
+                            if chg == 'CC':
+                                panels.append((c[c['merge'] == 'Rcb'], 'R_trueD', 'R_trueD_err', 'pD_x_nROE',
+                                               f'R_trueD {ch} {chg}'))
+                if panels:
+                    _heat_page(pdf, plt, panels[:9], f'{lv}, run1 + run2: window data/MC and R_trueD in p*_D x nROE')
+
+
 # ------------------------------------------------------------------------------------------------
 # loading (on the analyst's machine)
 # ------------------------------------------------------------------------------------------------
@@ -1173,7 +1436,7 @@ def _load_offres(path, tree, util, uproot):
 # loading (on the analyst's machine)
 # ------------------------------------------------------------------------------------------------
 def process_file(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_mc, inputs=False, offres=False,
-                 pid_run=None, grid=False):
+                 pid_run=None, grid=False, truth=False):
     """One file: load, BDT on every candidate, selections, histograms. run is the label ('offres' for the
     off-resonance samples), pid_run the run of the PID tables (default run); grid: levels 'nocut' and 'comb' only."""
     import bbbar_io as bio
@@ -1185,7 +1448,7 @@ def process_file(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_m
     df = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library='lgbm', model='multiclass', bcs=None)
     df = df.reset_index(drop=True)
     sel, keep = select_levels(df, util.lgb_tight, util.lgb_comb, inputs=inputs)
-    if grid:
+    if grid or truth:
         sel = {k: v for k, v in sel.items() if k in ('nocut', 'comb')}
     for lv, d in sel.items():
         keys = (run, ch, charge, lv)
@@ -1200,7 +1463,10 @@ def process_file(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_m
                                        n_variations=1)
         d = d.drop(columns=[c for c in d.columns if c.startswith(PID_COL + '_')])
         d[W_COL] = d[PID_COL].to_numpy(dtype=float) * MC_SCALE
-        acc.add(sample_labels(util.classify_mc_dict(d, ch, template=False)), keys, weight=W_COL, sample='mc')
+        frame = sample_labels(util.classify_mc_dict(d, ch, template=False))
+        if truth:
+            frame['truth_sample'] = truth_labels(frame)
+        acc.add(frame, keys, weight=W_COL, sample='mc')
     if not is_data:                       # MC bookkeeping of the veto (raw candidates); never for data
         k = f'{run}|{ch}|{charge}'
         veto_mc[k] = veto_mc.get(k, 0) + int((~keep).sum())
@@ -1220,19 +1486,24 @@ def main(argv=None):
     ap.add_argument('--offres-mc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/offres_{run}_luna_1')
     ap.add_argument('--no-offres', action='store_true', help='--inputs without the off-resonance samples')
     ap.add_argument('--grid', action='store_true', help='2D grid mode (decision B3-grid)')
+    ap.add_argument('--truth', action='store_true', help='D-parent truth mode and p*_D x nROE grid (decision B3-truth)')
     ap.add_argument('--from-csv', default=None, metavar='TABLE.csv',
                     help='redo summary, ranking / transfer and PDF from a table CSV of this script (rule MERGE-20); '
                          'reads no ntuples')
     a = ap.parse_args(argv)
     if a.from_csv:
         return rederive(a.from_csv, a.no_plots)
-    if a.grid and a.inputs:
-        ap.error('--grid and --inputs are separate modes')
+    if sum(map(bool, (a.grid, a.inputs, a.truth))) > 1:
+        ap.error('--grid, --inputs and --truth are separate modes')
     import uproot
     import utilities as util
 
     tag = a.tag or f'{"+".join(a.charges)}_{"+".join(a.channels)}_{"+".join(a.runs)}'
-    if a.grid:
+    if a.truth:
+        tag += '_truth'
+        acc = MultiAccumulator(hist=TruthAccumulator(variables={v: VARIABLES[v] for v in TRUTH_VARS}),
+                               grid=GridAccumulator(grids=TRUTH_GRIDS), parents=ParentCounter())
+    elif a.grid:
         tag += '_grid'
         acc = GridAccumulator()
     elif a.inputs:
@@ -1251,11 +1522,11 @@ def main(argv=None):
                 tree = f'B0_{ch}' if charge == 'CC' else f'B0_wc_{ch}'
                 print(f'[{run} {ch} {charge}] data {data_file}:{tree}')
                 process_file(data_file, tree, run, ch, charge, True, acc, util, uproot, veto_mc, inputs=a.inputs,
-                             grid=a.grid)
+                             grid=a.grid, truth=a.truth)
                 for i, p in enumerate(mc_files):
                     print(f'[{run} {ch} {charge}] MC {i + 1}/{len(mc_files)} {os.path.basename(p)}')
                     process_file(p, tree, run, ch, charge, False, acc, util, uproot, veto_mc, inputs=a.inputs,
-                                 grid=a.grid)
+                                 grid=a.grid, truth=a.truth)
     if a.inputs and not a.no_offres:
         for run in a.runs:
             od = os.path.join(a.samples_dir, 'Data', f'offres_{run}_luna_1.root')
@@ -1271,6 +1542,8 @@ def main(argv=None):
                         print(f'[offres {run} {ch} {charge}] MC {i + 1}/{len(om)} {os.path.basename(p)}')
                         process_file(p, tree, 'offres', ch, charge, False, acc, util, uproot, veto_mc, inputs=True,
                                      offres=True, pid_run=run)
+    if a.truth:
+        return _write_truth(acc, tag, a, util, veto_mc, files)
     t = acc.table()
     if a.grid:
         return _write_grid(t, tag, a, util, veto_mc, files)
@@ -1307,6 +1580,46 @@ def _write_grid(t, tag, a, util, veto_mc, files):
         json.dump(meta, f, indent=1, allow_nan=False)
     s, tr = _derive_grid(t, out, tag, meta, a.no_plots)
     return t, s, tr
+
+
+def _write_truth(acc, tag, a, util, veto_mc, files):
+    """Outputs of the --truth mode: 1D tables with D parents, the p*_D x nROE grid, the mother / grandmother table."""
+    out = os.path.join(ROOT, 'BBbkg_weights', f'bbbar_diagnostics_{tag}')
+    t = acc.accs['hist'].table()
+    tg = acc.accs['grid'].table()
+    par = acc.accs['parents'].table()
+    t.to_csv(out + '.csv', index=False)
+    tg.to_csv(out + '_grid.csv', index=False)
+    par.to_csv(out + '_parents.csv', index=False)
+    meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
+                decisions='docs/DECISIONS_LOG.md, B3-truth, B3-grid, MERGE-20 and SR-blind', mode='truth',
+                lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, mc_scale=MC_SCALE, d_parents=list(D_PARENTS),
+                parent_ids=dict(D_star_plus=D_STAR_PLUS, D_starstar=list(D_STARSTAR), Ds_starstar=list(DS_STARSTAR),
+                                psi3770=30443, B=list(B_MESONS)),
+                grids={k: dict(x=x, x_edges=list(map(float, xe)), y=y, y_edges=list(map(float, ye)))
+                       for k, (x, xe, y, ye) in TRUTH_GRIDS.items()},
+                d_intervals=dict(GRID_INTERVALS), max_files=a.max_files, merge_rule=MERGE_RULE,
+                mc_candidates_removed_by_blinding_veto=veto_mc, files=files)
+    with open(out + '.json', 'w') as f:
+        json.dump(meta, f, indent=1, allow_nan=False)
+    res = _derive_truth(t, tg, out, tag, meta, a.no_plots)
+    return (t, tg, par) + res
+
+
+def _derive_truth(t, tg, out, tag, meta, no_plots):
+    """Summaries and PDF of the --truth mode."""
+    sh = truth_shares(t)
+    sg = grid_summary(tg)
+    sh.to_csv(out + '_summary.csv', index=False)
+    sg.to_csv(out + '_grid_summary.csv', index=False)
+    if not no_plots and not sh.empty:
+        make_pdf_truth(t, sh, sg, os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics',
+                                               f'bbbar_diagnostics_{tag}.pdf'), meta)
+    if not sh.empty:
+        q = sh[(sh['run'] == 'all') & (sh['interval'] == 'win')]
+        cols = ['level', 'channel', 'charge', 'lo', 'hi', 'ratio', 'cb_frac'] + [f'cb_{p}' for p in D_PARENTS[:6]]
+        print(q[cols].round(3).to_string(index=False))
+    return sh, sg
 
 
 def _derive_grid(t, out, tag, meta, no_plots):
@@ -1355,7 +1668,8 @@ def rederive(path, no_plots=False):
     tag = os.path.basename(out)[len('bbbar_diagnostics_'):]
     with open(out + '.json') as f:
         meta = json.load(f)
-    meta.setdefault('mode', 'grid' if tag.endswith('_grid') else 'inputs' if tag.endswith('_inputs') else 'default')
+    meta.setdefault('mode', 'grid' if tag.endswith('_grid') else 'inputs' if tag.endswith('_inputs') else
+                    'truth' if tag.endswith('_truth') else 'default')
     if meta['mode'] == 'inputs' and not meta.get('inputs'):
         meta['inputs'] = list(meta.get('variables', {}))
     meta['rederived'] = datetime.date.today().isoformat()
@@ -1364,7 +1678,12 @@ def rederive(path, no_plots=False):
     t = pd.read_csv(out + '.csv', keep_default_na=False, na_values=[''])
     for c in ('run', 'channel', 'charge', 'level', 'interval', 'sample'):
         t[c] = t[c].astype(str)
-    if meta['mode'] == 'grid':
+    if meta['mode'] == 'truth':
+        tg = pd.read_csv(out + '_grid.csv', keep_default_na=False, na_values=[''])
+        for c in ('run', 'channel', 'charge', 'level', 'interval', 'sample', 'grid'):
+            tg[c] = tg[c].astype(str)
+        res = _derive_truth(t, tg, out, tag, meta, no_plots)
+    elif meta['mode'] == 'grid':
         res = _derive_grid(t, out, tag, meta, no_plots)
     else:
         res = _derive_1d(t, out, tag, meta, no_plots)
