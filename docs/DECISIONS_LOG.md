@@ -325,6 +325,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-grid-run1 | first run of the grid check: the comb + hadB deficit is a p\*_D shape | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
 | B3-truth | D-parent truth breakdown of the soft D and a p\*_D × nROE grid | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
 | B3-truth-run1 | first truth run: no D parent isolates the soft D; nROE is a second, independent effect | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
+| B3-modes | soft D split by the decay of the ancestor B (BBbar-model groups, multiplicity) | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2014,6 +2015,30 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-modes: which B decays make the soft D? (AGREED, user 2026-12-07)
+**Context/facts.** B3-truth-run1: no D parent carries the soft-D excess, and at fixed p\*_D R_cb depends on nROE.
+Size of the effect (user question, 2026-12-07; `_truth_summary.csv`, run sum, window, all MC): the deficit is not
+in one or two bins. In `lgb_comb` WC it spans p\*_D 0-1.0 GeV, falling smoothly from data/MC 0.22 (0-0.1 GeV) to
+0.76 (0.9-1.0 GeV); every 0.1 GeV bin has ≥ 49 data events (≥ 461 above 0.1 GeV) and a statistical error ≤ 3 % on
+data/MC, far below the 20 % of MERGE-20. With MC normalized to the data total, the bins below 0.6 GeV are 16-39 σ
+low (statistical only). Below 0.6 GeV are ≈ 23-25 % of the MC in WC (≈ 19-21 % in CC): e WC 10140 data vs 19793 MC,
+μ WC 5614 vs 11668; without a BDT cut 0.72-0.84. The 7-10 × factor applies to comb + hadB alone after the other groups
+are subtracted, and only below 0.3 GeV. Systematics (e.g. slow-track efficiency) are not included. The ntuples store
+the daughters of the ancestor B of the D (`D_<511|521>_<i>_daughterPDG`, 7 slots, `Recon_scripts/2_Reconstruction.py`)
+and `scripts/tools/bbbar_model.py` already sorts them into the classes of the BBbar model. **Options.** (a) split
+comb + hadB by the decay of the ancestor B of the D in p\*_D and nROE (model groups, multiplicity, leading final
+states with enrichment); (b) a data-driven p\*_D × nROE weight without looking for the cause; (c) the CC
+question first (sig+norm scale fitted with comb + hadB at 1.2-2.0 GeV). **Decision.** (a) (user). **Reason.** Know
+which decays MC overproduces before a correction is designed; the model groups map onto the tuning parameters.
+**Later.** Coded and tested 2026-12-07: `6_BBbkg_diagnostics.py --modes`; levels no cut and `lgb_comb` (blinding as
+before), per run; comb + hadB split (1) by the groups of `bbbar_model.CLASSES` merged into meas. hadronic, N1 excl.,
+N1 PYTHIA, N2 excl., N2 PYTHIA, SL r_SL, SL broad+gap, other, no B, and (2) by multiplicity (SL; hadronic 2-, 3-,
+4-, 5-, 6-body; 7+ = list full; PHOTOS photons not counted), in p\*_D, nROE, p\*_ℓ; final-state table of the window
+comb + hadB in p\*_D (0-0.3, 0.3-0.6, 0.6-1.2, 1.2-3 GeV) × nROE (0-6, 7-9, ≥ 10, all) with share, MC error and
+enrichment against p\*_D 1.2-3 GeV (top 25 per cell). Outputs `_modes.csv`, `_modes_mult.csv`, `_modes_cells.csv`,
+`_modes_summary.csv`, `_modes_mult_summary.csv`, `_modes_cells_summary.csv`, `.json`, US Letter PDF. 20 tests pass.
+The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
 ### B3-truth-run1: first run of the truth check (finding, analyst 2026-12-07, commit 7fd45fe; checked 2026-12-07)
 **Context/facts.** Run of B3-truth, levels no cut and `lgb_comb`, run1 + run2; counts equal the grid run

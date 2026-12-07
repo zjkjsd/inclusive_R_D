@@ -52,6 +52,13 @@ table of comb+hadB in the window (<tag>_truth_parents.csv); the grid p*_D x nROE
 depend on nROE at fixed p*_D?). Outputs <tag>_truth.csv, _truth_summary.csv, _truth_grid.csv, _truth_grid_summary.csv,
 _truth_parents.csv, .json, PDF.
 
+--modes mode (decision B3-modes, user 2026-12-07): which B decays make the soft D? Levels 'nocut' and 'comb', per run:
+the comb+hadB true D split by the decay of the ancestor B of the D (D_<511|521>_<i>_daughterPDG), (1) in the classes of
+the BBbar model (bbbar_model.classify_side, side 'D', merged into MODE_GROUPS) and (2) in multiplicity classes
+(MULT_CLASSES), in p*_D, nROE and p*_l; the table of final states of comb+hadB in the window per p*_D x nROE cell, with
+the enrichment against p*_D 1.2-3 GeV. Outputs <tag>_modes.csv, _modes_mult.csv, _modes_cells.csv, _modes_summary.csv,
+_modes_mult_summary.csv, _modes_cells_summary.csv, .json, PDF.
+
 Caveat: run1 e MC was partly used in the BDT training (docs/PART_A_SR_CUT.md, section 3.1), so its distributions
 after a BDT cut can be biased; the summary marks it.
 
@@ -66,6 +73,7 @@ Run (analyst):  python3 scripts/6_BBbkg_diagnostics.py [--runs run1 run2] [--cha
                 python3 scripts/6_BBbkg_diagnostics.py --inputs [--no-offres]
                 python3 scripts/6_BBbkg_diagnostics.py --grid
                 python3 scripts/6_BBbkg_diagnostics.py --truth
+                python3 scripts/6_BBbkg_diagnostics.py --modes
 Test (no ntuples): python3 scripts/tests/test_bbbar_diagnostics.py
 """
 import argparse
@@ -144,6 +152,23 @@ TRUTH_GRIDS = {'pD_x_nROE': ('D_CMS_p', PD_EDGES, 'B0_nROE_Tracks_my_mask', NROE
 TRUTH_VARS = ('D_CMS_p', 'B0_nROE_Tracks_my_mask', 'ell_CMS_p')
 PARENT_PD_EDGES = (0.0, 0.3, 0.6, 1.2, 3.0)
 CONT_SCALE_ALT = 1.15
+# --modes mode (B3-modes, user 2026-12-07): decay of the ancestor B of the true D of comb+hadB, in the classes of the
+# BBbar model (bbbar_model.classify_side, side 'D'; groups of bbbar_model.CLASSES, merged into MODE_GROUPS) and in
+# multiplicity classes (MULT_CLASSES: semileptonic, or hadronic with n daughters, PHOTOS photons not counted)
+MODE_GROUP_MAP = {'measured hadronic': 'meas. hadronic', 'N1 exclusive': 'N1 excl.', 'N1 PYTHIA same': 'N1 PYTHIA',
+                  'N1 PYTHIA other': 'N1 PYTHIA', 'N1 PYTHIA rest': 'N1 PYTHIA', 'N2 exclusive theta': 'N2 excl.',
+                  'N2 exclusive D_s': 'N2 excl.', 'N2 exclusive other': 'N2 excl.', 'N2 PYTHIA': 'N2 PYTHIA',
+                  'r_SL': 'SL r_SL', 'tau r_SL': 'SL r_SL', 'broad D** and tau': 'SL broad+gap',
+                  'gap eta': 'SL broad+gap', 'gap pipi': 'SL broad+gap', 'gap non-resonant': 'SL broad+gap',
+                  'other': 'other', 'no ancestor B': 'no B'}
+MODE_GROUPS = ('meas. hadronic', 'N1 excl.', 'N1 PYTHIA', 'N2 excl.', 'N2 PYTHIA', 'SL r_SL', 'SL broad+gap', 'other',
+               'no B')
+MULT_CLASSES = ('SL', 'had 2-body', 'had 3-body', 'had 4-body', 'had 5-body', 'had 6-body', 'had 7+ (list full)',
+                'no B')
+MODE_PD_EDGES = PARENT_PD_EDGES                                          # p*_D 0-0.3, 0.3-0.6, 0.6-1.2, 1.2-3
+MODE_NROE_EDGES = (-0.5, 6.5, 9.5, 14.5)                                  # nROE 0-6, 7-9, >= 10
+MODE_REF_CELL = ('1.2-3', 'all')                                          # reference cell of the enrichment
+MODE_TOP = 25                                                             # modes kept per cell in the summary
 GRID_KEY = ['run', 'channel', 'charge', 'level', 'grid']
 ALL_GRIDS = {**GRIDS, **TRUTH_GRIDS}
 # rule MERGE-20 (user, 2026-12-06, for every diagnostic): adjacent bins are merged until the statistical error of the
@@ -608,11 +633,16 @@ def add_grid_run_sum(t):
 
 
 class TruthAccumulator(Accumulator):
-    """1D histograms with the --truth labels (column 'truth_sample' of the MC frames)."""
+    """1D histograms with the labels of column col of the MC frames ('truth_sample': --truth; 'mode_sample',
+    'mult_sample': --modes)."""
+
+    def __init__(self, col='truth_sample', **kw):
+        super().__init__(**kw)
+        self.col = col
 
     def add(self, df, keys, weight=None, sample='data'):
-        if df is not None and len(df) and sample != 'data' and 'truth_sample' in df:
-            df = df.assign(sample=df['truth_sample'])
+        if df is not None and len(df) and sample != 'data' and self.col in df:
+            df = df.assign(sample=df[self.col])
         super().add(df, keys, weight, sample)
 
 
@@ -653,6 +683,139 @@ class ParentCounter:
                              ascending=[True] * 5 + [False]).reset_index(drop=True)
 
 
+_MODEL = {}
+
+
+def _model_table():
+    """bbbar_model.ModelTable, built once per process (decay file and PDG table of the repository)."""
+    if 'm' not in _MODEL:
+        import bbbar_model as bm
+        _MODEL['m'] = bm.ModelTable()
+    return _MODEL['m']
+
+
+def mode_labels(frame, model=None):
+    """--modes labels of an MC frame with column 'sample': (mode_sample, mult_sample, mode_key). For comb+hadB the
+    decay of the ancestor B of the D (bbbar_model.classify_side, side 'D'): 'comb+hadB|<MODE_GROUPS entry>',
+    'comb+hadB|<MULT_CLASSES entry>' and the final state as EvtGen names in canonical order (photons left out: PHOTOS
+    adds them; ' ...' when the 7 stored slots are full, so daughters may be missing). Other rows: the --inputs group
+    and an empty key."""
+    import bbbar_model as bm
+    import decay_table as dt
+    g = frame['sample'].map(input_group).to_numpy(dtype=object)
+    mode, mult = g.copy(), g.copy()
+    key = np.full(len(frame), '', dtype=object)
+    cb = np.flatnonzero(g == 'comb+hadB')
+    if not len(cb):
+        return mode, mult, key
+    model = model or _model_table()
+    dcols = [f'D_{b}_{i}_daughterPDG' for b in (511, 521) for i in range(dt.N_SLOTS)]
+    sub = frame.iloc[cb].reset_index(drop=True)
+    sub[dcols] = sub[dcols].fillna(dt.EMPTY)
+    res = bm.classify_side(sub, 'D', model, prefix='')
+    cls_ = res['m_class'].to_numpy(dtype=object)
+    grp = np.array([MODE_GROUP_MAP[bm.CLASSES[c][2]] for c in cls_], dtype=object)
+    sl = np.array([c.startswith('sl_') or c in ('py_sl', 'xu_lnu') for c in cls_])
+    nb = res['n_body'].to_numpy(dtype=int)
+    full = res['list_state'].to_numpy(dtype=int) > 0
+    mu = np.where(sl, 'SL', np.where(full | (nb >= 7), 'had 7+ (list full)',
+                                     np.char.add(np.char.add('had ', np.clip(nb, 2, 6).astype(str)), '-body')))
+    mu = mu.astype(object)
+    mu[cls_ == 'no_b'] = 'no B'
+    b_abs = res['b_abs'].to_numpy(dtype=int)
+    arr = np.full((len(sub), dt.N_SLOTS), dt.EMPTY, dtype=np.int64)
+    for b in (511, 521):
+        m = b_abs == b
+        if m.any():
+            arr[m] = sub.loc[:, [f'D_{b}_{i}_daughterPDG' for i in range(dt.N_SLOTS)]].to_numpy()[m].astype(np.int64)
+    arr[arr == dt.PHOTON] = dt.EMPTY
+    arr = dt.canonical_order(arr)
+    pdl = model.modes.pdl
+    uniq, inv = np.unique(np.column_stack([arr, full.astype(np.int64)]), axis=0, return_inverse=True)
+    names = np.array([(pdl.names(u[:-1]) or '(no B)') + (' ...' if u[-1] else '') for u in uniq], dtype=object)
+    mode[cb] = 'comb+hadB|' + grp
+    mult[cb] = 'comb+hadB|' + mu
+    key[cb] = names[np.ravel(inv)]
+    return mode, mult, key
+
+
+def _range_labels(x, edges):
+    e = np.asarray(edges, dtype=float)
+    k = np.searchsorted(e, np.clip(x, e[0], np.nextafter(e[-1], -np.inf)), side='right') - 1
+    labs = np.array([f'{e[i]:g}-{e[i + 1]:g}' for i in range(len(e) - 1)], dtype=object)
+    return labs[k]
+
+
+class ModeCounter:
+    """MC weight (and squared weight) of comb+hadB in the D_M window per (run, channel, charge, level, p*_D range,
+    nROE range, model group, final state of the ancestor B of the D): which B decays make the soft D."""
+
+    COLS = ['run', 'channel', 'charge', 'level', 'pD_range', 'nroe_range', 'group', 'mode', 'mc', 'mc2']
+
+    def __init__(self, pd_edges=MODE_PD_EDGES, nroe_edges=MODE_NROE_EDGES):
+        self.pd_edges, self.nroe_edges = pd_edges, nroe_edges
+        self.parts = []
+
+    def add(self, df, keys, weight=None, sample='data'):
+        if sample == 'data' or df is None or len(df) == 0 or 'mode_key' not in df:
+            return
+        d = df[df['mode_sample'].str.startswith('comb+hadB|')].query(D_INTERVALS[0][1])
+        if d.empty:
+            return
+        w = d[weight].to_numpy(dtype=float) if weight else np.ones(len(d))
+        f = pd.DataFrame({'pD_range': _range_labels(d['D_CMS_p'].to_numpy(dtype=float), self.pd_edges),
+                          'nroe_range': _range_labels(d['B0_nROE_Tracks_my_mask'].to_numpy(dtype=float),
+                                                      self.nroe_edges),
+                          'group': d['mode_sample'].str.split('|', n=1).str[1].to_numpy(),
+                          'mode': d['mode_key'].to_numpy(), 'mc': w, 'mc2': w * w})
+        f = f.groupby(['pD_range', 'nroe_range', 'group', 'mode'], as_index=False)[['mc', 'mc2']].sum()
+        for k_, v_ in zip(self.COLS[:4], keys):
+            f[k_] = v_
+        self.parts.append(f[self.COLS])
+
+    def table(self):
+        if not self.parts:
+            return pd.DataFrame(columns=self.COLS)
+        t = pd.concat(self.parts, ignore_index=True)
+        t = t.groupby(self.COLS[:-2], as_index=False)[['mc', 'mc2']].sum()
+        r = t[t['run'].isin(['run1', 'run2'])].groupby(self.COLS[1:-2], as_index=False)[['mc', 'mc2']].sum()
+        r.insert(0, 'run', 'all')
+        return pd.concat([t, r[self.COLS]], ignore_index=True)
+
+
+def mode_cells(tab, top=MODE_TOP, ref=MODE_REF_CELL):
+    """Summary of the ModeCounter table: per selection and cell (p*_D range x nROE range, plus nROE 'all') the share of
+    each model group and of the leading final states in comb+hadB, their MC error, and the enrichment = share in the
+    cell / share in the reference cell (p*_D 1.2-3 GeV, all nROE). Rows with mode '<group>' are group totals; the
+    final states are the top `top` per cell by MC weight."""
+    cols = ['run', 'channel', 'charge', 'level']
+    if tab.empty:
+        return pd.DataFrame()
+    t = tab.copy()
+    alln = t.groupby(cols + ['pD_range', 'group', 'mode'], as_index=False)[['mc', 'mc2']].sum()
+    alln['nroe_range'] = 'all'
+    t = pd.concat([t, alln[t.columns]], ignore_index=True)
+    grp = t.groupby(cols + ['pD_range', 'nroe_range', 'group'], as_index=False)[['mc', 'mc2']].sum()
+    grp['mode'] = '<group>'
+    out = []
+    for key, g in pd.concat([grp[t.columns], t], ignore_index=True).groupby(cols):
+        tot = g[g['mode'] == '<group>'].groupby(['pD_range', 'nroe_range'])['mc'].sum()
+        g = g.assign(cell_mc=g.set_index(['pD_range', 'nroe_range']).index.map(tot).to_numpy(dtype=float))
+        g['share'] = g['mc'] / g['cell_mc']
+        g['share_err'] = np.sqrt(g['mc2']) / g['cell_mc']
+        r = g[(g['pD_range'] == ref[0]) & (g['nroe_range'] == ref[1])].set_index(['group', 'mode'])['share']
+        g['ref_share'] = g.set_index(['group', 'mode']).index.map(r).to_numpy(dtype=float)
+        g['enrichment'] = g['share'] / g['ref_share']
+        g['is_group'] = g['mode'] == '<group>'
+        g = g.sort_values(['pD_range', 'nroe_range', 'is_group', 'mc'], ascending=[True, True, False, False])
+        out.append(pd.concat([g[g['is_group']],
+                              g[~g['is_group']].groupby(['pD_range', 'nroe_range']).head(top)]))
+    s = pd.concat(out, ignore_index=True)
+    s = s.sort_values(cols + ['pD_range', 'nroe_range', 'is_group', 'mc'],
+                      ascending=[True] * 6 + [False, False]).reset_index(drop=True)
+    return s.drop(columns='is_group')
+
+
 class MultiAccumulator:
     """Forwards add() to several accumulators."""
 
@@ -664,9 +827,10 @@ class MultiAccumulator:
             a.add(df, keys, weight=weight, sample=sample)
 
 
-def truth_shares(t, var='D_CMS_p'):
+def truth_shares(t, var='D_CMS_p', cats=D_PARENTS):
     """Per selection and bin of var merged by rule MERGE-20 (data vs all MC, on the run sum): data/MC, the share of
-    comb+hadB in the MC, and the share of each D parent in comb+hadB (and in sig+norm)."""
+    comb+hadB in the MC, and the share of each category (D parent; --modes: model group or multiplicity class) in
+    comb+hadB (and in sig+norm)."""
     rows = []
     q = t[t['variable'] == var]
     runs = set(q['run'])
@@ -698,7 +862,7 @@ def truth_shares(t, var='D_CMS_p'):
             row = dict(zip(KEY, key), variable=var, lo=e[j], hi=e[j + 1], data=D[j], mc=M[j], ratio=r[j],
                        ratio_err=er[j], low_stat=bool(rel_err(D[j], M[j], M2[j]) > MAX_REL_ERR),
                        cb_frac=CB[j] / M[j] if M[j] > 0 else np.nan, sn_frac=SN[j] / M[j] if M[j] > 0 else np.nan)
-            for par in D_PARENTS:
+            for par in cats:
                 row[f'cb_{par}'] = cb[par][j] / CB[j] if par in cb and CB[j] > 0 else 0.0
                 row[f'sn_{par}'] = sn[par][j] / SN[j] if par in sn and SN[j] > 0 else 0.0
             rows.append(row)
@@ -1417,6 +1581,143 @@ def make_pdf_truth(t, sh, sg, path, meta):
                     _heat_page(pdf, plt, panels[:9], f'{lv}, run1 + run2: window data/MC and R_trueD in p*_D x nROE')
 
 
+MODE_COLORS = dict(zip(MODE_GROUPS, ('#1f77b4', '#aec7e8', '#ff7f0e', '#2ca02c', '#98df8a', '#9467bd', '#c5b0d5',
+                                     '#8c564b', '#c7c7c7')))
+MULT_COLORS = dict(zip(MULT_CLASSES, ('#9467bd', '#08306b', '#2171b5', '#6baed6', '#fdae6b', '#e6550d', '#a63603',
+                                      '#c7c7c7')))
+OTHER_COLORS = {'sig+norm': '#d62728', 'continuum': '#e377c2', 'fakeD': '#17becf'}
+
+
+def _label_stack(ax, t, key, var, lab, cats, colors):
+    """Stacked MC of one --modes table (comb+hadB split into cats, the other groups pale) vs data, MERGE-20 bins."""
+    edges, _, [(dm, _, _)] = _merged_curves(t, [key], var)
+    q = _sel(t, **dict(zip(KEY, key)))
+    q = q[q['variable'] == var]
+    fine = table_edges(q)
+    g = [(int(np.searchsorted(fine, a_)), int(np.searchsorted(fine, b_))) for a_, b_ in zip(edges[:-1], edges[1:])]
+    width = np.diff(edges)
+    bottom = np.zeros(len(width))
+    mc = q[q['sample'] != 'data']
+    groups = [f'comb+hadB|{c}' for c in cats] + sorted(s for s in set(mc['sample']) if not s.startswith('comb+hadB|'))
+    for grp in groups:
+        y = np.zeros(len(fine) - 1)
+        hh = mc[mc['sample'] == grp].groupby('bin')['sumw'].sum()
+        y[hh.index.to_numpy(int)] = hh.to_numpy()
+        if y.sum() <= 0:
+            continue
+        y = apply_groups(y, g) / width
+        cat = grp.split('|', 1)[1] if grp.startswith('comb+hadB|') else None
+        ax.bar(edges[:-1], y, width=width, bottom=bottom, align='edge', lw=0,
+               color=colors.get(cat, '#bcbd22') if cat else OTHER_COLORS.get(grp.split('|')[0], '#bcbd22'),
+               alpha=1.0 if cat else 0.35, label=f'cb: {cat}' if cat else grp.split('|')[0])
+        bottom += y
+    ax.errorbar(0.5 * (edges[1:] + edges[:-1]), dm / width, xerr=0.5 * width, yerr=np.sqrt(dm) / width, fmt='k.',
+                ms=3, lw=0.7, label='data')
+    ax.set_xlabel(lab, fontsize=7)
+    ax.set_ylabel('entries / bin width', fontsize=6)
+    ax.tick_params(labelsize=6)
+    hs, ls = ax.get_legend_handles_labels()
+    uniq = dict(zip(ls, hs))
+    ax.legend(uniq.values(), uniq.keys(), fontsize=4)
+
+
+def _share_panel(ax, sh, key, var, lab, cats, colors, ylabel):
+    r = sh[(sh['variable'] == var)]
+    for k_, v_ in zip(KEY, key):
+        r = r[r[k_] == v_]
+    if r.empty:
+        ax.axis('off')
+        return
+    xs = 0.5 * (r['lo'] + r['hi']).to_numpy()
+    for c in cats:
+        if f'cb_{c}' in r and r[f'cb_{c}'].max() > 0.01:
+            ax.plot(xs, r[f'cb_{c}'], '.-', color=colors[c], lw=0.8, ms=3, label=c)
+    ax2 = ax.twinx()
+    ax2.errorbar(xs, r['ratio'], xerr=0.5 * (r['hi'] - r['lo']).to_numpy(), yerr=r['ratio_err'], fmt='k.', ms=2,
+                 lw=0.5, label='data/MC (right)')
+    ax2.tick_params(labelsize=5)
+    ax2.set_ylabel('data/MC', fontsize=6)
+    ax.set_xlabel(lab, fontsize=7)
+    ax.set_ylabel(ylabel, fontsize=6)
+    ax.set_ylim(0, None)
+    ax.legend(fontsize=4.5, loc='upper left')
+    ax2.legend(fontsize=4.5, loc='upper right')
+    ax.tick_params(labelsize=6)
+
+
+def mode_lines(cells, level='comb', cells_shown=(('0-0.3', 'all'), ('0.3-0.6', 'all'), ('0-0.3', '9.5-14.5'),
+                                                 ('0.3-0.6', '9.5-14.5'), ('1.2-3', 'all')), top=10):
+    """Text of the leading B decays of comb+hadB per cell (run sum)."""
+    lines = []
+    if cells is None or cells.empty:
+        return lines
+    c0 = cells[(cells['run'] == 'all') & (cells['level'] == level)]
+    for (ch, chg), g in c0.groupby(['channel', 'charge']):
+        for pr, nr in cells_shown:
+            h = g[(g['pD_range'] == pr) & (g['nroe_range'] == nr)]
+            if h.empty:
+                continue
+            lines.append(f'{ch} {chg} {level}: p*_D {pr} GeV, nROE {nr.replace("9.5-14.5", ">= 10")}: '
+                         f'comb+hadB MC {h["cell_mc"].iloc[0]:.0f}   (share, share in p*_D 1.2-3, enrichment)')
+            gg = h[h['mode'] == '<group>']
+            lines.append('   groups: ' + ', '.join(f'{a} {s:.2f} (x{e:.1f})' for a, s, e in
+                                                   zip(gg['group'], gg['share'], gg['enrichment'].fillna(np.inf))))
+            for _, r in h[h['mode'] != '<group>'].head(top).iterrows():
+                lines.append(f'   {r["share"]:.3f} ± {r["share_err"]:.3f}  ref {r["ref_share"]:.3f}  '
+                             f'x{r["enrichment"]:.1f}  [{r["group"]}] {r["mode"]}')
+    return lines
+
+
+def make_pdf_modes(tm, tu, shm, shu, cells, path, meta):
+    """Pages of the --modes mode: per channel x charge x level (run sum, D_M window) the MC with comb+hadB split by the
+    model group and by the multiplicity of the decay of the ancestor B of the D, against the data, the shares vs p*_D
+    and nROE, and the leading B decays in the soft-D cells."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_pdf import PdfPages
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    have = set(map(tuple, tm[KEY].drop_duplicates().to_numpy()))
+    lab = {v: VARIABLES[v][1] for v in TRUTH_VARS}
+    with PdfPages(path) as pdf:
+        head = [f'B3 B-decay-mode diagnostics ({meta["date"]}), MC before the tuning (PID x {MC_SCALE}); decision B3-modes',
+                f'levels: nocut (no BDT cut), comb ({meta["lgb_comb"]}); each -> BCS; blinding as the default mode',
+                'comb+hadB true D: decay of the ancestor B of the D (D_<511|521>_<i>_daughterPDG, 7 slots) in the classes',
+                '  of the BBbar model (bbbar_model.classify_side, side D) merged into: ' + ', '.join(MODE_GROUPS),
+                '  and in multiplicity classes: SL, or hadronic with n daughters (PHOTOS photons not counted; 7+ = list full)',
+                'rule MERGE-20: bins merged until data/MC is known to 20 % (run sum)',
+                'enrichment = share of a decay in a cell / its share at p*_D 1.2-3 GeV (all nROE)',
+                'full tables: _modes_summary.csv, _modes_mult_summary.csv, _modes_cells_summary.csv', '']
+        head += mode_lines(cells, 'comb') + [''] + mode_lines(cells, 'nocut')
+        _text_pages(pdf, plt, head, 'B3 B-decay-mode diagnostics')
+        for lv in ('comb', 'nocut'):
+            for chg in ('WC', 'CC'):
+                for ch in ('e', 'mu'):
+                    key = ('all', ch, chg, lv, 'win')
+                    if key not in have:
+                        continue
+                    fig = plt.figure(figsize=LETTER)
+                    axes = _grid(fig, f'{ch} {chg} {lv}, D_M window, run1 + run2: comb+hadB by decay of the B of the D')
+                    _label_stack(axes[0], tm, key, 'D_CMS_p', lab['D_CMS_p'], MODE_GROUPS, MODE_COLORS)
+                    _label_stack(axes[1], tm, key, 'B0_nROE_Tracks_my_mask', lab['B0_nROE_Tracks_my_mask'],
+                                 MODE_GROUPS, MODE_COLORS)
+                    _share_panel(axes[2], shm, key, 'D_CMS_p', lab['D_CMS_p'], MODE_GROUPS, MODE_COLORS,
+                                 'share of comb+hadB (MC)')
+                    _share_panel(axes[3], shm, key, 'B0_nROE_Tracks_my_mask', lab['B0_nROE_Tracks_my_mask'],
+                                 MODE_GROUPS, MODE_COLORS, 'share of comb+hadB (MC)')
+                    _label_stack(axes[4], tu, key, 'D_CMS_p', lab['D_CMS_p'], MULT_CLASSES, MULT_COLORS)
+                    _share_panel(axes[5], shu, key, 'D_CMS_p', lab['D_CMS_p'], MULT_CLASSES, MULT_COLORS,
+                                 'share of comb+hadB (MC)')
+                    if len(axes) > 6:
+                        _share_panel(axes[6], shu, key, 'B0_nROE_Tracks_my_mask', lab['B0_nROE_Tracks_my_mask'],
+                                     MULT_CLASSES, MULT_COLORS, 'share of comb+hadB (MC)')
+                        for ax in axes[7:]:
+                            ax.axis('off')
+                    fig.tight_layout(rect=(0, 0, 1, 0.97))
+                    pdf.savefig(fig)
+                    plt.close(fig)
+
+
 # ------------------------------------------------------------------------------------------------
 # loading (on the analyst's machine)
 # ------------------------------------------------------------------------------------------------
@@ -1436,7 +1737,7 @@ def _load_offres(path, tree, util, uproot):
 # loading (on the analyst's machine)
 # ------------------------------------------------------------------------------------------------
 def process_file(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_mc, inputs=False, offres=False,
-                 pid_run=None, grid=False, truth=False):
+                 pid_run=None, grid=False, truth=False, modes=False):
     """One file: load, BDT on every candidate, selections, histograms. run is the label ('offres' for the
     off-resonance samples), pid_run the run of the PID tables (default run); grid: levels 'nocut' and 'comb' only."""
     import bbbar_io as bio
@@ -1448,7 +1749,7 @@ def process_file(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_m
     df = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library='lgbm', model='multiclass', bcs=None)
     df = df.reset_index(drop=True)
     sel, keep = select_levels(df, util.lgb_tight, util.lgb_comb, inputs=inputs)
-    if grid or truth:
+    if grid or truth or modes:
         sel = {k: v for k, v in sel.items() if k in ('nocut', 'comb')}
     for lv, d in sel.items():
         keys = (run, ch, charge, lv)
@@ -1466,6 +1767,8 @@ def process_file(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_m
         frame = sample_labels(util.classify_mc_dict(d, ch, template=False))
         if truth:
             frame['truth_sample'] = truth_labels(frame)
+        if modes:
+            frame['mode_sample'], frame['mult_sample'], frame['mode_key'] = mode_labels(frame)
         acc.add(frame, keys, weight=W_COL, sample='mc')
     if not is_data:                       # MC bookkeeping of the veto (raw candidates); never for data
         k = f'{run}|{ch}|{charge}'
@@ -1487,19 +1790,25 @@ def main(argv=None):
     ap.add_argument('--no-offres', action='store_true', help='--inputs without the off-resonance samples')
     ap.add_argument('--grid', action='store_true', help='2D grid mode (decision B3-grid)')
     ap.add_argument('--truth', action='store_true', help='D-parent truth mode and p*_D x nROE grid (decision B3-truth)')
+    ap.add_argument('--modes', action='store_true', help='B-decay-mode truth mode (decision B3-modes)')
     ap.add_argument('--from-csv', default=None, metavar='TABLE.csv',
                     help='redo summary, ranking / transfer and PDF from a table CSV of this script (rule MERGE-20); '
                          'reads no ntuples')
     a = ap.parse_args(argv)
     if a.from_csv:
         return rederive(a.from_csv, a.no_plots)
-    if sum(map(bool, (a.grid, a.inputs, a.truth))) > 1:
-        ap.error('--grid, --inputs and --truth are separate modes')
+    if sum(map(bool, (a.grid, a.inputs, a.truth, a.modes))) > 1:
+        ap.error('--grid, --inputs, --truth and --modes are separate modes')
     import uproot
     import utilities as util
 
     tag = a.tag or f'{"+".join(a.charges)}_{"+".join(a.channels)}_{"+".join(a.runs)}'
-    if a.truth:
+    if a.modes:
+        tag += '_modes'
+        hv = {v: VARIABLES[v] for v in TRUTH_VARS}
+        acc = MultiAccumulator(hist=TruthAccumulator(col='mode_sample', variables=hv),
+                               mult=TruthAccumulator(col='mult_sample', variables=hv), cells=ModeCounter())
+    elif a.truth:
         tag += '_truth'
         acc = MultiAccumulator(hist=TruthAccumulator(variables={v: VARIABLES[v] for v in TRUTH_VARS}),
                                grid=GridAccumulator(grids=TRUTH_GRIDS), parents=ParentCounter())
@@ -1522,11 +1831,11 @@ def main(argv=None):
                 tree = f'B0_{ch}' if charge == 'CC' else f'B0_wc_{ch}'
                 print(f'[{run} {ch} {charge}] data {data_file}:{tree}')
                 process_file(data_file, tree, run, ch, charge, True, acc, util, uproot, veto_mc, inputs=a.inputs,
-                             grid=a.grid, truth=a.truth)
+                             grid=a.grid, truth=a.truth, modes=a.modes)
                 for i, p in enumerate(mc_files):
                     print(f'[{run} {ch} {charge}] MC {i + 1}/{len(mc_files)} {os.path.basename(p)}')
                     process_file(p, tree, run, ch, charge, False, acc, util, uproot, veto_mc, inputs=a.inputs,
-                                 grid=a.grid, truth=a.truth)
+                                 grid=a.grid, truth=a.truth, modes=a.modes)
     if a.inputs and not a.no_offres:
         for run in a.runs:
             od = os.path.join(a.samples_dir, 'Data', f'offres_{run}_luna_1.root')
@@ -1544,6 +1853,8 @@ def main(argv=None):
                                      offres=True, pid_run=run)
     if a.truth:
         return _write_truth(acc, tag, a, util, veto_mc, files)
+    if a.modes:
+        return _write_modes(acc, tag, a, util, veto_mc, files)
     t = acc.table()
     if a.grid:
         return _write_grid(t, tag, a, util, veto_mc, files)
@@ -1622,6 +1933,45 @@ def _derive_truth(t, tg, out, tag, meta, no_plots):
     return sh, sg
 
 
+def _write_modes(acc, tag, a, util, veto_mc, files):
+    """Outputs of the --modes mode: 1D tables by model group and by multiplicity, the cell table of B decays."""
+    out = os.path.join(ROOT, 'BBbkg_weights', f'bbbar_diagnostics_{tag}')
+    tm = acc.accs['hist'].table()
+    tu = acc.accs['mult'].table()
+    tc = acc.accs['cells'].table()
+    tm.to_csv(out + '.csv', index=False)
+    tu.to_csv(out + '_mult.csv', index=False)
+    tc.to_csv(out + '_cells.csv', index=False)
+    meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
+                decisions='docs/DECISIONS_LOG.md, B3-modes, B3-truth, MERGE-20 and SR-blind', mode='modes',
+                lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, mc_scale=MC_SCALE, mode_groups=list(MODE_GROUPS),
+                mode_group_map=MODE_GROUP_MAP, mult_classes=list(MULT_CLASSES),
+                pd_edges=list(MODE_PD_EDGES), nroe_edges=list(MODE_NROE_EDGES), ref_cell=list(MODE_REF_CELL),
+                d_intervals=dict(D_INTERVALS), max_files=a.max_files, merge_rule=MERGE_RULE,
+                mc_candidates_removed_by_blinding_veto=veto_mc, files=files)
+    with open(out + '.json', 'w') as f:
+        json.dump(meta, f, indent=1, allow_nan=False)
+    res = _derive_modes(tm, tu, tc, out, tag, meta, a.no_plots)
+    return (tm, tu, tc) + res
+
+
+def _derive_modes(tm, tu, tc, out, tag, meta, no_plots):
+    """Summaries and PDF of the --modes mode."""
+    shm = pd.concat([truth_shares(tm, v, MODE_GROUPS) for v in ('D_CMS_p', 'B0_nROE_Tracks_my_mask')],
+                    ignore_index=True)
+    shu = pd.concat([truth_shares(tu, v, MULT_CLASSES) for v in ('D_CMS_p', 'B0_nROE_Tracks_my_mask')],
+                    ignore_index=True)
+    cells = mode_cells(tc)
+    shm.to_csv(out + '_summary.csv', index=False)
+    shu.to_csv(out + '_mult_summary.csv', index=False)
+    cells.to_csv(out + '_cells_summary.csv', index=False)
+    if not no_plots and not shm.empty:
+        make_pdf_modes(tm, tu, shm, shu, cells, os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots',
+                                                             'bbbar_diagnostics', f'bbbar_diagnostics_{tag}.pdf'), meta)
+    print('\n'.join(mode_lines(cells, 'comb')))
+    return shm, shu, cells
+
+
 def _derive_grid(t, out, tag, meta, no_plots):
     """Summary, transfer table and PDF of the --grid mode from its table t."""
     s = grid_summary(t)
@@ -1669,7 +2019,7 @@ def rederive(path, no_plots=False):
     with open(out + '.json') as f:
         meta = json.load(f)
     meta.setdefault('mode', 'grid' if tag.endswith('_grid') else 'inputs' if tag.endswith('_inputs') else
-                    'truth' if tag.endswith('_truth') else 'default')
+                    'truth' if tag.endswith('_truth') else 'modes' if tag.endswith('_modes') else 'default')
     if meta['mode'] == 'inputs' and not meta.get('inputs'):
         meta['inputs'] = list(meta.get('variables', {}))
     meta['rederived'] = datetime.date.today().isoformat()
@@ -1678,7 +2028,15 @@ def rederive(path, no_plots=False):
     t = pd.read_csv(out + '.csv', keep_default_na=False, na_values=[''])
     for c in ('run', 'channel', 'charge', 'level', 'interval', 'sample'):
         t[c] = t[c].astype(str)
-    if meta['mode'] == 'truth':
+    if meta['mode'] == 'modes':
+        tu = pd.read_csv(out + '_mult.csv', keep_default_na=False, na_values=[''])
+        for c in ('run', 'channel', 'charge', 'level', 'interval', 'sample'):
+            tu[c] = tu[c].astype(str)
+        tc = pd.read_csv(out + '_cells.csv', keep_default_na=False, na_values=[''])
+        for c in ('run', 'channel', 'charge', 'level', 'pD_range', 'nroe_range', 'group', 'mode'):
+            tc[c] = tc[c].astype(str)
+        res = _derive_modes(t, tu, tc, out, tag, meta, no_plots)
+    elif meta['mode'] == 'truth':
         tg = pd.read_csv(out + '_grid.csv', keep_default_na=False, na_values=[''])
         for c in ('run', 'channel', 'charge', 'level', 'interval', 'sample', 'grid'):
             tg[c] = tg[c].astype(str)

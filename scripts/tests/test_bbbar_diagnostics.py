@@ -578,6 +578,117 @@ def test_truth_pipeline_and_pdf():
         assert len(sh2) == len(sh) and len(sg2) == len(sg)
 
 
+# ancestor-B daughter lists of the D side (slots 0-6, -1 empty): (b_abs, list, expected group, expected mult class)
+_B_LISTS = [
+    (511, [-411, 211], 'meas. hadronic', 'had 2-body'),                       # B0 -> D- pi+
+    (511, [-411, -11, 12, 22], 'SL r_SL', 'SL'),                              # B0 -> D- e+ nu (+ PHOTOS photon)
+    (511, [-411, 211, 211, -211, 111, 111, 211], 'N1 PYTHIA', 'had 7+ (list full)'),
+    (521, [-411, 211, 211, 111], None, 'had 4-body'),                         # B+ -> D- pi+ pi+ pi0
+    (0, [], 'no B', 'no B'),
+]
+
+
+def _with_b_lists(f, rng):
+    k = rng.integers(0, len(_B_LISTS), len(f))
+    for b in (511, 521):
+        for i in range(7):
+            f[f'D_{b}_{i}_daughterPDG'] = -1
+    for j, (b, lst, _, _) in enumerate(_B_LISTS):
+        m = k == j
+        for i, x in enumerate(lst):
+            f.loc[m, f'D_{b}_{i}_daughterPDG'] = x
+    f['B0_nROE_Tracks_my_mask'] = rng.poisson(6, len(f))
+    return f, k
+
+
+def test_mode_labels():
+    rng = np.random.default_rng(3)
+    f = pd.DataFrame(index=range(len(_B_LISTS) + 2))
+    f, _ = _with_b_lists(f, rng)
+    for b in (511, 521):
+        for i in range(7):
+            f[f'D_{b}_{i}_daughterPDG'] = -1
+    for j, (b, lst, _, _) in enumerate(_B_LISTS):
+        for i, x in enumerate(lst):
+            f.loc[j, f'D_{b}_{i}_daughterPDG'] = x
+    f.loc[len(_B_LISTS), 'D_511_0_daughterPDG'] = np.nan          # NaN slot: treated as empty
+    f['sample'] = ['bkg_combinatorial|B'] * len(_B_LISTS) + ['bkg_hadronicB_secondaryL|B', 'bkg_fakeD|qq']
+    mode, mult, key = D.mode_labels(f)
+    n = len(_B_LISTS)
+    for j, (_, _, g, m) in enumerate(_B_LISTS):
+        assert mult[j] == f'comb+hadB|{m}', (j, mult[j])
+        if g is not None:
+            assert mode[j] == f'comb+hadB|{g}', (j, mode[j])
+        assert mode[j].split('|')[1] in D.MODE_GROUPS and mult[j].split('|')[1] in D.MULT_CLASSES
+    assert key[0] == 'pi+ D-' and key[1] == 'e+ nu_e D-' and key[2].endswith(' ...') and key[4] == '(no B)'
+    assert mode[n] == 'comb+hadB|no B' and key[n] == '(no B)'
+    assert mode[n + 1] == mult[n + 1] == 'fakeD|qq' and key[n + 1] == ''
+    assert set(D.MODE_GROUP_MAP.values()) == set(D.MODE_GROUPS)
+
+
+def test_modes_pipeline_and_pdf():
+    import json
+    rng = np.random.default_rng(11)
+    util = _fake_util(rng)
+    frames = {}
+    for k, n in (('data', 600), ('mc', 2400)):
+        f = _with_inputs(_events(rng, n, k == 'data'), rng)
+        frames[k], _ = _with_b_lists(f, rng)
+    bio = importlib.import_module('bbbar_io')
+    old = bio._load
+    bio._load = lambda paths, tree, u, up: frames[paths[0]].copy()
+    try:
+        hv = {v: D.VARIABLES[v] for v in D.TRUTH_VARS}
+        acc = D.MultiAccumulator(hist=D.TruthAccumulator(col='mode_sample', variables=hv),
+                                 mult=D.TruthAccumulator(col='mult_sample', variables=hv), cells=D.ModeCounter())
+        veto = {}
+        for run in ('run1', 'run2'):
+            for chg, tree in (('CC', 'B0_e'), ('WC', 'B0_wc_e')):
+                D.process_file('data', tree, run, 'e', chg, True, acc, util, None, veto, modes=True)
+                D.process_file('mc', tree, run, 'e', chg, False, acc, util, None, veto, modes=True)
+    finally:
+        bio._load = old
+    tm, tu, tc = acc.accs['hist'].table(), acc.accs['mult'].table(), acc.accs['cells'].table()
+    assert set(tm['level']) == {'nocut', 'comb'}
+    assert {'comb+hadB|meas. hadronic', 'comb+hadB|SL r_SL', 'comb+hadB|no B'} <= set(tm['sample'])
+    assert {'comb+hadB|SL', 'comb+hadB|had 2-body', 'comb+hadB|had 7+ (list full)'} <= set(tu['sample'])
+    # both splits keep every MC entry
+    sel = lambda q: q[(q.variable == 'D_CMS_p') & (q.interval == 'win') & (q['sample'] != 'data')]
+    assert abs(sel(tm).sumw.sum() - sel(tu).sumw.sum()) < 1e-9
+    cbw = sel(tm)[sel(tm)['sample'].str.startswith('comb+hadB|')]
+    assert abs(cbw.sumw.sum() - tc.mc.sum()) < 1e-9                # cells: comb+hadB, window, all runs (+ 'all')
+    assert set(tc['run']) == {'run1', 'run2', 'all'}
+    shm = D.truth_shares(tm, 'D_CMS_p', D.MODE_GROUPS)
+    assert np.allclose(shm[[f'cb_{g}' for g in D.MODE_GROUPS]].sum(axis=1)[shm['cb_frac'] > 0], 1.0)
+    cells = D.mode_cells(tc)
+    grp = cells[cells['mode'] == '<group>']
+    assert np.allclose(grp.groupby(['run', 'channel', 'charge', 'level', 'pD_range', 'nroe_range'])['share'].sum(), 1)
+    ref = grp[(grp.pD_range == '1.2-3') & (grp.nroe_range == 'all')]
+    assert np.allclose(ref['enrichment'], 1.0)
+    assert (cells[cells['mode'] != '<group>'].groupby(['run', 'channel', 'charge', 'level', 'pD_range',
+                                                       'nroe_range']).size() <= D.MODE_TOP).all()
+    assert any('pi+ D-' in l for l in D.mode_lines(cells, 'comb'))
+    from pypdf import PdfReader
+    with tempfile.TemporaryDirectory() as tmp:
+        base = os.path.join(tmp, 'bbbar_diagnostics_X_modes')
+        tm.to_csv(base + '.csv', index=False)
+        tu.to_csv(base + '_mult.csv', index=False)
+        tc.to_csv(base + '_cells.csv', index=False)
+        with open(base + '.json', 'w') as fh:
+            json.dump(dict(mode='modes', date='2026-12-07', lgb_comb=D.LGB_COMB), fh)
+        old_root = D.ROOT
+        D.ROOT = tmp
+        try:
+            shm2, shu2, cells2 = D.rederive(base + '.csv', no_plots=False)
+        finally:
+            D.ROOT = old_root
+        assert len(cells2) == len(cells)
+        pdfp = os.path.join(tmp, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics', 'bbbar_diagnostics_X_modes.pdf')
+        pages = PdfReader(pdfp).pages
+        assert len(pages) >= 1 + 2 * 2                                  # text, (CC, WC) x level
+        assert all((round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792) for p in pages)
+
+
 def test_constants_match_utilities():
     """The fallback cut strings equal those of utilities.py (read as text: importing it needs the analysis env)."""
     txt = open(os.path.join(ROOT, 'scripts', 'tools', 'utilities.py')).read()

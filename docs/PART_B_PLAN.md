@@ -208,6 +208,10 @@ Until B3 has an answer, no data-fit value is read as physics.
   excess: comb + hadB is ≈ 75 % D directly from a B and ≈ 24 % D\*+ from a B at all p\*_D, D\*\* and ψ(3770) small.
   At fixed p\*_D, R_cb depends on nROE: it falls with nROE below 0.6 GeV (to ≈ 0 above nROE 10) and rises with nROE
   above 1.2 GeV. CC: sig+norm is 20-29 % of the window MC at 1.2-2.0 GeV, where CC data/MC lags WC.
+- **B-decay-mode check** (AGREED 2026-12-07, `DECISIONS_LOG.md`, B3-modes; coded and tested, analyst run next):
+  `python3 scripts/6_BBbkg_diagnostics.py --modes`: comb + hadB split by the decay of the ancestor B of the D
+  (BBbar-model groups; multiplicity) in p\*_D, nROE, p\*_ℓ; leading final states per p\*_D × nROE cell with their
+  enrichment against p\*_D 1.2-3 GeV. The deficit itself spans p\*_D 0-1.0 GeV, every 0.1 GeV bin known to ≤ 3 %.
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).
