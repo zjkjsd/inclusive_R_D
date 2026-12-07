@@ -1,0 +1,118 @@
+{
+ "written_by": "scripts/6_BBbkg_diagnostics.py",
+ "date": "2026-12-07",
+ "decisions": "docs/DECISIONS_LOG.md, B3-truth, B3-grid, MERGE-20 and SR-blind",
+ "mode": "truth",
+ "lgb_tight": "sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11",
+ "lgb_comb": "fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5",
+ "mc_scale": 0.25,
+ "d_parents": [
+  "B",
+  "D*+<-B",
+  "D*+<-other",
+  "D**",
+  "Ds**",
+  "psi(3770)",
+  "other",
+  "none"
+ ],
+ "parent_ids": {
+  "D_star_plus": 413,
+  "D_starstar": [
+   10411,
+   10421,
+   10413,
+   10423,
+   20413,
+   20423,
+   415,
+   425,
+   100411,
+   100421,
+   100413,
+   100423
+  ],
+  "Ds_starstar": [
+   10431,
+   20433,
+   10433,
+   435
+  ],
+  "psi3770": 30443,
+  "B": [
+   511,
+   521
+  ]
+ },
+ "grids": {
+  "pD_x_nROE": {
+   "x": "D_CMS_p",
+   "x_edges": [
+    0.0,
+    0.3,
+    0.6,
+    0.9,
+    1.2,
+    1.5,
+    1.8,
+    2.1,
+    2.5,
+    3.0
+   ],
+   "y": "B0_nROE_Tracks_my_mask",
+   "y_edges": [
+    -0.5,
+    3.5,
+    6.5,
+    9.5,
+    11.5,
+    13.5,
+    14.5
+   ]
+  }
+ },
+ "d_intervals": {
+  "win": "1.855 < D_M < 1.885",
+  "sb": "(D_M < 1.85) or (1.9 < D_M)",
+  "sbL_out": "D_M < 1.805",
+  "sbL_in": "1.805 <= D_M < 1.85",
+  "sbH_in": "1.9 < D_M < 1.935",
+  "sbH_out": "1.935 <= D_M"
+ },
+ "max_files": null,
+ "merge_rule": "MERGE-20 (user 2026-12-06): adjacent bins merged until the statistical error of the quantity shown is <= 0.2, decided on the run sum from the errors, never the values; same edges for run1/run2 and for curves shown together; the CSV keeps the fine bins; what stays above 0.2 is flagged low_stat",
+ "mc_candidates_removed_by_blinding_veto": {
+  "run1|e|CC": 1056483,
+  "run1|e|WC": 218657,
+  "run1|mu|CC": 760968,
+  "run1|mu|WC": 134494,
+  "run2|e|CC": 467477,
+  "run2|e|WC": 98915,
+  "run2|mu|CC": 351129,
+  "run2|mu|WC": 66173
+ },
+ "files": {
+  "run1": {
+   "data": "/home/belle/zhangboy/inclusive_R_D/Samples/Data/4S_run1_deimos_1.root",
+   "mc": [
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/ccbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/charged.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/ddbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/mixed.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/ssbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/uubar.root"
+   ]
+  },
+  "run2": {
+   "data": "/home/belle/zhangboy/inclusive_R_D/Samples/Data/4S_run2_deimos_1.root",
+   "mc": [
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/ccbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/charged.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/ddbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/mixed.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/ssbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/uubar.root"
+   ]
+  }
+ }
+}
