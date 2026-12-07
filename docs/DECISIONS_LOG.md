@@ -322,6 +322,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-inputs-run1 | first run of the BDT-input check | finding | analyst 2026-12-06; checked 2026-12-06 | 8 Tuning fit |
 | B3-grid | 2D grid check of the window deficit (fakeD_prob × p\*_D, × nROE), per run | AGREED; coded 2026-12-06 | user 2026-12-06 | 8 Tuning fit |
 | MERGE-20 | bins merged until the error of what is shown is ≤ 20 %, for every diagnostic | AGREED; applied 2026-12-06 | user 2026-12-06 | 8 Tuning fit |
+| B3-grid-run1 | first run of the grid check: the comb + hadB deficit is a p\*_D shape | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -1994,6 +1995,33 @@ background over-predicted by 25-50 %. A single comb + hadB scale will not do. **
 after the reconstruction. The off-resonance MC is also 4 × the data luminosity (MC × 0.25 confirmed). Off-resonance
 MC may be mis-modeled differently from on-resonance, since it has only continuum events. Cause of the run1/run2
 offset unknown. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-grid-run1: first run of the grid check (finding, analyst 2026-12-07, commit a505e14; checked 2026-12-07)
+**Context/facts.** Outputs `BBbkg_weights/bbbar_diagnostics_CC+WC_e+mu_run1+run2_grid*` (rule MERGE-20 applied by the
+script). Window and sideband counts equal those of the default run in every cell; sub-ranges sum to the sidebands.
+(1) **Fake-D transfer holds.** No cut, fakeD_prob > 0.8 (window 94-95 % fake D): window/sideband data/MC 1.023/1.011
+(e CC), 1.027/1.026 (e WC), 1.017/1.000 (μ CC), 1.023/1.020 (μ WC). Inside the sidebands data/MC rises from low to
+high D_M by ≈ 1-6 % (e.g. e CC no cut, fakeD_prob < 0.05: 1.02-1.03 in sbL, 1.09 in sbH; after `lgb_comb` 0.89-0.92
+vs 0.92-0.99); the sidebands are symmetric about the window, so a linear trend averages out. (2) **The fakeD_prob
+dependence is the p\*_D effect.** WC (no sig+norm; comb + hadB 50-85 % of the window): at fixed p\*_D, R_cb is the same
+in every fakeD_prob row and every combinatorial_prob row within ≈ 0.05 (e WC no cut, p\*_D 0.9-1.2 GeV: 0.80/0.78/
+0.79/0.78/0.84/0.77 for fakeD_prob 0-0.05 … 0.5-0.8), and nearly the same with and without `lgb_comb` (comb level ≈ 5 %
+lower). (3) **R_cb rises steeply with p\*_D**, the same in e and μ WC (comb level, fakeD_prob < 0.05): 0.14/0.10 (p\*_D
+< 0.3 GeV), 0.38/0.36 (0.3-0.6), 0.56/0.51, 0.73/0.72, 0.95/0.98 (1.2-1.5), 1.13/1.16, 1.39/1.46 (1.8-2.1), 1.33/1.32
+(> 2.1); errors 0.02-0.11. So the MC comb + hadB p\*_D spectrum is much softer than the data: about 7-10 × too many D
+below 0.3 GeV, 25-35 % too few above 1.5 GeV. In the WC window the MC mix hardly changes with p\*_D (comb + hadB
+≈ 0.68-0.74 of the MC below 1.5 GeV), so it is a shape, not a composition effect. (4) **CC:** R_cb is lower than in WC
+at 0.6-1.8 GeV (e 0.42-0.85 vs 0.56-1.13), where sig+norm is 15-44 % of the true D; R_trueD (one factor for all true
+D) is 0.22 → 1.10 (e), 0.25 → 1.07 (μ). Either sig+norm is also over-predicted at mid p\*_D, or CC comb + hadB (with
+its charm-origin leptons) differs from WC; these tables cannot tell. (5) **nROE:** R_cb falls with nROE (e WC no cut,
+fakeD_prob < 0.05: 1.05 at 0-3 tracks → 0.43 ± 0.18 at ≥ 14) and still depends on fakeD_prob at fixed nROE; nROE and
+p\*_D are correlated (soft D come with busier events), so these tables cannot say whether nROE is a separate effect.
+(6) **Runs:** run2 − run1 ≈ +0.02-0.03 in window data/MC and R_fD, no shape difference in R_cb (mean pull < 1): the
+run offset is a normalization. (7) 'other' (fake ℓ, fake tracks, other) is 4-6 % of the window MC, 2 % of the
+sidebands: too small to matter. **Abnormal, raised:** a factor 7-10 over-prediction of soft D (p\*_D < 0.3 GeV) in
+the comb + hadB background is far beyond a usual generator tuning; a technical cause (truth matching, a soft-track
+or vertexing difference, MC weights) is not excluded. The ntuples carry `D_genMotherPDG` and `D_genGMPDG`, so the
+soft D can be traced to their parents. **Decision.** None yet; next point with the user. **Now in:** PART_B_PLAN.md, 5.
 
 ### MERGE-20: merge bins until the error is at most 20 % (AGREED, user 2026-12-06; standing rule)
 **Context/facts.** User (2026-12-06): when error bars exceed about 20 %, bins should be wider; otherwise the noise is

@@ -194,6 +194,12 @@ Until B3 has an answer, no data-fit value is read as physics.
   are merged until the error of what is shown is ≤ 20 %, decided from the errors on the run sum, the CSV keeps the fine
   bins, what stays above 20 % is flagged. The committed B3 outputs were re-derived under it (`--from-csv`); the
   conclusions stand.
+- **Grid check, first run** (analyst 2026-12-07; `DECISIONS_LOG.md`, B3-grid-run1). Fake D transfer from sidebands to
+  window within 0-2 %. The comb + hadB deficit is a p\*_D shape: in WC, R_cb at fixed p\*_D does not depend on
+  fakeD_prob or combinatorial_prob and rises from ≈ 0.1-0.15 below 0.3 GeV to ≈ 1.0 at 1.2-1.5 GeV and 1.3-1.5 above
+  1.8 GeV, in e and μ alike, with and without `lgb_comb`. The size (7-10 × too many soft D in MC) is raised as
+  abnormal. CC also needs a lower sig+norm or a different comb + hadB at mid p\*_D. nROE vs p\*_D not separated yet.
+  run2 vs run1: normalization only.
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).
