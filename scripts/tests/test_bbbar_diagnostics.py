@@ -673,7 +673,7 @@ def test_modes_pipeline_and_pdf():
         base = os.path.join(tmp, 'bbbar_diagnostics_X_modes')
         tm.to_csv(base + '.csv', index=False)
         tu.to_csv(base + '_mult.csv', index=False)
-        tc.to_csv(base + '_cells.csv', index=False)
+        tc.to_csv(base + '_cells.csv.gz', index=False)
         with open(base + '.json', 'w') as fh:
             json.dump(dict(mode='modes', date='2026-12-07', lgb_comb=D.LGB_COMB), fh)
         old_root = D.ROOT

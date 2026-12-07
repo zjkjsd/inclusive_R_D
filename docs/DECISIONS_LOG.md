@@ -326,6 +326,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-truth | D-parent truth breakdown of the soft D and a p\*_D × nROE grid | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
 | B3-truth-run1 | first truth run: no D parent isolates the soft D; nROE is a second, independent effect | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
 | B3-modes | soft D split by the decay of the ancestor B (BBbar-model groups, multiplicity) | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
+| B3-modes-run1 | first mode run: the soft D come from many-body PYTHIA decays; no single mode | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2016,6 +2017,24 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
+### B3-modes-run1: first run of the B-decay-mode check (finding, analyst 2026-12-07, commit bcf4b98; checked 2026-12-07)
+**Context/facts.** Run of B3-modes, run1 + run2; `_modes_cells.csv` (130 MB) not committed, the checks below use the
+summaries (`_modes_summary.csv`, `_modes_mult_summary.csv`, `_modes_cells_summary.csv`). **Findings** (`lgb_comb`,
+window, comb + hadB). (1) *Model groups.* Below p\*_D = 0.3 GeV ≈ 95 % of comb + hadB are PYTHIA decays (WC: N1 PYTHIA
+≈ 60-64 %, N2 PYTHIA ≈ 28-32 %; CC: ≈ 42-47 % each); measured exclusive decays are ≤ 3 %. With rising p\*_D the
+measured hadronic share grows (≈ 17 % at 1 GeV, ≈ 55 % above 1.6 GeV; leading modes B → D D_s(\*), D D_s0\*) and the
+PYTHIA share falls; data/MC follows the same trend. Semileptonic ≤ 2 % below 0.6 GeV. (2) *Multiplicity.* Below
+0.3 GeV ≈ 75 % of the D come from B decays with ≥ 5 daughters (≈ 30-37 % with a full 7-slot list) and ≤ 1 % from
+2-body decays; above 1.5 GeV ≈ 45-60 % are 2-body. (3) *No single mode.* The 25 leading final states hold only
+≈ 5 % of comb + hadB below 0.3 GeV (≈ 9 % at 0.3-0.6, 33 % at 1.2-3 GeV): the soft D come from a very wide set of
+many-body PYTHIA decays (e.g. D D̄ K(\*) + light mesons, Λ_c pairs). (4) *Normalizations alone do not fit.* A rough
+check (scale factors per group, or per multiplicity class, fitted to data/MC in p\*_D; other groups free in one
+factor; statistical errors only) gives χ²/ndf ≈ 3-15 and pins every PYTHIA scale at 0, which is unphysical: the
+mismatch is a shape (the p\*_D spectrum or the multiplicity of PYTHIA decays), not a rate. The model already has a
+shape parameter for this, the PYTHIA multiplicity slope a (exp(a n), BBBAR_MODEL.md, 6.7). **Interpretation
+(not shown).** MC makes too many many-body B → D X decays with a soft D, or makes their D too soft; this would also
+give the nROE dependence of B3-truth-run1. **Now in:** PART_B_PLAN.md, 5.
+
 ### B3-modes: which B decays make the soft D? (AGREED, user 2026-12-07)
 **Context/facts.** B3-truth-run1: no D parent carries the soft-D excess, and at fixed p\*_D R_cb depends on nROE.
 Size of the effect (user question, 2026-12-07; `_truth_summary.csv`, run sum, window, all MC): the deficit is not
@@ -2036,7 +2055,7 @@ before), per run; comb + hadB split (1) by the groups of `bbbar_model.CLASSES` m
 N1 PYTHIA, N2 excl., N2 PYTHIA, SL r_SL, SL broad+gap, other, no B, and (2) by multiplicity (SL; hadronic 2-, 3-,
 4-, 5-, 6-body; 7+ = list full; PHOTOS photons not counted), in p\*_D, nROE, p\*_ℓ; final-state table of the window
 comb + hadB in p\*_D (0-0.3, 0.3-0.6, 0.6-1.2, 1.2-3 GeV) × nROE (0-6, 7-9, ≥ 10, all) with share, MC error and
-enrichment against p\*_D 1.2-3 GeV (top 25 per cell). Outputs `_modes.csv`, `_modes_mult.csv`, `_modes_cells.csv`,
+enrichment against p\*_D 1.2-3 GeV (top 25 per cell). Outputs `_modes.csv`, `_modes_mult.csv`, `_modes_cells.csv` (since 2026-12-07 `_modes_cells.csv.gz`: the plain file of the first run was 130 MB, above GitHub's 100 MB),
 `_modes_summary.csv`, `_modes_mult_summary.csv`, `_modes_cells_summary.csv`, `.json`, US Letter PDF. 20 tests pass.
 The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 

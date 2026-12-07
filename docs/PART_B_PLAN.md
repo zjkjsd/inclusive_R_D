@@ -212,6 +212,9 @@ Until B3 has an answer, no data-fit value is read as physics.
   `python3 scripts/6_BBbkg_diagnostics.py --modes`: comb + hadB split by the decay of the ancestor B of the D
   (BBbar-model groups; multiplicity) in p\*_D, nROE, p\*_ℓ; leading final states per p\*_D × nROE cell with their
   enrichment against p\*_D 1.2-3 GeV. The deficit itself spans p\*_D 0-1.0 GeV, every 0.1 GeV bin known to ≤ 3 %.
+- **B-decay-mode check, first run** (analyst 2026-12-07; `DECISIONS_LOG.md`, B3-modes-run1). Below p\*_D = 0.3 GeV
+  ≈ 95 % of comb + hadB are PYTHIA decays and ≈ 75 % have ≥ 5 daughters; no final state carries more than 0.3 %.
+  Class normalizations alone do not fit the p\*_D shape; the PYTHIA multiplicity slope a is the model's handle.
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).

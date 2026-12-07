@@ -56,7 +56,7 @@ _truth_parents.csv, .json, PDF.
 the comb+hadB true D split by the decay of the ancestor B of the D (D_<511|521>_<i>_daughterPDG), (1) in the classes of
 the BBbar model (bbbar_model.classify_side, side 'D', merged into MODE_GROUPS) and (2) in multiplicity classes
 (MULT_CLASSES), in p*_D, nROE and p*_l; the table of final states of comb+hadB in the window per p*_D x nROE cell, with
-the enrichment against p*_D 1.2-3 GeV. Outputs <tag>_modes.csv, _modes_mult.csv, _modes_cells.csv, _modes_summary.csv,
+the enrichment against p*_D 1.2-3 GeV. Outputs <tag>_modes.csv, _modes_mult.csv, _modes_cells.csv.gz (gzip), _modes_summary.csv,
 _modes_mult_summary.csv, _modes_cells_summary.csv, .json, PDF.
 
 Caveat: run1 e MC was partly used in the BDT training (docs/PART_A_SR_CUT.md, section 3.1), so its distributions
@@ -1941,7 +1941,7 @@ def _write_modes(acc, tag, a, util, veto_mc, files):
     tc = acc.accs['cells'].table()
     tm.to_csv(out + '.csv', index=False)
     tu.to_csv(out + '_mult.csv', index=False)
-    tc.to_csv(out + '_cells.csv', index=False)
+    tc.to_csv(out + '_cells.csv.gz', index=False)          # gzip: the plain CSV exceeds GitHub's 100 MB limit
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
                 decisions='docs/DECISIONS_LOG.md, B3-modes, B3-truth, MERGE-20 and SR-blind', mode='modes',
                 lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, mc_scale=MC_SCALE, mode_groups=list(MODE_GROUPS),
@@ -2032,7 +2032,8 @@ def rederive(path, no_plots=False):
         tu = pd.read_csv(out + '_mult.csv', keep_default_na=False, na_values=[''])
         for c in ('run', 'channel', 'charge', 'level', 'interval', 'sample'):
             tu[c] = tu[c].astype(str)
-        tc = pd.read_csv(out + '_cells.csv', keep_default_na=False, na_values=[''])
+        cpath = out + '_cells.csv.gz' if os.path.exists(out + '_cells.csv.gz') else out + '_cells.csv'
+        tc = pd.read_csv(cpath, keep_default_na=False, na_values=[''])
         for c in ('run', 'channel', 'charge', 'level', 'pD_range', 'nroe_range', 'group', 'mode'):
             tc[c] = tc[c].astype(str)
         res = _derive_modes(t, tu, tc, out, tag, meta, no_plots)
