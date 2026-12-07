@@ -330,6 +330,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-slope-a | can the PYTHIA multiplicity slope a (with N1/N2) make the soft-D shape? no | finding | user 2026-12-07 (option a); done 2026-12-07 | 8 Tuning fit |
 | OUT-SLIM | script 6 writes only the necessary outputs; derived tables only on request | DONE | user 2026-12-07 | 8 Tuning fit |
 | B3-cands | candidates per event and data/MC before the BCS: does candidate selection make the soft-D deficit? | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
+| B3-cands-run1 | first candidate run: neither the BCS nor the candidate count makes the soft-D deficit | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2019,6 +2020,21 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-cands-run1: first run of the candidate check (finding, analyst 2026-12-07, commit 4da1f45; checked 2026-12-07)
+**Context/facts.** Run of B3-cands, run1 + run2; derived tables redone here (`--from-csv --summaries`, not
+committed). BCS totals equal the earlier runs (e.g. `lgb_comb` e CC window 107758 / 138727.4). **Findings.**
+(1) *Few extra candidates.* With `lgb_comb` an event has on average 1.01-1.06 candidates (all candidates / BCS ≈ 1.02
+in the window), without a BDT cut 1.03-1.31 (≈ 1.12). (2) *BCS is not the cause.* Data/MC of all candidates equals
+that of the BCS candidate in every p\*_D and nROE bin: double ratio 1.00 within ≈ 1-3 % (e.g. `lgb_comb` e WC,
+p\*_D 0-0.1 GeV: 0.218 ± 0.026 BCS, 0.221 ± 0.026 all; 0.1-0.2: 0.279 / 0.279). (3) *Candidate count agrees.* The
+mean number of candidates per event in data equals MC to ≤ 1 % at every p\*_D and nROE (e.g. 0.992-1.003 in
+p\*_D for `lgb_comb` e CC; worst 0.94 ± 0.01 in the last nROE bin, μ WC, `lgb_comb`). **Conclusion.** The soft-D
+deficit is in the event yield after the reconstruction and the offline cut, not in the candidate count or the BCS.
+It is milder without a BDT cut (data/MC 0.36-0.56 at p\*_D 0-0.1 GeV) than with `lgb_comb` (0.22-0.29). Remaining
+technical suspects: the offline cut (`B0_roeMbc_my_mask` > 5, − 4 < `B0_roeDeltae_my_mask` < 1, `B0_dr` < 0.1,
+`ell_p` < 4; `utilities.offline_cut`) and the reconstruction cuts (D vertex `vtxReChi2` < 13, track PID and momentum
+cuts, `Recon_scripts/2_Reconstruction.py`). **Now in:** PART_B_PLAN.md, 5.
 
 ### B3-cands: does the candidate selection make the soft-D deficit? (AGREED, user 2026-12-07)
 **Context/facts.** B3-slope-a: a factor ≈ 10 in p\*_D inside the PYTHIA soft D cannot come from the multiplicity
