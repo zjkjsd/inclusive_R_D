@@ -339,6 +339,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-pD | p\*_D correction: a D-side parameter on the PYTHIA classes in reconstructed `D_CMS_p` (A′) | AGREED 2026-12-08; to code | user 2026-12-08 | 8 Tuning fit |
 | B4-target | tuning target: 3D (p\*_D, p\*_ℓ, cosθ\*_Dℓ), coarse bins; MissM2 × p_D_l as check (T1) | AGREED 2026-12-08; binning next | user 2026-12-08 | 8 Tuning fit |
 | B4-binning | 3D target binning: fixed physics edges shared by all regions and intervals (B3) | AGREED 2026-12-08; to code | user 2026-12-08 | 8 Tuning fit |
+| B4-pD-form | form of the p\*_D parameter: w = 1 − A exp(−p\*_D / p₀), normalized (F2); free bins as form cross-check | AGREED 2026-12-08; to code | user 2026-12-08 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2028,6 +2029,18 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-pD-form: functional form of the p\*_D parameter (AGREED, user 2026-12-08)
+**Context/facts.** B4-pD (A′). Data/MC (`lgb_comb`, WC, all components) rises from 0.22 at p\*_D 0-0.1 GeV to ≈ 1 at
+1.1-1.3 GeV and above 1 beyond; R_cb (comb+hadB alone) ≈ 0.1 below 0.3 GeV (B3-truth-run1). The parameter acts on
+the B that made the D, PYTHIA cells only (`n1_py_*`, `n2_py`, `n2_ds_py`; not the ℓ-side B, unlike a). Design rule:
+few smooth parameters, not free bins (BBBAR_MODEL.md, 1.5). **Options.** (F1) exp(b p\*_D), normalized (one
+parameter; cannot both suppress the soft region by 3-10 and stay flat above ≈ 1 GeV); (F2) w = 1 − A exp(−p\*_D / p₀),
+normalized (A amplitude, 0 = no change, < 1 keeps w > 0; p₀ scale, expected ≈ 0.3-0.6 GeV); (F3) free weights in the
+8 p\*_D target bins (7 after normalization). **Decision.** (F2) nominal, (F3) as the cross-check for the systematic
+of the form (user). **Reason.** Matches "PYTHIA makes too many soft D": acts at low p\*_D, constant above; the
+normalization gives the rise above 1 at high p\*_D. Normalization: next point. **Now in:** PART_B_PLAN.md, 5;
+BBBAR_MODEL.md, 6.14.
 
 ### B4-binning: binning of the 3D tuning target (AGREED, user 2026-12-08)
 **Context/facts** (committed tables, `lgb_comb`, run1 + run2, data). Region sizes (D_M window): e CC 108 k, e WC 67 k,

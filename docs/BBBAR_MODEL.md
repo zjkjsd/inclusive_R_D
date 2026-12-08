@@ -63,7 +63,7 @@ fluctuations) on the joint e + μ setup (point M6.3; `BBbkg_weights/bbbar_tuning
 | s_gap (`s_gap`) | gap decay shape: phase space (0) to resonant (1) | `sl_gap_eta`, `sl_gap_pipi` | 0 ± 1 | −0.052 … 1.145 | 0.095 | Belle II resonant gap model (toy maps) | DONE (M3) | 6.12 |
 | charmless, X_uℓν, X_s, D_s(\*)Kℓν | fixed weights, no parameter | `charmless_*`, `xu_lnu`, `sl_dsk`, ... | fixed | – | – | – | DONE | 6.13 |
 | FF, lineshape | not a BBbar parameter: global HAMMER + MCAmbulance weights at B10 | every SL B decay | – | – | – | point 4.8 | AGREED | 6.14 |
-| p\*_D shape | D momentum shape of PYTHIA decays, in reconstructed `D_CMS_p` (B4-pD, A′) | `*_py` | free | – | – | – | AGREED 2026-12-08, to code | 6.14 |
+| p\*_D shape (A, p₀) | soft-D suppression 1 − A exp(−p\*_D/p₀) of D-side PYTHIA decays, reconstructed `D_CMS_p` (B4-pD, B4-pD-form) | `*_py` | free | – | – | – | AGREED 2026-12-08, to code | 6.14 |
 
 Values in code: `PARAMETERS` and `MVN_PRIOR` in `scripts/tools/bbbar_model.py`; fit ranges:
 `physical_limits` in `scripts/tools/bbbar_fit.py`. Fit normalizations of the other components (fakeD,
@@ -1020,8 +1020,9 @@ the toys (section 5.5).
   so the consistent rule weights every SL decay of the event. Generator models per line and HAMMER targets:
   `REFERENCES.md`; SR to-do: `PART_B_PLAN.md`.
 - **p\*_D shape** of PYTHIA decays (AGREED 2026-12-08, B4-pD; record: DECISIONS_LOG.md, B4-pD): a D-side parameter on
-  the PYTHIA classes as a function of the reconstructed `D_CMS_p` (true D only); form and normalization open
-  (a is normalized at generator level). To move into section 6 when coded.
+  the D-side PYTHIA cells as a function of the reconstructed `D_CMS_p` (true D only); form w = 1 − A exp(−p\*_D / p₀)
+  (B4-pD-form; free p\*_D bins as the form cross-check); normalization open (a is normalized at generator level).
+  To move into section 6 when coded.
 - **Fit normalizations** (fakeD free per region and channel, continuum and fakeTracks with priors): `BBBAR_FIT.md`.
 
 ### 6.15 Sizes: first-order yield changes (M2, comb + hadB, % of each region's yield)

@@ -240,7 +240,9 @@ Until B3 has an answer, no data-fit value is read as physics.
 - **Tuning target** (AGREED 2026-12-08, B4-target): 3D (p\*_D, p\*_ℓ, `B0_CMS_cos_angle_0_1`), coarse bins; MissM2 ×
   p_D_l as check. Open for the next processing: the angle as a BDT input (`NEXT_REPROCESSING.md`, 2026-12-08).
 - **Target binning** (AGREED 2026-12-08, B4-binning): fixed edges shared by all regions and intervals (p\*_D 8, p\*_ℓ ≈ 6,
-  cosθ\* 4). Next: functional form of the p\*_D parameter.
+  cosθ\* 4).
+- **p\*_D form** (AGREED 2026-12-08, B4-pD-form): 1 − A exp(−p\*_D / p₀), normalized; free bins as cross-check. Next:
+  normalization.
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).
