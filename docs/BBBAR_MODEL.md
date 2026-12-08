@@ -1020,8 +1020,8 @@ the toys (section 5.5).
   so the consistent rule weights every SL decay of the event. Generator models per line and HAMMER targets:
   `REFERENCES.md`; SR to-do: `PART_B_PLAN.md`.
 - **p\*_D shape** of PYTHIA decays (AGREED 2026-12-08, B4-pD; record: DECISIONS_LOG.md, B4-pD): a D-side parameter on
-  the PYTHIA classes as a function of the reconstructed `D_CMS_p` (true D only), rate-conserving within the class
-  over the selected events (as a); form and binning with the tuning target. To move into section 6 when coded.
+  the PYTHIA classes as a function of the reconstructed `D_CMS_p` (true D only); form and normalization open
+  (a is normalized at generator level). To move into section 6 when coded.
 - **Fit normalizations** (fakeD free per region and channel, continuum and fakeTracks with priors): `BBBAR_FIT.md`.
 
 ### 6.15 Sizes: first-order yield changes (M2, comb + hadB, % of each region's yield)

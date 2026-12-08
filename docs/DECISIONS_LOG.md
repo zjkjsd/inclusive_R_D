@@ -2070,8 +2070,9 @@ reconstructed D_M, no ROE information; so (MissM2, p_D_l) are functions of p\*_D
 (A′) the same, in the reconstructed `D_CMS_p` (true D only, resolution a few MeV; the CMS differs from the B frame by
 the B motion, ≈ 0.34 GeV); (B) a data-driven weight in reconstructed p\*_D; (C) no parameter, p\*_D only in the
 target. **Decision.** (A′) (user). **Reason.** Tied to the truth class of one decay step (transfers to the SR), fitted
-with the other parameters (no double counting), no new branch. Rate conservation within a class is approximate: the
-normalization average is over the selected events (as for a). A lepton-side analogue in `ell_CMS_p` only if the
+with the other parameters (no double counting), no new branch. Normalization within a class: open (correction
+2026-12-08: a is normalized at generator level, `Samples/dec/bbbar_model_norms.json`, not over selected events as
+first written here; a p\*_D spectrum per cell at generator level does not exist yet). A lepton-side analogue in `ell_CMS_p` only if the
 tuning needs it (p\*_ℓ slope +0.07 to +0.20 /GeV vs p\*_D +0.36 to +0.70, B3-run1). Functional form and binning:
 with the tuning target (next point). **Now in:** PART_B_PLAN.md, 5; BBBAR_MODEL.md, 6.14.
 
