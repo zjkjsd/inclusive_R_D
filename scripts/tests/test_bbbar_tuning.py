@@ -37,7 +37,13 @@ def _samples(n_comb=3000, n_hadb=800):
     for ch in s:
         for r in s[ch]:
             for df in s[ch][r].values():
-                df[bio.ROE] = np.random.default_rng(len(df)).poisson(8, len(df))
+                rng = np.random.default_rng(len(df))
+                df[bio.ROE] = rng.poisson(8, len(df))
+                # 3D-target axes (B4-target): p*_D + p*_l = p_D_l, an angle; muons from ~0.4 GeV, electrons ~0.2
+                pdl = np.clip(df[bio.PDL].to_numpy(dtype=float), 0.5, 4.0)
+                df[bio.PD3] = np.clip(rng.uniform(0.02, 0.6, len(df)) * pdl, 0.0, 2.4)
+                df[bio.PL3] = np.clip(pdl - df[bio.PD3], 0.25 if ch == 'e' else 0.45, 2.45)
+                df[bio.COS3] = np.clip(rng.normal(0.1, 0.6, len(df)), -1, 1)
     return s
 
 
@@ -48,7 +54,7 @@ def _data(samples, seed=5):
     for ch, by_r in samples.items():
         out[ch] = {}
         for r, s in by_r.items():
-            fr = [df[list(bio.LOAD_COLUMNS)] for df in s.values() if df is not None and len(df)]
+            fr = [df[[c for c in bio.LOAD_COLUMNS if c in df]] for df in s.values() if df is not None and len(df)]
             d = pd.concat(fr, ignore_index=True)
             out[ch][r] = d[rng.random(len(d)) < 0.25].reset_index(drop=True)
     return out
@@ -318,7 +324,7 @@ def test_tuning_dry_run():
     assert abs(doc['closure']['deviance_at_start']) < 1e-12
     assert doc['status']['usable'] and doc['status']['reasons'] == [] and doc['config']['covariance_valid']
     assert 'at_limit' in doc['parameters']['theta'] and isinstance(doc['status']['at_limit'], list)
-    assert set(doc['parameters']) >= set(bm.PARAMETERS)
+    assert set(doc['parameters']) >= set(bm.PARAMETERS) - {'pd_p0'}           # pd_p0 fixed by default (B4-code)
     assert doc['config']['joint_channels'] and doc['config']['channels'] == ['e', 'mu']
     for n in ('r_SL', 'theta_qq_CC-comb_e', 'theta_fakeTracks_mu'):
         v = doc['parameters'][n]
@@ -412,3 +418,57 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+def test_kinematic_3d_target():
+    """B4-target / B4-binning (2026-12-08): the 3D fit model's fixed edges (p*_D, p*_l with the per-channel lower
+    edge from the 0.1 % quantile rule, cos theta*), the same in every region and D_M interval; the SR keeps
+    kinematic-2d; the p*_D parameter pd_A is recovered from an Asimov 3D histogram; the run writes the fit and the
+    MissM2 x p_D_l check (not fitted), pd_p0 fixed by default."""
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    W = tf.ctx()['W']
+    e = bio.all_edges(s, regions=bio.CR_REGIONS, fit_model='kinematic-3d')
+    for ch, lo in (('e', 0.2), ('mu', 0.4)):
+        keys = [k for k in e[ch] if k[0] in bio.CR_REGIONS]
+        assert len(keys) == 4
+        for k in keys:
+            pdx, plx, cx = e[ch][k]
+            assert np.array_equal(pdx, bio.PD3_EDGES) and np.array_equal(cx, bio.COS3_EDGES)
+            assert np.array_equal(plx, e[ch][keys[0]][1])                 # one p*_l binning per channel
+        plx = e[ch][keys[0]][1]
+        assert abs(plx[0] - lo) < 1e-9, (ch, plx)
+        assert (0.4 in plx[1:]) == (ch == 'e') and np.all(np.diff(plx) > 0) and plx[-1] == 3.0
+        assert len(bio.pl3_edges(lo)) - 1 == (7 if ch == 'e' else 6)
+    # the SR stays on the SR variables
+    e_sr = bio.all_edges({'e': {'CC-comb': s['e']['CC-comb'], 'SR': s['e']['CC-comb']}}, regions=('CC-comb', 'SR'),
+                         fit_model='kinematic-3d')
+    assert len(e_sr['e'][('SR', 'win', '')]) == 2 and len(e_sr['e'][('CC-comb', 'win', '')]) == 3
+    # overflow folded: p*_D beyond 3 GeV and p*_l below the lower edge go to the edge bins
+    t = bf.Term('x', 'CC-comb', bio.KIN3D_AXES, e['e'][('CC-comb', 'win', '')], fold_overflow=True)
+    b = t.bin_index(pd.DataFrame({bio.PD3: [5.0, 0.05], bio.PL3: [0.1, 9.0], bio.COS3: [-1.0, 1.0]}))
+    shape = [len(x) - 1 for x in t.edges]
+    assert [tuple(np.unravel_index(i, shape)) for i in b] == [(7, 0, 0), (0, shape[1] - 1, 3)]
+    # Asimov: pd_A recovered (pd_p0 fixed), the other parameters fixed at the truth
+    o = tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-3d', 1.0, (), ())
+    assert len(o.terms) == 8 and all(t.variables == bio.KIN3D_AXES for t in o.terms)
+    truth = dict(o.theta0, pd_A=0.5)
+    nu0, nu1 = o.nu(o.theta0), o.nu(truth)
+    assert any(not np.allclose(nu0[k], nu1[k]) for k in nu0)
+    import copy
+    sub = copy.copy(o)
+    sub.fitted = ['pd_A', 'N1']
+    fit = sub.fit(nu1)
+    assert abs(fit['pd_A'] - 0.5) < 1e-3 and abs(fit['N1'] - 1.0) < 1e-3, fit
+    # the run: 3D fit outputs and the kinematic-2d check PDF; pd_p0 fixed
+    data = _data(s)
+    with tempfile.TemporaryDirectory() as d:
+        docs = tun.run(s, data, PRIORS, 'k3', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d, plot_dir=d,
+                       model_table=tf.ctx()['mt'])
+        assert os.path.exists(os.path.join(d, 'bbbar_tuning_k3_check-kinematic-2d.pdf'))
+        assert os.path.exists(os.path.join(d, 'bbbar_tuning_k3.pdf'))
+    doc = docs[0]
+    # fixed parameters are not in 'parameters'; tuned_weights then takes the start value (0.4 GeV)
+    assert 'pd_p0' in doc['config']['fixed'] and 'pd_p0' not in doc['parameters'] and 'pd_A' in doc['parameters']
+    assert len(doc['binning']) == 8 and all(len(v) == 3 for v in doc['binning'].values())
+    assert doc['closure']['passed'], doc['closure']

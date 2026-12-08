@@ -483,7 +483,13 @@ PARAMETERS = {
     'k_etapipi': dict(start=0.0, prior=('gauss', 0.0, 1.0)),      # 50 % of eta -> pi pi at k = 1
     'k_d1':      dict(start=0.0, prior=('gauss', 0.0, 1.0)),      # D1 table nuisance
     's_gap':     dict(start=0.0, prior=('gauss', 0.0, 1.0)),      # gap shape: 0 = rel08 phase space, 1 = resonant (M3)
+    # p*_D shape of the D-side PYTHIA cells (B4-pD, B4-pD-form, B4-pD-norm, 2026-12-08):
+    # x (1 - A exp(-p*_D / p0)) / <...>_cell, normalized over the generated D+ spectrum of the cell
+    'pd_A':      dict(start=0.0, prior=('free',)),
+    'pd_p0':     dict(start=0.4, prior=('free',)),                 # GeV; not identifiable at A = 0: fixed by default
 }
+PD_CELLS = ('n1_py_same', 'n1_py_other', 'n1_py_rest', 'n2_py', 'n2_ds_py')
+PD_MIN_COUNTS = 200           # a cell with fewer generated D+- is normalized on the pooled spectrum (see pd_norm)
 MVN_PRIOR = dict(names=('N2', 'r_s'), mu=(0.93, 1.00), sigma=(0.13, 0.25), rho=-0.6)
 
 # nodes whose measured remainder feeds the non-resonant nuisance: (|B|, charm type) -> PDG id
@@ -574,7 +580,43 @@ class ModelWeights:
         self.R = {int(b): v['R'] for b, v in self.norms['per_b'].items()}
         self.n_counts = {(int(b), c): np.asarray(n, dtype=float)
                          for b, v in self.norms['per_b'].items() for c, n in v['n_body_counts'].items()}
+        self.pd_spectra = self._pd_spectra()
         self._row_constants(nodes_csv or pm.DEFAULT_NODES_CSV)
+
+    # -- p*_D shape normalization (B4-pD-norm) --------------------------------------------------
+    def _pd_spectra(self):
+        """{(|B|, cell): (bin centres, counts)} of the generated D+- CMS momentum per D-side PYTHIA cell, with the
+        fallback for sparse cells: fewer than PD_MIN_COUNTS -> the same cell of both |B| pooled -> all cells of both
+        |B| pooled. Empty if the norms file has no pd_counts (written before 2026-12-08)."""
+        if 'pd_edges' not in self.norms or not all('pd_counts' in v for v in self.norms['per_b'].values()):
+            return {}
+        e = np.asarray(self.norms['pd_edges'], dtype=float)
+        x = 0.5 * (e[1:] + e[:-1])
+        raw = {(int(b), c): np.asarray(v['pd_counts'][c], dtype=float)
+               for b, v in self.norms['per_b'].items() for c in PD_CELLS}
+        everything = sum(raw.values())
+        out = {}
+        for (b, c), cnt in raw.items():
+            if cnt.sum() < PD_MIN_COUNTS:
+                cnt = raw[(511, c)] + raw[(521, c)]
+            if cnt.sum() < PD_MIN_COUNTS:
+                cnt = everything
+            out[(b, c)] = (x, cnt)
+        return out
+
+    def pd_shape(self, pstar, A, p0):
+        """Unnormalized p*_D factor 1 - A exp(-p/p0) (NaN momenta: 1; side_weight then applies no factor at all)."""
+        pstar = np.asarray(pstar, dtype=float)
+        return 1.0 - A * np.exp(-np.where(np.isfinite(pstar), pstar, np.inf) / p0)
+
+    def pd_norm(self, b_abs, cell, A, p0):
+        """<1 - A exp(-p/p0)> over the generated D+- spectrum of the cell (rate conservation of the D+- yield per
+        cell; in decays with two D+- the per-decay rate is conserved only on average)."""
+        if not self.pd_spectra:
+            raise LookupError('bbbar_model_norms.json has no pd_counts: rerun scripts/mc_truth/model_norms.py on the '
+                              'truth files with pCMS (2026-12-08)')
+        x, cnt = self.pd_spectra[(b_abs, cell)]
+        return float((cnt * self.pd_shape(x, A, p0)).sum() / cnt.sum())
 
     # -- constants per row of the PDG table ---------------------------------------------------
     def _row_constants(self, nodes_csv):
@@ -690,8 +732,9 @@ class ModelWeights:
         params : dict (see `start_params`). use_c : False sets every c to 1 (raw MC; masked lines stay 0
                   only through their class parameter 'zero').
         pstar, var : momenta (GeV, Upsilon(4S) frame) of the particle this B made, 'pl' (lepton side) or
-                  'pD' (D side), for the gap-shape factor of M3; None: no shape factor (it needs
-                  per-candidate momenta, so the mode tables cannot evaluate it).
+                  'pD' (D side), for the gap-shape factor of M3 and, on the D side, the p*_D factor of the PYTHIA
+                  cells (B4-pD: (1 - A exp(-p/p0)) / <...>_cell, NaN p gives 1); None: no shape factors (they
+                  need per-candidate momenta, so the mode tables cannot evaluate them; both conserve the rates).
         """
         p = params
         cls_ = np.asarray(classes['m_class'])
@@ -730,6 +773,10 @@ class ModelWeights:
                 f = fac if fac is not None else p['N1'] * (1 + p['eps'] * self.R[bb])
                 slope = np.exp(p['a'] * nb[s2]) / self.slope_norm(bb, cell, p['a']) if p['a'] else 1.0
                 w[s2] = f * slope
+                if var == 'pD' and pstar is not None and cell in PD_CELLS and p.get('pd_A', 0.0) != 0.0:
+                    A, p0 = p['pd_A'], p['pd_p0']
+                    x = np.asarray(pstar, dtype=float)[s2]
+                    w[s2] *= np.where(np.isfinite(x), self.pd_shape(x, A, p0) / self.pd_norm(bb, cell, A, p0), 1.0)
         w[m('sl_rsl', 'sl_tau_rsl')] *= p['r_SL']
         w[m('sl_broad', 'sl_tau_broad')] *= p['r_bg']
         mg = m(*GAP_CLASSES)

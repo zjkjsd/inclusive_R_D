@@ -38,6 +38,14 @@ VARIABLES = (MISSM2, PDL)
 AUTO_STEP = {MISSM2: 0.5, PDL: 0.1}          # Part A's rounding steps
 ROE_TAIL_START = 14                          # nROE bins 0, 1, ..., 13 and >= 14 (the old script)
 ROE_EDGES = np.arange(-0.5, ROE_TAIL_START + 1.0, 1.0)     # with fold_overflow the last bin is >= 14
+# 3D tuning target (B4-target, B4-binning, user 2026-12-08): p*_D, p*_l, cos theta*_Dl in the CMS, fixed edges shared by
+# all regions and D_M intervals; the last edge stands for infinity (overflow folded into the edge bins)
+PD3, PL3, COS3 = 'D_CMS_p', 'ell_CMS_p', 'B0_CMS_cos_angle_0_1'
+KIN3D_AXES = (PD3, PL3, COS3)
+PD3_EDGES = np.array([0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.3, 1.7, 3.0])
+PL3_UPPER_EDGES = np.array([0.4, 0.6, 0.9, 1.3, 1.7, 2.1, 3.0])   # after the per-channel lower edge (kept if above it)
+PL3_STEP = 0.1                                                     # rounding of the lower edge (0.1 % quantile rule)
+COS3_EDGES = np.array([-1.0, -0.3, 0.2, 0.6, 1.0])
 SR_MIN_MC = 10                    # M5's SR bin rule: total expected events (all MC, base weights) >= 10
 CR_REGIONS = ('CC-comb', 'WC-comb')
 CHARGE = {'CC-comb': 'CC', 'WC-comb': 'WC', 'SR': 'CC', 'WC-tight': 'WC'}
@@ -49,8 +57,11 @@ FIT_MODELS = {
     'missm2-roe-2d': (('', (MISSM2, ROE), 'poisson', 1.0),),
     # study only: every event enters twice, so the deviance is not a likelihood and HESSE is not a covariance
     'kinematic-2d-plus-roe': (('', (MISSM2, PDL), 'poisson', 1.0), ('_roe', (ROE,), 'shape', 'alpha')),
+    'kinematic-3d': (('', KIN3D_AXES, 'poisson', 1.0),),           # B4-target (T1), 2026-12-08
 }
-LOAD_COLUMNS = (MISSM2, PDL, ROE, 'D_M')
+# the target that is shown as a check (prediction before / after, not fitted) next to a fit model (B4-target)
+CHECK_MODELS = {'kinematic-3d': 'kinematic-2d'}
+LOAD_COLUMNS = (MISSM2, PDL, ROE, 'D_M') + KIN3D_AXES
 
 
 # ------------------------------------------------------------------------------------------------
@@ -166,21 +177,42 @@ def fit_model_axes(fit_model):
     return FIT_MODELS[fit_model]
 
 
-def axis_edges(frames, var):
-    """One axis: Part A's automatic rule (MissM2, p_D_l) or the fixed nROE bins."""
+def lepton_lower_edge(frames):
+    """Lower p*_l edge of the 3D target (B4-binning): Part A's 0.1 % quantile (at least AUTO_MIN_TAIL candidates
+    below), rounded down to PL3_STEP, from the reference candidates of all regions and intervals of one channel."""
+    return float(bf.auto_edges(frames, (PL3,), steps=(PL3_STEP,), n=(1,))[0][0])
+
+
+def pl3_edges(lower):
+    """p*_l edges of the 3D target from the channel's lower edge: the fixed edges above it (B4-binning; for
+    electrons, lower edge ~0.2 GeV, the edge at 0.4 stays; for muons, ~0.4 GeV, it goes)."""
+    up = PL3_UPPER_EDGES[PL3_UPPER_EDGES > lower + 1e-9]
+    return np.round(np.concatenate([[lower], up]), 10)
+
+
+def axis_edges(frames, var, pl_lower=None):
+    """One axis: Part A's automatic rule (MissM2, p_D_l), the fixed nROE bins or the fixed 3D-target edges (p*_l
+    with the channel's lower edge pl_lower, computed from `frames` if None)."""
     if var == ROE:
         return ROE_EDGES.copy()
+    if var == PD3:
+        return PD3_EDGES.copy()
+    if var == COS3:
+        return COS3_EDGES.copy()
+    if var == PL3:
+        return pl3_edges(lepton_lower_edge(frames) if pl_lower is None else pl_lower)
     return bf.auto_edges(frames, (var,), steps=(AUTO_STEP[var],), n=(bf.AUTO_NBINS[0],))[0]
 
 
-def region_edges(frames, fit_model='kinematic-2d'):
+def region_edges(frames, fit_model='kinematic-2d', pl_lower=None):
     """{(kind, suffix): edges tuple} of one region from its reference frames (data and MC, open cut, BCS), per D_M
-    interval separately (addendum 1)."""
+    interval separately (addendum 1); the 3D target's fixed edges are the same in every interval (pl_lower: the
+    channel's p*_l lower edge, see all_edges)."""
     out = {}
     for kind, cut in D_INTERVALS:
         sub = [f.query(cut) for f in frames if f is not None and len(f)]
         for suffix, axes, _, _ in fit_model_axes(fit_model):
-            out[(kind, suffix)] = tuple(axis_edges(sub, v) for v in axes)
+            out[(kind, suffix)] = tuple(axis_edges(sub, v, pl_lower=pl_lower) for v in axes)
     return out
 
 
@@ -190,13 +222,19 @@ def all_edges(samples, open_samples=None, regions=CR_REGIONS + ('SR',), fit_mode
     out = {}
     for ch, s in samples.items():
         out[ch] = {}
+        frames_of = {}
         for region in regions:
             if region not in s:
                 continue
             ref = (open_samples or {}).get(ch, {}).get(region)
-            frames = [ref] if ref is not None else [d for d in s[region].values() if d is not None and len(d)]
+            frames_of[region] = [ref] if ref is not None else [d for d in s[region].values() if d is not None and len(d)]
+        pl_lower = None
+        if any(PL3 in axes for _, axes, _, _ in fit_model_axes(fit_model)) and set(frames_of) - {'SR'}:
+            # one p*_l lower edge per channel: all non-SR regions and both D_M intervals (B4-binning)
+            pl_lower = lepton_lower_edge([f for r, fr in frames_of.items() if r != 'SR' for f in fr])
+        for region, frames in frames_of.items():
             fm = (sr_model or 'kinematic-2d') if region == 'SR' else fit_model
-            for (kind, suffix), e in region_edges(frames, fm).items():
+            for (kind, suffix), e in region_edges(frames, fm, pl_lower=pl_lower).items():
                 out[ch][(region, kind, suffix)] = e
     return out
 

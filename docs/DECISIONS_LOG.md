@@ -336,11 +336,12 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-cutflow-run1 | first cutflow run: the offline cut does not make the soft-D deficit | finding; checked 2026-12-08 | analyst 2026-12-08 (ef5fcd7) | 8 Tuning fit |
 | B3-tracks | D daughters (track momenta, angles, D vertex χ²) at fixed p\*_D: a reconstruction effect? | AGREED; coded 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | B3-tracks-run1 | first daughter-track run: the soft-D deficit is not a reconstruction effect | finding; checked 2026-12-08 | analyst 2026-12-08 (c4bb53a) | 8 Tuning fit |
-| B4-pD | p\*_D correction: a D-side parameter on the PYTHIA classes in reconstructed `D_CMS_p` (A′) | AGREED 2026-12-08; to code | user 2026-12-08 | 8 Tuning fit |
-| B4-target | tuning target: 3D (p\*_D, p\*_ℓ, cosθ\*_Dℓ), coarse bins; MissM2 × p_D_l as check (T1) | AGREED 2026-12-08; binning next | user 2026-12-08 | 8 Tuning fit |
-| B4-binning | 3D target binning: fixed physics edges shared by all regions and intervals (B3) | AGREED 2026-12-08; to code | user 2026-12-08 | 8 Tuning fit |
-| B4-pD-form | form of the p\*_D parameter: w = 1 − A exp(−p\*_D / p₀), normalized (F2); free bins as form cross-check | AGREED 2026-12-08; to code | user 2026-12-08 | 8 Tuning fit |
-| B4-pD-norm | normalization of the p\*_D weight at generator level per (\|B\|, PYTHIA cell) (N1); truth job gets pCMS | AGREED 2026-12-08; truth rerun by the analyst | user 2026-12-08 | 8 Tuning fit |
+| B4-pD | p\*_D correction: a D-side parameter on the PYTHIA classes in reconstructed `D_CMS_p` (A′) | AGREED 2026-12-08; coded 2026-12-08 (B4-code) | user 2026-12-08 | 8 Tuning fit |
+| B4-target | tuning target: 3D (p\*_D, p\*_ℓ, cosθ\*_Dℓ), coarse bins; MissM2 × p_D_l as check (T1) | AGREED 2026-12-08; coded 2026-12-08 (B4-code) | user 2026-12-08 | 8 Tuning fit |
+| B4-binning | 3D target binning: fixed physics edges shared by all regions and intervals (B3) | AGREED 2026-12-08; coded 2026-12-08 (B4-code) | user 2026-12-08 | 8 Tuning fit |
+| B4-pD-form | form of the p\*_D parameter: w = 1 − A exp(−p\*_D / p₀), normalized (F2); free bins as form cross-check | AGREED 2026-12-08; coded 2026-12-08 (B4-code) | user 2026-12-08 | 8 Tuning fit |
+| B4-pD-norm | normalization of the p\*_D weight at generator level per (\|B\|, PYTHIA cell) (N1); truth job gets pCMS | AGREED 2026-12-08; truth rerun 2026-12-08, coded (B4-code) | user 2026-12-08 | 8 Tuning fit |
+| B4-code | p\*_D parameter (pd_A fitted, pd_p0 fixed), generator-level normalization, `kinematic-3d` target with fixed edges and MissM2 × p_D_l check; truth script local only | DONE 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2030,6 +2031,23 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-code: the p\*_D parameter and the 3D target in the code (DONE, user 2026-12-08)
+**Context/facts.** User (2026-12-08): go ahead; the two truth files with `pCMS` are committed; the truth script runs
+only on the local MC16rd sample, never on the grid (the grid usage is removed: it was only text in the script's
+docstring and `scripts/README.md`, no separate script). Truth (`model_norms.py`, rerun 2026-12-08): the B content is
+identical to the old JSON; every D± is matched to its ancestor B decay; generated D± per D-side PYTHIA cell: B⁰
+n1_py_same 109573 (mean p 0.89 GeV), n1_py_other 1, n1_py_rest 277, n2_py 17602 (0.55 GeV; 3914 decays with two D±),
+n2_ds_py 2398; B⁺ n1_py_same 0, n1_py_other 11176 (0.75 GeV), n1_py_rest 17, n2_py 9586 (0.54 GeV; 1827 with two D±),
+n2_ds_py 1100. **Done.** (1) The exact generator-level normalization (N1) instead of the provisional one, since the
+truth files arrived: per (|B|, cell) over the generated D± spectrum; cells with < 200 D± pooled over |B|, then over
+all cells. (2) `pd_A` (start 0, no prior, limit < 1) fitted; `pd_p0` (start 0.4 GeV, limit > 0) fixed by default,
+because at A = 0 it has no effect and the Fisher matrix would be singular (`--free-pd-p0` frees it; open point for the
+user). (3) `--fit-model kinematic-3d` (B4-target, B4-binning), with the per-channel p\*_ℓ lower edge, the bin
+counts printed, and the MissM2 × p_D_l check PDF. **Caveats.** The per-decay rate in decays with two D± is conserved
+only on average; the slope and p\*_D factors are normalized separately. **Tests.** `test_pd_factor` (rate per cell,
+fallback, weights, limits, old norms file), `test_kinematic_3d_target` (edges, overflow, Asimov recovery of pd_A,
+run outputs). **Now in:** BBBAR_MODEL.md, 6.14; BBBAR_FIT.md, 2.2; PART_B_PLAN.md, 5; scripts/README.md.
 
 ### B4-pD-norm: normalization of the p\*_D weight (AGREED, user 2026-12-08)
 **Context/facts.** B4-pD-form: w = 1 − A exp(−p\*_D / p₀) divided by ⟨w⟩, so that each PYTHIA cell keeps its rate and

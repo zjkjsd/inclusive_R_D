@@ -194,6 +194,7 @@ the components other than comb + hadB enter. Code: `scripts/tools/bbbar_io.py` (
 | `kinematic-2d` (default) | one Poisson term per region and interval on (B0_recMissM2, p_D_l) | nominal |
 | `missm2-roe-2d` | (B0_recMissM2, B0_nROE_Tracks_my_mask), Poisson; nROE bins 0..13 and ≥ 14 | option |
 | `kinematic-2d-plus-roe` | kinematic-2d plus an nROE *shape* term (prediction scaled to the data total, weight α = `--alpha`, default 1) | study only: every event enters twice, so the deviance is not a likelihood and HESSE is not a covariance (`config.covariance_valid` false, warning) |
+| `kinematic-3d` | one Poisson term per region and interval on (`D_CMS_p`, `ell_CMS_p`, `B0_CMS_cos_angle_0_1`), fixed edges (below) | the B4 target (B4-target, coded 2026-12-08); MissM2 × p_D_l is drawn as a check at the fitted parameters (`*_check-kinematic-2d.pdf`, not fitted); the SR stays `kinematic-2d` |
 
 The nROE term stays a study option until the origin of the nROE mismatch is known (design review I11:
 off-resonance and a Dℓν-rich region; `PART_B_PLAN.md`).
@@ -205,6 +206,12 @@ off-resonance and a Dℓν-rich region; `PART_B_PLAN.md`).
   (MissM2) / 0.1 (p_D_l); 20 × 20 bins; overflow folded into the edge bins. SR: same rule on MC only (blind).
   `--no-data-binning` uses MC only. Every binning is written to the outputs. Example (first run): CC-comb window
   e, MissM2 −11.0 … 9.5, p_D_l 0.4 … 4.1.
+- **3D target edges** (B4-binning, `bbbar_io.PD3_EDGES`, `pl3_edges`, `COS3_EDGES`), the same in every region and
+  D_M interval: p\*_D 0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.3, 1.7, 3.0 GeV; p\*_ℓ from a per-channel lower edge (0.1 % quantile
+  of the open reference candidates of all control regions and both intervals, ≥ 5 below, rounded down to 0.1 GeV),
+  then those of 0.4, 0.6, 0.9, 1.3, 1.7, 2.1, 3.0 above it (electrons ≈ 0.2 → 7 bins, muons ≈ 0.4 → 6); cosθ\* −1,
+  −0.3, 0.2, 0.6, 1. The last edge stands for ∞ (overflow folded). The run prints the data per axis bin and the in-fit
+  bins with < 5 data to confirm the edges (B4-binning).
 - **Mask:** a bin enters if its raw MC count (all components) is ≥ 1 (`min_mc = 1`, M6.7 e1; revisit at B5).
   In the first run 170 of 1382 fitted bins predicted < 1 event; BB-lite carries their MC statistics. SR mask
   in M5: total expected events (all MC, base weights) ≥ 10 (`SR_MIN_MC`).

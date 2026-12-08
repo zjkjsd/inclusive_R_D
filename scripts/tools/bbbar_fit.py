@@ -31,7 +31,8 @@ import bbbar_model as bm          # noqa: E402
 COMPONENT_SIDES = {'bkg_combinatorial': ('D', 'ell'), 'bkg_hadronicB_secondaryL': ('D',)}
 # parameters fitted by default (M5.1): every M2 parameter except nu_nonres, which sits on the boundary of its
 # half-Gaussian prior at the start value (a linear expansion is not defined there)
-DEFAULT_FITTED = tuple(n for n in bm.PARAMETERS if n != 'nu_nonres')
+# nu_nonres and pd_p0 fixed by default (pd_p0 is not identifiable at pd_A = 0; B4-pD-form, 2026-12-08)
+DEFAULT_FITTED = tuple(n for n in bm.PARAMETERS if n not in ('nu_nonres', 'pd_p0'))
 FD_STEP = 1e-3                     # finite-difference step of the parameter derivatives (absolute)
 # Part A's automatic binning (bdt_cut_optimization.auto_cr_bins): quantiles, rounding steps, bins per axis,
 # minimum events beyond each edge
@@ -498,7 +499,7 @@ def physical_limits(W, margin=LIMIT_MARGIN):
     x (1 + 0.5 k), D* lines x (1 - k S_D/(2 S_D*)); s_gap: 1 + s (w - 1) over the gap-shape maps; k_d1: w2 >= 0 and
     w3 >= 0; k_etapipi: [0, 1.6), the c = 0 B+ pi pi gap rows go negative for any k < 0 and the eta rows for
     k > 2 (1 - 0.200 nu_nonres), so 1.6 keeps them >= 0 for every nu_nonres (decided 2026-12-05); a: no bound (weights stay
-    positive); N1, N2, r_s, r_SL, r_bg > 0; nu_nonres [0, 1] (its prior's support)."""
+    positive); N1, N2, r_s, r_SL, r_bg > 0; nu_nonres [0, 1] (its prior's support); pd_A < 1, pd_p0 > 0."""
     lim = {n: (margin, None) for n in POSITIVE}
     tr = np.asarray(W.theta_ratio, dtype=float)
     lim['theta'] = (-1.0 + margin, (1.0 / tr.max() - margin) if (tr > 0).any() else None)
@@ -523,6 +524,9 @@ def physical_limits(W, margin=LIMIT_MARGIN):
     moved = float((-np.asarray(W.gap_add_nonres)[ok] / c[ok]).max()) if ok.any() else 0.0
     lim['k_etapipi'] = (0.0, 2.0 * (1.0 - max(moved, 0.0)) - margin)
     lim['nu_nonres'] = (0.0, 1.0)
+    # p*_D factor 1 - A exp(-p/p0) >= 0 for every p >= 0: A <= 1 (no lower bound); p0 > 0 (B4-pD-form)
+    lim['pd_A'] = (None, 1.0 - margin)
+    lim['pd_p0'] = (margin, None)
     return lim
 
 

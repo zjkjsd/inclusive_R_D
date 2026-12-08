@@ -242,8 +242,12 @@ Until B3 has an answer, no data-fit value is read as physics.
 - **Target binning** (AGREED 2026-12-08, B4-binning): fixed edges shared by all regions and intervals (p\*_D 8, p\*_ℓ ≈ 6,
   cosθ\* 4).
 - **p\*_D form** (AGREED 2026-12-08, B4-pD-form): 1 − A exp(−p\*_D / p₀), normalized; free bins as cross-check.
-- **p\*_D normalization** (AGREED 2026-12-08, B4-pD-norm): generator level; truth job now writes `pCMS`; analyst
-  reruns `scripts/mc_truth/b_decay_truth_basf2.py` on the same MC16rd generic samples.
+- **p\*_D normalization** (AGREED 2026-12-08, B4-pD-norm): generator level; truth job writes `pCMS` (local mdst sample
+  only, never on the grid, user 2026-12-08); truth files rerun and committed by the analyst; spectra per cell in
+  `Samples/dec/bbbar_model_norms.json`.
+- **B4 coded** (2026-12-08, B4-code): `pd_A` (fitted), `pd_p0` (fixed 0.4 GeV by default) and `--fit-model
+  kinematic-3d` with the fixed edges and the MissM2 × p_D_l check. Next: the analyst's first 3D run (edges confirmed
+  on the printed counts), then the F3 free-bins cross-check.
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).

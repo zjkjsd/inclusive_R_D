@@ -63,7 +63,7 @@ fluctuations) on the joint e + μ setup (point M6.3; `BBbkg_weights/bbbar_tuning
 | s_gap (`s_gap`) | gap decay shape: phase space (0) to resonant (1) | `sl_gap_eta`, `sl_gap_pipi` | 0 ± 1 | −0.052 … 1.145 | 0.095 | Belle II resonant gap model (toy maps) | DONE (M3) | 6.12 |
 | charmless, X_uℓν, X_s, D_s(\*)Kℓν | fixed weights, no parameter | `charmless_*`, `xu_lnu`, `sl_dsk`, ... | fixed | – | – | – | DONE | 6.13 |
 | FF, lineshape | not a BBbar parameter: global HAMMER + MCAmbulance weights at B10 | every SL B decay | – | – | – | point 4.8 | AGREED | 6.14 |
-| p\*_D shape (A, p₀) | soft-D suppression 1 − A exp(−p\*_D/p₀) of D-side PYTHIA decays, reconstructed `D_CMS_p` (B4-pD, B4-pD-form) | `*_py` | free | – | – | – | AGREED 2026-12-08, to code | 6.14 |
+| p\*_D shape (A, p₀) | soft-D suppression 1 − A exp(−p\*_D/p₀) of D-side PYTHIA decays, reconstructed `D_CMS_p` (B4-pD, B4-pD-form) | `*_py` (D side) | A free, p₀ fixed 0.4 GeV | – | A < 1; p₀ > 0 | – | CODED 2026-12-08 (B4-code) | 6.14 |
 
 Values in code: `PARAMETERS` and `MVN_PRIOR` in `scripts/tools/bbbar_model.py`; fit ranges:
 `physical_limits` in `scripts/tools/bbbar_fit.py`. Fit normalizations of the other components (fakeD,
@@ -1022,8 +1022,15 @@ the toys (section 5.5).
 - **p\*_D shape** of PYTHIA decays (AGREED 2026-12-08, B4-pD; record: DECISIONS_LOG.md, B4-pD): a D-side parameter on
   the D-side PYTHIA cells as a function of the reconstructed `D_CMS_p` (true D only); form w = 1 − A exp(−p\*_D / p₀)
   (B4-pD-form; free p\*_D bins as the form cross-check); normalized at generator level per (|B|, PYTHIA cell)
-  from the D⁺ `pCMS` of the truth job (B4-pD-norm; provisional normalization until the rerun).
-  To move into section 6 when coded.
+  from the D⁺ `pCMS` of the truth job (B4-pD-norm). **Coded 2026-12-08 (B4-code):** `pd_A` (start 0, no prior,
+  fitted) and `pd_p0` (start 0.4 GeV, fixed by default: it is not identifiable at A = 0; `--free-pd-p0`);
+  `ModelWeights.side_weight(..., var='pD')` multiplies the cells n1_py_same/other/rest, n2_py, n2_ds_py by
+  (1 − A exp(−p/p₀)) / ⟨1 − A exp(−p/p₀)⟩_cell, the mean taken over the generated D± `pCMS` spectrum of the cell
+  (`pd_counts` in `Samples/dec/bbbar_model_norms.json`, 10 MeV bins); a cell with fewer than 200 generated D± uses the
+  same cell of both |B| (B⁺ n1_py_same: 0, B⁰ n1_py_other: 1, B⁺ n1_py_rest: 17), then all cells. The factor keeps
+  the generated D± yield per cell; in decays with two D± (n2_py: 3914 of B⁰, 1827 of B⁺) it conserves the per-decay
+  rate only on average, and its product with the slope exp(a n) is normalized separately (no n–p correlation).
+  Physical limit A < 1 (w ≥ 0 at every p); no momentum (mode tables) or NaN: factor 1.
 - **Fit normalizations** (fakeD free per region and channel, continuum and fakeTracks with priors): `BBBAR_FIT.md`.
 
 ### 6.15 Sizes: first-order yield changes (M2, comb + hadB, % of each region's yield)

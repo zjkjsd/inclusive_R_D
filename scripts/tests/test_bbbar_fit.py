@@ -116,6 +116,10 @@ def synthetic(region, n_comb=12000, n_hadb=3000, seed=1):
     other = pd.DataFrame({'B0_recMissM2': rng.uniform(-4, 10, 8000), 'p_D_l': rng.uniform(0.2, 4, 8000)})
     for df in (comb, hadb, other):
         df['w0'] = 1.0
+    # reconstructed p*_D (part of p_D_l, as in the events; separate stream): the p*_D parameter pd_A (B4-code) needs it
+    rng2 = np.random.default_rng(seed + 7)
+    for df in (comb, hadb):
+        df['D_CMS_p'] = np.clip(rng2.uniform(0.05, 0.6, len(df)) * np.clip(df['p_D_l'].to_numpy(), 0.3, 4.0), 0.0, 2.4)
     return {'bkg_combinatorial': comb, 'bkg_hadronicB_secondaryL': hadb, 'bkg_continuum': other}
 
 

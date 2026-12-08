@@ -323,21 +323,25 @@ def _shown(obj, t, nu, data):
     return obj._effective(t, nu, float(np.asarray(data[t.name])[obj.mask[t.name]].sum()))
 
 
-def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior):
+def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0=False):
     """The objective of one fit (options checked by check_options over all channels; names in `fix` that belong to
-    another fit's channels are ignored)."""
+    another fit's channels are ignored); pd_p0 is fixed unless free_pd_p0 (not identifiable at pd_A = 0)."""
+    if not free_pd_p0:
+        fix = tuple(fix) + ('pd_p0',)
     obj = bio.build_cr_objective(samples, edges, priors, W, regions=regions, fit_model=fit_model, alpha=alpha,
                                  no_prior=no_prior)
     names = list(bm.PARAMETERS) + [nm.name for nm in obj.norms]          # every M2 parameter, nu_nonres included
-    obj.fitted = [n for n in names if n not in set(fix)]
+    obj.fitted = [n for n in names if n not in set(fix)]              # (pd_p0 is in fix unless --free-pd-p0)
     return obj
 
 
 def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.CR_REGIONS, fit_model='kinematic-2d',
         alpha=1.0, separate_channels=False, fix=(), no_prior=(), minos=False, toys=0, model_table=None,
-        out_dir=OUT_DIR, plot_dir=PLOT_DIR, extra_config=None, plots=True):
+        out_dir=OUT_DIR, plot_dir=PLOT_DIR, extra_config=None, plots=True, free_pd_p0=False):
     """Everything after the loading: samples / data {channel: {region: ...}}; writes the outputs, returns the
-    result dicts per fit."""
+    result dicts per fit. pd_p0 is fixed at its start value unless free_pd_p0 (it is not identifiable at pd_A = 0)."""
+    if not free_pd_p0 and 'pd_p0' not in fix:
+        fix = tuple(fix) + ('pd_p0',)
     bio.check_other_tdtl(samples)
     model_table = model_table or bm.ModelTable()
     W = bm.ModelWeights(model_table)
@@ -349,7 +353,8 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
     os.makedirs(out_dir, exist_ok=True)
     for chs in groups:
         label = '+'.join(chs)
-        obj = build({ch: samples[ch] for ch in chs}, e_all, priors, W, regions, fit_model, alpha, fix, no_prior)
+        obj = build({ch: samples[ch] for ch in chs}, e_all, priors, W, regions, fit_model, alpha, fix, no_prior,
+                    free_pd_p0)
         dat = bio.data_histograms(obj, data)
         res, table, p_fit = run_tuning(obj, dat, minos=minos, toys=toys, label=label)
         ftag = tag if len(groups) == 1 else f'{tag}_{label}'
@@ -371,14 +376,42 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
             json.dump(strict_json(doc), f, indent=1, allow_nan=False)
         table.to_csv(path.replace('.json', '_terms.csv'), index=False)
         print(f'wrote {path} and {path.replace(".json", "_terms.csv")}')
+        print_bin_counts(obj, dat)
         if plots:
             pdf = os.path.join(plot_dir, f'bbbar_tuning_{ftag}.pdf')
             plot_terms(obj, dat, obj.theta0, p_fit, pdf, title=f'BBbar tuning {ftag} ({doc["meta"]["date"]})',
                        status=res['status'])
             print(f'wrote {pdf}')
+            check = bio.CHECK_MODELS.get(fit_model)
+            if check:
+                # B4-target: the SR variables MissM2 x p_D_l as a check (not fitted) at the fitted parameters
+                e_chk = bio.all_edges({ch: samples[ch] for ch in chs}, open_samples, regions=regions, fit_model=check)
+                chk = build({ch: samples[ch] for ch in chs}, e_chk, priors, W, regions, check, alpha, fix, no_prior,
+                            free_pd_p0)
+                pdf = os.path.join(plot_dir, f'bbbar_tuning_{ftag}_check-{check}.pdf')
+                plot_terms(chk, bio.data_histograms(chk, data), chk.theta0, p_fit, pdf,
+                           title=f'BBbar tuning {ftag}: check in {check}, not fitted ({doc["meta"]["date"]})',
+                           status=res['status'])
+                print(f'wrote {pdf}')
         summary(doc)
         results.append(doc)
     return results
+
+
+def print_bin_counts(obj, data):
+    """Data candidates per bin of every axis (projections) and the in-fit bins with few data candidates: the check of
+    the fixed 3D edges on the first run (B4-binning)."""
+    for t in obj.terms:
+        shape = [len(e) - 1 for e in t.edges]
+        d = np.asarray(data[t.name]).reshape(shape)
+        m = obj.mask[t.name]
+        print(f'{t.name}: {int(m.sum())}/{t.n_bins} bins in the fit, data {d.sum():.0f}, '
+              f'in-fit bins with < 5 / < 1 data: {int(((np.asarray(data[t.name]) < 5) & m).sum())} / '
+              f'{int(((np.asarray(data[t.name]) < 1) & m).sum())}')
+        if len(shape) > 2:
+            for k, (v, e) in enumerate(zip(t.variables, t.edges)):
+                proj = d.sum(axis=tuple(j for j in range(len(shape)) if j != k))
+                print(f'    {v}: edges {np.round(np.asarray(e, dtype=float), 3).tolist()}; data {proj.astype(int).tolist()}')
 
 
 def summary(doc):
@@ -414,6 +447,8 @@ def main(argv=None):
     ap.add_argument('--separate-channels', action='store_true', help='one fit per channel (cross-check)')
     ap.add_argument('--fix', nargs='*', default=[], help='parameters fixed at their start values')
     ap.add_argument('--no-prior', nargs='*', default=[], help='parameters whose prior is dropped')
+    ap.add_argument('--free-pd-p0', action='store_true',
+                    help='fit pd_p0 too (default fixed at 0.4 GeV: not identifiable at pd_A = 0; B4-pD-form)')
     ap.add_argument('--minos', action='store_true')
     ap.add_argument('--toys', type=int, default=0, help='Poisson toys of the Asimov data (pulls)')
     ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
@@ -438,7 +473,7 @@ def main(argv=None):
     run(samples, data, priors, tag, open_samples=opens, regions=args.regions, fit_model=args.fit_model,
         alpha=args.alpha, separate_channels=args.separate_channels, fix=args.fix, no_prior=args.no_prior,
         minos=args.minos, toys=args.toys, model_table=model_table, extra_config=dict(runs=args.runs),
-        plots=not args.no_plots)
+        plots=not args.no_plots, free_pd_p0=args.free_pd_p0)
 
 
 if __name__ == '__main__':

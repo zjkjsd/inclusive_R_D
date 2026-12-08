@@ -416,3 +416,62 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+def test_pd_factor():
+    """B4-pD / B4-pD-form / B4-pD-norm (2026-12-08): the p*_D factor (1 - A exp(-p/p0)) / <...>_cell of the D-side
+    PYTHIA cells keeps the generated D+- yield of every cell; sparse cells use the pooled spectrum; only the D side's
+    PYTHIA cells change; NaN momenta and A = 0 give 1; no pd_counts and A != 0 stops."""
+    import json
+    import tempfile
+    W = weights()
+    assert set(W.pd_spectra) == {(b, c) for b in (511, 521) for c in bm.PD_CELLS}
+    per = W.norms['per_b']
+    for (b, c), (x, cnt) in W.pd_spectra.items():
+        assert cnt.sum() >= bm.PD_MIN_COUNTS
+        own = np.asarray(per[str(b)]['pd_counts'][c], float)
+        if own.sum() >= bm.PD_MIN_COUNTS:
+            assert np.array_equal(cnt, own)
+        for A, p0 in ((0.6, 0.4), (-0.5, 0.2), (0.95, 0.8)):
+            assert abs((cnt * W.pd_shape(x, A, p0) / W.pd_norm(b, c, A, p0)).sum() - cnt.sum()) < 1e-9 * cnt.sum()
+    # the sparse cells of the committed truth: B+ has no D+ in n1_py_same, B0 one in n1_py_other -> pooled over |B|
+    pooled = np.asarray(per['511']['pd_counts']['n1_py_same'], float) + np.asarray(per['521']['pd_counts']['n1_py_same'], float)
+    assert np.array_equal(W.pd_spectra[(521, 'n1_py_same')][1], pooled)
+    # weights per row
+    cls_ = ['n1_py_same', 'n2_py', 'n2_ds_py', 'n1_py_rest', 'charmless_py', 'n2_excl', 'n1_py_other', 'n2_py']
+    cl = pd.DataFrame(dict(m_class=cls_, m_row=-1, m_c=1.0, n_body=3))
+    b = np.array([511, 521, 511, 511, 521, 511, 521, 511])
+    p = np.array([0.1, 0.3, 1.5, 0.05, 0.2, 0.1, 0.7, np.nan])
+    par = bm.start_params(pd_A=0.6, pd_p0=0.4)
+    w0 = W.side_weight(cl, b, bm.start_params(), pstar=p, var='pD')
+    w1 = W.side_weight(cl, b, par, pstar=p, var='pD')
+    for i, (c, bb, x) in enumerate(zip(cls_, b, p)):
+        if c in bm.PD_CELLS and np.isfinite(x):
+            exp = (1 - 0.6 * np.exp(-x / 0.4)) / W.pd_norm(int(bb), c, 0.6, 0.4)
+            assert abs(w1[i] / w0[i] - exp) < 1e-12, (c, w1[i] / w0[i], exp)
+        else:
+            assert w1[i] == w0[i], c
+    assert w1[0] < w0[0] and w1[2] > w0[2]                # soft D suppressed, fast D enhanced
+    assert np.array_equal(W.side_weight(cl, b, par, pstar=p, var='pl'), W.side_weight(cl, b, bm.start_params(),
+                                                                                       pstar=p, var='pl'))
+    assert np.array_equal(W.side_weight(cl, b, par), W.side_weight(cl, b, bm.start_params()))     # no momenta
+    # physical limits: 1 - A exp(-p/p0) >= 0 for every p >= 0 needs A <= 1; p0 > 0
+    import bbbar_fit as bf
+    lim = bf.physical_limits(W)
+    assert lim['pd_A'][0] is None and 0.99 < lim['pd_A'][1] < 1 and lim['pd_p0'][0] > 0
+    assert 'pd_p0' not in bf.DEFAULT_FITTED and 'pd_A' in bf.DEFAULT_FITTED
+    # a norms file without pd_counts (before 2026-12-08): A = 0 works, A != 0 stops
+    with tempfile.TemporaryDirectory() as d:
+        old = {k: v for k, v in W.norms.items() if k != 'pd_edges'}
+        old['per_b'] = {bb: {k: v for k, v in pb.items() if k not in ('pd_counts', 'n_two_dplus', 'n_dplus_unmatched')}
+                        for bb, pb in W.norms['per_b'].items()}
+        path = os.path.join(d, 'norms.json')
+        json.dump(old, open(path, 'w'))
+        W2 = bm.ModelWeights(model(), norms_json=path)
+        assert np.array_equal(W2.side_weight(cl, b, bm.start_params(), pstar=p, var='pD'), w0)
+        try:
+            W2.side_weight(cl, b, par, pstar=p, var='pD')
+        except LookupError as err:
+            assert 'pd_counts' in str(err)
+        else:
+            raise AssertionError('no error without pd_counts')
