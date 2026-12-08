@@ -342,6 +342,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-pD-form | form of the p\*_D parameter: w = 1 − A exp(−p\*_D / p₀), normalized (F2); free bins as form cross-check | AGREED 2026-12-08; coded 2026-12-08 (B4-code) | user 2026-12-08 | 8 Tuning fit |
 | B4-pD-norm | normalization of the p\*_D weight at generator level per (\|B\|, PYTHIA cell) (N1); truth job gets pCMS | AGREED 2026-12-08; truth rerun 2026-12-08, coded (B4-code) | user 2026-12-08 | 8 Tuning fit |
 | B4-code | p\*_D parameter (pd_A fitted, pd_p0 fixed), generator-level normalization, `kinematic-3d` target with fixed edges and MissM2 × p_D_l check; truth script local only | DONE 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
+| B4-p0 | pd_p0 fixed at 0.4 GeV by default; only pd_A fitted in the first 3D run; p₀ freed only if A is clearly non-zero, with a p₀ scan as cross-check | AGREED 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2031,6 +2032,13 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-p0: p₀ of the p\*_D parameter fixed for the first run (AGREED, user 2026-12-08)
+**Context/facts.** At A = 0 the factor 1 − A exp(−p\*_D/p₀) does not depend on p₀, so p₀ cannot be fitted from the
+start (singular Fisher matrix, B4-code). Fixed parameters are not written to the output's `parameters`; the tuned
+weights then use the start value 0.4 GeV. **Options.** (a) p₀ fixed at 0.4 GeV, only A fitted; (b) both free from the
+start. **Decision.** (a) for the first 3D run (user). p₀ is freed (`--free-pd-p0`) only if A comes out clearly
+non-zero, with a scan of p₀ as a cross-check. **Now in:** PART_B_PLAN.md, 5; code default since B4-code.
 
 ### B4-code: the p\*_D parameter and the 3D target in the code (DONE, user 2026-12-08)
 **Context/facts.** User (2026-12-08): go ahead; the two truth files with `pCMS` are committed; the truth script runs
