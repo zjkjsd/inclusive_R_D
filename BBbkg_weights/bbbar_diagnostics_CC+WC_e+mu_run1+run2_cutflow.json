@@ -1,0 +1,71 @@
+{
+ "written_by": "scripts/6_BBbkg_diagnostics.py",
+ "date": "2026-12-08",
+ "decisions": "docs/DECISIONS_LOG.md, B3-cutflow, MERGE-20 and SR-blind",
+ "mode": "cutflow",
+ "lgb_tight": "sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11",
+ "lgb_comb": "fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5",
+ "offline_cut": "(5<B0_roeMbc_my_mask) & (-4<B0_roeDeltae_my_mask) & (B0_roeDeltae_my_mask<1) & (B0_dr<0.1) & (ell_p<4)",
+ "terms": {
+  "t0_roeMbc": "5<B0_roeMbc_my_mask",
+  "t1_roeDeltae": "-4<B0_roeDeltae_my_mask",
+  "t2_roeDeltae": "B0_roeDeltae_my_mask<1",
+  "t3_dr": "B0_dr<0.1",
+  "t4_ell_p": "ell_p<4"
+ },
+ "mc_scale": 0.25,
+ "d_intervals": {
+  "win": "1.855 < D_M < 1.885",
+  "sb": "(D_M < 1.85) or (1.9 < D_M)"
+ },
+ "pd_slices": [
+  [
+   0.0,
+   0.6
+  ],
+  [
+   0.6,
+   1.2
+  ],
+  [
+   1.2,
+   3.0
+  ]
+ ],
+ "max_files": null,
+ "merge_rule": "MERGE-20 (user 2026-12-06): adjacent bins merged until the statistical error of the quantity shown is <= 0.2, decided on the run sum from the errors, never the values; same edges for run1/run2 and for curves shown together; the CSV keeps the fine bins; what stays above 0.2 is flagged low_stat",
+ "mc_candidates_removed_by_blinding_veto": {
+  "run1|e|CC": 1082287,
+  "run1|e|WC": 222591,
+  "run1|mu|CC": 778900,
+  "run1|mu|WC": 136552,
+  "run2|e|CC": 483724,
+  "run2|e|WC": 101447,
+  "run2|mu|CC": 362403,
+  "run2|mu|WC": 67545
+ },
+ "files": {
+  "run1": {
+   "data": "/home/belle/zhangboy/inclusive_R_D/Samples/Data/4S_run1_deimos_1.root",
+   "mc": [
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/ccbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/charged.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/ddbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/mixed.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/ssbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/uubar.root"
+   ]
+  },
+  "run2": {
+   "data": "/home/belle/zhangboy/inclusive_R_D/Samples/Data/4S_run2_deimos_1.root",
+   "mc": [
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/ccbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/charged.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/ddbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/mixed.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/ssbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/uubar.root"
+   ]
+  }
+ }
+}
