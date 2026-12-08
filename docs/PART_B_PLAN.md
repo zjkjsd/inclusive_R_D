@@ -241,8 +241,9 @@ Until B3 has an answer, no data-fit value is read as physics.
   p_D_l as check. Open for the next processing: the angle as a BDT input (`NEXT_REPROCESSING.md`, 2026-12-08).
 - **Target binning** (AGREED 2026-12-08, B4-binning): fixed edges shared by all regions and intervals (p\*_D 8, p\*_ℓ ≈ 6,
   cosθ\* 4).
-- **p\*_D form** (AGREED 2026-12-08, B4-pD-form): 1 − A exp(−p\*_D / p₀), normalized; free bins as cross-check. Next:
-  normalization.
+- **p\*_D form** (AGREED 2026-12-08, B4-pD-form): 1 − A exp(−p\*_D / p₀), normalized; free bins as cross-check.
+- **p\*_D normalization** (AGREED 2026-12-08, B4-pD-norm): generator level; truth job now writes `pCMS`; analyst
+  reruns `scripts/mc_truth/b_decay_truth_basf2.py` on the same MC16rd generic samples.
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).

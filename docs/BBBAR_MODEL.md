@@ -1021,7 +1021,8 @@ the toys (section 5.5).
   `REFERENCES.md`; SR to-do: `PART_B_PLAN.md`.
 - **p\*_D shape** of PYTHIA decays (AGREED 2026-12-08, B4-pD; record: DECISIONS_LOG.md, B4-pD): a D-side parameter on
   the D-side PYTHIA cells as a function of the reconstructed `D_CMS_p` (true D only); form w = 1 − A exp(−p\*_D / p₀)
-  (B4-pD-form; free p\*_D bins as the form cross-check); normalization open (a is normalized at generator level).
+  (B4-pD-form; free p\*_D bins as the form cross-check); normalized at generator level per (|B|, PYTHIA cell)
+  from the D⁺ `pCMS` of the truth job (B4-pD-norm; provisional normalization until the rerun).
   To move into section 6 when coded.
 - **Fit normalizations** (fakeD free per region and channel, continuum and fakeTracks with priors): `BBBAR_FIT.md`.
 

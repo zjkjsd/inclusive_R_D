@@ -11,7 +11,8 @@ Prints, per file:
     how many B's have more daughters than the 12 stored slots,
   * the PHOTOS flags found (expected 0 and 1, -1 for empty slots),
   * for the charm trees: how many entries have a B ancestor, and whether every ancestorBIndex is the
-    genParticleID of a B of the same event (expected: all; this tests the index question),
+    genParticleID of a B of the same event (expected: all; this tests the index question), and the
+    range of pCMS (files written from 2026-12-08 on),
   * a few example B decays.
 """
 import sys
@@ -57,6 +58,12 @@ def check(path):
         found = np.array(found) & has_b.to_numpy()
         print(f'  {name:18s} {len(c):8d} entries, with a B ancestor {has_b.sum():8d}, '
               f'ancestor found among the B trees {found.sum():8d} (should equal the previous number)')
+        if 'pCMS' in c:                   # added 2026-12-08 (B4-pD-norm); absent in files written before
+            pc = c['pCMS'].to_numpy(dtype=float)
+            fin = np.isfinite(pc)
+            print(f'  {"":18s} pCMS: finite {fin.sum()} of {len(pc)}, range {np.nanmin(pc):.3f} - {np.nanmax(pc):.3f} GeV, '
+                  f'mean (with a B ancestor) {np.nanmean(pc[has_b.to_numpy()]) if has_b.any() else float("nan"):.3f} GeV '
+                  '(expected: 0 to about 2.5 GeV from B decays)')
     print('  example B decays (PDG: daughters, PHOTOS photons marked with *):')
     for _, r in b.head(8).iterrows():
         d = [f"{int(r[f'd{i}_PDG'])}{'*' if r[f'd{i}_photos'] == 1 else ''}"

@@ -340,6 +340,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-target | tuning target: 3D (p\*_D, p\*_ℓ, cosθ\*_Dℓ), coarse bins; MissM2 × p_D_l as check (T1) | AGREED 2026-12-08; binning next | user 2026-12-08 | 8 Tuning fit |
 | B4-binning | 3D target binning: fixed physics edges shared by all regions and intervals (B3) | AGREED 2026-12-08; to code | user 2026-12-08 | 8 Tuning fit |
 | B4-pD-form | form of the p\*_D parameter: w = 1 − A exp(−p\*_D / p₀), normalized (F2); free bins as form cross-check | AGREED 2026-12-08; to code | user 2026-12-08 | 8 Tuning fit |
+| B4-pD-norm | normalization of the p\*_D weight at generator level per (\|B\|, PYTHIA cell) (N1); truth job gets pCMS | AGREED 2026-12-08; truth rerun by the analyst | user 2026-12-08 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2029,6 +2030,22 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-pD-norm: normalization of the p\*_D weight (AGREED, user 2026-12-08)
+**Context/facts.** B4-pD-form: w = 1 − A exp(−p\*_D / p₀) divided by ⟨w⟩, so that each PYTHIA cell keeps its rate and
+A, p₀ do not trade with N₁, N₂. a, ε (and s_gap) are normalized at generator level (`Samples/mc_truth/truth_{mixed,
+charged}.root` from `scripts/mc_truth/b_decay_truth_basf2.py`, `scripts/mc_truth/model_norms.py`); the truth
+files hold every generated D⁺ with its ancestor B (`charm_Dplus`, 50 293 entries in the charged file) but no momentum.
+The reconstruction and selection efficiency depends strongly on p\*_D and differs between CC, WC and the SR.
+**Options.** (N1) generator level per (|B|, PYTHIA cell), with the D⁺ CMS momentum added to the truth job; (N2) over
+selected reconstructed events (efficiency-biased, region-dependent: breaks the transfer); (N3) none (A, p₀ degenerate
+with N₁, N₂). **Decision.** (N1) (user); a provisional normalization over all reconstructed true-D MC without a BDT
+cut, flagged, until the new truth files exist. **Done 2026-12-08:** `b_decay_truth_basf2.py` writes `pCMS` =
+`useCMSFrame(p)` in every charm tree; `check_truth_file.py` prints its range. Caveat: in B decays with two D⁺
+(double charm only) the weight follows the reconstructed D⁺ while the normalization counts both; to be quantified.
+After the rerun: `model_norms.py` must reproduce the present JSON (B trees unchanged), then the p\*_D normalization is
+added to it. Not run here (no basf2; the checker also needs awkward-pandas, absent in the agent container).
+**Now in:** PART_B_PLAN.md, 5; BBBAR_MODEL.md, 6.14.
 
 ### B4-pD-form: functional form of the p\*_D parameter (AGREED, user 2026-12-08)
 **Context/facts.** B4-pD (A′). Data/MC (`lgb_comb`, WC, all components) rises from 0.22 at p\*_D 0-0.1 GeV to ≈ 1 at

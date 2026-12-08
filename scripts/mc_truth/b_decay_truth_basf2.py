@@ -12,9 +12,11 @@ no reconstruction. Writes one ROOT file with two trees:
   decay-file lines from PYTHIA (PHOTOS photons removed).
 * one tree per charm species ("charm_D0", "charm_Dplus", "charm_D_splus", ...): one entry per
     generated D0, D+, D_s+, Lambda_c+, Xi_c0, Xi_c+, Omega_c0, J/psi, psi(2S), chi_c0, chi_c1, chi_c2,
-    eta_c (and antiparticles), with PDG and ancestorBIndex (array index of its first B ancestor, -1 if
-    none). Joining ancestorBIndex to genParticleID of the B trees (same event) gives the charm
-    content of each B decay chain.
+    eta_c (and antiparticles), with PDG, ancestorBIndex (array index of its first B ancestor, -1 if
+    none) and pCMS (generated momentum magnitude in the e+e- CMS frame, GeV; added 2026-12-08 for the
+    generator-level normalization of the p*_D parameter of the BBbar model, docs/DECISIONS_LOG.md,
+    B4-pD-norm: the analysis uses D_CMS_p of the reconstructed D+). Joining ancestorBIndex to
+    genParticleID of the B trees (same event) gives the charm content of each B decay chain.
 
 Event identifiers (__experiment__, __run__, __event__) are added by variablesToNtuple.
 
@@ -66,7 +68,9 @@ if __name__ == '__main__':
     b_vars = ['PDG', 'genParticleID', 'nMCDaughters'] + dau_vars
 
     # ---- generated charm hadrons and charmonium, linked to their B ancestor
-    charm_vars = ['PDG', 'genParticleID', 'ancestorBIndex']
+    # pCMS (2026-12-08, B4-pD-norm): generated |p| in the CMS frame, as D_CMS_p of the reconstructed D
+    vm.addAlias('pCMS', 'useCMSFrame(p)')
+    charm_vars = ['PDG', 'genParticleID', 'ancestorBIndex', 'pCMS']
     for clist in CHARM_LISTS:
         ma.fillParticleListFromMC(clist, '', skipNonPrimary=True, path=main_path)
         tree = 'charm_' + clist.split(':')[0].replace('+', 'plus').replace('/', '').replace('(', '').replace(')', '')
