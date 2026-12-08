@@ -343,6 +343,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-pD-norm | normalization of the p\*_D weight at generator level per (\|B\|, PYTHIA cell) (N1); truth job gets pCMS | AGREED 2026-12-08; truth rerun 2026-12-08, coded (B4-code) | user 2026-12-08 | 8 Tuning fit |
 | B4-code | p\*_D parameter (pd_A fitted, pd_p0 fixed), generator-level normalization, `kinematic-3d` target with fixed edges and MissM2 × p_D_l check; truth script local only | DONE 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | B4-p0 | pd_p0 fixed at 0.4 GeV by default; only pd_A fitted in the first 3D run; p₀ freed only if A is clearly non-zero, with a p₀ scan as cross-check | AGREED 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
+| OUT-CLEAN | delete committed outputs that are surely no longer needed: the two superseded per-channel c-NP validation CSVs; other candidates listed for the user | DONE 2026-12-08 (sure ones) | user 2026-12-08 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2032,6 +2033,17 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### OUT-CLEAN: remove outputs no longer needed (DONE for the sure ones, user 2026-12-08)
+**Context/facts.** User (2026-12-08): remove all output files (csv, pdf, json, ...) that are surely no longer needed.
+Committed outputs checked against the code and the docs. **Done.** Deleted
+`BBbkg_weights/bbbar_c_nps_kinematic-2d_CC+WC_run1+run2_validation_e.csv` and `_validation_mu.csv` (2026-12-04,
+per-channel run of 5b, superseded by the joint `_validation_e+mu.csv` of 2026-12-05; open item in BBBAR_FIT.md, 13).
+**Kept** (still the evidence of recorded findings or current baselines): every `bbbar_diagnostics_*` table and PDF,
+the kinematic-2d tuning JSON/CSV/PDF, the c-NP JSON and yields, continuum priors, `soft_D_issue_overview.pdf`.
+**Not sure, left for the user:** the six old `best_bbbar_weights_*.json` (kept as record by an earlier decision,
+BBBAR_FIT.md, 1.2), files not made by the Part B scripts (old BDT models and plots, `Notebooks/Old_tests/*.json`, old
+fit workspaces in `Fit_toys/`, PID tables not read by the code).
 
 ### B4-p0: p₀ of the p\*_D parameter fixed for the first run (AGREED, user 2026-12-08)
 **Context/facts.** At A = 0 the factor 1 − A exp(−p\*_D/p₀) does not depend on p₀, so p₀ cannot be fitted from the

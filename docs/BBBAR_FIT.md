@@ -69,7 +69,7 @@ B7 cut, validation ladder → `PART_B_PLAN.md`; physics and MC categories → `A
 | `BBbkg_weights/bbbar_tuning_<tag>_terms.csv` | same | data and prediction before/after per term and bin | yes | same |
 | `Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_<tag>.pdf` | same | one US Letter page per term | yes (M6.4 P2) | same |
 | `BBbkg_weights/bbbar_c_nps_<tag>.json` | `scripts/5b_BBbkg_c_propagation.py` | Fisher matrix, covariance, c and parameter eigen-NPs | yes | DONE (joint e + μ, 2026-12-04) |
-| `BBbkg_weights/bbbar_c_nps_<tag>_yields.csv`, `_validation_<setup>.csv` | same | yield change per NP, SR term, component; validation refits | yes | DONE; `_validation_e/_mu.csv` are left from the superseded per-channel run |
+| `BBbkg_weights/bbbar_c_nps_<tag>_yields.csv`, `_validation_<setup>.csv` | same | yield change per NP, SR term, component; validation refits | yes | DONE; the superseded per-channel `_validation_e/_mu.csv` were deleted 2026-12-08 (user) |
 
 Default tag: `kinematic-2d_CC+WC_run1+run2`. Only aggregated numbers are committed; ntuples are never passed to
 agents (Belle II rule, user 2026-12-02): the analyst runs every script that reads them.
@@ -899,5 +899,5 @@ Tests (no ntuples needed; all pass 2026-12-05). Run from the repository root:
 | nROE term only after the origin of the nROE mismatch is known (I11) | AGREED condition | B3 / validation |
 | B10: SR templates from `event_factors` with the SR's own mask (histosys + normsys); named NPs tied to the SR fit's NPs; tuned and PID weights on the SR templates (`create_workspace` has no modifier hook yet); pyhf normsys convention (exponential) vs the linear one here; whether the SR keeps PID weights | to do | B10, `PART_B_PLAN.md` |
 | Notebooks to `tuned_weights`, removal of the deprecated functions | after a usable tuning | piece 5 |
-| `_validation_e.csv`, `_validation_mu.csv` (per-channel run) beside the joint outputs: keep as record or delete | to decide | – |
+| `_validation_e.csv`, `_validation_mu.csv` (per-channel run) beside the joint outputs | DELETED 2026-12-08 (user: remove outputs no longer needed) | – |
 | Stale texts: `5_BBbkg_tuning.py` docstring (minimizer chain, "M6.1-M6.5"), `bbbar_toys.propagate` docstring ("per lepton channel"), `scripts/README.md` and `README.md` (old script) | to fix | code / READMEs |
