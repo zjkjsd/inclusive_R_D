@@ -134,7 +134,8 @@ def load_all(args, model_table, with_data=False):
         for r in getattr(args, 'regions', bio.CR_REGIONS) + (('SR',) if getattr(args, 'with_sr', True) else ()):
             samples[ch][r], opens[ch][r], data[ch][r] = bio.samples_of(
                 r, ch, args.runs, args.samples_dir, args.wc_dir, util, uproot, model_table,
-                data_binning=not args.no_data_binning, with_data=with_data)
+                data_binning=not args.no_data_binning, with_data=with_data,
+                slim_columns=getattr(args, 'slim_columns', False))
     return samples, opens, data, util
 
 

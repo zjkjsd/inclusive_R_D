@@ -113,10 +113,24 @@ def _cols(df):
     return df[[c for c in LOAD_COLUMNS if c in df]]
 
 
-def samples_of(region, ch, runs, samples_dir, wc_dir, util, uproot, model, data_binning=True, with_data=False):
+def tuning_columns():
+    """The columns the tuning reads from a classified MC sample (S1, 2026-12-08): the axes of every fit model, D_M,
+    the base and PID weights, the continuum flag and the model's columns."""
+    return list(dict.fromkeys(list(LOAD_COLUMNS) + [BASE_COL, PID_COL, bm.QQ_COL] + bm.model_columns()))
+
+
+def slim(samples):
+    """{component: DataFrame} with only `tuning_columns` (memory: the ntuples carry ~130 branches)."""
+    keep = tuning_columns()
+    return {k: (None if df is None else df[[c for c in keep if c in df]]) for k, df in samples.items()}
+
+
+def samples_of(region, ch, runs, samples_dir, wc_dir, util, uproot, model, data_binning=True, with_data=False,
+               slim_columns=False):
     """Classified MC samples {component: DataFrame} of a region (every component classified with both sides), the
     open reference candidates (MC and, outside the SR and with data_binning, data) for the binning, and with
-    with_data the selected data candidates of the region (None in the SR)."""
+    with_data the selected data candidates of the region (None in the SR). slim_columns: keep only the columns the
+    tuning reads (5_BBbkg_tuning.py; S1, 2026-12-08)."""
     mc, opn, dat = [], [], []
     for run in runs:
         s, o = load_region(region, run, ch, samples_dir, wc_dir, util, uproot)
@@ -131,6 +145,8 @@ def samples_of(region, ch, runs, samples_dir, wc_dir, util, uproot, model, data_
     samples = util.classify_mc_dict(df, ch, template=False)
     scope = {comp: ('D', 'ell') for comp in samples if comp != 'bkg_continuum'} if region != 'SR' else None
     bm.classify_samples(samples, model, scope=scope)
+    if slim_columns:
+        samples = slim(samples)
     data = pd.concat(dat, ignore_index=True) if dat else None
     return samples, pd.concat(opn, ignore_index=True), data
 

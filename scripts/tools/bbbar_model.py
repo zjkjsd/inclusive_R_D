@@ -23,6 +23,7 @@ classify_samples(samples)  adds the class columns to the components in scope (co
 classify_mode_tables(...)  the same on the tables of `decay_table.load_mode_tables`.
 class_shares(...)          yield share per class group, per region and table (the M1 share table).
 """
+from dataclasses import dataclass
 import json
 import os
 
@@ -706,21 +707,28 @@ class ModelWeights:
         i = np.searchsorted(np.asarray(mp['edges']), np.asarray(pstar, dtype=float), side='right')
         return np.asarray(mp['ratio'])[i]
 
-    def gap_shape_factor(self, rows, pstar, var, s_gap):
+    def gap_shape_factor(self, rows, pstar, var, s_gap, keys=None):
         """Shape factor g = 1 + s_gap (w(p*) - 1) of the eta / pi pi gap B decays (rows of the PDG table;
-        -1 or a non-gap row gives 1); pstar NaN gives 1 (e.g. a secondary lepton)."""
+        -1 or a non-gap row gives 1); pstar NaN gives 1 (e.g. a secondary lepton). keys: the map key per row
+        (gap_keys(rows), precomputed by SideArrays)."""
         rows = np.asarray(rows, dtype=int)
         pstar = np.asarray(pstar, dtype=float)
         g = np.ones(len(rows))
         if s_gap == 0:
             return g
-        keys = np.where(rows >= 0, self.gap_shape_key[np.where(rows >= 0, rows, 0)], '')
+        if keys is None:
+            keys = self.gap_keys(rows)
         for key in set(keys) - {''}:
             if key not in self.gap_maps:
                 raise LookupError(f'gap-shape map {key!r} missing: run scripts/mc_truth/gap_shape_toy.py')
             sel = (keys == key) & np.isfinite(pstar)
             g[sel] = 1 + s_gap * (self.gap_shape_ratio(key, var, pstar[sel]) - 1)
         return g
+
+    def gap_keys(self, rows):
+        """Gap-shape map key per row (rows of the PDG table; -1: '')."""
+        rows = np.asarray(rows, dtype=int)
+        return np.where(rows >= 0, self.gap_shape_key[np.where(rows >= 0, rows, 0)], '')
 
     # -- weights ------------------------------------------------------------------------------
     def side_weight(self, classes, b_abs, params, use_c=True, pstar=None, var='pl'):
@@ -736,18 +744,18 @@ class ModelWeights:
                   cells (B4-pD: (1 - A exp(-p/p0)) / <...>_cell, NaN p gives 1); None: no shape factors (they
                   need per-candidate momenta, so the mode tables cannot evaluate them; both conserve the rates).
         """
-        p = params
-        cls_ = np.asarray(classes['m_class'])
-        row = np.asarray(classes['m_row'], dtype=int)
-        c = np.asarray(classes['m_c'], dtype=float) if use_c else np.ones(len(cls_))
-        nb = np.asarray(classes['n_body'], dtype=int)
-        b = np.broadcast_to(np.asarray(b_abs), cls_.shape)
-        w = c.copy()
-        has_row = row >= 0
-        rr = np.where(has_row, row, 0)
+        sa = SideArrays(classes['m_class'], classes['m_row'], classes['m_c'], classes['n_body'], b_abs,
+                        pstar=pstar, var=var)
+        return self.side_weight_arrays(sa, params, use_c)
 
-        def m(*names):
-            return np.isin(cls_, names)
+    def side_weight_arrays(self, sa, params, use_c=True):
+        """`side_weight` on precomputed SideArrays (the class masks are computed once per SideArrays: S1 speed-up,
+        2026-12-08; the same operations as before, so the same numbers)."""
+        p = params
+        cls_, row, nb, b, has_row, rr = sa.cls_, sa.row, sa.nb, sa.b, sa.has_row, sa.rr
+        c = sa.c if use_c else np.ones(len(cls_))
+        w = c.copy()
+        m = sa.mask
 
         w[m('veto')] = 0.0
         w[m('n1_excl')] *= p['N1']
@@ -763,19 +771,16 @@ class ModelWeights:
                           ('n2_py', p['N2']),
                           ('n2_ds_py', p['N2'] * p['r_s']),
                           ('charmless_py', 1.0)):
-            sel = cls_ == cell
-            if not sel.any():
-                continue
             for bb in (511, 521):
-                s2 = sel & (b == bb)
-                if not s2.any():
+                s2 = sa.cell_mask(cell, bb)
+                if s2 is None:
                     continue
                 f = fac if fac is not None else p['N1'] * (1 + p['eps'] * self.R[bb])
                 slope = np.exp(p['a'] * nb[s2]) / self.slope_norm(bb, cell, p['a']) if p['a'] else 1.0
                 w[s2] = f * slope
-                if var == 'pD' and pstar is not None and cell in PD_CELLS and p.get('pd_A', 0.0) != 0.0:
+                if sa.var == 'pD' and sa.pstar is not None and cell in PD_CELLS and p.get('pd_A', 0.0) != 0.0:
                     A, p0 = p['pd_A'], p['pd_p0']
-                    x = np.asarray(pstar, dtype=float)[s2]
+                    x = sa.pstar[s2]
                     w[s2] *= np.where(np.isfinite(x), self.pd_shape(x, A, p0) / self.pd_norm(bb, cell, A, p0), 1.0)
         w[m('sl_rsl', 'sl_tau_rsl')] *= p['r_SL']
         w[m('sl_broad', 'sl_tau_broad')] *= p['r_bg']
@@ -786,19 +791,18 @@ class ModelWeights:
             if not use_c:
                 base = base - c[mg] + 1.0
             w[mg] = p['r_bg'] * (1 + p['k_dds'] * self.gap_dd[ri]) * base
-        if pstar is not None and p.get('s_gap', 0.0) != 0.0:
-            w *= self.gap_shape_factor(np.where(has_row, row, -1), pstar, var, p['s_gap'])
+        if sa.pstar is not None and p.get('s_gap', 0.0) != 0.0:
+            if sa.gap_keys is None:
+                sa.gap_keys = self.gap_keys(np.where(has_row, row, -1))
+            w *= self.gap_shape_factor(np.where(has_row, row, -1), sa.pstar, sa.var, p['s_gap'], keys=sa.gap_keys)
         w[b == 0] = 1.0
         return w
 
     def d1_weight(self, mother, grandmother, params):
         """Event factor of the D1(2420) table on the candidate D's chain (M2-c): x w3 if the D comes
         directly from a D1 (D pi pi), x w2 if from a D*+- whose mother is a D1 (D* pi), else 1."""
-        w2, w3 = d1_weights(params['k_d1'])
-        mo, gm = np.abs(np.asarray(mother)), np.abs(np.asarray(grandmother))
-        d1 = np.isin(mo, (10413, 10423))
-        via = (mo == 413) & np.isin(gm, (10413, 10423))
-        return np.where(d1, w3, np.where(via, w2, 1.0))
+        d1, via = d1_masks(mother, grandmother)
+        return d1_factor(d1, via, params)
 
     def event_weight(self, df, params, sides=('D', 'ell'), use_c=True, d1=True):
         """Event weight of candidates classified with `classify_side` / `classify_samples`: product of
@@ -806,9 +810,13 @@ class ModelWeights:
         D_genMotherPDG and D_genGMPDG are present and d1 is True. The gap-shape factor (M3) uses
         ell_CMS_p on the lepton side (primary leptons only: |ell_genMotherPDG| = 511 or 521) and D_CMS_p
         on the D side, when those columns are present."""
-        side_w, d1w = self.side_weights(df, params, sides, use_c=use_c, d1=d1)
+        return self.event_weight_prepared(self.prepare(df, sides, d1=d1), params, use_c=use_c)
+
+    def event_weight_prepared(self, prep, params, use_c=True):
+        """`event_weight` on a PreparedEvents (see `prepare`)."""
+        side_w, d1w = self.side_weights_prepared(prep, params, use_c=use_c)
         w = d1w.copy()
-        for s_ in sides:
+        for s_ in prep.sides:
             w *= side_w[s_]
         return w
 
@@ -816,9 +824,14 @@ class ModelWeights:
         """The factors of `event_weight`: ({side: weight of that side's B decay}, D1 factor). The event
         weight is their product. With use_c False a side's weight is its weight per unit c (M5: the c
         derivative of an event is the other sides' weights times this side's weight per unit c)."""
-        out = {}
+        return self.side_weights_prepared(self.prepare(df, sides, d1=d1), params, use_c=use_c)
+
+    def prepare(self, df, sides=('D', 'ell'), d1=True):
+        """The arrays the weights need, taken from the candidates `df` once (S1 speed-up, 2026-12-08): per side a
+        SideArrays (classes, rows, c, n_body, |B|, momentum for the shape factors), and the D1 masks. Evaluate with
+        `event_weight_prepared` / `side_weights_prepared`; later changes of df are not seen."""
+        sa = {}
         for s_ in sides:
-            cols = {c: df[f'{s_}_{c}'] for c in ('m_class', 'm_row', 'm_c', 'n_body')}
             pstar, var = None, 'pl'
             if s_ == 'ell' and 'ell_CMS_p' in df:
                 pstar = df['ell_CMS_p'].to_numpy(dtype=float).copy()
@@ -827,13 +840,82 @@ class ModelWeights:
                     pstar[~prim] = np.nan
             elif s_ == 'D' and 'D_CMS_p' in df:
                 pstar, var = df['D_CMS_p'].to_numpy(dtype=float), 'pD'
-            out[s_] = self.side_weight(pd.DataFrame(cols), df[f'{s_}_b_abs'].to_numpy(), params, use_c,
-                                       pstar=pstar, var=var)
-        d1w = np.ones(len(df))
+            sa[s_] = SideArrays(df[f'{s_}_m_class'], df[f'{s_}_m_row'], df[f'{s_}_m_c'], df[f'{s_}_n_body'],
+                                df[f'{s_}_b_abs'].to_numpy(), pstar=pstar, var=var)
+        masks = None
         if d1 and 'D_genMotherPDG' in df and 'D_genGMPDG' in df:
-            d1w = np.asarray(self.d1_weight(df['D_genMotherPDG'], df['D_genGMPDG'], params), dtype=float)
+            masks = d1_masks(df['D_genMotherPDG'], df['D_genGMPDG'])
+        return PreparedEvents(tuple(sides), sa, masks, len(df))
+
+    def side_weights_prepared(self, prep, params, use_c=True):
+        """`side_weights` on a PreparedEvents."""
+        out = {s_: self.side_weight_arrays(prep.side[s_], params, use_c) for s_ in prep.sides}
+        d1w = np.ones(prep.n)
+        if prep.d1 is not None:
+            d1w = np.asarray(d1_factor(*prep.d1, params), dtype=float)
         return out, d1w
 
+
+MODEL_TRUTH_COLUMNS = ('ell_CMS_p', 'ell_genMotherPDG', 'D_CMS_p', 'D_genMotherPDG', 'D_genGMPDG')
+
+
+def model_columns(sides=('D', 'ell')):
+    """The columns the model weights read (`ModelWeights.prepare`): the class columns of each side and the momenta
+    and truth of the shape and D1 factors."""
+    return [f'{s_}_{c}' for s_ in sides for c in ('m_class', 'm_row', 'm_c', 'n_body', 'b_abs')] + \
+        list(MODEL_TRUTH_COLUMNS)
+
+
+def d1_masks(mother, grandmother):
+    """(D directly from a D1, D from a D*+- whose mother is a D1) of the candidate D's chain."""
+    mo, gm = np.abs(np.asarray(mother)), np.abs(np.asarray(grandmother))
+    d1 = np.isin(mo, (10413, 10423))
+    via = (mo == 413) & np.isin(gm, (10413, 10423))
+    return d1, via
+
+
+def d1_factor(d1, via, params):
+    w2, w3 = d1_weights(params['k_d1'])
+    return np.where(d1, w3, np.where(via, w2, 1.0))
+
+
+class SideArrays:
+    """One side's B decays as arrays (classes, PDG-table rows, c, n_body, |B|, momentum), with the class masks
+    computed once on first use (S1 speed-up, 2026-12-08)."""
+
+    def __init__(self, cls_, row, c, nb, b, pstar=None, var='pl'):
+        self.cls_ = np.asarray(cls_)
+        self.row = np.asarray(row, dtype=int)
+        self.c = np.asarray(c, dtype=float)
+        self.nb = np.asarray(nb, dtype=int)
+        self.b = np.broadcast_to(np.asarray(b), self.cls_.shape)
+        self.has_row = self.row >= 0
+        self.rr = np.where(self.has_row, self.row, 0)
+        self.pstar = None if pstar is None else np.asarray(pstar, dtype=float)
+        self.var = var
+        self.gap_keys = None
+        self._masks, self._cells = {}, {}
+
+    def mask(self, *names):
+        if names not in self._masks:
+            self._masks[names] = np.isin(self.cls_, names)
+        return self._masks[names]
+
+    def cell_mask(self, cell, b_abs):
+        """Rows of a PYTHIA cell and |B| (None if there are none)."""
+        k = (cell, b_abs)
+        if k not in self._cells:
+            s2 = (self.cls_ == cell) & (self.b == b_abs)
+            self._cells[k] = s2 if s2.any() else None
+        return self._cells[k]
+
+
+@dataclass
+class PreparedEvents:
+    sides: tuple
+    side: dict
+    d1: tuple
+    n: int
 
 def _select_dm(t, dm_region):
     if dm_region is None or 'dm_region' not in t:

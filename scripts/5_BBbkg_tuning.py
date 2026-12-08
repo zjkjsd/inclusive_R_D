@@ -466,6 +466,7 @@ def main(argv=None):
     tag = args.tag or f'{args.fit_model}_{reg}_{"+".join(args.runs)}{"_sep" if args.separate_channels else ""}'
     args.regions = tuple(args.regions)
     args.with_sr = False
+    args.slim_columns = True                        # only the columns the tuning reads (memory; S1, 2026-12-08)
     model_table = bm.ModelTable()
     samples, opens, data, util = _driver_5b().load_all(args, model_table, with_data=True)
     priors = bio.read_continuum_priors(args.priors, util, args.channels, regions=args.regions,

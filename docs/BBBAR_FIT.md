@@ -289,7 +289,15 @@ CC-comb: trees `MC_<ch>_comb` / `Data_<ch>_comb` of `4S_<run>_deimos_BDT_<ch>_3.
 WC-comb: `B0_wc_<ch>` (MC `Samples/MC16rd/4S_<run>_deimos_1/*.root`, data `Samples/Data/4S_<run>_deimos_1.root`),
 BDT evaluated; SR: `MC_<ch>_loose`, BDT evaluated, data never loaded (never unblinded; `DECISIONS_LOG.md`, SR-blind). Chain: `offline_cut` (at
 reading) → region cut → BCS → PID weights (MC) → `util.classify_mc_dict` → `bbbar_model.classify_samples` (both
-sides in the CRs).
+sides in the CRs). `5_BBbkg_tuning.py` then keeps only the columns the tuning reads (`bbbar_io.tuning_columns`: fit
+axes, D_M, weights, continuum flag, model columns; S1, 2026-12-08).
+
+**Speed (S1, 2026-12-08; exact, same method).** Each Part's candidates are turned once into arrays
+(`ModelWeights.prepare`: class masks, rows, c, n_body, |B|, momenta, D1 masks) and keep only the model columns; the
+Part histograms (base × model weight per bin) are cached over the last `MODEL_CACHE` = 4 model-parameter points, so
+a step in a Norm (16 of the ~40 free parameters) only rescales them. Same operations as before: the event weights are
+bit-identical, the predictions equal to 1e-12 (`test_s1_speedup_exact`). Synthetic timing: one evaluation 0.067 s →
+0.0036 s per 124 k candidates; closure 31 s → 1 s, data fit 69 s → 5 s (same number of evaluations).
 
 ## 3. Likelihood (code: `bbbar_fit.Objective`)
 

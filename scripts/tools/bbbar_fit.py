@@ -33,6 +33,7 @@ COMPONENT_SIDES = {'bkg_combinatorial': ('D', 'ell'), 'bkg_hadronicB_secondaryL'
 # half-Gaussian prior at the start value (a linear expansion is not defined there)
 # nu_nonres and pd_p0 fixed by default (pd_p0 is not identifiable at pd_A = 0; B4-pD-form, 2026-12-08)
 DEFAULT_FITTED = tuple(n for n in bm.PARAMETERS if n not in ('nu_nonres', 'pd_p0'))
+MODEL_CACHE = 4                    # model-parameter points whose Part histograms are kept (Objective.part_hists)
 FD_STEP = 1e-3                     # finite-difference step of the parameter derivatives (absolute)
 # Part A's automatic binning (bdt_cut_optimization.auto_cr_bins): quantiles, rounding steps, bins per axis,
 # minimum events beyond each edge
@@ -82,6 +83,13 @@ class Part:
     bins: np.ndarray
     sides: tuple = field(default=('D', 'ell'))
     group: str = 'model'
+    _prep: object = field(default=None, repr=False, compare=False)
+
+    def prepared(self, weights):
+        """The model-weight arrays of the candidates (ModelWeights.prepare), built once (S1 speed-up, 2026-12-08)."""
+        if self._prep is None or self._prep[0] is not weights:
+            self._prep = (weights, weights.prepare(self.df, self.sides))
+        return self._prep[1]
 
 
 @dataclass
@@ -132,7 +140,9 @@ def make_part(term, df, base_col, component, sides, group='model', scale=1.0):
     base = df[base_col].to_numpy(dtype=float) * scale if base_col else np.full(len(df), scale)
     b = term.bin_index(df)
     keep = b >= 0
-    return Part(component, df[keep].reset_index(drop=True), base[keep], b[keep], tuple(sides), group)
+    # only the columns the model weights read (S1, 2026-12-08: a Part no longer copies every ntuple column)
+    cols = [c for c in bm.model_columns(sides) if c in df]
+    return Part(component, df.loc[keep, cols].reset_index(drop=True), base[keep], b[keep], tuple(sides), group)
 
 
 def histogram(term, df, base_col, scale=1.0):
@@ -174,15 +184,16 @@ def jac_rows_term(parts, weights, t, p, n_rows, group_scale=None):
     J = np.zeros((t.n_bins, n_rows))
     for part in parts:
         g = 1.0 if group_scale is None else group_scale(part.group, p)
-        sw, d1 = weights.side_weights(part.df, p, part.sides, use_c=True)
-        sw1, _ = weights.side_weights(part.df, p, part.sides, use_c=False)
+        prep = part.prepared(weights)
+        sw, d1 = weights.side_weights_prepared(prep, p, use_c=True)
+        sw1, _ = weights.side_weights_prepared(prep, p, use_c=False)
         for s_ in part.sides:
             other = d1.copy()
             for s2 in part.sides:
                 if s2 != s_:
                     other = other * sw[s2]
             dw = g * part.base * other * sw1[s_]
-            rows = part.df[f'{s_}_m_row'].to_numpy(dtype=np.int64)
+            rows = prep.side[s_].row.astype(np.int64)
             ok = rows >= 0
             np.add.at(J, (part.bins[ok], rows[ok]), dw[ok])
     return J
@@ -204,6 +215,8 @@ class Objective:
         self.terms = list(terms)
         self.parts = parts
         self.norms = list(norms or [])
+        self._norm_names = frozenset(nm.name for nm in self.norms)
+        self._cache = {}
         self.fixed, self.fixed_w2 = {}, {}
         for t in self.terms:
             f = fixed.get(t.name, np.zeros(t.n_bins)) if fixed else np.zeros(t.n_bins)
@@ -252,7 +265,30 @@ class Objective:
         return s
 
     def event_weights(self, part, p, use_c=True):
-        return self.W.event_weight(part.df, p, sides=part.sides, use_c=use_c)
+        return self.W.event_weight_prepared(part.prepared(self.W), p, use_c=use_c)
+
+    def _model_key(self, p):
+        """The parameters the model weights depend on (every parameter but the Norms)."""
+        norms = self._norm_names
+        return tuple(sorted((k, float(v)) for k, v in p.items() if k not in norms))
+
+    def part_hists(self, t, p):
+        """[sum of base x model weight per bin] of every Part of term t at p, without the group scales. Cached over
+        the last MODEL_CACHE model-parameter points: a step in a Norm only rescales these (S1 speed-up, 2026-12-08:
+        16 of the ~40 free parameters of the tuning are Norms, and Minuit's gradient steps them one by one)."""
+        key = self._model_key(p)
+        hit = self._cache.get(key)
+        if hit is None:
+            hit = {}
+            if len(self._cache) >= MODEL_CACHE:
+                self._cache.pop(next(iter(self._cache)))
+            self._cache[key] = hit
+        else:
+            self._cache[key] = self._cache.pop(key)          # most recently used last
+        if t.name not in hit:
+            hit[t.name] = [np.bincount(part.bins, weights=part.base * self.event_weights(part, p), minlength=t.n_bins)
+                           for part in self.parts.get(t.name, ())]
+        return hit[t.name]
 
     def nu_group(self, t, p, groups):
         """Prediction of the given groups only."""
@@ -260,17 +296,17 @@ class Objective:
         for g, f in self.fixed[t.name].items():
             if g in groups:
                 h += self.group_scale(g, p) * f
-        for part in self.parts.get(t.name, ()):
+        for part, hp in zip(self.parts.get(t.name, ()), self.part_hists(t, p)):
             if part.group in groups:
-                np.add.at(h, part.bins, self.group_scale(part.group, p) * part.base * self.event_weights(part, p))
+                h += self.group_scale(part.group, p) * hp
         return h
 
     def nu_term(self, t, p):
         h = np.zeros(t.n_bins)
         for g, f in self.fixed[t.name].items():
             h += self.group_scale(g, p) * f
-        for part in self.parts.get(t.name, ()):
-            np.add.at(h, part.bins, self.group_scale(part.group, p) * part.base * self.event_weights(part, p))
+        for part, hp in zip(self.parts.get(t.name, ()), self.part_hists(t, p)):
+            h += self.group_scale(part.group, p) * hp
         return h
 
     def nu(self, p=None):

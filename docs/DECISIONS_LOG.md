@@ -344,6 +344,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-code | p\*_D parameter (pd_A fitted, pd_p0 fixed), generator-level normalization, `kinematic-3d` target with fixed edges and MissM2 × p_D_l check; truth script local only | DONE 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | B4-p0 | pd_p0 fixed at 0.4 GeV by default; only pd_A fitted in the first 3D run; p₀ freed only if A is clearly non-zero, with a p₀ scan as cross-check | AGREED 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | OUT-CLEAN | delete committed outputs no longer needed: superseded c-NP validation CSVs, then (user) old tuning JSONs, unused BDT models, old workspaces, unused PID tables | DONE 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
+| S1-speed | exact speed-up of the tuning fit: prepared arrays per Part, slim Parts and samples, cached Part histograms over Norm steps | DONE 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2033,6 +2034,22 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### S1-speed: exact speed-up of the tuning fit (DONE, user 2026-12-08)
+**Context/facts.** User (2026-12-08): the 3D fit runs very long and the kernel died before it finished. Profile on
+synthetic samples: each fit recomputes every MC candidate's weight at every step (≈ 920 evaluations for the Asimov
+closure, ≈ 1850 for the data fit, plus HESSE); 0.07-0.12 s per 124 k candidates, ≈ 75 % of it pandas frame building
+and string class comparisons; every Part kept a copy of all ~130 ntuple columns. With ≈ 1.5-2 M MC candidates in the
+CRs: hours, and a large memory footprint. **Options.** (S1) exact: arrays once, slim columns, cache over Norm steps;
+(S2) analytic sparse gradient for Minuit; (S3) option to skip the closure; (S4) Fisher errors instead of HESSE
+(changes M6). **Decision.** (S1) (user). **Done.** `ModelWeights.prepare` / `SideArrays` / `event_weight_prepared`
+(the same operations, class masks computed once); `Part.prepared` (cached), `make_part` keeps only
+`bbbar_model.model_columns`; `Objective.part_hists` caches the Part histograms over the last 4 model-parameter points
+(key: every parameter but the Norms); `bbbar_io.slim` / `tuning_columns` (used by `5_BBbkg_tuning.py`, not by 5b);
+`bbbar_toys.event_factors` prepares once. **Before/after (synthetic).** Event weights bit-identical to the old code
+(checked at two parameter points, both use_c); predictions equal to 1e-12; one evaluation 0.067 → 0.0036 s per 124 k
+candidates (≈ 19×); closure 31 → 1 s, data fit 69 → 5 s, with the same number of evaluations (921 / 1848 vs 1852:
+rounding-level path difference). **Next.** If the real run is still too slow: S2. **Now in:** BBBAR_FIT.md, 2.7.
 
 ### OUT-CLEAN: remove outputs no longer needed (DONE for the sure ones, user 2026-12-08)
 **Context/facts.** User (2026-12-08): remove all output files (csv, pdf, json, ...) that are surely no longer needed.

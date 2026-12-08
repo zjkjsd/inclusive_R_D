@@ -896,8 +896,9 @@ def event_factors(df, component, channel, doc, model, weights, step=1e-3):
                          f'{[s["channel"] for s in doc["setups"]]} (the joint e + mu fit is one setup, "e+mu", '
                          f'for the candidates of both channels)')
     p0 = st['theta0']
-    sw, d1 = weights.side_weights(df, p0, sides, use_c=True)
-    sw1, _ = weights.side_weights(df, p0, sides, use_c=False)
+    prep = weights.prepare(df, sides)                          # arrays once (S1, 2026-12-08)
+    sw, d1 = weights.side_weights_prepared(prep, p0, use_c=True)
+    sw1, _ = weights.side_weights_prepared(prep, p0, use_c=False)
     dwdc = {}                                                  # per side: d w / d c of its row
     for s_ in sides:
         other = d1.copy()
@@ -910,7 +911,7 @@ def event_factors(df, component, channel, doc, model, weights, step=1e-3):
         up, dn = dict(p0), dict(p0)
         up[n] += step
         dn[n] -= step
-        dwdt[:, j] = (weights.event_weight(df, up, sides) - weights.event_weight(df, dn, sides)) / (2 * step)
+        dwdt[:, j] = (weights.event_weight_prepared(prep, up) - weights.event_weight_prepared(prep, dn)) / (2 * step)
     rows = {s_: df[f'{s_}_m_row'].to_numpy(dtype=np.int64) for s_ in sides}
     out = {}
     for npd in doc['named_nps'] + doc['c_nps']:

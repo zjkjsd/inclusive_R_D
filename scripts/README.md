@@ -122,7 +122,7 @@ python3 scripts/tests/test_pdg_match.py              # 38 tests; committed Sampl
 python3 scripts/tests/test_bbbar_model.py            # 17 tests; also reads csv_output/ (PDG table, 16 sample tables), ~1 min
 python3 scripts/tests/test_bbbar_toys.py             # 8 tests
 python3 scripts/tests/test_bbbar_fit.py              # 9 tests, ~5 min
-python3 scripts/tests/test_bbbar_tuning.py           # 8 tests, ~8 min; 5_BBbkg_tuning.py end to end on synthetic samples
+python3 scripts/tests/test_bbbar_tuning.py           # 9 tests, ~8 min; 5_BBbkg_tuning.py end to end on synthetic samples
 python3 scripts/tests/test_bbbar_diagnostics.py      # 28 tests, seconds; 6_BBbkg_diagnostics.py (selection, blinding, --inputs, --grid, --truth, --modes, --cands, --cutflow, --tracks, MERGE-20, --from-csv, PDF)
 ```
 

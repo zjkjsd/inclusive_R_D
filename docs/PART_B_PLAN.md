@@ -248,6 +248,8 @@ Until B3 has an answer, no data-fit value is read as physics.
 - **B4 coded** (2026-12-08, B4-code): `pd_A` (fitted), `pd_p0` (fixed 0.4 GeV by default) and `--fit-model
   kinematic-3d` with the fixed edges and the MissM2 × p_D_l check. Next: the analyst's first 3D run (edges confirmed
   on the printed counts), then the F3 free-bins cross-check.
+- **Fit speed** (DONE 2026-12-08, S1-speed): exact speed-up (arrays once, slim columns, cache over Norm steps); ≈ 19× per
+  evaluation on synthetic samples; first 3D run to be redone by the analyst.
 - **p₀ fixed** (AGREED 2026-12-08, B4-p0): 0.4 GeV in the first 3D run, only A fitted; p₀ freed only if A is clearly
   non-zero, with a p₀ scan as cross-check.
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch

@@ -472,3 +472,45 @@ def test_kinematic_3d_target():
     assert 'pd_p0' in doc['config']['fixed'] and 'pd_p0' not in doc['parameters'] and 'pd_A' in doc['parameters']
     assert len(doc['binning']) == 8 and all(len(v) == 3 for v in doc['binning'].values())
     assert doc['closure']['passed'], doc['closure']
+
+
+def test_s1_speedup_exact():
+    """S1 (2026-12-08): prepared arrays, slim Parts and the Part-histogram cache give the prediction of the direct
+    formula (fixed + sum of group scale x base x event weight from the candidate frame) at every point, including
+    Norm-only steps served from the cache and returns to earlier points; the slim sample keeps the tuning columns."""
+    tun = _tuning()
+    s = _samples(n_comb=800, n_hadb=200)
+    W = tf.ctx()['W']
+    e = bio.all_edges(s, regions=bio.CR_REGIONS, fit_model='kinematic-3d')
+    o = tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-3d', 1.0, (), ())
+
+    def direct(p):
+        out = {}
+        for t in o.terms:
+            h = np.zeros(t.n_bins)
+            for g, f in o.fixed[t.name].items():
+                h += o.group_scale(g, p) * f
+            for part in o.parts[t.name]:
+                np.add.at(h, part.bins, o.group_scale(part.group, p) * part.base *
+                          W.event_weight(part.df, p, sides=part.sides))
+            out[t.name] = h
+        return out
+
+    p0 = dict(o.theta0)
+    p1 = dict(p0, pd_A=0.4, s_gap=0.5, a=0.1, theta=-0.1, k_d1=0.5)
+    norm = next(nm.name for nm in o.norms if nm.kind == 'free')
+    seq = [p0, dict(p0, **{norm: 1.3}), p1, dict(p1, **{norm: 0.7}), p0, dict(p1, N1=1.05), p1]
+    for p in seq:
+        got, ref = o.nu(p), direct(p)
+        for k in ref:
+            assert np.allclose(got[k], ref[k], rtol=1e-12, atol=1e-12), k
+    assert len(o._cache) <= bf.MODEL_CACHE
+    # a Part keeps only the model columns
+    part = next(pt for ps in o.parts.values() for pt in ps if pt.sides == ('D', 'ell'))
+    assert set(part.df.columns) <= set(bm.model_columns()) and 'D_m_class' in part.df and bio.PDL not in part.df
+    # the slim sample keeps what the tuning reads: the same objective
+    s2 = {ch: {r: bio.slim(s[ch][r]) for r in s[ch]} for ch in s}
+    assert all(set(df.columns) <= set(bio.tuning_columns()) for ch in s2 for r in s2[ch] for df in s2[ch][r].values())
+    o2 = tun.build(s2, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-3d', 1.0, (), ())
+    a, b = o.nu(p1), o2.nu(p1)
+    assert all(np.array_equal(a[k], b[k]) for k in a)
