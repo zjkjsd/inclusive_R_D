@@ -1,0 +1,259 @@
+{
+ "written_by": "scripts/6_BBbkg_diagnostics.py",
+ "date": "2026-12-08",
+ "decisions": "docs/DECISIONS_LOG.md, B3-tracks, MERGE-20 and SR-blind",
+ "mode": "tracks",
+ "lgb_tight": "sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11",
+ "lgb_comb": "fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5",
+ "offline_cut": "(5<B0_roeMbc_my_mask) & (-4<B0_roeDeltae_my_mask) & (B0_roeDeltae_my_mask<1) & (B0_dr<0.1) & (ell_p<4)",
+ "mc_scale": 0.25,
+ "d_intervals": {
+  "win": "1.855 < D_M < 1.885"
+ },
+ "pd_edges": [
+  0.0,
+  0.1,
+  0.2,
+  0.3,
+  0.4,
+  0.5,
+  0.6,
+  0.7,
+  0.8,
+  0.9,
+  1.0,
+  1.1,
+  1.2,
+  1.6,
+  2.0,
+  3.0
+ ],
+ "pd_slices": [
+  [
+   0.0,
+   0.3
+  ],
+  [
+   0.3,
+   0.6
+  ],
+  [
+   0.6,
+   1.2
+  ],
+  [
+   1.2,
+   3.0
+  ]
+ ],
+ "variables": {
+  "K_p": {
+   "edges": [
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1.0,
+    1.1,
+    1.2,
+    1.3,
+    1.4,
+    1.5,
+    1.6,
+    1.7,
+    1.8,
+    1.9,
+    2.0,
+    2.1,
+    2.2,
+    2.3,
+    2.4,
+    2.5
+   ],
+   "cut": 0.3
+  },
+  "pi_slow_p": {
+   "edges": [
+    0.1,
+    0.15,
+    0.2,
+    0.25,
+    0.3,
+    0.35,
+    0.4,
+    0.45,
+    0.5,
+    0.55,
+    0.6,
+    0.65,
+    0.7,
+    0.75,
+    0.8,
+    0.85,
+    0.9,
+    0.95,
+    1.0,
+    1.05,
+    1.1,
+    1.15,
+    1.2,
+    1.25,
+    1.3
+   ],
+   "cut": 0.1
+  },
+  "pi_fast_p": {
+   "edges": [
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1.0,
+    1.1,
+    1.2,
+    1.3,
+    1.4,
+    1.5,
+    1.6,
+    1.7,
+    1.8,
+    1.9,
+    2.0,
+    2.1,
+    2.2,
+    2.3,
+    2.4,
+    2.5
+   ],
+   "cut": 0.1
+  },
+  "K_cosTheta": {
+   "edges": [
+    -1.0,
+    -0.9,
+    -0.8,
+    -0.7,
+    -0.6,
+    -0.5,
+    -0.4,
+    -0.3,
+    -0.2,
+    -0.1,
+    0.0,
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1.0
+   ],
+   "cut": null
+  },
+  "pi_slow_cosTheta": {
+   "edges": [
+    -1.0,
+    -0.9,
+    -0.8,
+    -0.7,
+    -0.6,
+    -0.5,
+    -0.4,
+    -0.3,
+    -0.2,
+    -0.1,
+    0.0,
+    0.1,
+    0.2,
+    0.3,
+    0.4,
+    0.5,
+    0.6,
+    0.7,
+    0.8,
+    0.9,
+    1.0
+   ],
+   "cut": null
+  },
+  "D_vtxReChi2": {
+   "edges": [
+    0.0,
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    2.5,
+    3.0,
+    3.5,
+    4.0,
+    4.5,
+    5.0,
+    5.5,
+    6.0,
+    6.5,
+    7.0,
+    7.5,
+    8.0,
+    8.5,
+    9.0,
+    9.5,
+    10.0,
+    10.5,
+    11.0,
+    11.5,
+    12.0,
+    12.5,
+    13.0
+   ],
+   "cut": 13.0
+  }
+ },
+ "max_files": null,
+ "merge_rule": "MERGE-20 (user 2026-12-06): adjacent bins merged until the statistical error of the quantity shown is <= 0.2, decided on the run sum from the errors, never the values; same edges for run1/run2 and for curves shown together; the CSV keeps the fine bins; what stays above 0.2 is flagged low_stat",
+ "mc_candidates_removed_by_blinding_veto": {
+  "run1|e|CC": 1056483,
+  "run1|e|WC": 218657,
+  "run1|mu|CC": 760968,
+  "run1|mu|WC": 134494,
+  "run2|e|CC": 467477,
+  "run2|e|WC": 98915,
+  "run2|mu|CC": 351129,
+  "run2|mu|WC": 66173
+ },
+ "files": {
+  "run1": {
+   "data": "/home/belle/zhangboy/inclusive_R_D/Samples/Data/4S_run1_deimos_1.root",
+   "mc": [
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/ccbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/charged.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/ddbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/mixed.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/ssbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1/uubar.root"
+   ]
+  },
+  "run2": {
+   "data": "/home/belle/zhangboy/inclusive_R_D/Samples/Data/4S_run2_deimos_1.root",
+   "mc": [
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/ccbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/charged.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/ddbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/mixed.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/ssbar.root",
+    "/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run2_deimos_1/uubar.root"
+   ]
+  }
+ }
+}
