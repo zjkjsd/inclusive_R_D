@@ -123,7 +123,7 @@ python3 scripts/tests/test_bbbar_model.py            # 16 tests; also reads csv_
 python3 scripts/tests/test_bbbar_toys.py             # 8 tests
 python3 scripts/tests/test_bbbar_fit.py              # 9 tests, ~5 min
 python3 scripts/tests/test_bbbar_tuning.py           # 7 tests, ~8 min; 5_BBbkg_tuning.py end to end on synthetic samples
-python3 scripts/tests/test_bbbar_diagnostics.py      # 26 tests, seconds; 6_BBbkg_diagnostics.py (selection, blinding, --inputs, --grid, --truth, --modes, --cands, --cutflow, MERGE-20, --from-csv, PDF)
+python3 scripts/tests/test_bbbar_diagnostics.py      # 28 tests, seconds; 6_BBbkg_diagnostics.py (selection, blinding, --inputs, --grid, --truth, --modes, --cands, --cutflow, --tracks, MERGE-20, --from-csv, PDF)
 ```
 
 What each test file covers: `docs/DECAY_TABLE_AND_PDG.md`, section 11; `docs/BBBAR_MODEL.md`, section 8;

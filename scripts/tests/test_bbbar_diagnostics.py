@@ -915,6 +915,104 @@ def test_cutflow_pipeline_and_pdf():
         assert all((round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792) for p in pages)
 
 
+def _track_frame(rng, n):
+    pd_ = rng.uniform(0, 2.0, n)
+    f = pd.DataFrame({'D_CMS_p': pd_, 'D_M': 1.87,
+                      'K_p': 0.3 + 0.8 * pd_ + rng.uniform(0, 0.6, n), 'pi1_p': 0.1 + 0.4 * pd_ + rng.uniform(0, 0.5, n),
+                      'pi2_p': 0.1 + 0.5 * pd_ + rng.uniform(0, 0.5, n), 'K_cosTheta': rng.uniform(-1, 1, n),
+                      'pi1_cosTheta': rng.uniform(-1, 1, n), 'pi2_cosTheta': rng.uniform(-1, 1, n),
+                      'D_vtxReChi2': rng.exponential(2, n)})
+    return D.track_columns(f)
+
+
+def test_track_columns_and_reweighting():
+    f = D.track_columns(pd.DataFrame({'pi1_p': [0.2, 0.9], 'pi2_p': [0.5, 0.3], 'pi1_cosTheta': [0.1, 0.2],
+                                      'pi2_cosTheta': [-0.1, -0.2]}))
+    assert list(f.pi_slow_p) == [0.2, 0.3] and list(f.pi_fast_p) == [0.5, 0.9]
+    assert list(f.pi_slow_cosTheta) == [0.1, -0.2]
+    rng = np.random.default_rng(31)
+    mc = _track_frame(rng, 200000)
+    r = 0.3 + 0.5 * np.minimum(mc.D_CMS_p.to_numpy(), 1.4)              # data/MC falls at low p*_D only
+    data = mc[rng.uniform(size=len(mc)) < r]
+    mc = mc.assign(sample='x', w=1.0)
+    for planted in (False, True):
+        d = data
+        if planted:                                                     # a slow-pion loss in data, p*_D < 0.3
+            drop = (d.pi_slow_p < 0.2) & (d.D_CMS_p < 0.3) & (rng.uniform(size=len(d)) < 0.5)
+            d = d[~drop]
+        acc = D.GridAccumulator(grids=D.TRACK_GRIDS, intervals=D.TRACK_INTERVALS, relabel=lambda x: 'mc')
+        for run in ('run1', 'run2'):
+            acc.add(d, (run, 'e', 'WC', 'comb'))
+            acc.add(mc, (run, 'e', 'WC', 'comb'), weight='w', sample='mc')
+        rw = D.tracks_reweighted(acc.table())
+        a = rw[(rw.run == 'all') & ~rw.low_stat]
+        assert set(a.variable) == set(D.TRACK_VARS) and set(zip(a.pd_lo, a.pd_hi)) == set(D.TRACK_PD_SLICES)
+        k = a[(a.variable == 'K_p') & (a.pd_lo == 0.0)]
+        pull = (k.ratio - 1) / k.ratio_err
+        assert abs(pull.mean()) < 1 and (k.slice_ratio_raw < 0.5).all()  # flat at 1 although the raw ratio is ~0.4
+        assert (k.ratio_raw < 0.6).all()
+        s = a[(a.variable == 'pi_slow_p') & (a.pd_lo == 0.0)].sort_values('lo')
+        if planted:
+            assert s.ratio.iloc[0] < 0.85 and s.slope.iloc[0] > 0           # the dip shows near the cut
+        else:
+            assert abs(s.ratio.iloc[0] - 1) < 3 * s.ratio_err.iloc[0]
+    lines = D.track_lines(rw)
+    assert any('pi_slow_p' in x for x in lines)
+
+
+def test_tracks_pipeline_and_pdf():
+    import json
+    rng = np.random.default_rng(37)
+    util = _fake_util(rng)
+    frames = {}
+    for k, n in (('data', 600), ('mc', 2400)):
+        f = _events(rng, n, k == 'data')
+        f['D_M'] = 1.87
+        f['K_p'] = rng.uniform(0.3, 2.0, len(f))
+        for c in ('pi1_p', 'pi2_p'):
+            f[c] = rng.uniform(0.1, 1.5, len(f))
+        for c in ('K_cosTheta', 'pi1_cosTheta', 'pi2_cosTheta'):
+            f[c] = rng.uniform(-1, 1, len(f))
+        f['D_vtxReChi2'] = rng.exponential(2, len(f))
+        frames[k] = f
+    bio = importlib.import_module('bbbar_io')
+    old = bio._load
+    bio._load = lambda paths, tree, u, up: frames[paths[0]].copy()
+    try:
+        acc, veto = D.GridAccumulator(grids=D.TRACK_GRIDS, intervals=D.TRACK_INTERVALS, relabel=lambda x: 'mc'), {}
+        for run in ('run1', 'run2'):
+            for chg, tree in (('CC', 'B0_e'), ('WC', 'B0_wc_e')):
+                D.process_file('data', tree, run, 'e', chg, True, acc, util, None, veto, tracks=True)
+                D.process_file('mc', tree, run, 'e', chg, False, acc, util, None, veto, tracks=True)
+    finally:
+        bio._load = old
+    t = acc.table()
+    assert set(t['level']) == {'nocut', 'comb'} and set(t['grid']) == set(D.TRACK_GRIDS)
+    assert set(t['sample']) == {'data', 'mc'} and set(t['interval']) == {'win'}
+    # every selected MC candidate counted once per grid with weight 0.25
+    sel, _ = D.select_levels(frames['mc'])
+    n = len(sel['comb'].query(D.D_INTERVALS[0][1]))
+    g = t[(t.grid == 'pD_x_K_p') & (t.run == 'run1') & (t.level == 'comb') & (t.charge == 'WC') & (t['sample'] == 'mc')]
+    assert abs(g.sumw.sum() - 0.25 * n) < 1e-9
+    from pypdf import PdfReader
+    with tempfile.TemporaryDirectory() as tmp:
+        base = os.path.join(tmp, 'bbbar_diagnostics_X_tracks')
+        D._save_table(t, base + '.csv')
+        with open(base + '.json', 'w') as fh:
+            json.dump(dict(mode='tracks', date='2026-12-08', lgb_comb=D.LGB_COMB), fh)
+        old_root = D.ROOT
+        D.ROOT = tmp
+        try:
+            (rw,) = D.rederive(base + '.csv', no_plots=False, summaries=True)
+        finally:
+            D.ROOT = old_root
+        assert os.path.exists(base + '_summary.csv') and not rw.empty
+        pages = PdfReader(os.path.join(tmp, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics',
+                                       'bbbar_diagnostics_X_tracks.pdf')).pages
+        assert len(pages) >= 1 + 2 * 2                                  # text, level x charge (e only)
+        assert all((round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792) for p in pages)
+
+
 def _old_per_level(sel, run, ch, charge, acc, util):
     """The per-level PID / labels of _process_frame before 2026-12-08 (reference)."""
     for lv, d in sel.items():

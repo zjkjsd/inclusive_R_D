@@ -334,6 +334,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-cutflow | offline-cut flow vs p\*_D: does an offline-cut term make the soft-D deficit? | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
 | B3-speed | `--cutflow` too slow: PID weight and MC labels once per chunk, cached PID tables and model | AGREED; done 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | B3-cutflow-run1 | first cutflow run: the offline cut does not make the soft-D deficit | finding; checked 2026-12-08 | analyst 2026-12-08 (ef5fcd7) | 8 Tuning fit |
+| B3-tracks | D daughters (track momenta, angles, D vertex χ²) at fixed p\*_D: a reconstruction effect? | AGREED; coded 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2023,6 +2024,24 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-tracks: does the reconstruction of the D daughters make the soft-D deficit? (AGREED, user 2026-12-08)
+**Context/facts.** B3-cutflow-run1: the offline cut does not make the deficit; left are the reconstruction cuts
+(`Recon_scripts/2_Reconstruction.py`: K p > 0.3 GeV and kaonIDNN > 0.9, π p > 0.1 GeV and pionIDNN > 0.1, D
+`vtxReChi2` < 13) and the physics model. Slow D have slow daughters. **Options.** (a) data/MC of the daughters (lab
+momenta, polar angles, D vertex χ²) for slow D; (b) a data-driven p\*_D correction of PYTHIA comb+hadB in the tuning;
+(c) the BDT inputs for slow D. **Decision.** (a) (user). **Reason.** A tracking, PID or vertexing effect near a cut
+would need a different correction than the B-decay model. **Coded and tested 2026-12-08:**
+`6_BBbkg_diagnostics.py --tracks`; levels no cut and `lgb_comb` (BCS, offline cut, blinding as before), D_M window;
+2D tables p\*_D (0.1 GeV to 1.2, then 1.2-1.6-2.0-3.0) × variable for K p, slower and faster π p, cosθ of K and
+of the slower π, D vtxReChi2; MC as one total (`_tracks.csv`, ≈ 65 k rows). At derivation the MC is scaled to the
+data in every p\*_D row and data / reweighted MC is shown vs the variable in p\*_D slices 0-0.3, 0.3-0.6, 0.6-1.2,
+1.2-3 GeV: a pure p\*_D deficit is flat at 1; a reconstruction effect shows near its cut (dashed). Per curve: slope,
+χ²/ndf, first bin (`_tracks_summary.csv` with `--summaries`; errors statistical, row weights taken as exact). Toy
+check: a 50 % data loss of slow pions below 0.2 GeV at p\*_D < 0.3 shows as a dip to ≈ 0.6 in the first bins, the
+other variables stay at 1. PID variables (kaonIDNN, pionIDNN) are not read by the loader and are not included.
+Also: the `--cutflow` PDF now shows each term's efficiency and its data/MC ratio in separate panels (one y-axis
+each; PDF redone from the committed table). 28 tests pass. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
 ### B3-cutflow-run1: first run of the offline-cut flow (finding, analyst 2026-12-08, commit ef5fcd7; checked 2026-12-08)
 **Context/facts.** Run of B3-cutflow (after B3-speed), run1 + run2, all MC files; derived `_cutflow_eff.csv` redone

@@ -204,6 +204,23 @@ CUTFLOW_HIST_VARS = ('D_CMS_p', 'B0_nROE_Tracks_my_mask')
 CUTFLOW_PD_SLICES = ((0.0, 0.6), (0.6, 1.2), (1.2, 3.0))                 # p*_D slices of the cut-variable plots
 CUTFLOW_STEP = 500000                                                    # entries read per chunk (memory)
 GRID_KEY = ['run', 'channel', 'charge', 'level', 'grid']
+# --tracks mode (B3-tracks, user 2026-12-08): data/MC of the D daughters (lab momenta, polar angle, D vertex chi2)
+# at fixed p*_D: 2D tables p*_D x variable (D_M window, levels nocut and comb); at derivation the MC is reweighted
+# to the data in every p*_D row, so what is left vs the variable is not the p*_D deficit itself. Reconstruction
+# cuts (Recon_scripts/2_Reconstruction.py): K p > 0.3 GeV, kaonIDNN > 0.9; pi p > 0.1 GeV, pionIDNN > 0.1; D vtxReChi2 < 13
+TRACK_PD_EDGES = np.array([0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.6, 2.0, 3.0])
+TRACK_PD_SLICES = ((0.0, 0.3), (0.3, 0.6), (0.6, 1.2), (1.2, 3.0))
+TRACK_VARS = {                                                           # name: (edges, label, reconstruction cut)
+    'K_p': (np.round(np.arange(0.3, 2.5001, 0.1), 6), r'$p_K$ (lab) [GeV]', 0.3),
+    'pi_slow_p': (np.round(np.arange(0.1, 1.3001, 0.05), 6), r'$p$ of the slower $\pi$ (lab) [GeV]', 0.1),
+    'pi_fast_p': (np.round(np.arange(0.1, 2.5001, 0.1), 6), r'$p$ of the faster $\pi$ (lab) [GeV]', 0.1),
+    'K_cosTheta': (np.round(np.linspace(-1, 1, 21), 6), r'$\cos\theta_K$ (lab)', None),
+    'pi_slow_cosTheta': (np.round(np.linspace(-1, 1, 21), 6), r'$\cos\theta$ of the slower $\pi$ (lab)', None),
+    'D_vtxReChi2': (np.round(np.arange(0.0, 13.0001, 0.5), 6), r'D vertex $\chi^2$/ndf (vtxReChi2)', 13.0),
+}
+TRACK_GRIDS = {f'pD_x_{v}': ('D_CMS_p', TRACK_PD_EDGES, v, e) for v, (e, _, _) in TRACK_VARS.items()}
+TRACK_INTERVALS = (D_INTERVALS[0],)                                      # true D: the window only
+TRACK_COLORS = ('#257de0', '#f47230', '#00b894', '#6a4ce2')              # one per p*_D slice, fixed order
 ALL_GRIDS = {**GRIDS, **TRUTH_GRIDS}
 # rule MERGE-20 (user, 2026-12-06, for every diagnostic): adjacent bins are merged until the statistical error of the
 # quantity shown is <= 20 %; the merge is decided from the errors (counts), never from the values; the CSV keeps the
@@ -275,6 +292,97 @@ def select_levels_cands(df, tight_cut=LGB_TIGHT, lgb_comb=LGB_COMB):
         out[name + ALL_SUFFIX] = d
         out[name] = best_candidates(d)
     return out, keep
+
+
+def track_columns(df):
+    """--tracks: the slower and the faster pion of the D (lab momentum) and the polar angle of the slower one."""
+    p1, p2 = df['pi1_p'].to_numpy(dtype=float), df['pi2_p'].to_numpy(dtype=float)
+    slow1 = p1 <= p2
+    return df.assign(pi_slow_p=np.where(slow1, p1, p2), pi_fast_p=np.where(slow1, p2, p1),
+                     pi_slow_cosTheta=np.where(slow1, df['pi1_cosTheta'].to_numpy(dtype=float),
+                                               df['pi2_cosTheta'].to_numpy(dtype=float)))
+
+
+def tracks_reweighted(t, slices=TRACK_PD_SLICES):
+    """--tracks: per (run, channel, charge, level, variable) and p*_D slice, data/MC vs the variable with the MC
+    reweighted to the data in every p*_D row of the slice (w = data / MC of the row, summed over the variable):
+    a pure p*_D deficit gives 1 everywhere. MERGE-20 bins common to the slices of a variable (decided on the run sum
+    with the reweighted MC). Columns: ratio (reweighted), ratio_raw (no reweighting), errors (statistical; the row
+    weights are taken as exact), per curve slope (relative change per unit), chi2 / ndf of data vs the reweighted MC,
+    the slice's raw data/MC, low_stat. Rows of the grid with data or MC empty keep their raw MC (w = 1)."""
+    rows = []
+    if t.empty:
+        return pd.DataFrame()
+    t = t[t['interval'] == 'win']
+    runs = set(t['run'])
+    for key, g in t.groupby(['run', 'channel', 'charge', 'level', 'grid'], sort=False):
+        if key[4] not in TRACK_GRIDS:
+            continue
+        var = TRACK_GRIDS[key[4]][2]
+        ye = TRACK_GRIDS[key[4]][3]
+
+        def mats(gg):
+            nx, ny = len(TRACK_PD_EDGES) - 1, len(ye) - 1
+            d, m, m2 = (np.zeros((nx, ny)) for _ in range(3))
+            dd = gg[gg['sample'] == 'data']
+            d[dd['ix'].to_numpy(int), dd['iy'].to_numpy(int)] = dd['sumw'].to_numpy()
+            mm = gg[gg['sample'] != 'data'].groupby(['ix', 'iy'], as_index=False)[['sumw', 'sumw2']].sum()
+            m[mm['ix'].to_numpy(int), mm['iy'].to_numpy(int)] = mm['sumw'].to_numpy()
+            m2[mm['ix'].to_numpy(int), mm['iy'].to_numpy(int)] = mm['sumw2'].to_numpy()
+            return d, m, m2
+
+        def curves(d, m, m2):
+            out = []
+            xlo = TRACK_PD_EDGES[:-1]
+            for lo, hi in slices:
+                rr = (xlo >= lo - 1e-9) & (xlo < hi - 1e-9)
+                dr, mr = d[rr].sum(1), m[rr].sum(1)
+                w = np.where((dr > 0) & (mr > 0), dr / np.where(mr > 0, mr, 1), 1.0)
+                out.append((d[rr].sum(0), (w[:, None] * m[rr]).sum(0), (w[:, None] ** 2 * m2[rr]).sum(0),
+                            m[rr].sum(0), m2[rr].sum(0)))
+            return out
+
+        cur = curves(*mats(g))
+        ref_run = _ref_run(key[0], runs)
+        gref = g if ref_run == key[0] else t[(t['run'] == ref_run) & (t['channel'] == key[1]) &
+                                             (t['charge'] == key[2]) & (t['level'] == key[3]) & (t['grid'] == key[4])]
+        ref = curves(*mats(gref))
+        grp = merge_groups([(c[0], c[1], c[2]) for c in ref])
+        e = group_edges(np.asarray(ye, dtype=float), grp)
+        xc_f = 0.5 * (np.asarray(ye[1:]) + np.asarray(ye[:-1]))
+        for (lo, hi), (d, mw, mw2, m, m2), rc in zip(slices, cur, ref):
+            D, MW, MW2, M, M2 = (apply_groups(a, grp) for a in (d, mw, mw2, m, m2))
+            xc = group_centers(xc_f, rc[1], grp)
+            r, er = _ratio_err(D, MW, MW2)
+            rr, err = _ratio_err(D, M, M2)
+            sl, dsl = ratio_slope(xc, D, MW, MW2)
+            c2, ndf = shape_chi2(D, MW, MW2)
+            tot = D.sum() / M.sum() if M.sum() > 0 else np.nan
+            low = rel_err(*(apply_groups(a, grp) for a in rc[:3])) > MAX_REL_ERR
+            for i in range(len(D)):
+                rows.append(dict(run=key[0], channel=key[1], charge=key[2], level=key[3], variable=var,
+                                 pd_lo=lo, pd_hi=hi, lo=e[i], hi=e[i + 1], x=xc[i], data=D[i], mc_rw=MW[i], mc=M[i],
+                                 ratio=r[i], ratio_err=er[i], ratio_raw=rr[i], ratio_raw_err=err[i],
+                                 slice_ratio_raw=tot, slope=sl, slope_err=dsl, chi2=c2, ndf=ndf,
+                                 low_stat=bool(low[i])))
+    return pd.DataFrame(rows)
+
+
+def track_lines(s, level='comb'):
+    """Text summary of tracks_reweighted: slope and chi2 / ndf per variable and p*_D slice (run sum)."""
+    q = s[(s['run'] == 'all') & (s['level'] == level)] if not s.empty else s
+    lines = [f'level {level}, D_M window, run1 + run2: data / reweighted MC vs the variable; slope = relative change',
+             'per unit of the variable (sigma); chi2/ndf of data vs reweighted MC; raw = data/MC of the slice',
+             f'{"ch":3s}{"chg":4s}{"variable":18s}{"p*_D":>9s}{"raw":>7s}{"slope":>16s}{"chi2/ndf":>12s}  first bin']
+    for (ch, chg, var, lo, hi), h in q.groupby(['channel', 'charge', 'variable', 'pd_lo', 'pd_hi'], sort=True):
+        h = h[h['ratio'].notna()].sort_values('lo')
+        if h.empty:
+            continue
+        f = h.iloc[0]
+        lines.append(f'{ch:3s}{chg:4s}{var:18s}{lo:4.1f}-{hi:3.1f}{f.slice_ratio_raw:7.3f}{f.slope:+8.3f}'
+                     f'({f.slope_err:.3f}){f.chi2:7.1f}/{int(f.ndf):<4d}  {f.ratio:.3f}±{f.ratio_err:.3f}'
+                     f' [{f.lo:g}-{f.hi:g}]')
+    return lines
 
 
 def cut_terms(cut):
@@ -2104,39 +2212,43 @@ def make_pdf_cutflow(t, eff, path, meta):
                     if r.empty:
                         continue
                     fig = plt.figure(figsize=LETTER)
-                    axes = _grid(fig, f'{ch} {chg} {base}, D_M window, run1 + run2: offline-cut flow in p*_D')
+                    fig.suptitle(f'{ch} {chg} {base}, D_M window, run1 + run2: offline-cut flow in p*_D', fontsize=9)
+                    axes = fig.subplots(4, 3).ravel()
                     terms = sorted(set(r['term']))
                     ax = axes[0]
                     h = r[r['term'] == terms[0]]
                     xe = [h['x'] - h['lo'], h['hi'] - h['x']]
-                    ax.errorbar(h['x'], h['ratio_none'], xerr=xe, yerr=h['ratio_none_err'], fmt='.', color='tab:red', ms=3,
-                                lw=0.7, label='no offline cut')
-                    ax.errorbar(h['x'], h['ratio_full'], xerr=xe, yerr=h['ratio_full_err'], fmt='k.', ms=3, lw=0.7,
-                                label='offline cut')
-                    ax.axhline(1, color='grey', lw=0.5)
+                    ax.errorbar(h['x'], h['ratio_none'], xerr=xe, yerr=h['ratio_none_err'], fmt='.', color='#ec4647',
+                                ms=3, lw=0.7, label='no offline cut')
+                    ax.errorbar(h['x'], h['ratio_full'], xerr=xe, yerr=h['ratio_full_err'], fmt='.', color='#191919',
+                                ms=3, lw=0.7, label='offline cut')
+                    ax.axhline(1, color='#9c9c9c', lw=0.5)
                     ax.set_xlabel(VARIABLES['D_CMS_p'][1], fontsize=7)
                     ax.set_ylabel('data / MC', fontsize=6)
-                    ax.legend(fontsize=5)
+                    ax.legend(fontsize=5, frameon=False)
                     ax.tick_params(labelsize=6)
-                    for ax, term in zip(axes[1:], terms):
+                    # one y-axis per panel: the efficiencies, then their data/MC ratio in the next panel
+                    for k, term in enumerate(terms):
+                        ax, axr = axes[1 + 2 * k], axes[2 + 2 * k]
                         h = r[r['term'] == term]
                         xe = [h['x'] - h['lo'], h['hi'] - h['x']]
-                        ax.errorbar(h['x'], h['eff_data'], xerr=xe, yerr=h['eff_data_err'], fmt='k.', ms=3, lw=0.7,
-                                    label='eff. data')
-                        ax.errorbar(h['x'], h['eff_mc'], xerr=xe, yerr=h['eff_mc_err'], fmt='s', color='tab:blue', ms=2,
-                                    lw=0.7, label='eff. MC')
-                        ax2 = ax.twinx()
-                        ax2.errorbar(h['x'], h['eff_ratio'], yerr=h['eff_ratio_err'], fmt='.-', color='tab:red', ms=2,
-                                     lw=0.6, label='data / MC (right)')
-                        ax2.axhline(1, color='tab:red', lw=0.4, ls=':')
-                        ax2.tick_params(labelsize=5)
-                        ax.set_title(term, fontsize=7)
-                        ax.set_xlabel(VARIABLES['D_CMS_p'][1], fontsize=7)
+                        ax.errorbar(h['x'], h['eff_data'], xerr=xe, yerr=h['eff_data_err'], fmt='.', color='#191919',
+                                    ms=3, lw=0.7, label='data')
+                        ax.errorbar(h['x'], h['eff_mc'], xerr=xe, yerr=h['eff_mc_err'], fmt='s', color='#257de0',
+                                    ms=2, lw=0.7, label='MC')
+                        ax.set_title(f'{term}: efficiency', fontsize=7)
                         ax.set_ylabel('efficiency of the term', fontsize=6)
-                        ax.legend(fontsize=4.5, loc='lower left')
-                        ax2.legend(fontsize=4.5, loc='lower right')
-                        ax.tick_params(labelsize=6)
-                    for ax in axes[1 + len(terms):]:
+                        ax.legend(fontsize=5, frameon=False, loc='lower left')
+                        axr.errorbar(h['x'], h['eff_ratio'], xerr=xe, yerr=h['eff_ratio_err'], fmt='.',
+                                     color='#191919', ms=3, lw=0.7)
+                        axr.axhline(1, color='#9c9c9c', lw=0.5)
+                        axr.set_title(f'{term}: data / MC of the efficiency', fontsize=7)
+                        axr.set_ylabel('data / MC', fontsize=6)
+                        for x_ in (ax, axr):
+                            x_.set_xlabel(VARIABLES['D_CMS_p'][1], fontsize=7)
+                            x_.ticklabel_format(axis='y', useOffset=False)
+                            x_.tick_params(labelsize=6)
+                    for ax in axes[1 + 2 * len(terms):]:
                         ax.axis('off')
                     fig.tight_layout(rect=(0, 0, 1, 0.97))
                     pdf.savefig(fig)
@@ -2179,6 +2291,85 @@ def make_pdf_cutflow(t, eff, path, meta):
                     plt.close(fig)
 
 
+def make_pdf_tracks(t, rw, path, meta):
+    """Pages of the --tracks mode, per level x charge x channel (run sum, D_M window): data/MC vs p*_D (raw), then per
+    daughter variable data / MC with the MC reweighted to the data in every p*_D row, one curve per p*_D slice (a pure
+    p*_D deficit is flat at 1; a reconstruction effect shows near its cut, dashed). MERGE-20 bins; hollow = low_stat."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_pdf import PdfPages
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with PdfPages(path) as pdf:
+        head = [f'B3 daughter-track check ({meta["date"]}), MC before the tuning (PID x {MC_SCALE}); decision B3-tracks',
+                'levels: nocut (no BDT cut, blinding veto) and comb (' + meta['lgb_comb'] + '), BCS, offline cut, D_M window',
+                'per p*_D row the MC is scaled to the data (summed over the variable); then data / reweighted MC vs the',
+                'variable in p*_D slices: flat at 1 = only the p*_D deficit; a dip near a reconstruction cut (dashed:',
+                'K p > 0.3 GeV, pi p > 0.1 GeV, D vtxReChi2 < 13) = low-momentum tracking / PID or vertexing',
+                'errors statistical, the row weights taken as exact; MERGE-20 bins common to the slices; hollow = low_stat',
+                'derived table (with --summaries): _tracks_summary.csv', '']
+        _text_pages(pdf, plt, head + track_lines(rw, 'comb') + [''] + track_lines(rw, 'nocut'),
+                    'B3 daughter-track check')
+        for level in ('comb', 'nocut'):
+            for chg in ('WC', 'CC'):
+                for ch in ('e', 'mu'):
+                    r = _sel(rw, run='all', channel=ch, charge=chg, level=level)
+                    if r.empty:
+                        continue
+                    fig = plt.figure(figsize=LETTER)
+                    axes = _grid(fig, f'{ch} {chg} {level}, D_M window, run1 + run2: daughters at fixed p*_D '
+                                      '(data / MC reweighted in p*_D)')
+                    ax = axes[0]
+                    q = _sel(t, run='all', channel=ch, charge=chg, level=level, interval='win')
+                    q = q[q['grid'] == next(iter(TRACK_GRIDS))]
+                    dd = q[q['sample'] == 'data'].groupby('ix')['sumw'].sum()
+                    mm = q[q['sample'] != 'data'].groupby('ix')[['sumw', 'sumw2']].sum()
+                    n = len(TRACK_PD_EDGES) - 1
+                    d, m, m2 = np.zeros(n), np.zeros(n), np.zeros(n)
+                    d[dd.index.to_numpy(int)] = dd.to_numpy()
+                    m[mm.index.to_numpy(int)] = mm['sumw'].to_numpy()
+                    m2[mm.index.to_numpy(int)] = mm['sumw2'].to_numpy()
+                    rr, er = _ratio_err(d, m, m2)
+                    xc = 0.5 * (TRACK_PD_EDGES[1:] + TRACK_PD_EDGES[:-1])
+                    ax.errorbar(xc, rr, xerr=[xc - TRACK_PD_EDGES[:-1], TRACK_PD_EDGES[1:] - xc], yerr=er, fmt='o',
+                                color='#191919', ms=2.5, lw=0.7)
+                    for k, (lo, hi) in enumerate(TRACK_PD_SLICES):
+                        ax.axvspan(lo, hi, color=TRACK_COLORS[k], alpha=0.12, lw=0)
+                    ax.axhline(1, color='#9c9c9c', lw=0.5)
+                    ax.set_xlabel(VARIABLES['D_CMS_p'][1], fontsize=7)
+                    ax.set_ylabel('data / MC (raw)', fontsize=6)
+                    ax.set_title('p*_D slices (shaded)', fontsize=7)
+                    ax.tick_params(labelsize=6)
+                    for ax, (var, (_, lab, cut)) in zip(axes[1:], TRACK_VARS.items()):
+                        h = r[r['variable'] == var]
+                        for k, (lo, hi) in enumerate(TRACK_PD_SLICES):
+                            c = h[(h['pd_lo'] == lo) & (h['pd_hi'] == hi) & h['ratio'].notna()]
+                            if c.empty:
+                                continue
+                            dx = 0.12 * (k - 1.5) * float((c['hi'] - c['lo']).min())
+                            col = TRACK_COLORS[k]
+                            for low, mfc in ((False, col), (True, 'white')):
+                                cc = c[c['low_stat'] == low]
+                                if cc.empty:
+                                    continue
+                                ax.errorbar(cc['x'] + dx, cc['ratio'], yerr=cc['ratio_err'], fmt='o', ms=2.5,
+                                            lw=0.7, color=col, mfc=mfc,
+                                            label=None if low else f'p*_D {lo:g}-{hi:g}')
+                        if cut is not None:
+                            ax.axvline(cut, color='#ec4647', lw=0.6, ls='--')
+                        ax.axhline(1, color='#9c9c9c', lw=0.5)
+                        ax.set_ylim(0.3, 1.7)
+                        ax.set_xlabel(lab, fontsize=7)
+                        ax.set_ylabel('data / MC (reweighted in p*_D)', fontsize=6)
+                        ax.tick_params(labelsize=6)
+                    axes[1].legend(fontsize=5, frameon=False)
+                    for ax in axes[1 + len(TRACK_VARS):]:
+                        ax.axis('off')
+                    fig.tight_layout(rect=(0, 0, 1, 0.97))
+                    pdf.savefig(fig)
+                    plt.close(fig)
+
+
 # ------------------------------------------------------------------------------------------------
 # loading (on the analyst's machine)
 # ------------------------------------------------------------------------------------------------
@@ -2198,13 +2389,13 @@ def _load_offres(path, tree, util, uproot):
 # loading (on the analyst's machine)
 # ------------------------------------------------------------------------------------------------
 def process_file(path, tree, run, ch, charge, is_data, acc, util, uproot, veto_mc, inputs=False, offres=False,
-                 pid_run=None, grid=False, truth=False, modes=False, cands=False):
+                 pid_run=None, grid=False, truth=False, modes=False, cands=False, tracks=False):
     """One file: load, BDT on every candidate, selections, histograms. run is the label ('offres' for the
     off-resonance samples), pid_run the run of the PID tables (default run); grid: levels 'nocut' and 'comb' only."""
     import bbbar_io as bio
     df = _load_offres(path, tree, util, uproot) if offres else bio._load([path], tree, util, uproot)
     _process_frame(df, run, ch, charge, is_data, acc, util, veto_mc, inputs=inputs, pid_run=pid_run, grid=grid,
-                   truth=truth, modes=modes, cands=cands)
+                   truth=truth, modes=modes, cands=cands, tracks=tracks)
 
 
 def _iter_nocut(path, tree, util, uproot, step=CUTFLOW_STEP):
@@ -2267,7 +2458,7 @@ def attach_labels(d, lab):
 
 
 def _process_frame(df, run, ch, charge, is_data, acc, util, veto_mc, inputs=False, pid_run=None, grid=False,
-                   truth=False, modes=False, cands=False, cutflow=False):
+                   truth=False, modes=False, cands=False, cutflow=False, tracks=False):
     """BDT on every candidate, selections, histograms of one frame of candidates."""
     if len(df) == 0:
         return
@@ -2275,13 +2466,15 @@ def _process_frame(df, run, ch, charge, is_data, acc, util, veto_mc, inputs=Fals
     util.add_derived_variables([df])
     df = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library='lgbm', model='multiclass', bcs=None)
     df = df.reset_index(drop=True)
+    if tracks:
+        df = track_columns(df)
     if cutflow:
         sel, keep = select_levels_cutflow(df, cut_terms(util.offline_cut), util.lgb_tight, util.lgb_comb)
     elif cands:
         sel, keep = select_levels_cands(df, util.lgb_tight, util.lgb_comb)
     else:
         sel, keep = select_levels(df, util.lgb_tight, util.lgb_comb, inputs=inputs)
-    if grid or truth or modes:
+    if grid or truth or modes or tracks:
         sel = {k: v for k, v in sel.items() if k in ('nocut', 'comb')}
     lab = None if is_data else mc_labels(sel.values(), df, pid_run or run, ch, util, truth=truth, modes=modes)
     for lv, d in sel.items():
@@ -2320,19 +2513,24 @@ def main(argv=None):
     ap.add_argument('--cands', action='store_true', help='candidates per event and distributions before the BCS '
                                                           '(decision B3-cands)')
     ap.add_argument('--modes', action='store_true', help='B-decay-mode truth mode (decision B3-modes)')
+    ap.add_argument('--tracks', action='store_true', help='D daughters (track momenta, angles, D vertex chi2) at fixed '
+                                                          'p*_D (decision B3-tracks)')
     ap.add_argument('--from-csv', default=None, metavar='TABLE.csv',
                     help='redo summary, ranking / transfer and PDF from a table CSV of this script (rule MERGE-20); '
                          'reads no ntuples')
     a = ap.parse_args(argv)
     if a.from_csv:
         return rederive(a.from_csv, a.no_plots, a.summaries)
-    if sum(map(bool, (a.grid, a.inputs, a.truth, a.modes, a.cands, a.cutflow))) > 1:
-        ap.error('--grid, --inputs, --truth, --modes, --cands and --cutflow are separate modes')
+    if sum(map(bool, (a.grid, a.inputs, a.truth, a.modes, a.cands, a.cutflow, a.tracks))) > 1:
+        ap.error('--grid, --inputs, --truth, --modes, --cands, --cutflow and --tracks are separate modes')
     import uproot
     import utilities as util
 
     tag = a.tag or f'{"+".join(a.charges)}_{"+".join(a.channels)}_{"+".join(a.runs)}'
-    if a.cutflow:
+    if a.tracks:
+        tag += '_tracks'
+        acc = GridAccumulator(grids=TRACK_GRIDS, intervals=TRACK_INTERVALS, relabel=lambda x: 'mc')
+    elif a.cutflow:
         tag += '_cutflow'
         acc = CutflowAccumulator()
     elif a.cands:
@@ -2373,11 +2571,11 @@ def main(argv=None):
                         process_file_cutflow(p, tree, run, ch, charge, False, acc, util, uproot, veto_mc)
                     continue
                 process_file(data_file, tree, run, ch, charge, True, acc, util, uproot, veto_mc, inputs=a.inputs,
-                             grid=a.grid, truth=a.truth, modes=a.modes, cands=a.cands)
+                             grid=a.grid, truth=a.truth, modes=a.modes, cands=a.cands, tracks=a.tracks)
                 for i, p in enumerate(mc_files):
                     print(f'[{run} {ch} {charge}] MC {i + 1}/{len(mc_files)} {os.path.basename(p)}')
                     process_file(p, tree, run, ch, charge, False, acc, util, uproot, veto_mc, inputs=a.inputs,
-                                 grid=a.grid, truth=a.truth, modes=a.modes, cands=a.cands)
+                                 grid=a.grid, truth=a.truth, modes=a.modes, cands=a.cands, tracks=a.tracks)
     if a.inputs and not a.no_offres:
         for run in a.runs:
             od = os.path.join(a.samples_dir, 'Data', f'offres_{run}_luna_1.root')
@@ -2401,6 +2599,8 @@ def main(argv=None):
         return _write_cands(acc, tag, a, util, veto_mc, files)
     if a.cutflow:
         return _write_cutflow(acc, tag, a, util, veto_mc, files)
+    if a.tracks:
+        return _write_tracks(acc, tag, a, util, veto_mc, files)
     t = acc.table()
     if a.grid:
         return _write_grid(t, tag, a, util, veto_mc, files)
@@ -2585,6 +2785,37 @@ def _derive_cutflow(t, out, tag, meta, no_plots, summaries=False):
     return (eff,)
 
 
+def _write_tracks(acc, tag, a, util, veto_mc, files):
+    """Outputs of the --tracks mode: the 2D table (p*_D x daughter variable), JSON, PDF."""
+    out = os.path.join(ROOT, 'BBbkg_weights', f'bbbar_diagnostics_{tag}')
+    t = acc.table()
+    _save_table(t, out + '.csv')
+    meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
+                decisions='docs/DECISIONS_LOG.md, B3-tracks, MERGE-20 and SR-blind', mode='tracks',
+                lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, offline_cut=util.offline_cut, mc_scale=MC_SCALE,
+                d_intervals=dict(TRACK_INTERVALS), pd_edges=list(map(float, TRACK_PD_EDGES)),
+                pd_slices=[list(x) for x in TRACK_PD_SLICES],
+                variables={v: dict(edges=list(map(float, e)), cut=c) for v, (e, _, c) in TRACK_VARS.items()},
+                max_files=a.max_files, merge_rule=MERGE_RULE, mc_candidates_removed_by_blinding_veto=veto_mc,
+                files=files)
+    with open(out + '.json', 'w') as f:
+        json.dump(meta, f, indent=1, allow_nan=False)
+    return (t,) + _derive_tracks(t, out, tag, meta, a.no_plots, a.summaries)
+
+
+def _derive_tracks(t, out, tag, meta, no_plots, summaries=False):
+    """Summary and PDF of the --tracks mode."""
+    t = add_grid_run_sum(t)
+    rw = tracks_reweighted(t)
+    _write_csv(rw, out + '_summary.csv', summaries)
+    if not no_plots and not rw.empty:
+        make_pdf_tracks(t, rw, os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'bbbar_diagnostics',
+                                            f'bbbar_diagnostics_{tag}.pdf'), meta)
+    if not rw.empty:
+        print('\n'.join(track_lines(rw, 'comb')))
+    return (rw,)
+
+
 def join_mode_tables(tm, tu):
     """One --modes table: the model-group split (split 'group', all rows) and the comb+hadB rows of the multiplicity
     split (split 'mult'; data and the other groups are the same in both)."""
@@ -2666,7 +2897,8 @@ def rederive(path, no_plots=False, summaries=False):
         meta = json.load(f)
     meta.setdefault('mode', 'grid' if tag.endswith('_grid') else 'inputs' if tag.endswith('_inputs') else
                     'truth' if tag.endswith('_truth') else 'modes' if tag.endswith('_modes') else
-                    'cands' if tag.endswith('_cands') else 'cutflow' if tag.endswith('_cutflow') else 'default')
+                    'cands' if tag.endswith('_cands') else 'cutflow' if tag.endswith('_cutflow') else
+                    'tracks' if tag.endswith('_tracks') else 'default')
     if meta['mode'] == 'inputs' and not meta.get('inputs'):
         meta['inputs'] = list(meta.get('variables', {}))
     meta['rederived'] = datetime.date.today().isoformat()
@@ -2675,7 +2907,10 @@ def rederive(path, no_plots=False, summaries=False):
     t = pd.read_csv(out + '.csv', keep_default_na=False, na_values=[''])
     for c in ('run', 'channel', 'charge', 'level', 'interval', 'sample'):
         t[c] = t[c].astype(str)
-    if meta['mode'] == 'cutflow':
+    if meta['mode'] == 'tracks':
+        t['grid'] = t['grid'].astype(str)
+        res = _derive_tracks(t, out, tag, meta, no_plots, summaries)
+    elif meta['mode'] == 'cutflow':
         res = _derive_cutflow(t, out, tag, meta, no_plots, summaries)
     elif meta['mode'] == 'cands':
         tc = pd.read_csv(out + '_counts.csv', keep_default_na=False, na_values=[''])

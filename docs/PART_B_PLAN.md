@@ -230,6 +230,9 @@ Until B3 has an answer, no data-fit value is read as physics.
   First run stopped by the time limit; sped up 2026-12-08 (B3-speed: PID weight and MC labels once per chunk,
   PID tables and BDT model cached). Run 2026-12-08 (B3-cutflow-run1): the offline cut does not make the deficit
   (data/MC 0.24 without vs 0.22 with it, `lgb_comb` e WC, p\*_D < 0.1 GeV); only `roeDeltae < 1` adds ≈ 10-15 % in WC.
+- **Daughter-track check** (AGREED 2026-12-08, `DECISIONS_LOG.md`, B3-tracks; coded and tested, analyst run next):
+  `python3 scripts/6_BBbkg_diagnostics.py --tracks`: K and π momenta, angles and D vertex χ² at fixed p\*_D (MC
+  reweighted in p\*_D); flat at 1 = physics, a dip near a reconstruction cut = tracking / PID / vertexing.
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).
