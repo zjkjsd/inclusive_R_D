@@ -228,7 +228,8 @@ Until B3 has an answer, no data-fit value is read as physics.
   `python3 scripts/6_BBbkg_diagnostics.py --cutflow`: read without the offline cut; per term the data and MC
   efficiency vs p\*_D and nROE (N-1), and the cut variables in p\*_D slices.
   First run stopped by the time limit; sped up 2026-12-08 (B3-speed: PID weight and MC labels once per chunk,
-  PID tables and BDT model cached); rerun by the analyst next.
+  PID tables and BDT model cached). Run 2026-12-08 (B3-cutflow-run1): the offline cut does not make the deficit
+  (data/MC 0.24 without vs 0.22 with it, `lgb_comb` e WC, p\*_D < 0.1 GeV); only `roeDeltae < 1` adds ≈ 10-15 % in WC.
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).

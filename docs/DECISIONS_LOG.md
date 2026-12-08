@@ -333,6 +333,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-cands-run1 | first candidate run: neither the BCS nor the candidate count makes the soft-D deficit | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
 | B3-cutflow | offline-cut flow vs p\*_D: does an offline-cut term make the soft-D deficit? | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
 | B3-speed | `--cutflow` too slow: PID weight and MC labels once per chunk, cached PID tables and model | AGREED; done 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
+| B3-cutflow-run1 | first cutflow run: the offline cut does not make the soft-D deficit | finding; checked 2026-12-08 | analyst 2026-12-08 (ef5fcd7) | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2022,6 +2023,23 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-cutflow-run1: first run of the offline-cut flow (finding, analyst 2026-12-08, commit ef5fcd7; checked 2026-12-08)
+**Context/facts.** Run of B3-cutflow (after B3-speed), run1 + run2, all MC files; derived `_cutflow_eff.csv` redone
+here (`--from-csv --summaries`, not committed). Consistency: the full-cut level reproduces the earlier runs
+(`lgb_comb` e WC window, p\*_D 0-0.1 GeV: data/MC 0.218 ± 0.026, as B3-cands-run1). **Findings.** (1) *The deficit is
+there without the offline cut.* `lgb_comb`, window, p\*_D 0-0.1 GeV, data/MC without → with the offline cut: e WC
+0.240 → 0.218, e CC 0.293 → 0.273, μ WC 0.265 → 0.238, μ CC 0.316 → 0.293; no BDT cut: e WC 0.465 → 0.393, μ WC
+0.427 → 0.364, e CC 0.553 → 0.509, μ CC 0.582 → 0.561. (2) *Per term* (data/MC of the term efficiency, N-1):
+`roeDeltae > -4`, `B0_dr < 0.1`, `ell_p < 4` are 1.00 within ≈ 0.5 % at all p\*_D; `roeMbc > 5` is 0.96-0.99, flat
+in p\*_D; `roeDeltae < 1` is the only p\*_D-dependent term: 0.83-0.89 at p\*_D < 0.2 GeV in WC (e and μ, both bases),
+0.92-0.99 in CC, 1.00 above ≈ 0.6 GeV. It adds ≈ 10-15 % to the WC deficit at the lowest p\*_D, not the factor 4.
+(3) *Cut variables.* For slow D (`lgb_comb`, no offline cut, e WC, p\*_D 0-0.6 GeV) data/MC is ≈ 0.52-0.59 in every
+roeΔE bin from −3 to 2 GeV (0.65 at 2-3 GeV) and 0.53-0.59 in every roeMbc bin from 4.6 to 5.3 GeV: the deficit is
+not in any corner of the cut variables. **Conclusion.** The offline cut is ruled out as the cause; the soft-D deficit
+is in the events as reconstructed. Remaining technical suspects: the reconstruction cuts (D vertex, track PID and
+momentum: slow D have slow daughters). The PDF (17 pages) shows the term efficiency and its data/MC ratio on two
+y-axes; to be split into two panels at the next PDF change. **Now in:** PART_B_PLAN.md, 5.
 
 ### B3-speed: `--cutflow` ran past the time limit; PID weight and MC labels once per chunk (AGREED, user 2026-12-08)
 **Context/facts.** The analyst's `--cutflow` run (from a terminal) was stopped by the time limit. Per chunk of
