@@ -337,6 +337,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-tracks | D daughters (track momenta, angles, D vertex χ²) at fixed p\*_D: a reconstruction effect? | AGREED; coded 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | B3-tracks-run1 | first daughter-track run: the soft-D deficit is not a reconstruction effect | finding; checked 2026-12-08 | analyst 2026-12-08 (c4bb53a) | 8 Tuning fit |
 | B4-pD | p\*_D correction: a D-side parameter on the PYTHIA classes in reconstructed `D_CMS_p` (A′) | AGREED 2026-12-08; to code | user 2026-12-08 | 8 Tuning fit |
+| B4-target | tuning target: 3D (p\*_D, p\*_ℓ, cosθ\*_Dℓ), coarse bins; MissM2 × p_D_l as check (T1) | AGREED 2026-12-08; binning next | user 2026-12-08 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2026,6 +2027,19 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-target: the tuning target (AGREED, user 2026-12-08)
+**Context/facts.** B4-pD; the model sees the data only through the target (user). With the B at rest in the CMS,
+E_B = Ecms / 2 and the reconstructed D_M, MissM2 = (E_B − E\*_D − E\*_ℓ)² − (p\*_D² + p\*_ℓ² + 2 p\*_D p\*_ℓ cosθ\*) and
+p_D_l = p\*_D + p\*_ℓ: both are functions of (p\*_D, p\*_ℓ, cosθ\*_Dℓ = `B0_CMS_cos_angle_0_1`), and lose information
+(p_D_l cannot tell a slow D with a fast lepton from the reverse). Current target: `kinematic-2d` (MissM2 × p_D_l,
+20 × 20 automatic bins, 142-202 in-fit bins per term). `B0_CMS_cos_angle_0_1` is one of the 17 BDT inputs
+(p\*_D, p\*_ℓ, MissM2 are not). **Options.** (T1) 3D (p\*_D, p\*_ℓ, cosθ\*), coarse bins (e.g. 8 × 6 × 4); (T2) 3D
+(MissM2, p_D_l, p\*_D), same information on SR-aligned axes; (T3) 2D p\*_D × p\*_ℓ (no angle); (T4) `kinematic-2d`
+plus a p\*_D shape term (events twice, not a likelihood). **Decision.** (T1) (user). **Reason.** Complete D-ℓ
+information; each axis matches a group of parameters (D side, ℓ side, comb vs hadB / SL); a coarse angle axis limits
+the BDT sculpting it carries. MissM2 × p_D_l is the check in the CRs and WC-tight; the SR templates stay MissM2 ×
+p_D_l. Binning (automatic rule in 3D): next point. **Now in:** PART_B_PLAN.md, 5; BBBAR_FIT.md, 2.2 when coded.
 
 ### B4-pD: where the soft-D correction lives in the model (AGREED, user 2026-12-08)
 **Context/facts.** B3 (cutflow, cands, tracks): the soft-D deficit (data/MC 0.22-0.32 at p\*_D < 0.1 GeV with
