@@ -235,6 +235,8 @@ Until B3 has an answer, no data-fit value is read as physics.
   reweighted in p\*_D); flat at 1 = physics, a dip near a reconstruction cut = tracking / PID / vertexing.
   Run 2026-12-08 (B3-tracks-run1): flat for the slowest D; the deficit is not a reconstruction effect. Raised: at
   every p\*_D the K spectrum is harder in data, the faster π softer and the D vertex χ² shape differs (few % on yields).
+- **p\*_D correction** (AGREED 2026-12-08, B4-pD): D-side parameter on the PYTHIA classes in reconstructed `D_CMS_p`
+  (A′); tuning target next (candidates: p\*_D, p\*_ℓ, `B0_CMS_cos_angle_0_1`).
 - **nROE** (AGREED condition, I11): the ROE term may steer the model only after the origin of the nROE mismatch
   is known: off-resonance data show detector and beam-background effects; a Dℓν-rich region adds one generic B.
 - **Tag-side variables** only if the check in normalization-rich regions matches the H1 fingerprint (design topic 7).

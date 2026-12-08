@@ -336,6 +336,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-cutflow-run1 | first cutflow run: the offline cut does not make the soft-D deficit | finding; checked 2026-12-08 | analyst 2026-12-08 (ef5fcd7) | 8 Tuning fit |
 | B3-tracks | D daughters (track momenta, angles, D vertex χ²) at fixed p\*_D: a reconstruction effect? | AGREED; coded 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | B3-tracks-run1 | first daughter-track run: the soft-D deficit is not a reconstruction effect | finding; checked 2026-12-08 | analyst 2026-12-08 (c4bb53a) | 8 Tuning fit |
+| B4-pD | p\*_D correction: a D-side parameter on the PYTHIA classes in reconstructed `D_CMS_p` (A′) | AGREED 2026-12-08; to code | user 2026-12-08 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2025,6 +2026,23 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-pD: where the soft-D correction lives in the model (AGREED, user 2026-12-08)
+**Context/facts.** B3 (cutflow, cands, tracks): the soft-D deficit (data/MC 0.22-0.32 at p\*_D < 0.1 GeV with
+`lgb_comb`) is not a reconstruction, offline-cut, BCS or candidate-count effect; ≈ 95 % of the slow comb+hadB D come
+from PYTHIA B decays (B3-modes-run1); neither the slope a nor the normalizations describe it (B3-slope-a). User
+(2026-12-08): the model sees the data only through the tuning target, so the target must be the most sensitive one;
+events are D, lepton and ROE; MissM2 = (P_B − P_D − P_ℓ)² with the B at rest in the CMS, E_B = Ecms / 2, the
+reconstructed D_M, no ROE information; so (MissM2, p_D_l) are functions of p\*_D, p\*_ℓ and the D-ℓ angle in the CMS
+(`B0_CMS_cos_angle_0_1`, in the ntuples, within [−1, 1]). New branches would need a re-reconstruction (avoid).
+**Options.** (A) a D-side parameter on the PYTHIA classes in the true D momentum in the B frame (needs a new branch);
+(A′) the same, in the reconstructed `D_CMS_p` (true D only, resolution a few MeV; the CMS differs from the B frame by
+the B motion, ≈ 0.34 GeV); (B) a data-driven weight in reconstructed p\*_D; (C) no parameter, p\*_D only in the
+target. **Decision.** (A′) (user). **Reason.** Tied to the truth class of one decay step (transfers to the SR), fitted
+with the other parameters (no double counting), no new branch. Rate conservation within a class is approximate: the
+normalization average is over the selected events (as for a). A lepton-side analogue in `ell_CMS_p` only if the
+tuning needs it (p\*_ℓ slope +0.07 to +0.20 /GeV vs p\*_D +0.36 to +0.70, B3-run1). Functional form and binning:
+with the tuning target (next point). **Now in:** PART_B_PLAN.md, 5; BBBAR_MODEL.md, 6.14.
 
 ### B3-tracks-run1: first run of the daughter-track check (finding, analyst 2026-12-08, commit c4bb53a; checked 2026-12-08)
 **Context/facts.** Run of B3-tracks, run1 + run2, all MC files; summary redone here (not committed). Consistency:
