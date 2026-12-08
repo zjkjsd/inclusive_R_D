@@ -9,7 +9,7 @@ new variables go in together. Add to this list whenever an analysis step finds a
 The same list is flagged in `Recon_scripts/2_Reconstruction.py`, next to the `Ancestor_info`
 block, so it is seen when the script is edited.
 
-Last updated: 2026-11-27 (references to other documents updated 2026-12-05).
+Last updated: 2026-12-08 (section "Added 2026-12-08"; references to other documents updated 2026-12-05).
 
 ## To add, unconditionally
 
@@ -66,3 +66,34 @@ release-08 384 MeV. For our two-body D\*\* lines this only scales the D₁′ℓ
 renormalize them or set `m_nom`/`g_nom` to the rel08 values (`docs/DECISIONS_LOG.md`, 4.8-F2). Narrow D₁, D₂\*
 are not covered by MCAmbulance. The upper item of 2026-11-26 ("at least p\*, M_X, q²") is not enough for
 HAMMER on D\*, D\*\* and τ; the table above replaces it for that purpose.
+
+## Added 2026-12-08 (steps B3 / B4): the D-ℓ angle as a BDT input; truth D momentum in the B frame
+
+Status: recommendation (agent, 2026-12-08), not a decision; nothing changes before the next processing (user,
+2026-12-08). Record: `docs/DECISIONS_LOG.md`, B4-target.
+
+**1. `B0_CMS_cos_angle_0_1` in the BDT (recommendation: lean toward removing or decorrelating it; decide on the
+final R(D) precision, not on the AUC).**
+- Facts. It is one of the 17 BDT inputs (`utilities.training_variables`); p\*_D, p\*_ℓ and MissM2 are not. With the
+  B at rest in the CMS, MissM2 = (E_B − E\*_D − E\*_ℓ)² − (p\*_D² + p\*_ℓ² + 2 p\*_D p\*_ℓ cosθ\*), linear in cosθ\* at
+  fixed momenta: the yield extraction already uses the angle through MissM2.
+- Why it matters. A cut on the angle shapes the SR MissM2 templates through the BDT modeling, a systematic the fit
+  cannot tell from physics; the AUC gain of the angle overstates its gain in the final measurement, because part of
+  it is information the fit gets from MissM2 anyway. Shaping itself is not a problem where MC models the angle and
+  its correlations.
+- How well it is modeled now (`--inputs` table, run1 + run2, data/MC shape normalized to the total): no BDT cut,
+  fake-D sidebands within ± 4 %; D_M window ± 7 % (CC, tilt from back-to-back to aligned) and ± 3 % (WC), possibly
+  composition; with `lgb_comb` the back-to-back half is 10-13 % low in e WC (window), elsewhere within ≈ ± 5 %.
+- To do at the next processing: (a) train a BDT without the angle and compare the expected R(D) precision with
+  the main systematics (Asimov or toys) with and without it; drop it if the gain is small; (b) middle way: keep it
+  with a decorrelation penalty against MissM2 (a decorrelated BDT); (c) before deciding, check the angle's data/MC
+  in samples without a BDT cut (fake-D sidebands, off-resonance data).
+- Until then: the tuning target uses a coarse angle axis (B4-target) and MissM2 × p_D_l in WC-tight shows any
+  leakage.
+
+**2. True D momentum in the rest frame of its ancestor B (to add only if a study asks for it).**
+- The p\*_D correction of the BBbar model uses the reconstructed `D_CMS_p` (B4-pD, A′): exact for the true D up to
+  the B motion in the CMS (≈ 0.34 GeV). If the tuning shows that this smearing matters at low p\*_D, add the true D
+  momentum in the ancestor-B frame (e.g. from the true four-vectors of the B and its daughters, already listed in
+  the section of 2026-11-27).
+
