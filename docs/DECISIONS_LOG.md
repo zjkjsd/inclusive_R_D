@@ -338,6 +338,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-tracks-run1 | first daughter-track run: the soft-D deficit is not a reconstruction effect | finding; checked 2026-12-08 | analyst 2026-12-08 (c4bb53a) | 8 Tuning fit |
 | B4-pD | p\*_D correction: a D-side parameter on the PYTHIA classes in reconstructed `D_CMS_p` (A′) | AGREED 2026-12-08; to code | user 2026-12-08 | 8 Tuning fit |
 | B4-target | tuning target: 3D (p\*_D, p\*_ℓ, cosθ\*_Dℓ), coarse bins; MissM2 × p_D_l as check (T1) | AGREED 2026-12-08; binning next | user 2026-12-08 | 8 Tuning fit |
+| B4-binning | 3D target binning: fixed physics edges shared by all regions and intervals (B3) | AGREED 2026-12-08; to code | user 2026-12-08 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2027,6 +2028,22 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-binning: binning of the 3D tuning target (AGREED, user 2026-12-08)
+**Context/facts** (committed tables, `lgb_comb`, run1 + run2, data). Region sizes (D_M window): e CC 108 k, e WC 67 k,
+μ CC 50 k, μ WC 37 k (sidebands 18-68 k). p\*_D 0-0.2 GeV holds 285-860 events per region and interval (≈ 1 %),
+where data/MC changes fastest (0.22 → 0.28 → 0.39 in 0.1 GeV steps, e WC). p\*_ℓ: electrons from ≈ 0.2 GeV (median
+0.7), muons from ≈ 0.4 GeV (median 1.1), both to ≈ 2.3 GeV. cosθ\*: without a BDT cut 60 % below −0.4; with `lgb_comb`
+quartiles ≈ −0.3, 0.2, 0.7. Current rule: equal-width bins between quantile edges, per region and interval. The
+likelihood is Poisson with BB-lite (MC 4 × data); mask: raw MC ≥ 1. **Options.** (B1) current rule in 3D; (B2)
+equal-population bins per axis and region; (B3) fixed physics edges shared by all regions and intervals; (B4)
+adaptive (k-d tree) cells. **Decision.** (B3) (user). **Edges.** p\*_D: 0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.3, 1.7, ∞ (8);
+p\*_ℓ: lower edge per channel from the 0.1 % quantile rule (≈ 0.2 e, ≈ 0.4 μ), then 0.6, 0.9, 1.3, 1.7, 2.1, ∞, with an
+extra edge at 0.4 for e (≈ 6 bins); cosθ\*: −1, −0.3, 0.2, 0.6, 1 (4); overflow folded; ≈ 190 bins per region and
+interval, ≈ 1500 in 8 terms. Mask unchanged, no merging (rectangular grid). **Reason.** Resolution where the deficit
+varies (≥ ≈ 285 events per p\*_D bin and region); the same edges make CC, WC and WC-tight comparable and let the p\*_D
+parameter share the p\*_D edges. Edges to be confirmed on the first coded run (counts per bin printed). **Now in:**
+PART_B_PLAN.md, 5; BBBAR_FIT.md, 2.2 when coded.
 
 ### B4-target: the tuning target (AGREED, user 2026-12-08)
 **Context/facts.** B4-pD; the model sees the data only through the target (user). With the B at rest in the CMS,
