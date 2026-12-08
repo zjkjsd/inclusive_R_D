@@ -335,6 +335,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-speed | `--cutflow` too slow: PID weight and MC labels once per chunk, cached PID tables and model | AGREED; done 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | B3-cutflow-run1 | first cutflow run: the offline cut does not make the soft-D deficit | finding; checked 2026-12-08 | analyst 2026-12-08 (ef5fcd7) | 8 Tuning fit |
 | B3-tracks | D daughters (track momenta, angles, D vertex χ²) at fixed p\*_D: a reconstruction effect? | AGREED; coded 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
+| B3-tracks-run1 | first daughter-track run: the soft-D deficit is not a reconstruction effect | finding; checked 2026-12-08 | analyst 2026-12-08 (c4bb53a) | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2024,6 +2025,22 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-tracks-run1: first run of the daughter-track check (finding, analyst 2026-12-08, commit c4bb53a; checked 2026-12-08)
+**Context/facts.** Run of B3-tracks, run1 + run2, all MC files; summary redone here (not committed). Consistency:
+raw data/MC of `lgb_comb` e WC at p\*_D 0-0.1 / 0.1-0.2 / 0.2-0.3 GeV = 0.218 / 0.279 / 0.391, as before.
+**Findings** (`lgb_comb`, window, data / MC reweighted in p\*_D). (1) *Slowest D (p\*_D 0-0.3 GeV), where data/MC is
+0.32-0.46:* every daughter variable is flat within errors: K p slope −0.13 to +0.06 /GeV (± 0.11-0.17), first bin
+(0.3-0.4 GeV) 0.98-1.01 ± 0.03-0.05; faster π flat; slower π: candidates below 0.2 GeV are 4-5 % of the slice, with
+data/MC 0.78-0.93 ± 0.09-0.14 there, i.e. ≤ 1 % of the yield; no dip at the K or π momentum cuts. (2) *Effects at all
+p\*_D (not soft-D specific; abnormal, raised):* (a) at fixed p\*_D the K momentum spectrum is harder in data (slope
++0.11 to +0.23 /GeV for p\*_D > 0.3 GeV, χ²/ndf up to 125/7) and the faster π softer (first bin 1.1-1.27): the
+momentum sharing among the D daughters differs (D⁺ → K⁻π⁺π⁺ Dalitz model in MC, or a momentum-dependent tracking /
+PID correction); (b) the D vertex χ² shape differs (data/MC 1.10-1.17 in the first bin 0-0.5 for p\*_D > 0.6 GeV,
+χ²/ndf ≈ 100-300/15); (c) slow pions (0.1-0.2 GeV) are 3-15 % low in data in every slice. None of these changes the
+yield by more than a few %. **Conclusion.** The soft-D deficit (factor 3-4) is not made by the reconstruction of the
+D daughters, nor by the offline cut, the BCS or the candidate count: it is in the events, i.e. in the physics model
+of the soft D (PYTHIA high-multiplicity B decays, B3-modes-run1). **Now in:** PART_B_PLAN.md, 5.
 
 ### B3-tracks: does the reconstruction of the D daughters make the soft-D deficit? (AGREED, user 2026-12-08)
 **Context/facts.** B3-cutflow-run1: the offline cut does not make the deficit; left are the reconstruction cuts
