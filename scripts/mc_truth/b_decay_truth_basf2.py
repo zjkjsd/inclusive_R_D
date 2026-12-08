@@ -20,10 +20,9 @@ no reconstruction. Writes one ROOT file with two trees:
 
 Event identifiers (__experiment__, __run__, __event__) are added by variablesToNtuple.
 
-Usage, locally (basf2 light-2609-luna):
-    basf2 b_decay_truth_basf2.py -i <mdst file(s)> -o truth_mixed.root -n 100
-On the grid (gbasf2): the input dataset is given to gbasf2 (it overrides the input files); the output
-file name is the -o argument (default b_decay_truth.root).
+Usage (locally only, on the small MC16rd generic sample downloaded by the analyst; user 2026-12-08: never
+on the grid, where it would run on the full sample):
+    basf2 b_decay_truth_basf2.py -i <mdst file(s)> -o truth_mixed.root [-n 100]
 
 About 1e5 events each of mixed and charged MC16rd generic MC are enough.
 Written 2026-11-19 against the light-2609-luna sources (modularAnalysis.fillParticleListFromMC,
@@ -44,7 +43,7 @@ CHARM_LISTS = ['D0:gen', 'D+:gen', 'D_s+:gen', 'Lambda_c+:gen', 'Xi_c0:gen', 'Xi
 
 def argparser():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('-i', '--input', nargs='*', default=[], help='input mdst file(s); empty on the grid')
+    parser.add_argument('-i', '--input', nargs='+', required=True, help='input mdst file(s) (local sample)')
     parser.add_argument('-o', '--output', default='b_decay_truth.root', help='output ROOT file')
     parser.add_argument('-n', '--max-events', type=int, default=0, help='events to process (0 = all)')
     return parser

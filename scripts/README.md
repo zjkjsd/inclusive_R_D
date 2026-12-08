@@ -57,7 +57,7 @@ The old tuning `5_BBbkg_weights_optuna_minuit.py` is in `Old_scripts/` (not the 
 | `python3 scripts/tools/bbbar_toys.py` | here | `Samples/dec/c_common_sources.json`; prints the toy checks on the sample tables | `docs/BBBAR_FIT.md`, section 8 |
 | `python3 scripts/tools/bbbar_model.py` | here | `csv_output/bbbar_composition_{shares,distances,leverage}.csv` (step B2) | `docs/BBBAR_MODEL.md`, section 3 |
 | `python3 scripts/tools/plot_bbbar_composition_pies.py` | here | `Notebooks/Plotting/plots/bbbar_composition/bbbar_composition_pies.pdf`, PNGs, `csv_output/bbbar_composition_pie_shares.csv` | `docs/BBBAR_MODEL.md`, section 3 |
-| `basf2 scripts/mc_truth/b_decay_truth_basf2.py -i <mdst> -o truth_mixed.root` | analyst (basf2, mdst; locally or with gbasf2) | generator-truth ROOT file (committed copies: `Samples/mc_truth/truth_{mixed,charged}.root`) | `docs/BBBAR_MODEL.md`, section 7 |
+| `basf2 scripts/mc_truth/b_decay_truth_basf2.py -i <mdst> -o truth_mixed.root` | analyst (basf2, local mdst sample only; never on the grid, user 2026-12-08) | generator-truth ROOT file (committed copies: `Samples/mc_truth/truth_{mixed,charged}.root`) | `docs/BBBAR_MODEL.md`, section 7 |
 | `python3 scripts/mc_truth/check_truth_file.py <file.root> ...` | whoever made the file | prints sanity checks | as above |
 | `python3 scripts/mc_truth/truth_analysis.py [--toys N]` | here (committed truth files) | `csv_output/truth_b_decays_summary.csv` | `docs/BBBAR_MODEL.md`, sections 4.4, 6.2, 7 |
 | `python3 scripts/mc_truth/model_norms.py` | here (committed truth files; a few minutes) | `Samples/dec/bbbar_model_norms.json` | `docs/BBBAR_MODEL.md`, sections 6.4, 6.7 |
