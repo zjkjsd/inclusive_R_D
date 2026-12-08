@@ -184,7 +184,7 @@ pending an updated MC16rd table (expected summer 2026).
 | `scripts/tools/bdt_cut_optimization.py` | BDT working-point optimization (`PART_A_SR_CUT.md`) |
 | `Notebooks/` | MC-truth checks, PID studies, BDT sample preparation, fit examples, and data/MC control-region plots |
 | `Fit_toys/` | Toy-fit workflow and example `pyhf` workspaces |
-| `BBbkg_weights/` | BBbar tuning outputs (tuning JSON, c-NP JSON, continuum priors) and, as record, the old `best_bbbar_weights_*.json` |
+| `BBbkg_weights/` | BBbar tuning outputs (tuning JSON, c-NP JSON, continuum priors); the old `best_bbbar_weights_*.json` were deleted 2026-12-08 (OUT-CLEAN; in the git history) |
 | `Samples/dec/`, `csv_output/` | Committed decay-file, PDG and model inputs; aggregated tables |
 | `Old_scripts/` | Superseded scripts, e.g. the old BBbar tuning `5_BBbkg_weights_optuna_minuit.py` |
 

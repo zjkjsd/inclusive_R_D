@@ -131,7 +131,7 @@ control-region data, and the propagation turns what is not known about the resul
   (run1) / 1.0 (run2) (obsolete, user 2026-11-30), Optuna then Minuit; its objective (2D deviance + α × nROE
   shape deviance) counts every event twice, so its HESSE is not a covariance. Nominal e result: deviance 713 =
   451 (173 bins in 2D) + 262 (15 nROE bins); weights and correlations: `BBBAR_MODEL.md`, section 1.2. Outputs
-  `BBbkg_weights/best_bbbar_weights_*.json` (6 files) are kept as record.
+  `BBbkg_weights/best_bbbar_weights_*.json` (6 files) were deleted 2026-12-08 (OUT-CLEAN; in the git history).
 
 ### 1.2 Terms used in this file
 

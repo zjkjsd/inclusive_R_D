@@ -136,7 +136,7 @@ This section says what that rule is, which events it touches, and what it delibe
 ### 1.2 Why a new model (design topic 2, discussed, revisit if needed; record: DECISIONS_LOG.md, design topic 2)
 
 The previous tuning (`best_bbbar_weights_kinematic-2d-plus-roe_alpha1_roetail14_run1run2_e_replaceFalse_minuit.json`,
-e channel; script now in `Old_scripts/5_BBbkg_weights_optuna_minuit.py`) fitted free class weights: measured
+e channel; file deleted 2026-12-08, OUT-CLEAN, in the git history; script now in `Old_scripts/5_BBbkg_weights_optuna_minuit.py`) fitted free class weights: measured
 hadronic 2.10 ± 0.06, unmeasured 2-body 0.001 (at the limit), 3-body 0.69 ± 0.11, 4-body 0.001 (at the limit),
 5+-body 0.21 ± 0.04; correlations −0.77 (measured vs 3-body) and −0.78 (3-body vs 5+). It behaves like an
 unregularized unfolding: classes with similar shapes trade against each other, the weights are not physics
