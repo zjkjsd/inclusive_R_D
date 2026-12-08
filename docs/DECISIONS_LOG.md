@@ -332,6 +332,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B3-cands | candidates per event and data/MC before the BCS: does candidate selection make the soft-D deficit? | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
 | B3-cands-run1 | first candidate run: neither the BCS nor the candidate count makes the soft-D deficit | finding | analyst 2026-12-07; checked 2026-12-07 | 8 Tuning fit |
 | B3-cutflow | offline-cut flow vs p\*_D: does an offline-cut term make the soft-D deficit? | AGREED; coded 2026-12-07 | user 2026-12-07 | 8 Tuning fit |
+| B3-speed | `--cutflow` too slow: PID weight and MC labels once per chunk, cached PID tables and model | AGREED; done 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2021,6 +2022,22 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B3-speed: `--cutflow` ran past the time limit; PID weight and MC labels once per chunk (AGREED, user 2026-12-08)
+**Context/facts.** The analyst's `--cutflow` run (from a terminal) was stopped by the time limit. Per chunk of
+candidates the mode has 20 levels (2 bases × no cut, full cut, 5 N-1, 3 p\*_D slices), and for MC each level called
+`apply_pid_corrections` (13 PID tables read from disk, 4 `sysvar` calls) and `classify_mc_dict` again; reading
+without the offline cut also gives more chunks. A candidate's PID weight and MC labels do not depend on the level.
+**Options.** (a) PID weight and labels once per chunk for the union of the selected candidates, reused at every
+level (same numbers); (b) split the job per run / channel / charge plus a merge step; (c) fewer levels. **Decision.**
+(a) (user), "also other places that you think applicable". **Reason.** Exact, no loss of information. **Done
+2026-12-08.** `6_BBbkg_diagnostics.py`: `mc_labels` / `attach_labels` in `_process_frame` (every mode: PID calls
+per chunk 20 → 1 in `--cutflow`, 3 → 1 by default, 2 → 1 in `--cands`); level columns such as `n_cand` stay those of
+the level. `utilities.py`: PID tables read once per process (`_pid_table`, a copy is returned) and the LightGBM model
+loaded once (`_booster`, in `apply_mva_bcs`). `bbbar_io.load_region`: nominal PID weight only (`n_variations=1`; the
+100 default toys were never used). New test: histograms with one PID call per chunk equal the per-level way
+(`--cutflow`, `--cands`, rtol 1e-12). Not timed here (no `sysvar` or ntuples in the agent container). If a run is
+still too long: option (b). **Now in:** PART_B_PLAN.md, 5.
 
 ### B3-cutflow: does an offline-cut term make the soft-D deficit? (AGREED, user 2026-12-07)
 **Context/facts.** B3-cands-run1: the deficit is in the event yield, not in the BCS or the candidate count. The

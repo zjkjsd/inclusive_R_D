@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import functools
 import numpy as np
 ############################## define relevant variables ########################
 
@@ -528,6 +529,23 @@ def apply_pi0_eff_correction(df, corr_table, corr_col_name='pi0_eff_weight'):
 import warnings
 import pandas as pd
 
+@functools.lru_cache(maxsize=None)
+def _pid_table_cached(path):
+    return pd.read_csv(path)
+
+
+def _pid_table(path):
+    """A PID table, read from disk once per process (2026-12-08: apply_pid_corrections is called once per chunk of
+    candidates); a copy is returned, so sysvar can never change the cached table."""
+    return _pid_table_cached(path).copy()
+
+
+@functools.lru_cache(maxsize=None)
+def _booster(model_file):
+    """A LightGBM model, loaded once per process (prediction does not change it)."""
+    return lgb.Booster(model_file=model_file)
+
+
 def apply_pid_corrections(df, MC='MC16', run='run1', channel='e', corr_col_name='total_PIDweight',
                           n_variations=100, seed=1, keep_particle_variations=False):
     """Add the PID correction weight `corr_col_name` (product over the lepton, K, pi1, pi2
@@ -550,22 +568,22 @@ def apply_pid_corrections(df, MC='MC16', run='run1', channel='e', corr_col_name=
     """
     import sysvar
 
-    e_eff_table = pd.read_csv(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/e_efficiency_{run}_TwophotonEe.csv')
-    pi_e_fake = pd.read_csv(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/pi_e_fake_{run}.csv')
-    K_e_fake = pd.read_csv(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/K_e_fake_{run}.csv')
+    e_eff_table = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/e_efficiency_{run}_TwophotonEe.csv')
+    pi_e_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/pi_e_fake_{run}.csv')
+    K_e_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/K_e_fake_{run}.csv')
 
-    mu_eff_table = pd.read_csv(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/mu_efficiency_{run}_TwophotonMumu.csv')
-    pi_mu_fake = pd.read_csv(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/pi_mu_fake_{run}.csv')
-    K_mu_fake = pd.read_csv(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/K_mu_fake_{run}.csv')
+    mu_eff_table = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/mu_efficiency_{run}_TwophotonMumu.csv')
+    pi_mu_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/pi_mu_fake_{run}.csv')
+    K_mu_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/K_mu_fake_{run}.csv')
 
-    k_eff_table = pd.read_csv(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/k_efficiency_{run}.csv')
-    pi_k_fake = pd.read_csv(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/pi_k_fake_{run}.csv')
-    e_k_fake = pd.read_csv(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/e_k_fake_{run}_TwophotonEe.csv')
+    k_eff_table = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/k_efficiency_{run}.csv')
+    pi_k_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/pi_k_fake_{run}.csv')
+    e_k_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/e_k_fake_{run}_TwophotonEe.csv')
     
-    pi_eff_table = pd.read_csv(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/pi_efficiency_{run}.csv')
-    k_pi_fake = pd.read_csv(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/k_pi_fake_{run}.csv')
-    e_pi_fake = pd.read_csv(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/e_pi_fake_{run}_TwophotonEe.csv')
-    mu_pi_fake = pd.read_csv(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/mu_pi_fake_{run}_TwophotonMumu.csv')
+    pi_eff_table = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/pi_efficiency_{run}.csv')
+    k_pi_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/k_pi_fake_{run}.csv')
+    e_pi_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/e_pi_fake_{run}_TwophotonEe.csv')
+    mu_pi_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/mu_pi_fake_{run}_TwophotonMumu.csv')
     
     e_tables = {(11, 11): e_eff_table,
                 (11, 211): pi_e_fake,
@@ -1103,14 +1121,14 @@ def apply_mva_bcs(df, features, cut, library='lgbm', version='', model=None,
 
         elif library=='lgbm':
             if model == 'multiclass':
-                predictor = lgb.Booster(model_file='/home/belle/zhangboy/inclusive_R_D/BDTs/LightGBM/lgbm_multiclass_v3.txt')
+                predictor = _booster('/home/belle/zhangboy/inclusive_R_D/BDTs/LightGBM/lgbm_multiclass_v3.txt')
                 pred_array = predictor.predict(df[features], num_iteration=15) # predictor.best_iteration
                 df_pred = df.copy()
                 df_pred[prob_cols] = pred_array
                 df_pred['largest_prob'] = pred_array.max(axis=1)
 
             elif model == 'binary':
-                predictor = lgb.Booster(model_file='/home/belle/zhangboy/inclusive_R_D/BDTs/LightGBM/lgbm_binary_v1.txt')
+                predictor = _booster('/home/belle/zhangboy/inclusive_R_D/BDTs/LightGBM/lgbm_binary_v1.txt')
                 df_pred = df.copy()
                 df_pred['data_prob'] = predictor.predict(df[features], num_iteration=20)
 

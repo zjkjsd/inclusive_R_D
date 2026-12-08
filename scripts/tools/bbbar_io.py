@@ -90,7 +90,10 @@ def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False):
     sel = util.apply_mva_bcs(df, util.training_variables, region_cut(region, util), library=lib, **kw)
     opn = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library=None)
     if not data:                                               # the open sample stays unweighted (binning only)
-        sel = util.apply_pid_corrections(df=sel, run=run, channel=ch, corr_col_name=PID_COL)
+        # nominal weight only (2026-12-08): the 100 default toys were never used and only cost time; n_variations=1,
+        # not 0 (0 fails in sysvar, analyst run 2026-12-06); the nominal weight does not depend on the toys
+        sel = util.apply_pid_corrections(df=sel, run=run, channel=ch, corr_col_name=PID_COL, n_variations=1)
+        sel = sel.drop(columns=[c for c in sel.columns if c.startswith(PID_COL + '_')])
         sel[BASE_COL] = sel[PID_COL].to_numpy(dtype=float) * MC_SCALE
     return sel, opn
 

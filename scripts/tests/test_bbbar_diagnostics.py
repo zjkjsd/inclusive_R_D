@@ -915,6 +915,52 @@ def test_cutflow_pipeline_and_pdf():
         assert all((round(float(p.mediabox.width)), round(float(p.mediabox.height))) == (612, 792) for p in pages)
 
 
+def _old_per_level(sel, run, ch, charge, acc, util):
+    """The per-level PID / labels of _process_frame before 2026-12-08 (reference)."""
+    for lv, d in sel.items():
+        if d.empty:
+            continue
+        d = util.apply_pid_corrections(df=d.copy(), run=run, channel=ch, corr_col_name=D.PID_COL, n_variations=1)
+        d[D.W_COL] = d[D.PID_COL].to_numpy(dtype=float) * D.MC_SCALE
+        acc.add(D.sample_labels(util.classify_mc_dict(d, ch, template=False)), (run, ch, charge, lv),
+                weight=D.W_COL, sample='mc')
+
+
+def test_mc_labels_once_per_chunk_equals_per_level():
+    rng = np.random.default_rng(23)
+    util = _fake_util(rng)
+    util.offline_cut = OFFLINE
+
+    def pid(df, run, channel, corr_col_name, n_variations):          # a weight that differs between candidates
+        util.calls.append(n_variations)
+        df[corr_col_name] = 1.0 + 0.1 * df['truth'].to_numpy() + 0.01 * df[D.BCS_COL].to_numpy()
+        return df
+    util.apply_pid_corrections = pid
+    f = _with_inputs(_events(rng, 1500, False), rng)
+    f['B0_nROE_Tracks_my_mask'] = rng.poisson(6, len(f))
+    f['B0_roeMbc_my_mask'] = rng.normal(5.15, 0.15, len(f))
+    f['B0_roeDeltae_my_mask'] = rng.normal(-0.5, 1.0, len(f))
+    f['B0_dr'] = np.abs(rng.normal(0, 0.05, len(f)))
+    for mode, make in (('cutflow', D.CutflowAccumulator),
+                       ('cands', lambda: D.Accumulator(variables={v: D.VARIABLES[v] for v in D.CAND_VARS},
+                                                       relabel=D.input_group))):
+        new, ref = make(), make()
+        util.calls.clear()
+        D._process_frame(f.copy(), 'run1', 'e', 'WC', False, new, util, {}, **{mode: True})
+        assert len(util.calls) == 1                                     # one PID call per frame of candidates
+        df = f.copy().reset_index(drop=True)
+        if mode == 'cutflow':
+            sel, _ = D.select_levels_cutflow(df, D.cut_terms(OFFLINE), util.lgb_tight, util.lgb_comb)
+        else:
+            sel, _ = D.select_levels_cands(df, util.lgb_tight, util.lgb_comb)
+        _old_per_level(sel, 'run1', 'e', 'WC', ref, util)
+        a, b = new.table(), ref.table()
+        k = [c for c in a.columns if c not in ('sumw', 'sumw2')]
+        m = a.merge(b, on=k, how='outer', suffixes=('', '_ref'), indicator=True)
+        assert (m['_merge'] == 'both').all() and len(m) == len(a) == len(b) and len(a) > 0
+        assert np.allclose(m.sumw, m.sumw_ref, rtol=1e-12, atol=0) and np.allclose(m.sumw2, m.sumw2_ref, rtol=1e-12)
+
+
 def test_constants_match_utilities():
     """The fallback cut strings equal those of utilities.py (read as text: importing it needs the analysis env)."""
     txt = open(os.path.join(ROOT, 'scripts', 'tools', 'utilities.py')).read()

@@ -2234,6 +2234,38 @@ def process_file_cutflow(path, tree, run, ch, charge, is_data, acc, util, uproot
         _process_frame(df, run, ch, charge, is_data, acc, util, veto_mc, cutflow=True)
 
 
+def mc_labels(frames, df, run, ch, util, truth=False, modes=False):
+    """PID weight, MC sample and truth labels of every candidate selected at any level, computed once per frame of
+    candidates (user, 2026-12-08: --cutflow ran past the time limit with one PID call per level; a candidate's weight
+    and labels do not depend on the level). Indexed by the candidate index of df; None if nothing is selected."""
+    idx = [f.index for f in frames if f is not None and len(f)]
+    if not idx:
+        return None
+    idx = idx[0].append(idx[1:]).unique() if len(idx) > 1 else idx[0].unique()
+    # n_variations=1, not 0: with 0, sysvar writes no per-particle weight columns and apply_pid_corrections
+    # fails (KeyError, analyst run 2026-12-06); the nominal weight does not depend on the number of variations
+    d = util.apply_pid_corrections(df=df.loc[idx].copy(), run=run, channel=ch, corr_col_name=PID_COL,
+                                   n_variations=1)
+    d = d.drop(columns=[c for c in d.columns if c.startswith(PID_COL + '_')])
+    d[W_COL] = d[PID_COL].to_numpy(dtype=float) * MC_SCALE
+    frame = sample_labels(util.classify_mc_dict(d, ch, template=False))
+    if truth:
+        frame['truth_sample'] = truth_labels(frame)
+    if modes:
+        frame['mode_sample'], frame['mult_sample'], frame['mode_key'] = mode_labels(frame)
+    if frame.index.has_duplicates:
+        raise ValueError('mc_labels: a candidate is classified twice (classify_mc_dict is not a partition)')
+    return frame
+
+
+def attach_labels(d, lab):
+    """The selected candidates d (their own columns, e.g. n_cand, win) with the columns of mc_labels that d lacks;
+    candidates that classify_mc_dict left unclassified are dropped, as before."""
+    extra = [c for c in lab.columns if c not in d.columns]
+    d = d[d.index.isin(lab.index)]
+    return d.join(lab[extra])
+
+
 def _process_frame(df, run, ch, charge, is_data, acc, util, veto_mc, inputs=False, pid_run=None, grid=False,
                    truth=False, modes=False, cands=False, cutflow=False):
     """BDT on every candidate, selections, histograms of one frame of candidates."""
@@ -2251,6 +2283,7 @@ def _process_frame(df, run, ch, charge, is_data, acc, util, veto_mc, inputs=Fals
         sel, keep = select_levels(df, util.lgb_tight, util.lgb_comb, inputs=inputs)
     if grid or truth or modes:
         sel = {k: v for k, v in sel.items() if k in ('nocut', 'comb')}
+    lab = None if is_data else mc_labels(sel.values(), df, pid_run or run, ch, util, truth=truth, modes=modes)
     for lv, d in sel.items():
         keys = (run, ch, charge, lv)
         if is_data:
@@ -2258,18 +2291,7 @@ def _process_frame(df, run, ch, charge, is_data, acc, util, veto_mc, inputs=Fals
             continue
         if d.empty:
             continue
-        # n_variations=1, not 0: with 0, sysvar writes no per-particle weight columns and apply_pid_corrections
-        # fails (KeyError, analyst run 2026-12-06); the nominal weight does not depend on the number of variations
-        d = util.apply_pid_corrections(df=d.copy(), run=pid_run or run, channel=ch, corr_col_name=PID_COL,
-                                       n_variations=1)
-        d = d.drop(columns=[c for c in d.columns if c.startswith(PID_COL + '_')])
-        d[W_COL] = d[PID_COL].to_numpy(dtype=float) * MC_SCALE
-        frame = sample_labels(util.classify_mc_dict(d, ch, template=False))
-        if truth:
-            frame['truth_sample'] = truth_labels(frame)
-        if modes:
-            frame['mode_sample'], frame['mult_sample'], frame['mode_key'] = mode_labels(frame)
-        acc.add(frame, keys, weight=W_COL, sample='mc')
+        acc.add(attach_labels(d, lab), keys, weight=W_COL, sample='mc')
     if not is_data:                       # MC bookkeeping of the veto (raw candidates); never for data
         k = f'{run}|{ch}|{charge}'
         veto_mc[k] = veto_mc.get(k, 0) + int((~keep).sum())
