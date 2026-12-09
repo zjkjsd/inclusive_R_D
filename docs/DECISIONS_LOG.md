@@ -346,6 +346,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | OUT-CLEAN | delete committed outputs no longer needed: superseded c-NP validation CSVs, then (user) old tuning JSONs, unused BDT models, old workspaces, unused PID tables | DONE 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | S1-speed | exact speed-up of the tuning fit: prepared arrays per Part, slim Parts and samples, cached Part histograms over Norm steps | DONE 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | B4-run1 | first 3D tuning run: valid and usable; the soft-D deficit is absorbed, pd_A at its limit (0.999) with p₀ fixed; MissM2 × p_D_l check good | finding; checked 2026-12-09 | analyst 2026-12-09 (c844b01) | 8 Tuning fit |
+| B4-pA-start | with --free-pd-p0, pd_A starts at 0.5 (`--pd-a-start`): the closure at pd_A = 0 was singular | DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2035,6 +2036,18 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-pA-start: start of pd_A when p₀ is free (DONE, user 2026-12-09)
+**Context/facts.** Analyst run 2026-12-09 with `--free-pd-p0` (after B4-run1): `numpy.linalg.LinAlgError: Singular
+matrix` in the Asimov closure (`expected_covariance`), right after loading. At the start values pd_A = 0, where the
+factor 1 − A exp(−p\*_D/p₀) does not depend on p₀: its Fisher row is zero (the reason of B4-p0; the option was not
+tested with a free p₀, an oversight). **Options.** (1) start pd_A at a non-zero value when p₀ is free; (2) two stages
+as for ν_nonres (closure without p₀); (3) start from the fixed-p₀ result (A = 0.999, on the limit). **Decision.** (1)
+(user). **Done.** `--pd-a-start` (default 0.5 with `--free-pd-p0`, else 0); `Objective(start_over=...)` and
+`build_cr_objective(start_over=...)`; a free p₀ with a zero start stops with a message; `config.pd_a_start` and
+`free_pd_p0` in the output. The BB-lite MC statistics use the start weights, so they move slightly with the start.
+**Test.** `test_free_pd_p0_start` (the singular case reproduced; regular covariance at 0.5; the run closes and fits
+p₀). **Now in:** BBBAR_FIT.md, 2.2; scripts/README.md.
 
 ### B4-run1: first run of the 3D tuning (finding, analyst 2026-12-09, commit c844b01; checked 2026-12-09)
 **Context/facts.** `5_BBbkg_tuning.py --fit-model kinematic-3d`, CC-comb + WC-comb, e + μ joint, run1 + run2, pd_p0

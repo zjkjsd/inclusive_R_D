@@ -260,7 +260,7 @@ def term_name(region, kind, ch, suffix=''):
 
 
 def build_cr_objective(samples, edges, priors, W, regions=CR_REGIONS, fit_model='kinematic-2d', alpha=1.0,
-                       fitted=None, no_prior=(), fake_tracks_width=FAKE_TRACKS_WIDTH):
+                       fitted=None, no_prior=(), fake_tracks_width=FAKE_TRACKS_WIDTH, start_over=None):
     """The tuning objective of the channels in `samples` ({channel: {region: {component: DataFrame}}}, BASE_COL on
     every frame): per channel, region, D_M interval (and histogram of the fit model) one term; the BBbar model on
     every BB event (bbbar_model.cr_sides); per channel the free fakeD normalization of each region, the continuum
@@ -305,7 +305,7 @@ def build_cr_objective(samples, edges, priors, W, regions=CR_REGIONS, fit_model=
     if fitted is None:
         fitted = list(bf.DEFAULT_FITTED) + [nm.name for nm in norms]
     return bf.Objective(terms, parts, fixed, W, raw_mc=raw, min_mc=1, norms=norms, fixed_w2=fixed_w2,
-                        fitted=fitted, no_prior=no_prior)
+                        fitted=fitted, no_prior=no_prior, start_over=start_over)
 
 
 def build_sr_objective(sr_samples, edges, tune, W):

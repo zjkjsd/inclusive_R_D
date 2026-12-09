@@ -207,11 +207,11 @@ class Objective:
     raw MC counts of all components (for the fit mask)}; weights : bbbar_model.ModelWeights; fitted : names of the
     fitted parameters (default DEFAULT_FITTED plus every Norm); min_mc : a bin enters the fit if its raw MC count is
     at least this (the tuning script uses 1); theta0 : start values (default bbbar_model.start_params plus the
-    Norm starts); norms : list of Norm; mc_stat : Barlow-Beeston-lite (True: bin variance nu + sum w^2).
+    Norm starts); start_over : start values replacing the defaults (ignored with theta0); norms : list of Norm; mc_stat : Barlow-Beeston-lite (True: bin variance nu + sum w^2).
     """
 
     def __init__(self, terms, parts, fixed, weights, raw_mc=None, fitted=None, min_mc=1, theta0=None, norms=None,
-                 fixed_w2=None, mc_stat=True, no_prior=()):
+                 fixed_w2=None, mc_stat=True, no_prior=(), start_over=None):
         self.terms = list(terms)
         self.parts = parts
         self.norms = list(norms or [])
@@ -229,6 +229,7 @@ class Objective:
         start = dict(bm.start_params())
         for nm in self.norms:
             start[nm.name] = nm.start
+        start.update(start_over or {})                  # e.g. pd_A != 0 when pd_p0 is free (B4-pA-start, 2026-12-09)
         self.theta0 = dict(start if theta0 is None else theta0)
         self.fitted = list((list(DEFAULT_FITTED) + [nm.name for nm in self.norms]) if fitted is None else fitted)
         self.mc_stat = bool(mc_stat)

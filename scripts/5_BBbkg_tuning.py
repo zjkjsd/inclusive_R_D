@@ -323,13 +323,28 @@ def _shown(obj, t, nu, data):
     return obj._effective(t, nu, float(np.asarray(data[t.name])[obj.mask[t.name]].sum()))
 
 
-def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0=False):
+PD_A_START_FREE_P0 = 0.5      # start of pd_A when pd_p0 is free (B4-pA-start, user 2026-12-09)
+
+
+def pd_a_start_value(free_pd_p0, pd_a_start=None):
+    """Start of pd_A: as given, else PD_A_START_FREE_P0 when pd_p0 is free (at pd_A = 0 the p*_D factor does not
+    depend on pd_p0, so the closure's expected covariance is singular), else the default 0."""
+    if pd_a_start is not None:
+        return float(pd_a_start)
+    return PD_A_START_FREE_P0 if free_pd_p0 else bm.PARAMETERS['pd_A']['start']
+
+
+def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0=False, pd_a_start=None):
     """The objective of one fit (options checked by check_options over all channels; names in `fix` that belong to
-    another fit's channels are ignored); pd_p0 is fixed unless free_pd_p0 (not identifiable at pd_A = 0)."""
+    another fit's channels are ignored); pd_p0 is fixed unless free_pd_p0 (not identifiable at pd_A = 0); pd_A starts
+    at pd_a_start_value(free_pd_p0, pd_a_start)."""
     if not free_pd_p0:
         fix = tuple(fix) + ('pd_p0',)
+    a0 = pd_a_start_value(free_pd_p0, pd_a_start)
+    if free_pd_p0 and a0 == 0.0:
+        raise SystemExit('--free-pd-p0 needs a non-zero pd_A start (at pd_A = 0 the fit cannot determine pd_p0)')
     obj = bio.build_cr_objective(samples, edges, priors, W, regions=regions, fit_model=fit_model, alpha=alpha,
-                                 no_prior=no_prior)
+                                 no_prior=no_prior, start_over={'pd_A': a0})
     names = list(bm.PARAMETERS) + [nm.name for nm in obj.norms]          # every M2 parameter, nu_nonres included
     obj.fitted = [n for n in names if n not in set(fix)]              # (pd_p0 is in fix unless --free-pd-p0)
     return obj
@@ -337,7 +352,7 @@ def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, f
 
 def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.CR_REGIONS, fit_model='kinematic-2d',
         alpha=1.0, separate_channels=False, fix=(), no_prior=(), minos=False, toys=0, model_table=None,
-        out_dir=OUT_DIR, plot_dir=PLOT_DIR, extra_config=None, plots=True, free_pd_p0=False):
+        out_dir=OUT_DIR, plot_dir=PLOT_DIR, extra_config=None, plots=True, free_pd_p0=False, pd_a_start=None):
     """Everything after the loading: samples / data {channel: {region: ...}}; writes the outputs, returns the
     result dicts per fit. pd_p0 is fixed at its start value unless free_pd_p0 (it is not identifiable at pd_A = 0)."""
     if not free_pd_p0 and 'pd_p0' not in fix:
@@ -354,14 +369,14 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
     for chs in groups:
         label = '+'.join(chs)
         obj = build({ch: samples[ch] for ch in chs}, e_all, priors, W, regions, fit_model, alpha, fix, no_prior,
-                    free_pd_p0)
+                    free_pd_p0, pd_a_start)
         dat = bio.data_histograms(obj, data)
         res, table, p_fit = run_tuning(obj, dat, minos=minos, toys=toys, label=label)
         ftag = tag if len(groups) == 1 else f'{tag}_{label}'
         config = dict(channels=chs, joint_channels=len(chs) > 1, regions=list(regions), fit_model=fit_model,
                       alpha=alpha if fit_model == 'kinematic-2d-plus-roe' else None,
                       covariance_valid=(fit_model != 'kinematic-2d-plus-roe') and bool(res['status']['usable']), fixed=list(fix), no_prior=list(no_prior),
-                      d_window=bio.D_WINDOW, d_sidebands=bio.D_SIDEBANDS, mc_scale=bio.MC_SCALE,
+                      pd_a_start=obj.theta0['pd_A'], free_pd_p0=bool(free_pd_p0), d_window=bio.D_WINDOW, d_sidebands=bio.D_SIDEBANDS, mc_scale=bio.MC_SCALE,
                       mc_statistics='Barlow-Beeston-lite', fake_tracks_width=bio.FAKE_TRACKS_WIDTH,
                       continuum_priors={f'{r}|{c}': priors[(r, c)] for r in regions for c in chs},
                       minimizer='iminuit MIGRAD (strategy 1, then 2, then from a safe Gauss-Newton point, then SIMPLEX + MIGRAD; '
@@ -387,7 +402,7 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
                 # B4-target: the SR variables MissM2 x p_D_l as a check (not fitted) at the fitted parameters
                 e_chk = bio.all_edges({ch: samples[ch] for ch in chs}, open_samples, regions=regions, fit_model=check)
                 chk = build({ch: samples[ch] for ch in chs}, e_chk, priors, W, regions, check, alpha, fix, no_prior,
-                            free_pd_p0)
+                            free_pd_p0, pd_a_start)
                 pdf = os.path.join(plot_dir, f'bbbar_tuning_{ftag}_check-{check}.pdf')
                 plot_terms(chk, bio.data_histograms(chk, data), chk.theta0, p_fit, pdf,
                            title=f'BBbar tuning {ftag}: check in {check}, not fitted ({doc["meta"]["date"]})',
@@ -449,6 +464,8 @@ def main(argv=None):
     ap.add_argument('--no-prior', nargs='*', default=[], help='parameters whose prior is dropped')
     ap.add_argument('--free-pd-p0', action='store_true',
                     help='fit pd_p0 too (default fixed at 0.4 GeV: not identifiable at pd_A = 0; B4-pD-form)')
+    ap.add_argument('--pd-a-start', type=float, default=None,
+                    help=f'start of pd_A (default {PD_A_START_FREE_P0} with --free-pd-p0, else 0)')
     ap.add_argument('--minos', action='store_true')
     ap.add_argument('--toys', type=int, default=0, help='Poisson toys of the Asimov data (pulls)')
     ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
@@ -474,7 +491,7 @@ def main(argv=None):
     run(samples, data, priors, tag, open_samples=opens, regions=args.regions, fit_model=args.fit_model,
         alpha=args.alpha, separate_channels=args.separate_channels, fix=args.fix, no_prior=args.no_prior,
         minos=args.minos, toys=args.toys, model_table=model_table, extra_config=dict(runs=args.runs),
-        plots=not args.no_plots, free_pd_p0=args.free_pd_p0)
+        plots=not args.no_plots, free_pd_p0=args.free_pd_p0, pd_a_start=args.pd_a_start)
 
 
 if __name__ == '__main__':

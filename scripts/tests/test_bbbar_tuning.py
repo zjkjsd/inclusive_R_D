@@ -514,3 +514,37 @@ def test_s1_speedup_exact():
     o2 = tun.build(s2, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-3d', 1.0, (), ())
     a, b = o.nu(p1), o2.nu(p1)
     assert all(np.array_equal(a[k], b[k]) for k in a)
+
+
+def test_free_pd_p0_start():
+    """B4-pA-start (user 2026-12-09): with --free-pd-p0, pd_A starts at 0.5, so the closure's expected covariance is
+    regular (at pd_A = 0 it was singular: analyst run 2026-12-09) and the run fits pd_p0; a zero start stops."""
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    W = tf.ctx()['W']
+    e = bio.all_edges(s, regions=bio.CR_REGIONS, fit_model='kinematic-3d')
+    o0 = tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-3d', 1.0, ('pd_p0',), ())
+    o0.fitted = o0.fitted + ['pd_p0']                       # the failing setup: pd_A = 0 and pd_p0 free
+    try:
+        tun.expected_covariance(o0)
+    except np.linalg.LinAlgError:
+        pass
+    else:
+        raise AssertionError('expected a singular covariance at pd_A = 0 with pd_p0 free')
+    o = tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-3d', 1.0, (), (), free_pd_p0=True)
+    assert o.theta0['pd_A'] == tun.PD_A_START_FREE_P0 and 'pd_p0' in o.fitted
+    names, C = tun.expected_covariance(o)
+    assert np.all(np.isfinite(C)) and C[names.index('pd_p0'), names.index('pd_p0')] > 0
+    try:
+        tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-3d', 1.0, (), (), free_pd_p0=True, pd_a_start=0.0)
+    except SystemExit as err:
+        assert 'pd_A' in str(err)
+    else:
+        raise AssertionError('a zero pd_A start with a free pd_p0 did not stop')
+    assert tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-3d', 1.0, (), ()).theta0['pd_A'] == 0.0
+    with tempfile.TemporaryDirectory() as d:
+        doc = tun.run(s, _data(s), PRIORS, 'fp0', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d,
+                      plot_dir=d, model_table=tf.ctx()['mt'], plots=False, free_pd_p0=True)[0]
+    assert doc['closure']['passed'], doc['closure']
+    assert 'pd_p0' in doc['parameters'] and 'pd_p0' not in doc['config']['fixed']
+    assert doc['config']['pd_a_start'] == 0.5 and doc['parameters']['pd_A']['start'] == 0.5

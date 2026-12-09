@@ -206,6 +206,8 @@ off-resonance and a Dℓν-rich region; `PART_B_PLAN.md`).
   (MissM2) / 0.1 (p_D_l); 20 × 20 bins; overflow folded into the edge bins. SR: same rule on MC only (blind).
   `--no-data-binning` uses MC only. Every binning is written to the outputs. Example (first run): CC-comb window
   e, MissM2 −11.0 … 9.5, p_D_l 0.4 … 4.1.
+- **pd_p0 free** (`--free-pd-p0`): pd_A then starts at 0.5 (`--pd-a-start`), since at pd_A = 0 the fit cannot
+  determine p₀ (B4-pA-start, 2026-12-09).
 - **3D target edges** (B4-binning, `bbbar_io.PD3_EDGES`, `pl3_edges`, `COS3_EDGES`), the same in every region and
   D_M interval: p\*_D 0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.3, 1.7, 3.0 GeV; p\*_ℓ from a per-channel lower edge (0.1 % quantile
   of the open reference candidates of all control regions and both intervals, ≥ 5 below, rounded down to 0.1 GeV),
