@@ -350,6 +350,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-run2 | 3D tuning with p₀ free: A stays at 1 and p₀ runs away (54 ± 28 GeV): the form degenerates to w ∝ p\*_D; deviance −169 | finding; checked 2026-12-09 | analyst 2026-12-09 (9166161) | 8 Tuning fit |
 | B4-pD-bins | form check F3 coded: `--pd-form bins`, a free weight per p\*_D bin (target edges) of the D-side PYTHIA cells, 0.8-1.0 GeV fixed | DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
 | B4-pD-shapes | form (a) p^k exp(−λp) coded (`--pd-form power`); several p\*_D forms in one run (none, exp, exp-free, bins, power) with a comparison table and overlay plot | AGREED and DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
+| B4-run3 | five p\*_D forms in one run: free bins best (deviance −514, 7 more parameters), power −438 (2), exp-free −318 (2), exp −150 (1); factor rises ×0.12 → ×4 over p\*_D and trades with the slope a (corr up to 0.75) | finding; checked 2026-12-09 | analyst 2026-12-09 (53b5102) | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2039,6 +2040,24 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-run3: five p\*_D forms in one 3D run (finding, checked 2026-12-09)
+**Run.** Analyst 2026-12-09 (53b5102): `--fit-model kinematic-3d --pd-form none exp exp-free bins power`, CC+WC,
+run1+run2, 1661 bins. All five fits valid, usable, closure passed. **Table** (deviance, change vs none, free
+parameters): none 2518.5 (23); exp −149.8 (+1, pd_A and theta on limits); exp-free −318.3 (+2, A on limit, p₀ =
+54 ± 28 GeV); bins −513.7 (+7); power −438.1 (+2). Bins vs power: −75.6 for 5 more parameters. On limits for bins and
+power: only k_etapipi and nu_nonres (theta and k_dds free again). **Bins** (0.8-1.0 GeV fixed at 1): 0.12 ± 0.03,
+0.27 ± 0.03, 0.59 ± 0.04, 0.75 ± 0.03, 1, 1.30 ± 0.05, 2.07 ± 0.12, 4.07 ± 0.34. **Power:** k = 0.43 ± 0.10,
+λ = −1.28 ± 0.12 (negative: grows exponentially at high p\*_D); below the bins at 0.4-0.8 GeV, close at 1-2.2 GeV.
+**Other parameters:** a −1.65 (none) → −0.46 (bins), −0.37 (power); N1 0.96 → 0.77, 0.70; N2 0.42 → 0.54, 0.60.
+The high bins correlate with a (f6, f7, f8: +0.57, +0.69, +0.75) and with each other (f7-f8 0.91); power k, λ with a
++0.30, −0.44. **Projections after the fit** (data/pred., in fit): p\*_D 0-0.2 GeV CC 0.91 (none) → 0.97 (bins), 0.94
+(power); WC 0.84 → 0.93, 0.89; WC 0.2-0.4 GeV stays 0.92-0.94 in every form; p\*_ℓ unchanged (0.95-1.05). Σ pull²
+CC/WC: none 1095/1302, bins 913/1022, power 916/1085. Continuum e pulls smaller but still large (bins θ_qq CC e
++4.6, WC e +4.7; WC μ +2.4). **Raised.** (1) The factor spans ×0.12 to ×4 (×35) over p\*_D: it reshapes the whole
+D spectrum of the D-side PYTHIA cells, not only the soft end; a large part trades with the multiplicity slope a and
+N1, N2 (with no p\*_D factor the p\*_D projection was already 0.96-1.05 above 0.2 GeV). (2) WC soft D (< 0.4 GeV)
+still 6-8% low. (3) The e-channel continuum pulls remain. **Next.** User decision on the form to adopt.
 
 ### B4-pD-shapes: form (a) and several p\*_D forms in one run (AGREED and DONE, user 2026-12-09)
 **Context/facts.** B4-run2 (exp form at its boundary, w ∝ p\*_D, which also enhances fast D strongly after the
