@@ -2046,7 +2046,8 @@ CRs: hours, and a large memory footprint. **Options.** (S1) exact: arrays once, 
 (the same operations, class masks computed once); `Part.prepared` (cached), `make_part` keeps only
 `bbbar_model.model_columns`; `Objective.part_hists` caches the Part histograms over the last 4 model-parameter points
 (key: every parameter but the Norms); `bbbar_io.slim` / `tuning_columns` (used by `5_BBbkg_tuning.py`, not by 5b);
-`bbbar_toys.event_factors` prepares once. **Before/after (synthetic).** Event weights bit-identical to the old code
+`bbbar_toys.event_factors` prepares once; `Objective.invalidate()` after an in-place change of a Part's frame (only a
+test does that). **Before/after (synthetic).** Event weights bit-identical to the old code
 (checked at two parameter points, both use_c); predictions equal to 1e-12; one evaluation 0.067 → 0.0036 s per 124 k
 candidates (≈ 19×); closure 31 → 1 s, data fit 69 → 5 s, with the same number of evaluations (921 / 1848 vs 1852:
 rounding-level path difference). **Next.** If the real run is still too slow: S2. **Now in:** BBBAR_FIT.md, 2.7.

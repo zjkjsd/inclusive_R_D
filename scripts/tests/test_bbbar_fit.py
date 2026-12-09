@@ -180,6 +180,7 @@ def test_derivatives():
             for s_ in p_.sides:
                 m = p_.df[f'{s_}_m_row'].to_numpy() == row
                 p_.df.loc[m, f'{s_}_m_c'] = p_.df.loc[m, f'{s_}_m_c'] + h
+        o.invalidate()                               # the frames changed in place: drop the cached arrays (S1)
     shift(0.1)
     nu1 = o.nu(p0)['CC-comb']
     shift(-0.2)

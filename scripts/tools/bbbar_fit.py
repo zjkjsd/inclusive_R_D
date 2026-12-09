@@ -267,6 +267,14 @@ class Objective:
     def event_weights(self, part, p, use_c=True):
         return self.W.event_weight_prepared(part.prepared(self.W), p, use_c=use_c)
 
+    def invalidate(self):
+        """Forget the cached Part arrays and histograms: needed after a Part's candidate frame is changed in place
+        (the M5 code copies Parts instead, bbbar_toys._shift_parts)."""
+        self._cache.clear()
+        for ps in self.parts.values():
+            for part in ps:
+                part._prep = None
+
     def _model_key(self, p):
         """The parameters the model weights depend on (every parameter but the Norms)."""
         norms = self._norm_names
