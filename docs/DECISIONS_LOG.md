@@ -345,6 +345,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-p0 | pd_p0 fixed at 0.4 GeV by default; only pd_A fitted in the first 3D run; p₀ freed only if A is clearly non-zero, with a p₀ scan as cross-check | AGREED 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | OUT-CLEAN | delete committed outputs no longer needed: superseded c-NP validation CSVs, then (user) old tuning JSONs, unused BDT models, old workspaces, unused PID tables | DONE 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | S1-speed | exact speed-up of the tuning fit: prepared arrays per Part, slim Parts and samples, cached Part histograms over Norm steps | DONE 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
+| B4-run1 | first 3D tuning run: valid and usable; the soft-D deficit is absorbed, pd_A at its limit (0.999) with p₀ fixed; MissM2 × p_D_l check good | finding; checked 2026-12-09 | analyst 2026-12-09 (c844b01) | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2034,6 +2035,26 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-run1: first run of the 3D tuning (finding, analyst 2026-12-09, commit c844b01; checked 2026-12-09)
+**Context/facts.** `5_BBbkg_tuning.py --fit-model kinematic-3d`, CC-comb + WC-comb, e + μ joint, run1 + run2, pd_p0
+fixed at 0.4 GeV (B4-p0). Outputs: `BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2{.json,_terms.csv}`, PDFs in
+`Notebooks/Plotting/plots/bbbar_tuning/` (fit and `_check-kinematic-2d`). **Status.** Valid, usable, EDM 2.8e-7,
+HESSE accurate; Asimov closure passed (deviance 0). 1661 in-fit bins, 24 free; deviance of the terms 23725 → 2252
+(total with priors 2369; 2D run of 2026-12-06: 19109 → 1708 over 1382 bins); pull RMS per term 1.05-1.27, max
+|pull| 5.3. Edges (B4-binning): p\*_ℓ lower edge 0.2 (e) / 0.4 (μ) as expected; 78 of 1661 in-fit bins have < 5
+data, 12 have none: edges confirmed. **Parameters** (3D vs 2D): N1 0.84 ± 0.02 (1.08), N2 0.62 ± 0.05 (0.34), r_s 0.92
+± 0.20 (1.62), eps −0.05 ± 0.02, a −1.49 ± 0.08 (−1.70), r_SL 1.12 ± 0.01, r_bg 0.35 ± 0.03 (0.13), s_gap 0.44 ± 0.18
+(1.15); **pd_A = 0.999, on its physical limit** (A < 1; error and correlations meaningless there); also on a limit:
+theta −0.999, k_dds −1.999, nu_nonres 1 (as in 2D); k_etapipi near a limit. **Data/MC after the fit** (window,
+projections, statistical pulls only): p\*_D 0-0.2 GeV 1.00 / 1.04 (CC e / μ), 0.92 / 0.94 (WC e / μ), from 0.37 /
+0.42 / 0.26 / 0.23 before; p\*_D > 1 GeV: CC 0.95-0.97, WC 1.03-1.11 (CC vs WC tension); p\*_ℓ 0.4-0.9 GeV CC 0.93-
+0.96; cosθ\* within ± 4 %. MissM2 × p_D_l check (not fitted): data follow the tuned MC in every window term, pulls
+around 0 (before: up to ±20). **Raised as abnormal.** (1) pd_A on its limit: with p₀ = 0.4 GeV fixed the data want
+more suppression than the form allows (weight → 0 at p\*_D = 0); by B4-p0 the trigger to free p₀ is met. (2) a ≈ −1.5
+(as in 2D: −1.7): a strong multiplicity slope (exp(a n): n = 7 vs 2 is ×5e-4), correlated with N2 (−0.65), N1 (0.5),
+eps (−0.43). (3) Continuum pulled far beyond its priors in e: θ_qq CC-e +5.7σ, WC-e +6.4σ (continuum +48 %, +61 %;
+widths 8.5-9.5 %), WC-μ +3.5σ (2D: +4.5σ, +6.7σ, +1.9σ): pre-existing, open. **Now in:** PART_B_PLAN.md, 5.
 
 ### S1-speed: exact speed-up of the tuning fit (DONE, user 2026-12-08)
 **Context/facts.** User (2026-12-08): the 3D fit runs very long and the kernel died before it finished. Profile on

@@ -248,6 +248,9 @@ Until B3 has an answer, no data-fit value is read as physics.
 - **B4 coded** (2026-12-08, B4-code): `pd_A` (fitted), `pd_p0` (fixed 0.4 GeV by default) and `--fit-model
   kinematic-3d` with the fixed edges and the MissM2 × p_D_l check. Next: the analyst's first 3D run (edges confirmed
   on the printed counts), then the F3 free-bins cross-check.
+- **First 3D run** (2026-12-09, B4-run1): valid, usable; soft-D deficit absorbed (p\*_D < 0.2 GeV data/MC 0.92-1.04
+  after, 0.23-0.42 before); MissM2 × p_D_l check good; pd_A on its limit (0.999) with p₀ fixed → free p₀ next;
+  a ≈ −1.5 and the e-channel continuum pulls (+5.7σ, +6.4σ) raised.
 - **Fit speed** (DONE 2026-12-08, S1-speed): exact speed-up (arrays once, slim columns, cache over Norm steps); ≈ 19× per
   evaluation on synthetic samples; first 3D run to be redone by the analyst.
 - **p₀ fixed** (AGREED 2026-12-08, B4-p0): 0.4 GeV in the first 3D run, only A fitted; p₀ freed only if A is clearly
