@@ -324,7 +324,8 @@ def test_tuning_dry_run():
     assert abs(doc['closure']['deviance_at_start']) < 1e-12
     assert doc['status']['usable'] and doc['status']['reasons'] == [] and doc['config']['covariance_valid']
     assert 'at_limit' in doc['parameters']['theta'] and isinstance(doc['status']['at_limit'], list)
-    assert set(doc['parameters']) >= set(bm.PARAMETERS) - {'pd_p0'}           # pd_p0 fixed by default (B4-code)
+    # pd_p0 (B4-code) and the free p*_D bins (B4-pD-bins) are fixed with the default --pd-form exp
+    assert set(doc['parameters']) == set(bm.PARAMETERS) - {'pd_p0'} - set(bm.PD_BIN_PARAMS) | set(doc['norms'])
     assert doc['config']['joint_channels'] and doc['config']['channels'] == ['e', 'mu']
     for n in ('r_SL', 'theta_qq_CC-comb_e', 'theta_fakeTracks_mu'):
         v = doc['parameters'][n]
