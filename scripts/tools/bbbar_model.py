@@ -491,7 +491,13 @@ PARAMETERS = {
     # free p*_D bins (form cross-check F3, B4-pD-bins, user 2026-12-09): x f_i / <f>_cell in p*_D bin i of the D-side
     # PYTHIA cells, f = 1 everywhere = no correction; fixed unless the tuning runs with --pd-form bins
     **{f'pd_f{i + 1}': dict(start=1.0, prior=('free',)) for i in range(8)},
+    # power form (a) (B4-pD-power, user 2026-12-09): x p^k exp(-lam p) / <...>_cell; k = lam = 0 = no correction;
+    # fixed unless the tuning runs with --pd-form power
+    'pd_k':      dict(start=0.0, prior=('free',)),
+    'pd_lam':    dict(start=0.0, prior=('free',)),                 # 1/GeV
 }
+PD_POWER_PARAMS = ('pd_k', 'pd_lam')
+PD_POWER_PMIN = 1e-3          # GeV: floor of p in p^k (a reconstructed or generated p of 0 would give 0 or inf)
 PD_CELLS = ('n1_py_same', 'n1_py_other', 'n1_py_rest', 'n2_py', 'n2_ds_py')
 PD_BIN_EDGES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.3, 1.7, np.inf)   # GeV: the p*_D edges of the 3D target (B4-binning)
 PD_BIN_PARAMS = tuple(f'pd_f{i + 1}' for i in range(len(PD_BIN_EDGES) - 1))
@@ -623,6 +629,19 @@ class ModelWeights:
             i = np.searchsorted(np.asarray(PD_BIN_EDGES), x, side='right') - 1
             self._pd_frac[k] = np.bincount(i, weights=cnt, minlength=len(PD_BIN_PARAMS)) / cnt.sum()
         return self._pd_frac[k]
+
+    def pd_power_shape(self, pstar, k, lam):
+        """Unnormalized power-form factor p^k exp(-lam p) = exp(k ln p - lam p), p floored at PD_POWER_PMIN."""
+        x = np.maximum(np.asarray(pstar, dtype=float), PD_POWER_PMIN)
+        return np.exp(k * np.log(x) - lam * x)
+
+    def pd_power_norm(self, b_abs, cell, k, lam):
+        """<p^k exp(-lam p)> over the generated D+- spectrum of the cell (B4-pD-norm spectra)."""
+        if not self.pd_spectra:
+            raise LookupError('bbbar_model_norms.json has no pd_counts: rerun scripts/mc_truth/model_norms.py on the '
+                              'truth files with pCMS (2026-12-08)')
+        x, cnt = self.pd_spectra[(b_abs, cell)]
+        return float((cnt * self.pd_power_shape(x, k, lam)).sum() / cnt.sum())
 
     def pd_shape(self, pstar, A, p0):
         """Unnormalized p*_D factor 1 - A exp(-p/p0) (NaN momenta: 1; side_weight then applies no factor at all)."""
@@ -807,6 +826,12 @@ class ModelWeights:
                         x = sa.pstar[s2]
                         gbin = fbin[sa.pd_bin[s2]] / float(self.pd_bin_fractions(bb, cell) @ fbin)
                         w[s2] *= np.where(np.isfinite(x), gbin, 1.0)
+                    k_, lam_ = p.get('pd_k', 0.0), p.get('pd_lam', 0.0)
+                    if k_ != 0.0 or lam_ != 0.0:          # power form (a): p^k exp(-lam p) / <...>_cell
+                        x = sa.pstar[s2]
+                        gpow = self.pd_power_shape(np.nan_to_num(x, nan=1.0), k_, lam_) / \
+                            self.pd_power_norm(bb, cell, k_, lam_)
+                        w[s2] *= np.where(np.isfinite(x), gpow, 1.0)
         w[m('sl_rsl', 'sl_tau_rsl')] *= p['r_SL']
         w[m('sl_broad', 'sl_tau_broad')] *= p['r_bg']
         mg = m(*GAP_CLASSES)

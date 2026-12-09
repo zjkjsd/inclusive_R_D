@@ -1033,7 +1033,8 @@ the toys (section 5.5).
   Physical limit A < 1 (w ≥ 0 at every p); no momentum (mode tables) or NaN: factor 1. **Free bins (F3, B4-pD-bins,
   2026-12-09):** pd_f1..pd_f8 on the target's p\*_D edges, factor f_i / Σ_j (generated fraction of the cell in bin j)
   f_j on the same cells, pd_f5 (0.8-1.0 GeV) fixed at 1; used with `--pd-form bins` (pd_A, pd_p0 fixed), otherwise
-  all 1.
+  all 1. **Power form (a) (B4-pD-shapes, 2026-12-09):** `pd_k`, `pd_lam`: factor p^k exp(−λp) / ⟨...⟩_cell on the
+  same cells (k = λ = 0: none; k = 1, λ = 0: the ramp of B4-run2); used with `--pd-form power`.
 - **Fit normalizations** (fakeD free per region and channel, continuum and fakeTracks with priors): `BBBAR_FIT.md`.
 
 ### 6.15 Sizes: first-order yield changes (M2, comb + hadB, % of each region's yield)

@@ -334,21 +334,28 @@ def pd_a_start_value(free_pd_p0, pd_a_start=None):
     return PD_A_START_FREE_P0 if free_pd_p0 else bm.PARAMETERS['pd_A']['start']
 
 
-PD_FORMS = ('exp', 'bins')
+PD_FORMS = ('none', 'exp', 'exp-free', 'bins', 'power')
+PD_FORM_PARAMS = {'none': (), 'exp': ('pd_A',), 'exp-free': ('pd_A', 'pd_p0'),
+                  'bins': tuple(n for n in bm.PD_BIN_PARAMS if n != bm.PD_BIN_REF), 'power': bm.PD_POWER_PARAMS}
+PD_ALL = ('pd_A', 'pd_p0') + bm.PD_BIN_PARAMS + bm.PD_POWER_PARAMS
+
+
+def pd_form_name(pd_form, free_pd_p0=False):
+    """The form after the older option: 'exp' with --free-pd-p0 is 'exp-free'."""
+    if pd_form not in PD_FORMS:
+        raise SystemExit(f'--pd-form {pd_form}: choices {PD_FORMS}')
+    if free_pd_p0:
+        if pd_form not in ('exp', 'exp-free'):
+            raise SystemExit('--free-pd-p0 belongs to --pd-form exp (or use exp-free)')
+        return 'exp-free'
+    return pd_form
 
 
 def pd_fixed(fix, free_pd_p0=False, pd_form='exp'):
-    """`fix` plus the p*_D parameters the form leaves fixed: 'exp' (B4-pD-form): the free bins, and pd_p0 unless
-    free_pd_p0; 'bins' (F3, B4-pD-bins): pd_A, pd_p0 and the reference bin PD_BIN_REF."""
-    if pd_form not in PD_FORMS:
-        raise SystemExit(f'--pd-form {pd_form}: choices {PD_FORMS}')
-    if pd_form == 'bins':
-        if free_pd_p0:
-            raise SystemExit('--free-pd-p0 belongs to --pd-form exp')
-        extra = ('pd_A', 'pd_p0', bm.PD_BIN_REF)
-    else:
-        extra = bm.PD_BIN_PARAMS + (() if free_pd_p0 else ('pd_p0',))
-    return tuple(dict.fromkeys(tuple(fix) + extra))
+    """`fix` plus every p*_D parameter the form does not fit (PD_FORM_PARAMS): none (no correction), exp (B4-pD-form,
+    pd_p0 fixed), exp-free (pd_p0 free; B4-pA-start), bins (F3, B4-pD-bins; PD_BIN_REF fixed), power (B4-pD-power)."""
+    form = pd_form_name(pd_form, free_pd_p0)
+    return tuple(dict.fromkeys(tuple(fix) + tuple(n for n in PD_ALL if n not in PD_FORM_PARAMS[form])))
 
 
 def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0=False, pd_a_start=None,
@@ -357,8 +364,10 @@ def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, f
     another fit's channels are ignored); the p*_D parameters fixed by pd_fixed (form 'exp': pd_p0 fixed unless
     free_pd_p0, since it is not identifiable at pd_A = 0; form 'bins': the free bins); pd_A starts at
     pd_a_start_value(free_pd_p0, pd_a_start) (0 with the bins)."""
-    fix = pd_fixed(fix, free_pd_p0, pd_form)
-    a0 = pd_a_start_value(free_pd_p0, pd_a_start) if pd_form == 'exp' else 0.0
+    form = pd_form_name(pd_form, free_pd_p0)
+    free_pd_p0 = form == 'exp-free'
+    fix = pd_fixed(fix, free_pd_p0, form)
+    a0 = pd_a_start_value(free_pd_p0, pd_a_start) if form in ('exp', 'exp-free') else 0.0
     if free_pd_p0 and a0 == 0.0:
         raise SystemExit('--free-pd-p0 needs a non-zero pd_A start (at pd_A = 0 the fit cannot determine pd_p0)')
     obj = bio.build_cr_objective(samples, edges, priors, W, regions=regions, fit_model=fit_model, alpha=alpha,
@@ -373,8 +382,12 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
         out_dir=OUT_DIR, plot_dir=PLOT_DIR, extra_config=None, plots=True, free_pd_p0=False, pd_a_start=None,
         pd_form='exp'):
     """Everything after the loading: samples / data {channel: {region: ...}}; writes the outputs, returns the
-    result dicts per fit. pd_p0 is fixed at its start value unless free_pd_p0 (it is not identifiable at pd_A = 0)."""
-    fix = pd_fixed(fix, free_pd_p0, pd_form)
+    result dicts per fit. pd_form: one p*_D form or a list of them (B4-pD-shapes, 2026-12-09): the forms are fitted
+    one after the other on the same samples and binning, each with its outputs under <tag>_<form>, plus a comparison
+    table <tag>_shapes.csv and the overlay plot <tag>_shapes.pdf; a form whose fit fails is recorded and skipped."""
+    forms = [pd_form] if isinstance(pd_form, str) else list(pd_form)
+    forms = list(dict.fromkeys(pd_form_name(f, free_pd_p0) for f in forms))
+    multi = len(forms) > 1
     bio.check_other_tdtl(samples)
     model_table = model_table or bm.ModelTable()
     W = bm.ModelWeights(model_table)
@@ -386,50 +399,172 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
     os.makedirs(out_dir, exist_ok=True)
     for chs in groups:
         label = '+'.join(chs)
-        obj = build({ch: samples[ch] for ch in chs}, e_all, priors, W, regions, fit_model, alpha, fix, no_prior,
-                    free_pd_p0, pd_a_start, pd_form)
-        dat = bio.data_histograms(obj, data)
-        res, table, p_fit = run_tuning(obj, dat, minos=minos, toys=toys, label=label)
-        ftag = tag if len(groups) == 1 else f'{tag}_{label}'
-        config = dict(channels=chs, joint_channels=len(chs) > 1, regions=list(regions), fit_model=fit_model,
-                      alpha=alpha if fit_model == 'kinematic-2d-plus-roe' else None,
-                      covariance_valid=(fit_model != 'kinematic-2d-plus-roe') and bool(res['status']['usable']), fixed=list(fix), no_prior=list(no_prior),
-                      pd_a_start=obj.theta0['pd_A'], free_pd_p0=bool(free_pd_p0),
-                      pd_form=pd_form, pd_bin_edges=[float(x) for x in bm.PD_BIN_EDGES[:-1]] + ['inf'], d_window=bio.D_WINDOW, d_sidebands=bio.D_SIDEBANDS, mc_scale=bio.MC_SCALE,
-                      mc_statistics='Barlow-Beeston-lite', fake_tracks_width=bio.FAKE_TRACKS_WIDTH,
-                      continuum_priors={f'{r}|{c}': priors[(r, c)] for r in regions for c in chs},
-                      minimizer='iminuit MIGRAD (strategy 1, then 2, then from a safe Gauss-Newton point, then SIMPLEX + MIGRAD; '
-                                'best attempt kept; nu_nonres first fixed, then freed; physical limits), HESSE'
-                                + (', MINOS' if minos else ''), **(extra_config or {}))
-        binning = {t.name: [np.asarray(e).tolist() for e in t.edges] for t in obj.terms}
-        doc = dict(meta=dict(written_by='scripts/5_BBbkg_tuning.py', date=datetime.date.today().isoformat(),
-                             decisions='docs/BBBAR_FIT.md; record: docs/DECISIONS_LOG.md, M6.1-M6.8'),
-                   config=config, binning=binning, **res)
-        path = os.path.join(out_dir, f'bbbar_tuning_{ftag}.json')
-        with open(path, 'w') as f:
-            json.dump(strict_json(doc), f, indent=1, allow_nan=False)
-        table.to_csv(path.replace('.json', '_terms.csv'), index=False)
-        print(f'wrote {path} and {path.replace(".json", "_terms.csv")}')
-        print_bin_counts(obj, dat)
-        if plots:
-            pdf = os.path.join(plot_dir, f'bbbar_tuning_{ftag}.pdf')
-            plot_terms(obj, dat, obj.theta0, p_fit, pdf, title=f'BBbar tuning {ftag} ({doc["meta"]["date"]})',
+        gtag = tag if len(groups) == 1 else f'{tag}_{label}'
+        rows, docs = [], {}
+        for form in forms:
+            ftag = f'{gtag}_{form}' if multi else gtag
+            try:
+                doc = _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regions, fit_model,
+                                alpha, fix, no_prior, minos, toys, W, out_dir, plot_dir, extra_config, plots,
+                                pd_a_start, form)
+            except Exception as err:                 # noqa: BLE001  (one failing form must not stop the others)
+                if not multi:
+                    raise
+                print(f'[{label}] form {form} FAILED: {type(err).__name__}: {err}')
+                rows.append(dict(form=form, error=f'{type(err).__name__}: {err}'))
+                continue
+            docs[form] = doc
+            rows.append(shape_row(form, doc))
+            results.append(doc)
+        if multi:
+            write_shapes(rows, docs, W, gtag, out_dir, plot_dir, plots)
+    return results
+
+
+def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regions, fit_model, alpha, fix, no_prior,
+              minos, toys, W, out_dir, plot_dir, extra_config, plots, pd_a_start, form):
+    """One tuning of the channels chs with the p*_D form `form`: fit, outputs, plots; returns the result dict."""
+    free_pd_p0 = form == 'exp-free'
+    fix = pd_fixed(fix, free_pd_p0, form)
+    sub = {ch: samples[ch] for ch in chs}
+    obj = build(sub, e_all, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0, pd_a_start, form)
+    dat = bio.data_histograms(obj, data)
+    print(f'[{label}] p*_D form {form}: fitted p*_D parameters {[n for n in obj.fitted if n in PD_ALL]}')
+    res, table, p_fit = run_tuning(obj, dat, minos=minos, toys=toys, label=label)
+    config = dict(channels=chs, joint_channels=len(chs) > 1, regions=list(regions), fit_model=fit_model,
+                  alpha=alpha if fit_model == 'kinematic-2d-plus-roe' else None,
+                  covariance_valid=(fit_model != 'kinematic-2d-plus-roe') and bool(res['status']['usable']),
+                  fixed=list(fix), no_prior=list(no_prior),
+                  pd_a_start=obj.theta0['pd_A'], free_pd_p0=bool(free_pd_p0),
+                  pd_form=form, pd_bin_edges=[float(x) for x in bm.PD_BIN_EDGES[:-1]] + ['inf'],
+                  d_window=bio.D_WINDOW, d_sidebands=bio.D_SIDEBANDS, mc_scale=bio.MC_SCALE,
+                  mc_statistics='Barlow-Beeston-lite', fake_tracks_width=bio.FAKE_TRACKS_WIDTH,
+                  continuum_priors={f'{r}|{c}': priors[(r, c)] for r in regions for c in chs},
+                  minimizer='iminuit MIGRAD (strategy 1, then 2, then from a safe Gauss-Newton point, then SIMPLEX + MIGRAD; '
+                            'best attempt kept; nu_nonres first fixed, then freed; physical limits), HESSE'
+                            + (', MINOS' if minos else ''), **(extra_config or {}))
+    binning = {t.name: [np.asarray(e).tolist() for e in t.edges] for t in obj.terms}
+    doc = dict(meta=dict(written_by='scripts/5_BBbkg_tuning.py', date=datetime.date.today().isoformat(),
+                         decisions='docs/BBBAR_FIT.md; record: docs/DECISIONS_LOG.md, M6.1-M6.8'),
+               config=config, binning=binning, **res)
+    path = os.path.join(out_dir, f'bbbar_tuning_{ftag}.json')
+    with open(path, 'w') as f:
+        json.dump(strict_json(doc), f, indent=1, allow_nan=False)
+    table.to_csv(path.replace('.json', '_terms.csv'), index=False)
+    print(f'wrote {path} and {path.replace(".json", "_terms.csv")}')
+    print_bin_counts(obj, dat)
+    if plots:
+        pdf = os.path.join(plot_dir, f'bbbar_tuning_{ftag}.pdf')
+        plot_terms(obj, dat, obj.theta0, p_fit, pdf, title=f'BBbar tuning {ftag} ({doc["meta"]["date"]})',
+                   status=res['status'])
+        print(f'wrote {pdf}')
+        check = bio.CHECK_MODELS.get(fit_model)
+        if check:
+            # B4-target: the SR variables MissM2 x p_D_l as a check (not fitted) at the fitted parameters
+            e_chk = bio.all_edges(sub, open_samples, regions=regions, fit_model=check)
+            chk = build(sub, e_chk, priors, W, regions, check, alpha, fix, no_prior, free_pd_p0, pd_a_start, form)
+            pdf = os.path.join(plot_dir, f'bbbar_tuning_{ftag}_check-{check}.pdf')
+            plot_terms(chk, bio.data_histograms(chk, data), chk.theta0, p_fit, pdf,
+                       title=f'BBbar tuning {ftag}: check in {check}, not fitted ({doc["meta"]["date"]})',
                        status=res['status'])
             print(f'wrote {pdf}')
-            check = bio.CHECK_MODELS.get(fit_model)
-            if check:
-                # B4-target: the SR variables MissM2 x p_D_l as a check (not fitted) at the fitted parameters
-                e_chk = bio.all_edges({ch: samples[ch] for ch in chs}, open_samples, regions=regions, fit_model=check)
-                chk = build({ch: samples[ch] for ch in chs}, e_chk, priors, W, regions, check, alpha, fix, no_prior,
-                            free_pd_p0, pd_a_start, pd_form)
-                pdf = os.path.join(plot_dir, f'bbbar_tuning_{ftag}_check-{check}.pdf')
-                plot_terms(chk, bio.data_histograms(chk, data), chk.theta0, p_fit, pdf,
-                           title=f'BBbar tuning {ftag}: check in {check}, not fitted ({doc["meta"]["date"]})',
-                           status=res['status'])
-                print(f'wrote {pdf}')
-        summary(doc)
-        results.append(doc)
-    return results
+    summary(doc)
+    return doc
+
+
+SHAPE_REF_CELL = (511, 'n1_py_same')     # the overlay is normalized on this cell (the largest D-side PYTHIA cell)
+
+
+def shape_row(form, doc):
+    """One row of the shape comparison (B4-pD-shapes)."""
+    st, par = doc['status'], doc['parameters']
+    r = dict(form=form, valid=st['valid'], usable=st['usable'], closure_passed=doc['closure']['passed'],
+             deviance=st['deviance'], n_bins=st['n_bins'], n_free=st['n_free'],
+             at_limit=' '.join(st['at_limit']), near_limit=' '.join(st['near_limit']), error='')
+    for n in ('a', 'N1', 'N2') + PD_FORM_PARAMS[form]:
+        if n in par:
+            r[n], r[f'{n}_err'] = par[n]['value'], par[n]['error']
+    return r
+
+
+def pd_factor_curve(W, form, values, x, cell=SHAPE_REF_CELL):
+    """The p*_D factor of a form at the momenta x for one cell (the forms differ between cells only by the
+    normalization), from its fitted parameter values (missing: start values)."""
+    p = bm.start_params()
+    p.update({n: v for n, v in values.items() if n in p})
+    b, c = cell
+    if form in ('exp', 'exp-free'):
+        return W.pd_shape(x, p['pd_A'], p['pd_p0']) / W.pd_norm(b, c, p['pd_A'], p['pd_p0'])
+    if form == 'power':
+        return W.pd_power_shape(x, p['pd_k'], p['pd_lam']) / W.pd_power_norm(b, c, p['pd_k'], p['pd_lam'])
+    if form == 'bins':
+        f = np.array([p[n] for n in bm.PD_BIN_PARAMS])
+        i = np.clip(np.searchsorted(np.asarray(bm.PD_BIN_EDGES), x, side='right') - 1, 0, len(f) - 1)
+        return f[i] / float(W.pd_bin_fractions(b, c) @ f)
+    return np.ones_like(np.asarray(x, dtype=float))
+
+
+def write_shapes(rows, docs, W, tag, out_dir, plot_dir, plots=True):
+    """The comparison table of the forms (deviance change against 'none' when it ran) and the overlay plot."""
+    tab = pd.DataFrame(rows)
+    if 'none' in docs and 'deviance' in tab:
+        d0, n0 = docs['none']['status']['deviance'], docs['none']['status']['n_free']
+        tab['delta_deviance'] = tab['deviance'] - d0
+        tab['delta_n_free'] = tab['n_free'] - n0
+    path = os.path.join(out_dir, f'bbbar_tuning_{tag}_shapes.csv')
+    tab.to_csv(path, index=False)
+    print(f'wrote {path}')
+    with pd.option_context('display.width', 220, 'display.float_format', '{:.4g}'.format):
+        cols = [c for c in ('form', 'valid', 'usable', 'closure_passed', 'deviance', 'delta_deviance', 'n_free',
+                            'delta_n_free', 'at_limit', 'error') if c in tab]
+        print(tab[cols].to_string(index=False))
+    if not plots or not docs:
+        return
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    x = np.linspace(0.005, 2.6, 400)
+    fig, ax = plt.subplots(figsize=(8.5, 11))
+    ax.set_position([0.12, 0.45, 0.8, 0.45])
+    styles = {'none': ('0.5', ':'), 'exp': ('C1', '--'), 'exp-free': ('C2', '-.'), 'power': ('C0', '-'),
+              'bins': ('k', '-')}
+    for form, doc in docs.items():
+        vals = {n: v['value'] for n, v in doc['parameters'].items()}
+        col, ls = styles.get(form, ('C3', '-'))
+        lab = f"{form}: deviance {doc['status']['deviance']:.1f}, {doc['status']['n_free']} free"
+        if form == 'bins':
+            e = np.array(bm.PD_BIN_EDGES[:-1] + (2.6,))
+            c = 0.5 * (e[1:] + e[:-1])
+            y = pd_factor_curve(W, form, vals, c)
+            norm = y / np.array([vals.get(n, 1.0) for n in bm.PD_BIN_PARAMS])
+            err = np.array([doc['parameters'][n]['error'] if n in doc['parameters'] else 0.0
+                            for n in bm.PD_BIN_PARAMS]) * norm
+            ax.errorbar(c, y, yerr=err, xerr=0.5 * np.diff(e), fmt='o', color=col, ms=4, label=lab + ' (HESSE errors)')
+        else:
+            ax.plot(x, pd_factor_curve(W, form, vals, x), color=col, ls=ls, label=lab)
+    ax.axhline(1.0, color='0.8', lw=0.8)
+    # y range from the curves above 50 MeV and the bins, at most 5 (a form on a limit can spike at p -> 0)
+    top = [1.0]
+    for form, doc in docs.items():
+        vals = {n: v['value'] for n, v in doc['parameters'].items()}
+        top.append(float(np.max(pd_factor_curve(W, form, vals, x[x >= 0.05]))))
+    ymax = min(5.0, 1.15 * max(top))
+    ax.set_ylim(0.0, ymax)
+    if max(top) > ymax:
+        ax.text(0.02, 0.97, f'y axis cut at {ymax:.1f}', transform=ax.transAxes, fontsize=8, va='top')
+    ax.set_xlabel('p*_D (GeV, CMS)')
+    ax.set_ylabel('p*_D factor of the D-side PYTHIA cells')
+    ax.set_title(f'p*_D forms, {tag}: factor for |B| = {SHAPE_REF_CELL[0]} {SHAPE_REF_CELL[1]}\n'
+                 '(the other cells differ only by the normalization over their generated D spectrum)', fontsize=9)
+    ax.legend(fontsize=8)
+    lines = [f"{r['form']}: " + (r['error'] if r.get('error') else
+             f"usable {r['usable']}, closure {r['closure_passed']}, on a limit: {r['at_limit'] or '-'}") for r in rows]
+    fig.text(0.08, 0.38, '\n'.join(lines), fontsize=8, va='top', family='monospace')
+    pdf = os.path.join(plot_dir, f'bbbar_tuning_{tag}_shapes.pdf')
+    os.makedirs(plot_dir, exist_ok=True)
+    fig.savefig(pdf)
+    plt.close(fig)
+    print(f'wrote {pdf}')
 
 
 def print_bin_counts(obj, data):
@@ -483,9 +618,11 @@ def main(argv=None):
     ap.add_argument('--no-prior', nargs='*', default=[], help='parameters whose prior is dropped')
     ap.add_argument('--free-pd-p0', action='store_true',
                     help='fit pd_p0 too (default fixed at 0.4 GeV: not identifiable at pd_A = 0; B4-pD-form)')
-    ap.add_argument('--pd-form', default='exp', choices=PD_FORMS,
-                    help='p*_D correction of the PYTHIA cells: exp = 1 - A exp(-p/p0) (default); bins = free weight per '
-                         'p*_D bin of the 3D target (form check F3; pd_f5, 0.8-1.0 GeV, fixed at 1)')
+    ap.add_argument('--pd-form', nargs='+', default=['exp'], choices=PD_FORMS,
+                    help='p*_D correction of the PYTHIA cells, one or several (fitted one after the other on the same '
+                         'samples, plus a comparison table and plot): none; exp = 1 - A exp(-p/p0), p0 fixed '
+                         '(default); exp-free = the same with p0 free; bins = free weight per p*_D bin of the 3D '
+                         'target (pd_f5, 0.8-1.0 GeV, fixed at 1); power = p^k exp(-lam p)')
     ap.add_argument('--pd-a-start', type=float, default=None,
                     help=f'start of pd_A (default {PD_A_START_FREE_P0} with --free-pd-p0, else 0)')
     ap.add_argument('--minos', action='store_true')

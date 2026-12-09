@@ -349,6 +349,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-pA-start | with --free-pd-p0, pd_A starts at 0.5 (`--pd-a-start`): the closure at pd_A = 0 was singular | DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
 | B4-run2 | 3D tuning with p₀ free: A stays at 1 and p₀ runs away (54 ± 28 GeV): the form degenerates to w ∝ p\*_D; deviance −169 | finding; checked 2026-12-09 | analyst 2026-12-09 (9166161) | 8 Tuning fit |
 | B4-pD-bins | form check F3 coded: `--pd-form bins`, a free weight per p\*_D bin (target edges) of the D-side PYTHIA cells, 0.8-1.0 GeV fixed | DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
+| B4-pD-shapes | form (a) p^k exp(−λp) coded (`--pd-form power`); several p\*_D forms in one run (none, exp, exp-free, bins, power) with a comparison table and overlay plot | AGREED and DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2038,6 +2039,26 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-pD-shapes: form (a) and several p\*_D forms in one run (AGREED and DONE, user 2026-12-09)
+**Context/facts.** B4-run2 (exp form at its boundary, w ∝ p\*_D, which also enhances fast D strongly after the
+per-cell normalization: ×2.25 at 2 GeV for B⁰ n1_py_same, ×3.6 for B⁰ n2_py, partly undone by N1 and a). User
+(2026-12-09): a deviance drop of 169 with A still on its limit questions the worth of the extra parameter; look for
+other 2-parameter forms. My reading: 169 for one parameter is large (≈ 13σ, ≈ 11σ after scaling by deviance / bin
+≈ 1.3), but with A on the limit the gain comes from the change of shape (exp → ramp), not from p₀. Candidate forms:
+(a) p^k exp(−λp); (b) (p/(p + p_c))^k; (c) 1 − exp(−(p/p₀)^k); (d) exp(b₁p + b₂p²). **Decision.** (a) as the leading
+candidate, final choice after the free bins (user); several shapes in one run (user question; agreed). **Done.**
+(1) `pd_k`, `pd_lam` (start 0, no prior, no limits): the D-side PYTHIA cells get exp(k ln p − λp) / ⟨...⟩_cell over
+the generated D± spectrum (p floored at 1 MeV); k = λ = 0 = no correction (so it can start there: no singular start);
+the ramp is k = 1, λ = 0; not in `DEFAULT_FITTED`. (2) `--pd-form` takes several of none, exp, exp-free (= exp with
+`--free-pd-p0`), bins, power: the samples are loaded once, the forms fitted one after the other on the same samples
+and binning, each with its outputs under `<tag>_<form>`; then `<tag>_shapes.csv` (per form: valid, usable, closure,
+deviance and its change against none, free parameters, parameters on limits, a, N1, N2 and the form's parameters)
+and `<tag>_shapes.pdf` (the fitted factor of every form for B⁰ n1_py_same, the free bins with HESSE errors; the cells
+differ only by the normalization). A failing form is recorded in the table and the others go on. **Tests.**
+`test_pd_power_factor` (rate per cell, the ramp, other classes), `test_pd_shapes_one_run` (five forms, table,
+plot, a form in the run = the form alone, a failing form). **Now in:** BBBAR_MODEL.md, 6.14; BBBAR_FIT.md, 2.2;
+scripts/README.md.
 
 ### B4-pD-bins: the free p\*_D bins (form check F3) in the code (DONE, user 2026-12-09)
 **Context/facts.** B4-run2: with p₀ free the F2 form goes to its boundary (A = 1, p₀ → ∞, w ∝ p\*_D). User

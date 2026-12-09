@@ -505,3 +505,28 @@ def test_pd_bins_factor():
     import bbbar_fit as bf
     assert not set(bm.PD_BIN_PARAMS) & set(bf.DEFAULT_FITTED)
     assert all(bf.physical_limits(W)[n][0] > 0 for n in bm.PD_BIN_PARAMS)
+
+
+def test_pd_power_factor():
+    """B4-pD-power (2026-12-09): p^k exp(-lam p) / <...>_cell of the D-side PYTHIA cells keeps the generated D+-
+    yield per cell, is 1 at k = lam = 0, contains the ramp (k = 1, lam = 0), leaves other classes and NaN alone."""
+    W = weights()
+    for (b, c), (x, cnt) in W.pd_spectra.items():
+        for k, lam in ((1.0, 0.0), (0.7, 0.8), (-0.3, -0.5)):
+            g = W.pd_power_shape(x, k, lam) / W.pd_power_norm(b, c, k, lam)
+            assert abs((cnt * g).sum() - cnt.sum()) < 1e-9 * cnt.sum()
+    x, cnt = W.pd_spectra[(511, 'n1_py_same')]
+    assert np.allclose(W.pd_power_shape(x, 1.0, 0.0) / W.pd_power_norm(511, 'n1_py_same', 1.0, 0.0),
+                       x / ((cnt * x).sum() / cnt.sum()))                  # the ramp of B4-run2
+    cls_ = ['n1_py_same', 'n2_py', 'n2_excl', 'n1_py_other']
+    cl = pd.DataFrame(dict(m_class=cls_, m_row=-1, m_c=1.0, n_body=3))
+    b = np.array([511, 511, 511, 521])
+    p = np.array([0.3, 1.2, 0.3, np.nan])
+    w0 = W.side_weight(cl, b, bm.start_params(), pstar=p, var='pD')
+    w1 = W.side_weight(cl, b, bm.start_params(pd_k=0.8, pd_lam=0.5), pstar=p, var='pD')
+    for i in (0, 1):
+        exp = 0.3 ** 0.8 * np.exp(-0.5 * 0.3) if i == 0 else 1.2 ** 0.8 * np.exp(-0.5 * 1.2)
+        assert abs(w1[i] / w0[i] - exp / W.pd_power_norm(511, cls_[i], 0.8, 0.5)) < 1e-12
+    assert w1[2] == w0[2] and w1[3] == w0[3]
+    import bbbar_fit as bf
+    assert not set(bm.PD_POWER_PARAMS) & set(bf.DEFAULT_FITTED)

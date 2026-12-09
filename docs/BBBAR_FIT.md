@@ -206,8 +206,10 @@ off-resonance and a Dℓν-rich region; `PART_B_PLAN.md`).
   (MissM2) / 0.1 (p_D_l); 20 × 20 bins; overflow folded into the edge bins. SR: same rule on MC only (blind).
   `--no-data-binning` uses MC only. Every binning is written to the outputs. Example (first run): CC-comb window
   e, MissM2 −11.0 … 9.5, p_D_l 0.4 … 4.1.
-- **p\*_D form** (`--pd-form`): `exp` (default, 1 − A exp(−p/p₀)) or `bins` (free weight per p\*_D bin of the
-  target, pd_f5 fixed; B4-pD-bins, 2026-12-09).
+- **p\*_D form** (`--pd-form`, one or several): `none`; `exp` (default, 1 − A exp(−p/p₀), p₀ fixed); `exp-free`
+  (p₀ free); `bins` (free weight per p\*_D bin of the target, pd_f5 fixed; B4-pD-bins); `power` (p^k exp(−λp);
+  B4-pD-shapes). Several forms: fitted one after the other on the same samples, outputs `<tag>_<form>`, comparison
+  `<tag>_shapes.csv` and `<tag>_shapes.pdf` (2026-12-09).
 - **pd_p0 free** (`--free-pd-p0`): pd_A then starts at 0.5 (`--pd-a-start`), since at pd_A = 0 the fit cannot
   determine p₀ (B4-pA-start, 2026-12-09).
 - **3D target edges** (B4-binning, `bbbar_io.PD3_EDGES`, `pl3_edges`, `COS3_EDGES`), the same in every region and

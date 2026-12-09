@@ -253,6 +253,8 @@ Until B3 has an answer, no data-fit value is read as physics.
   a ≈ −1.5 and the e-channel continuum pulls (+5.7σ, +6.4σ) raised.
 - **3D run, p₀ free** (2026-12-09, B4-run2): A = 1, p₀ → 54 ± 28 GeV, i.e. w ∝ p\*_D; deviance −169; a −1.49 →
   −0.96. The F2 form is at its boundary: next the free-bins check (F3).
+- **p\*_D forms** (2026-12-09, B4-pD-bins, B4-pD-shapes): free bins and the power form p^k exp(−λp) coded; all forms
+  in one run with a comparison table; the final form is chosen from that run (power the leading candidate).
 - **Fit speed** (DONE 2026-12-08, S1-speed): exact speed-up (arrays once, slim columns, cache over Norm steps); ≈ 19× per
   evaluation on synthetic samples; first 3D run to be redone by the analyst.
 - **p₀ fixed** (AGREED 2026-12-08, B4-p0): 0.4 GeV in the first 3D run, only A fitted; p₀ freed only if A is clearly

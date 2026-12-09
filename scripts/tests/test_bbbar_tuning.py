@@ -325,7 +325,8 @@ def test_tuning_dry_run():
     assert doc['status']['usable'] and doc['status']['reasons'] == [] and doc['config']['covariance_valid']
     assert 'at_limit' in doc['parameters']['theta'] and isinstance(doc['status']['at_limit'], list)
     # pd_p0 (B4-code) and the free p*_D bins (B4-pD-bins) are fixed with the default --pd-form exp
-    assert set(doc['parameters']) == set(bm.PARAMETERS) - {'pd_p0'} - set(bm.PD_BIN_PARAMS) | set(doc['norms'])
+    assert set(doc['parameters']) == (set(bm.PARAMETERS) - {'pd_p0'} - set(bm.PD_BIN_PARAMS) - set(bm.PD_POWER_PARAMS)
+                                      | set(doc['norms']))
     assert doc['config']['joint_channels'] and doc['config']['channels'] == ['e', 'mu']
     for n in ('r_SL', 'theta_qq_CC-comb_e', 'theta_fakeTracks_mu'):
         v = doc['parameters'][n]
@@ -555,9 +556,10 @@ def test_pd_bins_form():
     """B4-pD-bins (F3, user 2026-12-09): --pd-form bins frees pd_f1..8 but the reference bin, fixes pd_A and pd_p0;
     a planted p*_D shape is recovered from an Asimov 3D histogram; the run closes; wrong combinations stop."""
     tun = _tuning()
-    assert set(tun.pd_fixed((), False, 'bins')) == {'pd_A', 'pd_p0', bm.PD_BIN_REF}
-    assert set(tun.pd_fixed((), False, 'exp')) == set(bm.PD_BIN_PARAMS) | {'pd_p0'}
-    assert set(tun.pd_fixed((), True, 'exp')) == set(bm.PD_BIN_PARAMS)
+    pw = set(bm.PD_POWER_PARAMS)                     # the power form (B4-pD-power) is fixed in the other forms
+    assert set(tun.pd_fixed((), False, 'bins')) == {'pd_A', 'pd_p0', bm.PD_BIN_REF} | pw
+    assert set(tun.pd_fixed((), False, 'exp')) == set(bm.PD_BIN_PARAMS) | {'pd_p0'} | pw
+    assert set(tun.pd_fixed((), True, 'exp')) == set(bm.PD_BIN_PARAMS) | pw
     for args in ((True, 'bins'), (False, 'other')):
         try:
             tun.pd_fixed((), *args)
@@ -586,3 +588,50 @@ def test_pd_bins_form():
     assert doc['closure']['passed'], doc['closure']
     assert doc['config']['pd_form'] == 'bins' and set(free_bins) <= set(doc['parameters'])
     assert bm.PD_BIN_REF in doc['config']['fixed'] and 'pd_A' in doc['config']['fixed']
+
+
+def test_pd_shapes_one_run():
+    """B4-pD-shapes (user 2026-12-09): several p*_D forms in one run on the same samples: per form the outputs under
+    <tag>_<form>, the comparison table (deviance change against 'none') and the overlay plot; a form gives the same
+    fit as alone; a failing form is recorded and the others go on."""
+    tun = _tuning()
+    assert set(tun.pd_fixed((), False, 'power')) == set(tun.PD_ALL) - set(bm.PD_POWER_PARAMS)
+    assert set(tun.pd_fixed((), False, 'none')) == set(tun.PD_ALL)
+    assert tun.pd_form_name('exp', True) == 'exp-free'
+    s = _samples(n_comb=1500, n_hadb=400)
+    data = _data(s)
+    kw = dict(regions=bio.CR_REGIONS, fit_model='kinematic-3d', model_table=tf.ctx()['mt'])
+    import pandas as pd_
+    with tempfile.TemporaryDirectory() as d:
+        docs = tun.run(s, data, PRIORS, 'sh', out_dir=d, plot_dir=d, pd_form=['none', 'exp', 'exp-free', 'bins',
+                                                                              'power'], **kw)
+        tab = pd_.read_csv(os.path.join(d, 'bbbar_tuning_sh_shapes.csv'))
+        assert os.path.exists(os.path.join(d, 'bbbar_tuning_sh_shapes.pdf'))
+        for f in ('none', 'exp', 'exp-free', 'bins', 'power'):
+            assert os.path.exists(os.path.join(d, f'bbbar_tuning_sh_{f}.json'))
+            assert os.path.exists(os.path.join(d, f'bbbar_tuning_sh_{f}_check-kinematic-2d.pdf'))
+        alone = tun.run(s, data, PRIORS, 'one', out_dir=d, plot_dir=d, pd_form='power', plots=False, **kw)[0]
+    assert [x['config']['pd_form'] for x in docs] == ['none', 'exp', 'exp-free', 'bins', 'power']
+    assert list(tab['form']) == ['none', 'exp', 'exp-free', 'bins', 'power']
+    assert tab.loc[tab.form == 'none', 'delta_deviance'].iloc[0] == 0
+    assert (tab['delta_deviance'] <= 1e-6).all() and tab['closure_passed'].all(), tab
+    assert list(tab.loc[tab.form == 'bins', 'delta_n_free']) == [7] and list(tab.loc[tab.form == 'power', 'delta_n_free']) == [2]
+    power = docs[-1]
+    for n in ('pd_k', 'pd_lam', 'a', 'N1'):
+        assert abs(power['parameters'][n]['value'] - alone['parameters'][n]['value']) < 1e-9, n
+    assert 'pd_k' in tab and 'pd_A' in tab
+    # a failing form: recorded, the others go on
+    orig = tun._run_form
+
+    def flaky(*a, **k):
+        if a[-1] == 'exp':
+            raise np.linalg.LinAlgError('planted')
+        return orig(*a, **k)
+    tun._run_form = flaky
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            out = tun.run(s, data, PRIORS, 'fl', out_dir=d, plot_dir=d, pd_form=['none', 'exp'], plots=False, **kw)
+            t2 = pd_.read_csv(os.path.join(d, 'bbbar_tuning_fl_shapes.csv'))
+    finally:
+        tun._run_form = orig
+    assert len(out) == 1 and 'planted' in t2.loc[t2.form == 'exp', 'error'].iloc[0]
