@@ -1030,7 +1030,10 @@ the toys (section 5.5).
   same cell of both |B| (B⁺ n1_py_same: 0, B⁰ n1_py_other: 1, B⁺ n1_py_rest: 17), then all cells. The factor keeps
   the generated D± yield per cell; in decays with two D± (n2_py: 3914 of B⁰, 1827 of B⁺) it conserves the per-decay
   rate only on average, and its product with the slope exp(a n) is normalized separately (no n–p correlation).
-  Physical limit A < 1 (w ≥ 0 at every p); no momentum (mode tables) or NaN: factor 1.
+  Physical limit A < 1 (w ≥ 0 at every p); no momentum (mode tables) or NaN: factor 1. **Free bins (F3, B4-pD-bins,
+  2026-12-09):** pd_f1..pd_f8 on the target's p\*_D edges, factor f_i / Σ_j (generated fraction of the cell in bin j)
+  f_j on the same cells, pd_f5 (0.8-1.0 GeV) fixed at 1; used with `--pd-form bins` (pd_A, pd_p0 fixed), otherwise
+  all 1.
 - **Fit normalizations** (fakeD free per region and channel, continuum and fakeTracks with priors): `BBBAR_FIT.md`.
 
 ### 6.15 Sizes: first-order yield changes (M2, comb + hadB, % of each region's yield)

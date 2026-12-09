@@ -488,8 +488,14 @@ PARAMETERS = {
     # x (1 - A exp(-p*_D / p0)) / <...>_cell, normalized over the generated D+ spectrum of the cell
     'pd_A':      dict(start=0.0, prior=('free',)),
     'pd_p0':     dict(start=0.4, prior=('free',)),                 # GeV; not identifiable at A = 0: fixed by default
+    # free p*_D bins (form cross-check F3, B4-pD-bins, user 2026-12-09): x f_i / <f>_cell in p*_D bin i of the D-side
+    # PYTHIA cells, f = 1 everywhere = no correction; fixed unless the tuning runs with --pd-form bins
+    **{f'pd_f{i + 1}': dict(start=1.0, prior=('free',)) for i in range(8)},
 }
 PD_CELLS = ('n1_py_same', 'n1_py_other', 'n1_py_rest', 'n2_py', 'n2_ds_py')
+PD_BIN_EDGES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.3, 1.7, np.inf)   # GeV: the p*_D edges of the 3D target (B4-binning)
+PD_BIN_PARAMS = tuple(f'pd_f{i + 1}' for i in range(len(PD_BIN_EDGES) - 1))
+PD_BIN_REF = 'pd_f5'          # 0.8-1.0 GeV, fixed at 1: the per-cell normalization removes the overall scale of f
 PD_MIN_COUNTS = 200           # a cell with fewer generated D+- is normalized on the pooled spectrum (see pd_norm)
 MVN_PRIOR = dict(names=('N2', 'r_s'), mu=(0.93, 1.00), sigma=(0.13, 0.25), rho=-0.6)
 
@@ -582,6 +588,7 @@ class ModelWeights:
         self.n_counts = {(int(b), c): np.asarray(n, dtype=float)
                          for b, v in self.norms['per_b'].items() for c, n in v['n_body_counts'].items()}
         self.pd_spectra = self._pd_spectra()
+        self._pd_frac = {}
         self._row_constants(nodes_csv or pm.DEFAULT_NODES_CSV)
 
     # -- p*_D shape normalization (B4-pD-norm) --------------------------------------------------
@@ -604,6 +611,18 @@ class ModelWeights:
                 cnt = everything
             out[(b, c)] = (x, cnt)
         return out
+
+    def pd_bin_fractions(self, b_abs, cell):
+        """Generated D+- fraction of the cell in each PD_BIN_EDGES bin (from the spectrum used by pd_norm)."""
+        k = (b_abs, cell)
+        if k not in self._pd_frac:
+            if not self.pd_spectra:
+                raise LookupError('bbbar_model_norms.json has no pd_counts: rerun scripts/mc_truth/model_norms.py on '
+                                  'the truth files with pCMS (2026-12-08)')
+            x, cnt = self.pd_spectra[k]
+            i = np.searchsorted(np.asarray(PD_BIN_EDGES), x, side='right') - 1
+            self._pd_frac[k] = np.bincount(i, weights=cnt, minlength=len(PD_BIN_PARAMS)) / cnt.sum()
+        return self._pd_frac[k]
 
     def pd_shape(self, pstar, A, p0):
         """Unnormalized p*_D factor 1 - A exp(-p/p0) (NaN momenta: 1; side_weight then applies no factor at all)."""
@@ -782,6 +801,12 @@ class ModelWeights:
                     A, p0 = p['pd_A'], p['pd_p0']
                     x = sa.pstar[s2]
                     w[s2] *= np.where(np.isfinite(x), self.pd_shape(x, A, p0) / self.pd_norm(bb, cell, A, p0), 1.0)
+                if sa.var == 'pD' and sa.pstar is not None and cell in PD_CELLS:
+                    fbin = np.array([p.get(n, 1.0) for n in PD_BIN_PARAMS], dtype=float)
+                    if (fbin != 1.0).any():             # free p*_D bins (F3): f_i / <f>_cell
+                        x = sa.pstar[s2]
+                        gbin = fbin[sa.pd_bin[s2]] / float(self.pd_bin_fractions(bb, cell) @ fbin)
+                        w[s2] *= np.where(np.isfinite(x), gbin, 1.0)
         w[m('sl_rsl', 'sl_tau_rsl')] *= p['r_SL']
         w[m('sl_broad', 'sl_tau_broad')] *= p['r_bg']
         mg = m(*GAP_CLASSES)
@@ -894,6 +919,10 @@ class SideArrays:
         self.pstar = None if pstar is None else np.asarray(pstar, dtype=float)
         self.var = var
         self.gap_keys = None
+        self.pd_bin = None
+        if self.pstar is not None and var == 'pD':
+            i = np.searchsorted(np.asarray(PD_BIN_EDGES), np.nan_to_num(self.pstar, nan=0.0), side='right') - 1
+            self.pd_bin = np.clip(i, 0, len(PD_BIN_EDGES) - 2)
         self._masks, self._cells = {}, {}
 
     def mask(self, *names):

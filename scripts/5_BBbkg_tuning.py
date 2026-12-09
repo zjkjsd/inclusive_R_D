@@ -334,13 +334,31 @@ def pd_a_start_value(free_pd_p0, pd_a_start=None):
     return PD_A_START_FREE_P0 if free_pd_p0 else bm.PARAMETERS['pd_A']['start']
 
 
-def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0=False, pd_a_start=None):
+PD_FORMS = ('exp', 'bins')
+
+
+def pd_fixed(fix, free_pd_p0=False, pd_form='exp'):
+    """`fix` plus the p*_D parameters the form leaves fixed: 'exp' (B4-pD-form): the free bins, and pd_p0 unless
+    free_pd_p0; 'bins' (F3, B4-pD-bins): pd_A, pd_p0 and the reference bin PD_BIN_REF."""
+    if pd_form not in PD_FORMS:
+        raise SystemExit(f'--pd-form {pd_form}: choices {PD_FORMS}')
+    if pd_form == 'bins':
+        if free_pd_p0:
+            raise SystemExit('--free-pd-p0 belongs to --pd-form exp')
+        extra = ('pd_A', 'pd_p0', bm.PD_BIN_REF)
+    else:
+        extra = bm.PD_BIN_PARAMS + (() if free_pd_p0 else ('pd_p0',))
+    return tuple(dict.fromkeys(tuple(fix) + extra))
+
+
+def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0=False, pd_a_start=None,
+          pd_form='exp'):
     """The objective of one fit (options checked by check_options over all channels; names in `fix` that belong to
-    another fit's channels are ignored); pd_p0 is fixed unless free_pd_p0 (not identifiable at pd_A = 0); pd_A starts
-    at pd_a_start_value(free_pd_p0, pd_a_start)."""
-    if not free_pd_p0:
-        fix = tuple(fix) + ('pd_p0',)
-    a0 = pd_a_start_value(free_pd_p0, pd_a_start)
+    another fit's channels are ignored); the p*_D parameters fixed by pd_fixed (form 'exp': pd_p0 fixed unless
+    free_pd_p0, since it is not identifiable at pd_A = 0; form 'bins': the free bins); pd_A starts at
+    pd_a_start_value(free_pd_p0, pd_a_start) (0 with the bins)."""
+    fix = pd_fixed(fix, free_pd_p0, pd_form)
+    a0 = pd_a_start_value(free_pd_p0, pd_a_start) if pd_form == 'exp' else 0.0
     if free_pd_p0 and a0 == 0.0:
         raise SystemExit('--free-pd-p0 needs a non-zero pd_A start (at pd_A = 0 the fit cannot determine pd_p0)')
     obj = bio.build_cr_objective(samples, edges, priors, W, regions=regions, fit_model=fit_model, alpha=alpha,
@@ -352,11 +370,11 @@ def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, f
 
 def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.CR_REGIONS, fit_model='kinematic-2d',
         alpha=1.0, separate_channels=False, fix=(), no_prior=(), minos=False, toys=0, model_table=None,
-        out_dir=OUT_DIR, plot_dir=PLOT_DIR, extra_config=None, plots=True, free_pd_p0=False, pd_a_start=None):
+        out_dir=OUT_DIR, plot_dir=PLOT_DIR, extra_config=None, plots=True, free_pd_p0=False, pd_a_start=None,
+        pd_form='exp'):
     """Everything after the loading: samples / data {channel: {region: ...}}; writes the outputs, returns the
     result dicts per fit. pd_p0 is fixed at its start value unless free_pd_p0 (it is not identifiable at pd_A = 0)."""
-    if not free_pd_p0 and 'pd_p0' not in fix:
-        fix = tuple(fix) + ('pd_p0',)
+    fix = pd_fixed(fix, free_pd_p0, pd_form)
     bio.check_other_tdtl(samples)
     model_table = model_table or bm.ModelTable()
     W = bm.ModelWeights(model_table)
@@ -369,14 +387,15 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
     for chs in groups:
         label = '+'.join(chs)
         obj = build({ch: samples[ch] for ch in chs}, e_all, priors, W, regions, fit_model, alpha, fix, no_prior,
-                    free_pd_p0, pd_a_start)
+                    free_pd_p0, pd_a_start, pd_form)
         dat = bio.data_histograms(obj, data)
         res, table, p_fit = run_tuning(obj, dat, minos=minos, toys=toys, label=label)
         ftag = tag if len(groups) == 1 else f'{tag}_{label}'
         config = dict(channels=chs, joint_channels=len(chs) > 1, regions=list(regions), fit_model=fit_model,
                       alpha=alpha if fit_model == 'kinematic-2d-plus-roe' else None,
                       covariance_valid=(fit_model != 'kinematic-2d-plus-roe') and bool(res['status']['usable']), fixed=list(fix), no_prior=list(no_prior),
-                      pd_a_start=obj.theta0['pd_A'], free_pd_p0=bool(free_pd_p0), d_window=bio.D_WINDOW, d_sidebands=bio.D_SIDEBANDS, mc_scale=bio.MC_SCALE,
+                      pd_a_start=obj.theta0['pd_A'], free_pd_p0=bool(free_pd_p0),
+                      pd_form=pd_form, pd_bin_edges=[float(x) for x in bm.PD_BIN_EDGES[:-1]] + ['inf'], d_window=bio.D_WINDOW, d_sidebands=bio.D_SIDEBANDS, mc_scale=bio.MC_SCALE,
                       mc_statistics='Barlow-Beeston-lite', fake_tracks_width=bio.FAKE_TRACKS_WIDTH,
                       continuum_priors={f'{r}|{c}': priors[(r, c)] for r in regions for c in chs},
                       minimizer='iminuit MIGRAD (strategy 1, then 2, then from a safe Gauss-Newton point, then SIMPLEX + MIGRAD; '
@@ -402,7 +421,7 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
                 # B4-target: the SR variables MissM2 x p_D_l as a check (not fitted) at the fitted parameters
                 e_chk = bio.all_edges({ch: samples[ch] for ch in chs}, open_samples, regions=regions, fit_model=check)
                 chk = build({ch: samples[ch] for ch in chs}, e_chk, priors, W, regions, check, alpha, fix, no_prior,
-                            free_pd_p0, pd_a_start)
+                            free_pd_p0, pd_a_start, pd_form)
                 pdf = os.path.join(plot_dir, f'bbbar_tuning_{ftag}_check-{check}.pdf')
                 plot_terms(chk, bio.data_histograms(chk, data), chk.theta0, p_fit, pdf,
                            title=f'BBbar tuning {ftag}: check in {check}, not fitted ({doc["meta"]["date"]})',
@@ -464,6 +483,9 @@ def main(argv=None):
     ap.add_argument('--no-prior', nargs='*', default=[], help='parameters whose prior is dropped')
     ap.add_argument('--free-pd-p0', action='store_true',
                     help='fit pd_p0 too (default fixed at 0.4 GeV: not identifiable at pd_A = 0; B4-pD-form)')
+    ap.add_argument('--pd-form', default='exp', choices=PD_FORMS,
+                    help='p*_D correction of the PYTHIA cells: exp = 1 - A exp(-p/p0) (default); bins = free weight per '
+                         'p*_D bin of the 3D target (form check F3; pd_f5, 0.8-1.0 GeV, fixed at 1)')
     ap.add_argument('--pd-a-start', type=float, default=None,
                     help=f'start of pd_A (default {PD_A_START_FREE_P0} with --free-pd-p0, else 0)')
     ap.add_argument('--minos', action='store_true')
@@ -491,7 +513,8 @@ def main(argv=None):
     run(samples, data, priors, tag, open_samples=opens, regions=args.regions, fit_model=args.fit_model,
         alpha=args.alpha, separate_channels=args.separate_channels, fix=args.fix, no_prior=args.no_prior,
         minos=args.minos, toys=args.toys, model_table=model_table, extra_config=dict(runs=args.runs),
-        plots=not args.no_plots, free_pd_p0=args.free_pd_p0, pd_a_start=args.pd_a_start)
+        plots=not args.no_plots, free_pd_p0=args.free_pd_p0, pd_a_start=args.pd_a_start,
+        pd_form=args.pd_form)
 
 
 if __name__ == '__main__':

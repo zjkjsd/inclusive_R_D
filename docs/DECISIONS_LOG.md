@@ -348,6 +348,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-run1 | first 3D tuning run: valid and usable; the soft-D deficit is absorbed, pd_A at its limit (0.999) with p₀ fixed; MissM2 × p_D_l check good | finding; checked 2026-12-09 | analyst 2026-12-09 (c844b01) | 8 Tuning fit |
 | B4-pA-start | with --free-pd-p0, pd_A starts at 0.5 (`--pd-a-start`): the closure at pd_A = 0 was singular | DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
 | B4-run2 | 3D tuning with p₀ free: A stays at 1 and p₀ runs away (54 ± 28 GeV): the form degenerates to w ∝ p\*_D; deviance −169 | finding; checked 2026-12-09 | analyst 2026-12-09 (9166161) | 8 Tuning fit |
+| B4-pD-bins | form check F3 coded: `--pd-form bins`, a free weight per p\*_D bin (target edges) of the D-side PYTHIA cells, 0.8-1.0 GeV fixed | DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2037,6 +2038,19 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-pD-bins: the free p\*_D bins (form check F3) in the code (DONE, user 2026-12-09)
+**Context/facts.** B4-run2: with p₀ free the F2 form goes to its boundary (A = 1, p₀ → ∞, w ∝ p\*_D). User
+(2026-12-09): implement the free bins (option 1); questions whether one more parameter for a deviance drop of 169,
+with A still on its limit, is worth it; wants to discuss other 2-parameter forms. **Done.** Parameters pd_f1..pd_f8
+(start 1, no prior, limit > 0) on the target's p\*_D edges (0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.3, 1.7, ∞ GeV): the D-side
+PYTHIA cells get f_i / ⟨f⟩_cell, ⟨f⟩_cell = Σ_i (generated D± fraction of the cell in bin i) f_i (B4-pD-norm
+spectra), so the generated D± yield per cell is kept; pd_f5 (0.8-1.0 GeV, the most populated bin) is fixed at 1
+because the normalization removes the overall scale of f. `5_BBbkg_tuning.py --pd-form bins` frees pd_f1-4, 6-8 and
+fixes pd_A, pd_p0 (default `--pd-form exp`: the bins fixed at 1, as before); `config.pd_form`, `pd_bin_edges` in the
+output. The bins are not in `DEFAULT_FITTED` (the 5b pipeline is unchanged). **Tests.** `test_pd_bins_factor`
+(rate per cell, bin assignment, NaN, other classes), `test_pd_bins_form` (fixed sets, a planted shape recovered from
+an Asimov histogram, the run closes). **Now in:** BBBAR_MODEL.md, 6.14; BBBAR_FIT.md, 2.2; scripts/README.md.
 
 ### B4-run2: 3D tuning with p₀ free (finding, analyst 2026-12-09, commit 9166161; checked 2026-12-09)
 **Context/facts.** `--fit-model kinematic-3d --free-pd-p0`, pd_A start 0.5 (B4-pA-start), tag `_freep0`. Valid,

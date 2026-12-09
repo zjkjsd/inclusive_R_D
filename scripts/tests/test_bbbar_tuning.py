@@ -548,3 +548,40 @@ def test_free_pd_p0_start():
     assert doc['closure']['passed'], doc['closure']
     assert 'pd_p0' in doc['parameters'] and 'pd_p0' not in doc['config']['fixed']
     assert doc['config']['pd_a_start'] == 0.5 and doc['parameters']['pd_A']['start'] == 0.5
+
+
+def test_pd_bins_form():
+    """B4-pD-bins (F3, user 2026-12-09): --pd-form bins frees pd_f1..8 but the reference bin, fixes pd_A and pd_p0;
+    a planted p*_D shape is recovered from an Asimov 3D histogram; the run closes; wrong combinations stop."""
+    tun = _tuning()
+    assert set(tun.pd_fixed((), False, 'bins')) == {'pd_A', 'pd_p0', bm.PD_BIN_REF}
+    assert set(tun.pd_fixed((), False, 'exp')) == set(bm.PD_BIN_PARAMS) | {'pd_p0'}
+    assert set(tun.pd_fixed((), True, 'exp')) == set(bm.PD_BIN_PARAMS)
+    for args in ((True, 'bins'), (False, 'other')):
+        try:
+            tun.pd_fixed((), *args)
+        except SystemExit:
+            pass
+        else:
+            raise AssertionError(args)
+    s = _samples(n_comb=1500, n_hadb=400)
+    W = tf.ctx()['W']
+    e = bio.all_edges(s, regions=bio.CR_REGIONS, fit_model='kinematic-3d')
+    o = tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-3d', 1.0, (), (), pd_form='bins')
+    free_bins = [n for n in bm.PD_BIN_PARAMS if n != bm.PD_BIN_REF]
+    assert set(free_bins) <= set(o.fitted) and not {'pd_A', 'pd_p0', bm.PD_BIN_REF} & set(o.fitted)
+    names, C = tun.expected_covariance(o)                     # regular at the start (f = 1)
+    assert np.all(np.isfinite(C))
+    truth = dict(o.theta0, pd_f1=0.3, pd_f2=0.5, pd_f3=0.8, pd_f7=1.2)
+    import copy
+    sub = copy.copy(o)
+    sub.fitted = free_bins + ['N1']
+    fit = sub.fit(o.nu(truth))
+    for n in free_bins + ['N1']:
+        assert abs(fit[n] - truth[n]) < 2e-3, (n, fit[n], truth[n])
+    with tempfile.TemporaryDirectory() as d:
+        doc = tun.run(s, _data(s), PRIORS, 'bins', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d,
+                      plot_dir=d, model_table=tf.ctx()['mt'], plots=False, pd_form='bins')[0]
+    assert doc['closure']['passed'], doc['closure']
+    assert doc['config']['pd_form'] == 'bins' and set(free_bins) <= set(doc['parameters'])
+    assert bm.PD_BIN_REF in doc['config']['fixed'] and 'pd_A' in doc['config']['fixed']

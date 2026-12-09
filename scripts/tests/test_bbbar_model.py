@@ -475,3 +475,33 @@ def test_pd_factor():
             assert 'pd_counts' in str(err)
         else:
             raise AssertionError('no error without pd_counts')
+
+
+def test_pd_bins_factor():
+    """B4-pD-bins (F3, 2026-12-09): the free p*_D bin factor f_i / <f>_cell of the D-side PYTHIA cells keeps the
+    generated D+- yield per cell, follows the target's p*_D edges, is 1 at f = 1, and leaves other classes alone."""
+    W = weights()
+    f = {n: v for n, v in zip(bm.PD_BIN_PARAMS, (0.1, 0.3, 0.6, 0.8, 1.0, 1.2, 1.5, 2.0))}
+    for (b, c) in W.pd_spectra:
+        fr = W.pd_bin_fractions(b, c)
+        assert abs(fr.sum() - 1) < 1e-12 and len(fr) == 8
+        fv = np.array(list(f.values()))
+        assert abs((fr * fv / (fr @ fv)).sum() - 1) < 1e-12               # rate per cell
+    cls_ = ['n1_py_same', 'n2_py', 'n1_py_other', 'n2_excl', 'n2_ds_py', 'n1_py_same']
+    cl = pd.DataFrame(dict(m_class=cls_, m_row=-1, m_c=1.0, n_body=3))
+    b = np.array([511, 511, 521, 511, 521, 521])
+    p = np.array([0.05, 0.9, 1.25, 0.1, 5.0, np.nan])
+    w0 = W.side_weight(cl, b, bm.start_params(), pstar=p, var='pD')
+    w1 = W.side_weight(cl, b, bm.start_params(**f), pstar=p, var='pD')
+    expect_bin = [0, 4, 5, None, 7, None]
+    fv = np.array(list(f.values()))
+    for i, (c, bb, k) in enumerate(zip(cls_, b, expect_bin)):
+        if k is None:
+            assert w1[i] == w0[i], c
+        else:
+            assert abs(w1[i] / w0[i] - fv[k] / (W.pd_bin_fractions(int(bb), c) @ fv)) < 1e-12, c
+    assert np.array_equal(W.side_weight(cl, b, bm.start_params(**f), pstar=p, var='pl'), w0 * 0 + W.side_weight(
+        cl, b, bm.start_params(), pstar=p, var='pl'))
+    import bbbar_fit as bf
+    assert not set(bm.PD_BIN_PARAMS) & set(bf.DEFAULT_FITTED)
+    assert all(bf.physical_limits(W)[n][0] > 0 for n in bm.PD_BIN_PARAMS)
