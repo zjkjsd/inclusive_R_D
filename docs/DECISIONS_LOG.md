@@ -352,6 +352,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-pD-shapes | form (a) p^k exp(−λp) coded (`--pd-form power`); several p\*_D forms in one run (none, exp, exp-free, bins, power) with a comparison table and overlay plot | AGREED and DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
 | B4-run3 | five p\*_D forms in one run: free bins best (deviance −514, 7 more parameters), power −438 (2), exp-free −318 (2), exp −150 (1); factor rises ×0.12 → ×4 over p\*_D and trades with the slope a (corr up to 0.75) | finding; checked 2026-12-09 | analyst 2026-12-09 (53b5102) | 8 Tuning fit |
 | B4-pD-mx | physics form p^kt exp(−β m_X²) of the D-side PYTHIA cells (m_X recoiling against the D, B at rest) as nominal candidate (`--pd-form mx`); free bins only as reference and systematic | AGREED and DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
+| B4-run4 | physics form mx: deviance −460 (+2), between power (−438) and bins (−514, +7); kt 0.80 ± 0.08, β 0.164 ± 0.013 GeV⁻²; a still needed (fixing a = 0 costs +34.7) | finding; checked 2026-12-10 | analyst 2026-12-10 (de8e944) | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2041,6 +2042,24 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-run4: the physics p\*_D form in the 3D fit (finding, checked 2026-12-10)
+**Runs.** Analyst 2026-12-10 (de8e944): `--fit-model kinematic-3d --pd-form none bins power mx` and `--pd-form mx
+--fix a` (tag `_mx_noa`), CC+WC, run1+run2, 1661 bins. All fits valid, usable, closure passed; none, bins, power
+reproduce B4-run3 exactly (same deviances). **Table** (deviance change vs none 2518.5, free parameters): bins −513.7
+(30), mx −460.4 (25), power −438.1 (25), mx with a = 0 −425.7 (24). mx is 22.3 better than power at the same
+number of parameters; bins still 53.3 better for 5 more. On limits (mx): k_etapipi, nu_nonres only. **mx
+parameters:** kt = 0.80 ± 0.08, β = 0.164 ± 0.013 GeV⁻² (> 0: a lighter X than PYTHIA, 12σ); corr(kt, β) −0.27,
+corr(kt, a) +0.56, corr(β, a) +0.37, |corr| with N1, N2 ≤ 0.25. My rough estimate from the B4-run3 bin factors
+(kt 0.89, β 0.075) got kt right but β low by 2×: it ignored the bin correlations and the readjustment of a, N1, N2.
+**Others (mx):** a −0.38 ± 0.08, N1 0.72, N2 0.58, theta −0.20 ± 0.23, k_dds −1.60 ± 0.28, r_SL 1.107, r_bg 0.40,
+eps 0.15; continuum θ_qq CC e +4.9, WC e +4.9, WC μ +2.6 (as with bins and power). **Without a:** +34.7 for one
+parameter (≈ 5.9σ): a is still needed; kt 1.08 ± 0.07, β 0.189 ± 0.012 take over part of it, corr(kt, β) −0.64.
+**Shape:** the mx and power curves nearly coincide; both lie below the bins at 0.4-0.8 GeV (≈ 0.4 vs 0.59 at 0.5 GeV,
+≈ 0.6 vs 0.75 at 0.7 GeV), which is the remaining gap to the bins. **Projections** (data/pred., in fit): p\*_D
+0-0.2 GeV CC 0.94, WC 0.90; WC 0.2-0.4 GeV 0.92 (bins 0.93, 0.94); above 0.4 GeV 0.97-1.02. Σ pull² CC/WC: mx
+913/1068, bins 913/1022, power 916/1085. **Check** (MissM2 × p_D_l, not fitted): after-tuning pulls small in CC and WC
+e. **Next.** User decision on the nominal form.
 
 ### B4-pD-mx: physics-motivated p\*_D form (AGREED and DONE, user 2026-12-09)
 **Context/facts.** B4-run3: free bins best (−514, +7), power −438 (+2). User (2026-12-09): 7 bin factors look like a
