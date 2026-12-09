@@ -347,6 +347,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | S1-speed | exact speed-up of the tuning fit: prepared arrays per Part, slim Parts and samples, cached Part histograms over Norm steps | DONE 2026-12-08 | user 2026-12-08 | 8 Tuning fit |
 | B4-run1 | first 3D tuning run: valid and usable; the soft-D deficit is absorbed, pd_A at its limit (0.999) with p₀ fixed; MissM2 × p_D_l check good | finding; checked 2026-12-09 | analyst 2026-12-09 (c844b01) | 8 Tuning fit |
 | B4-pA-start | with --free-pd-p0, pd_A starts at 0.5 (`--pd-a-start`): the closure at pd_A = 0 was singular | DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
+| B4-run2 | 3D tuning with p₀ free: A stays at 1 and p₀ runs away (54 ± 28 GeV): the form degenerates to w ∝ p\*_D; deviance −169 | finding; checked 2026-12-09 | analyst 2026-12-09 (9166161) | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2036,6 +2037,21 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-run2: 3D tuning with p₀ free (finding, analyst 2026-12-09, commit 9166161; checked 2026-12-09)
+**Context/facts.** `--fit-model kinematic-3d --free-pd-p0`, pd_A start 0.5 (B4-pA-start), tag `_freep0`. Valid,
+usable, EDM 4e-4 (fixed-p₀ run: 3e-7), HESSE accurate; closure passed (pd_A, pd_p0 recovered; HESSE / expected 1.00).
+Deviance 2369 → 2200 (terms 2252 → 2106, every window term better by 21-35) for one more parameter; pull RMS 1.17
+→ 1.13. **Parameters** (free vs fixed p₀): **pd_A 0.999 (still on its limit), pd_p0 54 ± 28 GeV**; a −0.96 ± 0.07
+(−1.49), N1 0.72 (0.84), N2 0.70 (0.62), eps 0.00 (−0.05), r_SL 1.10, r_bg 0.38, s_gap 0.35; on limits: theta, k_dds,
+nu_nonres, k_etapipi; θ_qq CC-e +5.4σ, WC-e +5.6σ, WC-μ +3.0σ. Data/MC after the fit (window): p\*_D 0-0.2 GeV
+0.99 / 1.04 / 0.92 / 0.93 (CC e, CC μ, WC e, WC μ), p\*_D > 1.7 GeV 0.96 / 1.00 / 1.04 / 1.09; p\*_ℓ 0.4-0.9 GeV CC
+0.93-0.97 (as before). **Reading.** With A → 1 and p₀ ≫ the p\*_D range, 1 − exp(−p/p₀) ≈ p/p₀ and the normalization
+removes p₀: the fitted factor is w ∝ p\*_D (linear ramp, zero at p\*_D = 0) on the whole range. The exponential form
+is at its boundary and p₀ is again not determined (hence the large error and EDM): the data want a shape the F2 form
+reaches only in this limit. Part of the multiplicity slope moved into the p\*_D factor (a −1.49 → −0.96;
+corr(a, pd_p0) −0.24). **Next.** The agreed form cross-check (free p\*_D bins, F3) to see the shape directly; a
+power form w ∝ p^k (contains the ramp, k = 0 = no correction) is a candidate. **Now in:** PART_B_PLAN.md, 5.
 
 ### B4-pA-start: start of pd_A when p₀ is free (DONE, user 2026-12-09)
 **Context/facts.** Analyst run 2026-12-09 with `--free-pd-p0` (after B4-run1): `numpy.linalg.LinAlgError: Singular
