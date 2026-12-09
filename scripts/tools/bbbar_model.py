@@ -495,8 +495,16 @@ PARAMETERS = {
     # fixed unless the tuning runs with --pd-form power
     'pd_k':      dict(start=0.0, prior=('free',)),
     'pd_lam':    dict(start=0.0, prior=('free',)),                 # 1/GeV
+    # physics form (B4-pD-mx, user 2026-12-09): x p^kt exp(-beta m_X^2) / <...>_cell, m_X^2 = m_B^2 + m_D^2 - 2 m_B E_D
+    # the mass of the system X recoiling against the D in B -> D X (B at rest in the CMS); kt = threshold power,
+    # beta > 0 = a lighter X than PYTHIA; kt = beta = 0 = no correction; fixed unless --pd-form mx
+    'pd_kt':     dict(start=0.0, prior=('free',)),
+    'pd_beta':   dict(start=0.0, prior=('free',)),                 # 1/GeV^2
 }
 PD_POWER_PARAMS = ('pd_k', 'pd_lam')
+PD_MX_PARAMS = ('pd_kt', 'pd_beta')
+PD_MX_MB = 5.2795             # GeV: B mass (mean of B0 5.27966 and B+ 5.27934, PDG); B at rest in the CMS
+PD_MX_MD = 1.86966            # GeV: D+ mass (PDG)
 PD_POWER_PMIN = 1e-3          # GeV: floor of p in p^k (a reconstructed or generated p of 0 would give 0 or inf)
 PD_CELLS = ('n1_py_same', 'n1_py_other', 'n1_py_rest', 'n2_py', 'n2_ds_py')
 PD_BIN_EDGES = (0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.3, 1.7, np.inf)   # GeV: the p*_D edges of the 3D target (B4-binning)
@@ -642,6 +650,27 @@ class ModelWeights:
                               'truth files with pCMS (2026-12-08)')
         x, cnt = self.pd_spectra[(b_abs, cell)]
         return float((cnt * self.pd_power_shape(x, k, lam)).sum() / cnt.sum())
+
+    @staticmethod
+    def pd_mx2(pstar):
+        """m_X^2 = m_B^2 + m_D^2 - 2 m_B E_D of B -> D X with the B at rest (GeV^2; negative above the B-frame
+        endpoint p ~ 2.31 GeV, reachable in the CMS through the B motion: the form stays smooth there)."""
+        x = np.asarray(pstar, dtype=float)
+        return PD_MX_MB ** 2 + PD_MX_MD ** 2 - 2.0 * PD_MX_MB * np.sqrt(PD_MX_MD ** 2 + x * x)
+
+    def pd_mx_shape(self, pstar, kt, beta):
+        """Unnormalized physics-form factor p^kt exp(-beta m_X^2), written as exp(kt ln p - beta (m_X^2 - m_X^2(p=0)))
+        (the constant cancels in the normalization and keeps the exponent small); p floored at PD_POWER_PMIN."""
+        x = np.maximum(np.asarray(pstar, dtype=float), PD_POWER_PMIN)
+        return np.exp(kt * np.log(x) - beta * (self.pd_mx2(x) - self.pd_mx2(0.0)))
+
+    def pd_mx_norm(self, b_abs, cell, kt, beta):
+        """<p^kt exp(-beta m_X^2)> over the generated D+- spectrum of the cell (B4-pD-norm spectra)."""
+        if not self.pd_spectra:
+            raise LookupError('bbbar_model_norms.json has no pd_counts: rerun scripts/mc_truth/model_norms.py on the '
+                              'truth files with pCMS (2026-12-08)')
+        x, cnt = self.pd_spectra[(b_abs, cell)]
+        return float((cnt * self.pd_mx_shape(x, kt, beta)).sum() / cnt.sum())
 
     def pd_shape(self, pstar, A, p0):
         """Unnormalized p*_D factor 1 - A exp(-p/p0) (NaN momenta: 1; side_weight then applies no factor at all)."""
@@ -832,6 +861,11 @@ class ModelWeights:
                         gpow = self.pd_power_shape(np.nan_to_num(x, nan=1.0), k_, lam_) / \
                             self.pd_power_norm(bb, cell, k_, lam_)
                         w[s2] *= np.where(np.isfinite(x), gpow, 1.0)
+                    kt_, be_ = p.get('pd_kt', 0.0), p.get('pd_beta', 0.0)
+                    if kt_ != 0.0 or be_ != 0.0:          # physics form: p^kt exp(-beta m_X^2) / <...>_cell
+                        x = sa.pstar[s2]
+                        gmx = self.pd_mx_shape(np.nan_to_num(x, nan=1.0), kt_, be_) / self.pd_mx_norm(bb, cell, kt_, be_)
+                        w[s2] *= np.where(np.isfinite(x), gmx, 1.0)
         w[m('sl_rsl', 'sl_tau_rsl')] *= p['r_SL']
         w[m('sl_broad', 'sl_tau_broad')] *= p['r_bg']
         mg = m(*GAP_CLASSES)

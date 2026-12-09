@@ -530,3 +530,35 @@ def test_pd_power_factor():
     assert w1[2] == w0[2] and w1[3] == w0[3]
     import bbbar_fit as bf
     assert not set(bm.PD_POWER_PARAMS) & set(bf.DEFAULT_FITTED)
+
+
+def test_pd_mx_factor():
+    """B4-pD-mx (user 2026-12-09): p^kt exp(-beta m_X^2) / <...>_cell, m_X^2 = m_B^2 + m_D^2 - 2 m_B E_D, keeps the
+    generated D+- yield per cell, is 1 at kt = beta = 0, beta > 0 favors a light X (fast D), leaves other classes
+    and NaN alone."""
+    W = weights()
+    mB, mD = bm.PD_MX_MB, bm.PD_MX_MD
+    assert abs(bm.ModelWeights.pd_mx2(0.0) - (mB - mD) ** 2) < 1e-12       # D at rest: X takes the rest
+    pe = (mB ** 2 - mD ** 2) / (2 * mB)                                   # two-body endpoint (m_X = 0)
+    assert abs(bm.ModelWeights.pd_mx2(pe)) < 1e-9
+    for (b, c), (x, cnt) in W.pd_spectra.items():
+        for kt, beta in ((0.9, 0.075), (0.5, -0.1), (0.0, 0.2)):
+            g = W.pd_mx_shape(x, kt, beta) / W.pd_mx_norm(b, c, kt, beta)
+            assert abs((cnt * g).sum() - cnt.sum()) < 1e-9 * cnt.sum()
+    x = np.array([0.5, 1.0, 2.0])
+    g = W.pd_mx_shape(x, 0.0, 0.1)
+    assert g[0] < g[1] < g[2]                                             # lighter X preferred
+    assert np.allclose(W.pd_mx_shape(x, 0.0, 0.0), 1.0)
+    cls_ = ['n1_py_same', 'n2_py', 'n2_excl', 'n1_py_other']
+    cl = pd.DataFrame(dict(m_class=cls_, m_row=-1, m_c=1.0, n_body=3))
+    b = np.array([511, 511, 511, 521])
+    p = np.array([0.3, 1.2, 0.3, np.nan])
+    w0 = W.side_weight(cl, b, bm.start_params(), pstar=p, var='pD')
+    w1 = W.side_weight(cl, b, bm.start_params(pd_kt=0.9, pd_beta=0.075), pstar=p, var='pD')
+    for i in (0, 1):
+        m2 = mB ** 2 + mD ** 2 - 2 * mB * np.sqrt(mD ** 2 + p[i] ** 2)
+        exp = p[i] ** 0.9 * np.exp(-0.075 * (m2 - (mB - mD) ** 2))
+        assert abs(w1[i] / w0[i] - exp / W.pd_mx_norm(511, cls_[i], 0.9, 0.075)) < 1e-12
+    assert w1[2] == w0[2] and w1[3] == w0[3]
+    import bbbar_fit as bf
+    assert not set(bm.PD_MX_PARAMS) & set(bf.DEFAULT_FITTED)

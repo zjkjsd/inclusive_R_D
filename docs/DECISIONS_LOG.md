@@ -351,6 +351,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-pD-bins | form check F3 coded: `--pd-form bins`, a free weight per p\*_D bin (target edges) of the D-side PYTHIA cells, 0.8-1.0 GeV fixed | DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
 | B4-pD-shapes | form (a) p^k exp(−λp) coded (`--pd-form power`); several p\*_D forms in one run (none, exp, exp-free, bins, power) with a comparison table and overlay plot | AGREED and DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
 | B4-run3 | five p\*_D forms in one run: free bins best (deviance −514, 7 more parameters), power −438 (2), exp-free −318 (2), exp −150 (1); factor rises ×0.12 → ×4 over p\*_D and trades with the slope a (corr up to 0.75) | finding; checked 2026-12-09 | analyst 2026-12-09 (53b5102) | 8 Tuning fit |
+| B4-pD-mx | physics form p^kt exp(−β m_X²) of the D-side PYTHIA cells (m_X recoiling against the D, B at rest) as nominal candidate (`--pd-form mx`); free bins only as reference and systematic | AGREED and DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2040,6 +2041,24 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-pD-mx: physics-motivated p\*_D form (AGREED and DONE, user 2026-12-09)
+**Context/facts.** B4-run3: free bins best (−514, +7), power −438 (+2). User (2026-12-09): 7 bin factors look like a
+bin-by-bin correction that could catch noise and has no physics meaning; prefers a physics-motivated model. My
+reading: not overfitting (each factor 3-8%; noise alone would gain ≈ 5 for 5 parameters, the bins gain 76 over
+power), but the bins are a measurement, not a model. Physics: the D-side PYTHIA cells are B → D X with X a
+fragmentation system; with the B at rest p\*_D fixes m_X² = m_B² + m_D² − 2 m_B E_D (slow D ↔ heavy X ≈ 3.4 GeV, fast
+D ↔ light X ≈ 1.1 GeV). The bins say PYTHIA's X is too heavy, the same physics as the n_body slope a (hence their
+correlation). Rough check on the B4-run3 bin factors (bin centers, bin correlations ignored): p^kt exp(−β m_X²)
+χ² 6.4 / 8 bins (kt 0.89, β 0.075 GeV⁻²), p^k exp(−λp) 8.1, exp(−β m_X²) alone 121 (the threshold term is needed).
+**Decision.** Implement the physics form as the nominal candidate; the bins stay the reference and give a
+systematic (bins − physics form); check whether a is still needed next to β. **Done.** `pd_kt`, `pd_beta` (start 0,
+no prior, no limits; not in `DEFAULT_FITTED`); factor exp(kt ln p − β (m_X² − m_X²(0))) / ⟨...⟩_cell over the
+generated D± spectrum (p floored at 1 MeV, NaN → 1); m_B = 5.2795 GeV (mean B⁰, B⁺), m_D = 1.86966 GeV; B motion in
+the CMS neglected; m_X² < 0 above the B-frame endpoint (≈ 2.31 GeV) is allowed (smooth). `--pd-form mx`, also in a
+multi-form run. **Tests.** `test_pd_mx_factor` (m_X² at p = 0 and at the endpoint, rate per cell, β > 0 favors fast
+D, per-event value, other classes and NaN); `test_pd_shapes_one_run` with six forms. **Now in:** BBBAR_MODEL.md,
+6.14; BBBAR_FIT.md, 2.2; scripts/README.md.
 
 ### B4-run3: five p\*_D forms in one 3D run (finding, checked 2026-12-09)
 **Run.** Analyst 2026-12-09 (53b5102): `--fit-model kinematic-3d --pd-form none exp exp-free bins power`, CC+WC,

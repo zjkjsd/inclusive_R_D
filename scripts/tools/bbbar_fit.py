@@ -33,9 +33,10 @@ COMPONENT_SIDES = {'bkg_combinatorial': ('D', 'ell'), 'bkg_hadronicB_secondaryL'
 # half-Gaussian prior at the start value (a linear expansion is not defined there)
 # nu_nonres and pd_p0 fixed by default (pd_p0 is not identifiable at pd_A = 0; B4-pD-form, 2026-12-08); the free
 # p*_D bins only with the tuning's --pd-form bins (B4-pD-bins, 2026-12-09)
-# and the power form only with --pd-form power (B4-pD-power, 2026-12-09)
+# and the power form only with --pd-form power (B4-pD-power, 2026-12-09), the physics form only with --pd-form mx
+# (B4-pD-mx, 2026-12-09)
 DEFAULT_FITTED = tuple(n for n in bm.PARAMETERS
-                       if n not in ('nu_nonres', 'pd_p0') + bm.PD_BIN_PARAMS + bm.PD_POWER_PARAMS)
+                       if n not in ('nu_nonres', 'pd_p0') + bm.PD_BIN_PARAMS + bm.PD_POWER_PARAMS + bm.PD_MX_PARAMS)
 MODEL_CACHE = 4                    # model-parameter points whose Part histograms are kept (Objective.part_hists)
 FD_STEP = 1e-3                     # finite-difference step of the parameter derivatives (absolute)
 # Part A's automatic binning (bdt_cut_optimization.auto_cr_bins): quantiles, rounding steps, bins per axis,

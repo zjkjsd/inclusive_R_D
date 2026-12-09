@@ -334,10 +334,11 @@ def pd_a_start_value(free_pd_p0, pd_a_start=None):
     return PD_A_START_FREE_P0 if free_pd_p0 else bm.PARAMETERS['pd_A']['start']
 
 
-PD_FORMS = ('none', 'exp', 'exp-free', 'bins', 'power')
+PD_FORMS = ('none', 'exp', 'exp-free', 'bins', 'power', 'mx')
 PD_FORM_PARAMS = {'none': (), 'exp': ('pd_A',), 'exp-free': ('pd_A', 'pd_p0'),
-                  'bins': tuple(n for n in bm.PD_BIN_PARAMS if n != bm.PD_BIN_REF), 'power': bm.PD_POWER_PARAMS}
-PD_ALL = ('pd_A', 'pd_p0') + bm.PD_BIN_PARAMS + bm.PD_POWER_PARAMS
+                  'bins': tuple(n for n in bm.PD_BIN_PARAMS if n != bm.PD_BIN_REF), 'power': bm.PD_POWER_PARAMS,
+                  'mx': bm.PD_MX_PARAMS}
+PD_ALL = ('pd_A', 'pd_p0') + bm.PD_BIN_PARAMS + bm.PD_POWER_PARAMS + bm.PD_MX_PARAMS
 
 
 def pd_form_name(pd_form, free_pd_p0=False):
@@ -353,7 +354,7 @@ def pd_form_name(pd_form, free_pd_p0=False):
 
 def pd_fixed(fix, free_pd_p0=False, pd_form='exp'):
     """`fix` plus every p*_D parameter the form does not fit (PD_FORM_PARAMS): none (no correction), exp (B4-pD-form,
-    pd_p0 fixed), exp-free (pd_p0 free; B4-pA-start), bins (F3, B4-pD-bins; PD_BIN_REF fixed), power (B4-pD-power)."""
+    pd_p0 fixed), exp-free (pd_p0 free; B4-pA-start), bins (F3, B4-pD-bins; PD_BIN_REF fixed), power (B4-pD-power), mx (B4-pD-mx)."""
     form = pd_form_name(pd_form, free_pd_p0)
     return tuple(dict.fromkeys(tuple(fix) + tuple(n for n in PD_ALL if n not in PD_FORM_PARAMS[form])))
 
@@ -497,6 +498,8 @@ def pd_factor_curve(W, form, values, x, cell=SHAPE_REF_CELL):
         return W.pd_shape(x, p['pd_A'], p['pd_p0']) / W.pd_norm(b, c, p['pd_A'], p['pd_p0'])
     if form == 'power':
         return W.pd_power_shape(x, p['pd_k'], p['pd_lam']) / W.pd_power_norm(b, c, p['pd_k'], p['pd_lam'])
+    if form == 'mx':
+        return W.pd_mx_shape(x, p['pd_kt'], p['pd_beta']) / W.pd_mx_norm(b, c, p['pd_kt'], p['pd_beta'])
     if form == 'bins':
         f = np.array([p[n] for n in bm.PD_BIN_PARAMS])
         i = np.clip(np.searchsorted(np.asarray(bm.PD_BIN_EDGES), x, side='right') - 1, 0, len(f) - 1)
@@ -527,7 +530,7 @@ def write_shapes(rows, docs, W, tag, out_dir, plot_dir, plots=True):
     fig, ax = plt.subplots(figsize=(8.5, 11))
     ax.set_position([0.12, 0.45, 0.8, 0.45])
     styles = {'none': ('0.5', ':'), 'exp': ('C1', '--'), 'exp-free': ('C2', '-.'), 'power': ('C0', '-'),
-              'bins': ('k', '-')}
+              'mx': ('C3', '-'), 'bins': ('k', '-')}
     for form, doc in docs.items():
         vals = {n: v['value'] for n, v in doc['parameters'].items()}
         col, ls = styles.get(form, ('C3', '-'))
@@ -622,7 +625,8 @@ def main(argv=None):
                     help='p*_D correction of the PYTHIA cells, one or several (fitted one after the other on the same '
                          'samples, plus a comparison table and plot): none; exp = 1 - A exp(-p/p0), p0 fixed '
                          '(default); exp-free = the same with p0 free; bins = free weight per p*_D bin of the 3D '
-                         'target (pd_f5, 0.8-1.0 GeV, fixed at 1); power = p^k exp(-lam p)')
+                         'target (pd_f5, 0.8-1.0 GeV, fixed at 1); power = p^k exp(-lam p); mx = p^kt exp(-beta m_X^2), '
+                         'm_X the mass recoiling against the D in B -> D X (B at rest)')
     ap.add_argument('--pd-a-start', type=float, default=None,
                     help=f'start of pd_A (default {PD_A_START_FREE_P0} with --free-pd-p0, else 0)')
     ap.add_argument('--minos', action='store_true')
