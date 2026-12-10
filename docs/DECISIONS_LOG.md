@@ -353,6 +353,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-run3 | five p\*_D forms in one run: free bins best (deviance −514, 7 more parameters), power −438 (2), exp-free −318 (2), exp −150 (1); factor rises ×0.12 → ×4 over p\*_D and trades with the slope a (corr up to 0.75) | finding; checked 2026-12-09 | analyst 2026-12-09 (53b5102) | 8 Tuning fit |
 | B4-pD-mx | physics form p^kt exp(−β m_X²) of the D-side PYTHIA cells (m_X recoiling against the D, B at rest) as nominal candidate (`--pd-form mx`); free bins only as reference and systematic | AGREED and DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
 | B4-run4 | physics form mx: deviance −460 (+2), between power (−438) and bins (−514, +7); kt 0.80 ± 0.08, β 0.164 ± 0.013 GeV⁻²; a still needed (fixing a = 0 costs +34.7) | finding; checked 2026-12-10 | analyst 2026-12-10 (de8e944) | 8 Tuning fit |
+| B4-mx-nominal | the physics form mx (p^kt exp(−β m_X²), with a free) is the nominal p\*_D correction; the free bins give its systematic (bins − mx) | AGREED 2026-12-10 | user 2026-12-10 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2042,6 +2043,13 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-mx-nominal: mx is the nominal p\*_D form (AGREED, user 2026-12-10)
+**Context/facts.** B4-run4: mx −460 (+2) vs power −438 (+2) and bins −514 (+7); kt, β well measured (0.80 ± 0.08,
+0.164 ± 0.013 GeV⁻²), nothing new on a limit; a still needed (+34.7 without). **Options.** (1) mx nominal with a
+free, the bins − mx difference as systematic (recommended); (2) a third term for the 0.4-0.8 GeV gap (no clear
+physics cause). **Decision.** (1) (user 2026-12-10). **To do.** Make `--pd-form mx` the default of
+`5_BBbkg_tuning.py` and define how the bins − mx systematic is propagated (when the user says so).
 
 ### B4-run4: the physics p\*_D form in the 3D fit (finding, checked 2026-12-10)
 **Runs.** Analyst 2026-12-10 (de8e944): `--fit-model kinematic-3d --pd-form none bins power mx` and `--pd-form mx
