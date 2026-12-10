@@ -324,10 +324,10 @@ def test_tuning_dry_run():
     assert abs(doc['closure']['deviance_at_start']) < 1e-12
     assert doc['status']['usable'] and doc['status']['reasons'] == [] and doc['config']['covariance_valid']
     assert 'at_limit' in doc['parameters']['theta'] and isinstance(doc['status']['at_limit'], list)
-    # pd_p0 (B4-code) and the free p*_D bins (B4-pD-bins) are fixed with the default --pd-form exp
-    assert set(doc['parameters']) == (set(bm.PARAMETERS) - {'pd_p0'} - set(bm.PD_BIN_PARAMS) - set(bm.PD_POWER_PARAMS)
-                                      - set(bm.PD_MX_PARAMS)
-                                      | set(doc['norms']))
+    # the default p*_D form is mx (B4-mx-nominal): the other p*_D forms' parameters are fixed
+    assert doc['config']['pd_form'] == 'mx'
+    assert set(doc['parameters']) == (set(bm.PARAMETERS) - {'pd_A', 'pd_p0'} - set(bm.PD_BIN_PARAMS)
+                                      - set(bm.PD_POWER_PARAMS) | set(doc['norms']))
     assert doc['config']['joint_channels'] and doc['config']['channels'] == ['e', 'mu']
     for n in ('r_SL', 'theta_qq_CC-comb_e', 'theta_fakeTracks_mu'):
         v = doc['parameters'][n]
@@ -453,7 +453,7 @@ def test_kinematic_3d_target():
     shape = [len(x) - 1 for x in t.edges]
     assert [tuple(np.unravel_index(i, shape)) for i in b] == [(7, 0, 0), (0, shape[1] - 1, 3)]
     # Asimov: pd_A recovered (pd_p0 fixed), the other parameters fixed at the truth
-    o = tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-3d', 1.0, (), ())
+    o = tun.build(s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-3d', 1.0, (), (), pd_form='exp')
     assert len(o.terms) == 8 and all(t.variables == bio.KIN3D_AXES for t in o.terms)
     truth = dict(o.theta0, pd_A=0.5)
     nu0, nu1 = o.nu(o.theta0), o.nu(truth)
@@ -467,7 +467,7 @@ def test_kinematic_3d_target():
     data = _data(s)
     with tempfile.TemporaryDirectory() as d:
         docs = tun.run(s, data, PRIORS, 'k3', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d, plot_dir=d,
-                       model_table=tf.ctx()['mt'])
+                       model_table=tf.ctx()['mt'], pd_form='exp')
         assert os.path.exists(os.path.join(d, 'bbbar_tuning_k3_check-kinematic-2d.pdf'))
         assert os.path.exists(os.path.join(d, 'bbbar_tuning_k3.pdf'))
     doc = docs[0]
@@ -638,3 +638,63 @@ def test_pd_shapes_one_run():
     finally:
         tun._run_form = orig
     assert len(out) == 1 and 'planted' in t2.loc[t2.form == 'exp', 'error'].iloc[0]
+
+
+def test_pd_form_systematic():
+    """B4-mx-nominal (user 2026-12-10): mx is the default form; a run with mx and bins writes the control-region
+    systematic <tag>_pdform_syst.csv (bins - mx per term and p*_D bin, from the two fits); bbbar_model.pd_form_shift
+    gives per candidate w(bins) - w(mx) in the CR and the SR and refuses tunings that are not comparable."""
+    tun = _tuning()
+    assert tun.pd_form_name(None) == 'mx' and tun.pd_form_name(None, True) == 'exp-free'
+    assert set(tun.pd_fixed(())) == set(tun.PD_ALL) - set(bm.PD_MX_PARAMS)
+    s = _samples(n_comb=1500, n_hadb=400)
+    data = _data(s)
+    kw = dict(regions=bio.CR_REGIONS, fit_model='kinematic-3d', model_table=tf.ctx()['mt'], plots=False)
+    import pandas as pd_
+    with tempfile.TemporaryDirectory() as d:
+        docs = tun.run(s, data, PRIORS, 'ps', out_dir=d, plot_dir=d, pd_form=['mx', 'bins'], **kw)
+        syst = pd_.read_csv(os.path.join(d, 'bbbar_tuning_ps_pdform_syst.csv'), dtype={'pd_bin': str})
+        tm = pd_.read_csv(os.path.join(d, 'bbbar_tuning_ps_mx_terms.csv'))
+        tb = pd_.read_csv(os.path.join(d, 'bbbar_tuning_ps_bins_terms.csv'))
+        alone = tun.run(s, data, PRIORS, 'one', out_dir=d, plot_dir=d, **kw)[0]
+        assert not os.path.exists(os.path.join(d, 'bbbar_tuning_one_pdform_syst.csv'))
+    nom, alt = docs
+    assert nom['config']['pd_form'] == 'mx' and alt['config']['pd_form'] == 'bins'
+    assert alone['config']['pd_form'] == 'mx'
+    for n in ('pd_kt', 'pd_beta', 'N1'):
+        assert abs(alone['parameters'][n]['value'] - nom['parameters'][n]['value']) < 1e-9, n
+    # the CR table against the terms CSVs
+    for term in tm['term'].unique():
+        r = syst[(syst.term == term) & (syst.pd_bin == 'all')].iloc[0]
+        m = tm[(tm.term == term) & tm.in_fit]['pred_after'].sum()
+        b = tb[(tb.term == term) & tb.in_fit]['pred_after'].sum()
+        assert abs(r.nominal - m) < 1e-6 * m and abs(r.alternative - b) < 1e-6 * b
+        assert abs(r.delta - (b - m)) < 1e-6 * m and abs(r.rel - (b - m) / m) < 1e-9
+        per = syst[(syst.term == term) & (syst.pd_bin != 'all')]
+        assert len(per) == len(bio.PD3_EDGES) - 1 and abs(per.nominal.sum() - m) < 1e-6 * m
+    # per candidate, CR and SR
+    for region in ('CC-comb', 'SR'):
+        smp = {k: v.copy() for k, v in s['e']['CC-comb'].items()}
+        ref = {k: v.copy() for k, v in smp.items()}
+        bm.pd_form_shift(smp, nom, alt, region, 'e', model=tf.ctx()['mt'])
+        bm.tuned_weights(ref, nom, region, 'e', model=tf.ctx()['mt'], column='w_nom')
+        bm.tuned_weights(ref, alt, region, 'e', model=tf.ctx()['mt'], column='w_alt')
+        moved = 0
+        for k in smp:
+            if not len(smp[k]):
+                continue
+            dw = smp[k]['BB_dw_pd_form'].to_numpy()
+            assert np.allclose(dw, ref[k]['w_alt'] - ref[k]['w_nom'], rtol=0, atol=1e-12), (region, k)
+            assert '__pd_form_shift_w' not in smp[k]
+            moved += int((np.abs(dw) > 1e-9).sum())
+        assert moved > 0, region
+    # not comparable: same form, other fit model, other binning
+    for bad, msg in ((nom, 'both'), (dict(alt, config=dict(alt['config'], fit_model='kinematic-2d')), 'fit_model'),
+                     (dict(alt, binning={}), 'binning')):
+        try:
+            bm.pd_form_shift({k: v.copy() for k, v in s['e']['CC-comb'].items()}, nom, bad, 'CC-comb', 'e',
+                             model=tf.ctx()['mt'])
+        except ValueError as err:
+            assert msg in str(err), err
+        else:
+            raise AssertionError(msg)

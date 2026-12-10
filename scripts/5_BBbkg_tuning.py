@@ -341,8 +341,15 @@ PD_FORM_PARAMS = {'none': (), 'exp': ('pd_A',), 'exp-free': ('pd_A', 'pd_p0'),
 PD_ALL = ('pd_A', 'pd_p0') + bm.PD_BIN_PARAMS + bm.PD_POWER_PARAMS + bm.PD_MX_PARAMS
 
 
+DEFAULT_PD_FORM = 'mx'        # nominal p*_D form (B4-mx-nominal, user 2026-12-10)
+PD_SYST_NOMINAL, PD_SYST_ALT = 'mx', 'bins'   # the p*_D form systematic: bins - mx (B4-mx-nominal)
+
+
 def pd_form_name(pd_form, free_pd_p0=False):
-    """The form after the older option: 'exp' with --free-pd-p0 is 'exp-free'."""
+    """The form after the older option: 'exp' with --free-pd-p0 is 'exp-free'; None = the default (DEFAULT_PD_FORM,
+    or 'exp-free' with --free-pd-p0)."""
+    if pd_form is None:
+        return 'exp-free' if free_pd_p0 else DEFAULT_PD_FORM
     if pd_form not in PD_FORMS:
         raise SystemExit(f'--pd-form {pd_form}: choices {PD_FORMS}')
     if free_pd_p0:
@@ -352,7 +359,7 @@ def pd_form_name(pd_form, free_pd_p0=False):
     return pd_form
 
 
-def pd_fixed(fix, free_pd_p0=False, pd_form='exp'):
+def pd_fixed(fix, free_pd_p0=False, pd_form=None):
     """`fix` plus every p*_D parameter the form does not fit (PD_FORM_PARAMS): none (no correction), exp (B4-pD-form,
     pd_p0 fixed), exp-free (pd_p0 free; B4-pA-start), bins (F3, B4-pD-bins; PD_BIN_REF fixed), power (B4-pD-power), mx (B4-pD-mx)."""
     form = pd_form_name(pd_form, free_pd_p0)
@@ -360,7 +367,7 @@ def pd_fixed(fix, free_pd_p0=False, pd_form='exp'):
 
 
 def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0=False, pd_a_start=None,
-          pd_form='exp'):
+          pd_form=None):
     """The objective of one fit (options checked by check_options over all channels; names in `fix` that belong to
     another fit's channels are ignored); the p*_D parameters fixed by pd_fixed (form 'exp': pd_p0 fixed unless
     free_pd_p0, since it is not identifiable at pd_A = 0; form 'bins': the free bins); pd_A starts at
@@ -381,12 +388,12 @@ def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, f
 def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.CR_REGIONS, fit_model='kinematic-2d',
         alpha=1.0, separate_channels=False, fix=(), no_prior=(), minos=False, toys=0, model_table=None,
         out_dir=OUT_DIR, plot_dir=PLOT_DIR, extra_config=None, plots=True, free_pd_p0=False, pd_a_start=None,
-        pd_form='exp'):
+        pd_form=None):
     """Everything after the loading: samples / data {channel: {region: ...}}; writes the outputs, returns the
     result dicts per fit. pd_form: one p*_D form or a list of them (B4-pD-shapes, 2026-12-09): the forms are fitted
     one after the other on the same samples and binning, each with its outputs under <tag>_<form>, plus a comparison
     table <tag>_shapes.csv and the overlay plot <tag>_shapes.pdf; a form whose fit fails is recorded and skipped."""
-    forms = [pd_form] if isinstance(pd_form, str) else list(pd_form)
+    forms = [pd_form] if pd_form is None or isinstance(pd_form, str) else list(pd_form)
     forms = list(dict.fromkeys(pd_form_name(f, free_pd_p0) for f in forms))
     multi = len(forms) > 1
     bio.check_other_tdtl(samples)
@@ -419,7 +426,42 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
             results.append(doc)
         if multi:
             write_shapes(rows, docs, W, gtag, out_dir, plot_dir, plots)
+            if PD_SYST_NOMINAL in docs and PD_SYST_ALT in docs:
+                write_pd_syst(gtag, out_dir)
     return results
+
+
+def write_pd_syst(tag, out_dir, nominal=PD_SYST_NOMINAL, alt=PD_SYST_ALT):
+    """The p*_D form systematic in the control regions (B4-mx-nominal, 2026-12-10): per term and per p*_D bin, the
+    fitted prediction of the alternative form (bins) against the nominal (mx), each with all its parameters refit,
+    from the two terms CSVs of a multi-form run; bins in the fit only. <tag>_pdform_syst.csv: term, region, channel,
+    p*_D bin ('all' = the whole term), nominal, alternative, delta = alt - nom, rel = delta / nom. The SR templates take
+    the same difference per candidate from bbbar_model.pd_form_shift."""
+    tabs = {}
+    for f in (nominal, alt):
+        t = pd.read_csv(os.path.join(out_dir, f'bbbar_tuning_{tag}_{f}_terms.csv'))
+        tabs[f] = t[t['in_fit'].astype(bool)]
+    a, b = tabs[nominal], tabs[alt]
+    if len(a) != len(b) or not (a['term'].to_numpy() == b['term'].to_numpy()).all() or \
+            not (a['bin'].to_numpy() == b['bin'].to_numpy()).all():
+        raise ValueError(f'write_pd_syst: {nominal} and {alt} have different bins (not one run on the same binning)')
+    df = a[['term', 'region', 'channel', 'bin']].copy()
+    df['pd_bin'] = a['D_CMS_p_lo'].map('{:.1f}'.format) if 'D_CMS_p_lo' in a else 'all'
+    df['nominal'], df['alternative'] = a['pred_after'].to_numpy(), b['pred_after'].to_numpy()
+    rows = []
+    for (term, reg, ch), g in df.groupby(['term', 'region', 'channel'], sort=False):
+        parts = [('all', g)] + ([(k, x) for k, x in g.groupby('pd_bin', sort=True)] if 'D_CMS_p_lo' in a else [])
+        for k, x in parts:
+            n, m = float(x['nominal'].sum()), float(x['alternative'].sum())
+            rows.append(dict(term=term, region=reg, channel=ch, pd_bin=k, nominal=n, alternative=m, delta=m - n,
+                             rel=(m - n) / n if n else np.nan))
+    out = pd.DataFrame(rows)
+    path = os.path.join(out_dir, f'bbbar_tuning_{tag}_pdform_syst.csv')
+    out.to_csv(path, index=False)
+    print(f'wrote {path} (p*_D form systematic, {alt} - {nominal})')
+    with pd.option_context('display.width', 200, 'display.float_format', '{:.4g}'.format):
+        print(out[out.pd_bin == 'all'].to_string(index=False))
+    return out
 
 
 def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regions, fit_model, alpha, fix, no_prior,
@@ -621,12 +663,13 @@ def main(argv=None):
     ap.add_argument('--no-prior', nargs='*', default=[], help='parameters whose prior is dropped')
     ap.add_argument('--free-pd-p0', action='store_true',
                     help='fit pd_p0 too (default fixed at 0.4 GeV: not identifiable at pd_A = 0; B4-pD-form)')
-    ap.add_argument('--pd-form', nargs='+', default=['exp'], choices=PD_FORMS,
+    ap.add_argument('--pd-form', nargs='+', default=None, choices=PD_FORMS,
                     help='p*_D correction of the PYTHIA cells, one or several (fitted one after the other on the same '
-                         'samples, plus a comparison table and plot): none; exp = 1 - A exp(-p/p0), p0 fixed '
-                         '(default); exp-free = the same with p0 free; bins = free weight per p*_D bin of the 3D '
+                         'samples, plus a comparison table and plot; with mx and bins also the p*_D form systematic '
+                         '<tag>_pdform_syst.csv): none; exp = 1 - A exp(-p/p0), p0 fixed; exp-free = the same with p0 free; bins = free weight per p*_D bin of the 3D '
                          'target (pd_f5, 0.8-1.0 GeV, fixed at 1); power = p^k exp(-lam p); mx = p^kt exp(-beta m_X^2), '
-                         'm_X the mass recoiling against the D in B -> D X (B at rest)')
+                         'm_X the mass recoiling against the D in B -> D X (B at rest; the default, B4-mx-nominal; '
+                         'exp-free with --free-pd-p0)')
     ap.add_argument('--pd-a-start', type=float, default=None,
                     help=f'start of pd_A (default {PD_A_START_FREE_P0} with --free-pd-p0, else 0)')
     ap.add_argument('--minos', action='store_true')

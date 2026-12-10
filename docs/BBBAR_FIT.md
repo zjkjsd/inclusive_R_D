@@ -206,10 +206,12 @@ off-resonance and a Dℓν-rich region; `PART_B_PLAN.md`).
   (MissM2) / 0.1 (p_D_l); 20 × 20 bins; overflow folded into the edge bins. SR: same rule on MC only (blind).
   `--no-data-binning` uses MC only. Every binning is written to the outputs. Example (first run): CC-comb window
   e, MissM2 −11.0 … 9.5, p_D_l 0.4 … 4.1.
-- **p\*_D form** (`--pd-form`, one or several): `none`; `exp` (default, 1 − A exp(−p/p₀), p₀ fixed); `exp-free`
+- **p\*_D form** (`--pd-form`, one or several): `none`; `exp` (1 − A exp(−p/p₀), p₀ fixed); `exp-free`
   (p₀ free); `bins` (free weight per p\*_D bin of the target, pd_f5 fixed; B4-pD-bins); `power` (p^k exp(−λp);
-  B4-pD-shapes); `mx` (physics form p^kt exp(−β m_X²), m_X the mass recoiling against the D, B at rest; B4-pD-mx). Several forms: fitted one after the other on the same samples, outputs `<tag>_<form>`, comparison
-  `<tag>_shapes.csv` and `<tag>_shapes.pdf` (2026-12-09).
+  B4-pD-shapes); `mx` (physics form p^kt exp(−β m_X²), m_X the mass recoiling against the D, B at rest; B4-pD-mx; **the default** since
+  2026-12-10, B4-mx-nominal; `--free-pd-p0` alone still gives exp-free). Several forms: fitted one after the other on the same samples, outputs `<tag>_<form>`, comparison
+  `<tag>_shapes.csv` and `<tag>_shapes.pdf` (2026-12-09); with mx and bins also the p\*_D form systematic
+  `<tag>_pdform_syst.csv` (section 7.3).
 - **pd_p0 free** (`--free-pd-p0`): pd_A then starts at 0.5 (`--pd-a-start`), since at pd_A = 0 the fit cannot
   determine p₀ (B4-pA-start, 2026-12-09).
 - **3D target edges** (B4-binning, `bbbar_io.PD3_EDGES`, `pl3_edges`, `COS3_EDGES`), the same in every region and
@@ -482,6 +484,22 @@ or a plain parameter dict.
   valid and closure passed); `allow_unusable=True` gives a warning instead; a plain dict is taken as is. The
   committed first-run JSON is refused (tested). Reproduces the fitted prediction of every CR term to 10⁻⁹.
 - The notebooks switch to it after a usable tuning; the deprecated functions: `BBBAR_MODEL.md`, section 8.
+
+### 7.3 The p\*_D form systematic (B4-mx-nominal, AGREED and DONE 2026-12-10)
+
+The nominal p\*_D correction is the physics form mx; the free bins (no assumed shape) are the alternative. The
+systematic is the difference of the two tunings, each with all its parameters refit (so the readjustment of a, N₁,
+N₂, ... to the form is included):
+- **Control regions:** `5_BBbkg_tuning.py --pd-form mx bins` writes `<tag>_pdform_syst.csv`: per term and per p\*_D
+  bin ('all' = the whole term; bins in the fit), the fitted prediction of mx (nominal) and of bins (alternative),
+  delta = bins − mx, rel = delta / mx.
+- **SR templates:** `bbbar_model.pd_form_shift(samples, nominal, alternative, region, channel)` writes per candidate
+  dw = w(bins) − w(mx) (column `BB_dw_pd_form`, both from `tuned_weights`); it refuses two tunings with different
+  fit model, regions, channels, runs, D_M intervals, MC scale or binning, or with the same form. One nuisance
+  `bbbar_pd_form` (`PD_FORM_NP`), linear and symmetric as the M5 NPs: templates base × (w_nom ± dw), histosys +
+  normsys, +1σ = bins.
+- Not yet in the M5 propagation (`5b_BBbkg_c_propagation.py`): it fits `DEFAULT_FITTED`, which has no p\*_D
+  parameter (open point, 2026-12-10).
 
 ## 8. Uncertainty of the c: the source model (4.1 b3, 4.2, M4; DONE 2026-12-02)
 

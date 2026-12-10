@@ -253,8 +253,9 @@ Until B3 has an answer, no data-fit value is read as physics.
   a ≈ −1.5 and the e-channel continuum pulls (+5.7σ, +6.4σ) raised.
 - **3D run, p₀ free** (2026-12-09, B4-run2): A = 1, p₀ → 54 ± 28 GeV, i.e. w ∝ p\*_D; deviance −169; a −1.49 →
   −0.96. The F2 form is at its boundary: next the free-bins check (F3).
-- **Nominal p\*_D form** (AGREED 2026-12-10, B4-mx-nominal): mx with a free; bins − mx as systematic; default switch
-  and systematic propagation to do.
+- **Nominal p\*_D form** (2026-12-10, B4-mx-nominal, B4-mx-default): mx with a free is the default; bins − mx
+  systematic coded (`<tag>_pdform_syst.csv`, `bbbar_model.pd_form_shift`, SR nuisance `bbbar_pd_form`); open: p\*_D
+  parameters in the M5 propagation (5b).
 - **Physics form run** (2026-12-10, B4-run4): mx −460 (+2 par.) vs power −438, bins −514 (+7); kt 0.80 ± 0.08,
   β 0.164 ± 0.013 GeV⁻²; a still needed (+34.7 without); mx and power both below the bins at 0.4-0.8 GeV; nominal
   form pending (user).

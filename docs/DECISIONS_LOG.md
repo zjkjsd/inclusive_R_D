@@ -354,6 +354,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-pD-mx | physics form p^kt exp(−β m_X²) of the D-side PYTHIA cells (m_X recoiling against the D, B at rest) as nominal candidate (`--pd-form mx`); free bins only as reference and systematic | AGREED and DONE 2026-12-09 | user 2026-12-09 | 8 Tuning fit |
 | B4-run4 | physics form mx: deviance −460 (+2), between power (−438) and bins (−514, +7); kt 0.80 ± 0.08, β 0.164 ± 0.013 GeV⁻²; a still needed (fixing a = 0 costs +34.7) | finding; checked 2026-12-10 | analyst 2026-12-10 (de8e944) | 8 Tuning fit |
 | B4-mx-nominal | the physics form mx (p^kt exp(−β m_X²), with a free) is the nominal p\*_D correction; the free bins give its systematic (bins − mx) | AGREED 2026-12-10 | user 2026-12-10 | 8 Tuning fit |
+| B4-mx-default | mx is the default `--pd-form`; the bins − mx systematic: `<tag>_pdform_syst.csv` (CR) and `bbbar_model.pd_form_shift` (per candidate, one SR nuisance `bbbar_pd_form`) | DONE 2026-12-10 | user 2026-12-10 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2043,6 +2044,21 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### B4-mx-default: mx as default and the bins − mx systematic (DONE, user 2026-12-10)
+**Context.** B4-mx-nominal. User (2026-12-10): make mx the default and implement the bins − mx systematic; asked
+whether many free parameters risk overfitting. **Done.** (1) `5_BBbkg_tuning.py`: `--pd-form` default mx
+(`DEFAULT_PD_FORM`); `--free-pd-p0` without `--pd-form` still gives exp-free; `build`, `run`, `pd_fixed` take None
+for the default. (2) A run with mx and bins writes `<tag>_pdform_syst.csv` (`write_pd_syst`): per term and p\*_D bin
+(bins in the fit; 'all' = whole term) the fitted predictions of mx and bins, delta = bins − mx, rel. (3)
+`bbbar_model.pd_form_shift(samples, nominal, alternative, region, channel)`: per candidate dw = w(bins) − w(mx)
+(column `BB_dw_pd_form`), both by `tuned_weights` with each fit's own parameters (refit included); refuses tunings
+of a different configuration (fit model, regions, channels, runs, D_M intervals, MC scale, binning) or of the same
+form. Convention as the M5 NPs: one nuisance `bbbar_pd_form` (`PD_FORM_NP`), symmetric, base × (w_nom ± dw), +1σ =
+bins. **Tests.** `test_pd_form_systematic` (default, CR table against the terms CSVs, per-candidate shift in CR and
+SR, refusals); the dry-run and 3D tests follow the new default. 42 tests pass. **Open.** The M5 propagation
+(`5b`, `DEFAULT_FITTED`) has no p\*_D parameter, so the kt, β uncertainty is not in the parameter NPs yet. **Now in:**
+BBBAR_FIT.md, 2.2, 7.3; BBBAR_MODEL.md, 6.14; scripts/README.md.
 
 ### B4-mx-nominal: mx is the nominal p\*_D form (AGREED, user 2026-12-10)
 **Context/facts.** B4-run4: mx −460 (+2) vs power −438 (+2) and bins −514 (+7); kt, β well measured (0.80 ± 0.08,

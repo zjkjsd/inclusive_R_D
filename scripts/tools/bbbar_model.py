@@ -1275,6 +1275,46 @@ def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weigh
     return samples
 
 
+PD_FORM_NP = 'bbbar_pd_form'     # SR nuisance of the p*_D form (B4-mx-nominal, 2026-12-10): +1 sigma = bins - mx
+PD_FORM_SAME_CONFIG = ('fit_model', 'regions', 'channels', 'runs', 'd_window', 'd_sidebands', 'mc_scale')
+
+
+def _tuning_doc(tuning):
+    import json as _json
+    return _json.load(open(tuning)) if isinstance(tuning, str) else tuning
+
+
+def pd_form_shift(samples, nominal, alternative, region, channel, model=None, column='BB_dw_pd_form', norms=True,
+                  allow_unusable=False):
+    """The p*_D form systematic per candidate (B4-mx-nominal, user 2026-12-10), in place: column = w(alternative) -
+    w(nominal), both from `tuned_weights` with their own fitted parameters (each fit refit all its parameters, so the
+    difference includes the readjustment of a, N1, N2, ... to the form). nominal / alternative: tuning JSONs (path or
+    dict) of the same configuration (PD_FORM_SAME_CONFIG and binning equal) with different p*_D forms, normally mx
+    and bins of one multi-form run (`5_BBbkg_tuning.py --pd-form mx bins`). Convention as the M5 NPs: one nuisance
+    PD_FORM_NP, linear and symmetric; the SR templates are base x (w_nom +- dw) (histosys + normsys), +1 sigma = the
+    alternative. Returns samples; the nominal weight stays in no column (call tuned_weights for it)."""
+    nom, alt = _tuning_doc(nominal), _tuning_doc(alternative)
+    cn, ca = nom.get('config', {}), alt.get('config', {})
+    for k in PD_FORM_SAME_CONFIG:
+        if cn.get(k) != ca.get(k):
+            raise ValueError(f'pd_form_shift: the two tunings differ in config.{k} ({cn.get(k)} vs {ca.get(k)})')
+    if nom.get('binning') != alt.get('binning'):
+        raise ValueError('pd_form_shift: the two tunings have different binnings (not the same run)')
+    if cn.get('pd_form') == ca.get('pd_form'):
+        raise ValueError(f"pd_form_shift: both tunings have the p*_D form {cn.get('pd_form')}")
+    tmp = '__pd_form_shift_w'
+    tuned_weights(samples, nom, region, channel, model=model, column=column, norms=norms,
+                  allow_unusable=allow_unusable)
+    tuned_weights(samples, alt, region, channel, model=model, column=tmp, norms=norms,
+                  allow_unusable=allow_unusable)
+    for df in samples.values():
+        if df is None or not len(df):
+            continue
+        df[column] = df[tmp] - df[column]
+        del df[tmp]
+    return samples
+
+
 def group_name(group, region, channel):
     """The normalization group of the tuning objective: 'model' (no normalization), fakeD and qq per region and
     channel, fakeTracks per channel (one joint e + mu fit has the groups of both channels)."""

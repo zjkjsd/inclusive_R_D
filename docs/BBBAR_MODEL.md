@@ -1038,7 +1038,8 @@ the toys (section 5.5).
   p^kt exp(−β m_X²) / ⟨...⟩_cell on the same cells, m_X² = m_B² + m_D² − 2 m_B E_D (E_D from p\*_D) the mass of the
   system X recoiling against the D in B → D X, with the B taken at rest in the CMS (m_B = 5.2795, m_D = 1.86966 GeV;
   the B motion, ≈ 0.34 GeV, smears this mildly and is neglected). kt = threshold (phase-space edge) power, β > 0 = a
-  lighter X than PYTHIA (fast D enhanced); kt = β = 0: none; used with `--pd-form mx`. Coded as exp(kt ln p −
+  lighter X than PYTHIA (fast D enhanced); kt = β = 0: none; used with `--pd-form mx`, the default since 2026-12-10 (B4-mx-nominal); systematic bins − mx:
+  `BBBAR_FIT.md`, 7.3. Coded as exp(kt ln p −
   β (m_X² − m_X²(0))): the constant cancels in the normalization. Since m_X² is linear in E_D, it is the power form
   with E_D in place of p and a physical meaning for the sign.
 - **Fit normalizations** (fakeD free per region and channel, continuum and fakeTracks with priors): `BBBAR_FIT.md`.
