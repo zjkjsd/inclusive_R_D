@@ -308,6 +308,42 @@ def build_cr_objective(samples, edges, priors, W, regions=CR_REGIONS, fit_model=
                         fitted=fitted, no_prior=no_prior, start_over=start_over)
 
 
+def tuning_settings(tuning):
+    """The settings of a tuning JSON of scripts/5_BBbkg_tuning.py (path or dict) that the M5 propagation
+    (5b_BBbkg_c_propagation.py) must share with it (5b-align, user 2026-12-10): fit model, regions, channels, runs,
+    joint channels, alpha, no_prior, the continuum priors {(region, channel): entry}, the control-region edges
+    {channel: {(region, kind, suffix): edges}} from its binning, and the fitted parameters = its free parameters but
+    nu_nonres (held at its boundary in M5, section 9.2), in the order of bbbar_model.PARAMETERS and then the Norms."""
+    doc = json.load(open(tuning)) if isinstance(tuning, str) else tuning
+    cfg, binning, par = doc['config'], doc['binning'], doc['parameters']
+    fit_model, regions, channels = cfg['fit_model'], tuple(cfg['regions']), list(cfg['channels'])
+    edges = {}
+    for ch in channels:
+        edges[ch] = {}
+        for region in regions:
+            for kind, _ in D_INTERVALS:
+                for suffix, axes, _, _ in fit_model_axes(fit_model):
+                    name = term_name(region, kind, ch, suffix)
+                    if name not in binning:
+                        raise ValueError(f'tuning_settings: the tuning has no binning for term {name}')
+                    e = binning[name]
+                    if len(e) != len(axes):
+                        raise ValueError(f'tuning_settings: term {name} has {len(e)} axes, fit model {fit_model} '
+                                         f'{len(axes)}')
+                    edges[ch][(region, kind, suffix)] = tuple(np.asarray(x, dtype=float) for x in e)
+    physics = [n for n in bm.PARAMETERS if n in par and n != 'nu_nonres']
+    norms = [n for n in par if n not in bm.PARAMETERS]
+    priors = {}
+    for k, v in cfg.get('continuum_priors', {}).items():
+        r, c = k.split('|')
+        priors[(r, c)] = v
+    return dict(fit_model=fit_model, regions=regions, channels=channels, runs=list(cfg.get('runs') or []),
+                joint_channels=bool(cfg.get('joint_channels', True)),
+                alpha=float(cfg['alpha']) if cfg.get('alpha') is not None else 1.0,
+                no_prior=tuple(cfg.get('no_prior') or ()), priors=priors, cr_edges=edges,
+                fitted=physics + norms, pd_form=cfg.get('pd_form'), fixed=list(cfg.get('fixed') or []))
+
+
 def build_sr_objective(sr_samples, edges, tune, W):
     """The SR terms of the channels in sr_samples ({channel: {component: DataFrame}}; D_M window and sidebands):
     the model on comb + hadB only (bbbar_model.sr_sides), the rest fixed; no MC-statistics term (only nu and the

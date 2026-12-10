@@ -698,3 +698,69 @@ def test_pd_form_systematic():
             assert msg in str(err), err
         else:
             raise AssertionError(msg)
+
+
+def test_5b_follows_tuning():
+    """5b-align (user 2026-12-10): with the nominal tuning JSON, the M5 propagation (5b_BBbkg_c_propagation.py)
+    linearizes the tuning's objective: its fit model (3D), control-region binning, continuum priors and free
+    parameters (the mx p*_D parameters included, nu_nonres held); mismatches stop."""
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    data = _data(s)
+    with tempfile.TemporaryDirectory() as d:
+        doc = tun.run(s, data, PRIORS, 'al', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d,
+                      plot_dir=d, model_table=tf.ctx()['mt'], plots=False)[0]
+    assert doc['config']['pd_form'] == 'mx'
+    ts = bio.tuning_settings(doc)
+    assert ts['fit_model'] == 'kinematic-3d' and 'pd_kt' in ts['fitted'] and 'pd_beta' in ts['fitted']
+    assert 'nu_nonres' not in ts['fitted'] and set(ts['fitted']) == set(doc['parameters']) - {'nu_nonres'}
+    # SR samples with the 3D columns (the SR itself stays on the SR variables)
+    for ch, seed in (('e', 43), ('mu', 44)):
+        sr = tf._cr_samples(None, 'SR', seed, n_comb=1500, n_hadb=400)
+        for df in sr.values():
+            rng = np.random.default_rng(len(df) + 1)
+            pdl = np.clip(df[bio.PDL].to_numpy(dtype=float), 0.5, 4.0)
+            df[bio.PD3] = np.clip(rng.uniform(0.02, 0.6, len(df)) * pdl, 0.0, 2.4)
+            df[bio.PL3] = np.clip(pdl - df[bio.PD3], 0.25, 2.45)
+            df[bio.COS3] = np.clip(rng.normal(0.1, 0.6, len(df)), -1, 1)
+        s[ch]['SR'] = sr
+    spec = importlib.util.spec_from_file_location('drv5b', os.path.join(ROOT, 'scripts', '5b_BBbkg_c_propagation.py'))
+    drv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(drv)
+    old_min, bio.SR_MIN_MC = bio.SR_MIN_MC, 2
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            prop, nps, summ = drv.run_pipeline(s, 'al', validate=1, model_table=tf.ctx()['mt'], out_dir=d,
+                                               tuning=doc)
+            np_doc = json.load(open(os.path.join(d, 'bbbar_c_nps_al.json')))
+        st = prop['setups'][0]
+        assert st['channel'] == 'e+mu' and st['fitted'] == ts['fitted']
+        sig = dict(zip(st['fitted'], np.sqrt(np.diag(st['C']))))
+        assert np.isfinite(sig['pd_kt']) and np.isfinite(sig['pd_beta'])
+        cfg = np_doc['meta']['config']
+        assert cfg['fit_model'] == 'kinematic-3d' and cfg['pd_form'] == 'mx'
+        for ch in ('e', 'mu'):
+            for r in bio.CR_REGIONS:
+                for k in ('win', 'sb'):
+                    assert cfg['binning'][ch][f'{r}_{k}'] == doc['binning'][f'{r}_{k}_{ch}']
+            assert len(cfg['binning'][ch]['SR_win']) == 2                     # SR on MissM2 x p_D_l
+        par = {p['name'] for p in np_doc['par_nps']} if np_doc['par_nps'] and 'name' in np_doc['par_nps'][0] else None
+        assert len(np_doc['par_nps']) >= 1, par
+        assert (summ['parameter_block_pct'] > 0).all()
+        # mismatches
+        for kw, msg in ((dict(separate_channels=True), 'separate_channels'),):
+            try:
+                drv.run_pipeline(s, 'x', model_table=tf.ctx()['mt'], tuning=doc, **kw)
+            except ValueError as err:
+                assert msg in str(err), err
+            else:
+                raise AssertionError(msg)
+        bad = dict(doc, config=dict(doc['config'], channels=['e']))
+        try:
+            drv.run_pipeline(s, 'x', model_table=tf.ctx()['mt'], tuning=bad)
+        except (ValueError, KeyError) as err:
+            assert 'channel' in str(err) or 'mu' in str(err), err
+        else:
+            raise AssertionError('a tuning without the mu channel was accepted')
+    finally:
+        bio.SR_MIN_MC = old_min

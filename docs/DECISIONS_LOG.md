@@ -356,6 +356,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-mx-nominal | the physics form mx (p^kt exp(−β m_X²), with a free) is the nominal p\*_D correction; the free bins give its systematic (bins − mx) | AGREED 2026-12-10 | user 2026-12-10 | 8 Tuning fit |
 | B4-mx-default | mx is the default `--pd-form`; the bins − mx systematic: `<tag>_pdform_syst.csv` (CR) and `bbbar_model.pd_form_shift` (per candidate, one SR nuisance `bbbar_pd_form`) | DONE 2026-12-10 | user 2026-12-10 | 8 Tuning fit |
 | SKELETON | validation checks and tests (toys, WC-tight, profile scans, cross-predictions) deferred; finish the skeleton of steps B5-B10 end to end first | AGREED 2026-12-10 | user 2026-12-10 | 0 Plan |
+| 5b-align | the M5 propagation takes fit model, regions, channels, runs, CR binning, continuum priors and fitted parameters (kt, β included; ν_nonres held) from the nominal tuning JSON (`--tuning`) | AGREED and DONE 2026-12-10 | user 2026-12-10 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2045,6 +2046,21 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### 5b-align: the M5 propagation follows the nominal tuning (AGREED and DONE, user 2026-12-10)
+**Context/facts.** Skeleton step 1 (SKELETON). 5b linearized the old setup (kinematic-2d, Part A's binning,
+`DEFAULT_FITTED` without p\*_D parameters, continuum priors read again from the 5a file), while the nominal tuning is
+3D with mx. **Decision.** Take the settings from the tuning JSON so the two cannot drift apart (user: go ahead).
+**Done.** `bbbar_io.tuning_settings(tuning)`: fit model, regions, channels, runs, joint channels, alpha, no_prior,
+continuum priors, CR edges from `binning` (checked: one entry per term, axes = fit model), fitted = the tuning's free
+parameters but ν_nonres (order: `PARAMETERS`, then the Norms). `5b_BBbkg_c_propagation.py`: `--tuning` required;
+`--channels`, `--runs`, `--priors`, `--continuum-placeholder` removed (from the tuning); default tag = tuning tag;
+`run_pipeline(..., tuning=)` builds the CR objective with those settings, keeps the SR on Part A's binning, stops on a
+missing channel or a joint/separate mismatch; the output config records tuning file, fit model, p\*_D form, the
+tuning's fixed list. Linearization point unchanged (start values; tuned point at B8). Without a tuning the old
+defaults stay (tests). **Tests.** `test_5b_follows_tuning` (3D mx tuning → 5b: same fitted list with kt, β, same CR
+edges, SR 2D, parameter NPs, validation refit, mismatches stop). **Now in:** BBBAR_FIT.md, 7.3, 9.2;
+scripts/README.md.
 
 ### SKELETON: skeleton first, checks later (AGREED, user 2026-12-10)
 **Context.** After B4-mx-default I mentioned toys and the WC-tight check against degeneracies. User (2026-12-10):

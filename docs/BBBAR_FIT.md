@@ -498,8 +498,8 @@ N₂, ... to the form is included):
   fit model, regions, channels, runs, D_M intervals, MC scale or binning, or with the same form. One nuisance
   `bbbar_pd_form` (`PD_FORM_NP`), linear and symmetric as the M5 NPs: templates base × (w_nom ± dw), histosys +
   normsys, +1σ = bins.
-- Not yet in the M5 propagation (`5b_BBbkg_c_propagation.py`): it fits `DEFAULT_FITTED`, which has no p\*_D
-  parameter (open point, 2026-12-10).
+- The M5 propagation follows the nominal tuning (section 9.2, 5b-align): with an mx tuning it fits kt and β, so
+  their uncertainty is in the parameter NPs; the form choice itself is only in `bbbar_pd_form`.
 
 ## 8. Uncertainty of the c: the source model (4.1 b3, 4.2, M4; DONE 2026-12-02)
 
@@ -625,8 +625,17 @@ boundary; SR objective with the same fitted list and no MC-statistics term (`bui
 
 B = truth shift of the parameters per source: a source can move the "true" value of a parameter because the r_s
 prior center depends on measured BFs (only the r_s row; section 9.4). Joint e + μ: one setup (`e+mu`),
-22 fitted parameters (13 − ν_nonres + 10 normalizations). Options were (b) a frozen reference configuration in
-M5 only, (c) region totals only.
+22 fitted parameters (13 − ν_nonres + 10 normalizations) in the 2026-12-04 run. Options were (b) a frozen reference
+configuration in M5 only, (c) region totals only.
+
+**Settings from the nominal tuning** (5b-align, AGREED and DONE 2026-12-10): `5b_BBbkg_c_propagation.py --tuning
+BBbkg_weights/bbbar_tuning_<tag>.json` takes from that JSON (`bbbar_io.tuning_settings`) the fit model, regions,
+channels, runs, joint or separate channels, the control-region binning (the same edges, so the same bins), the
+continuum priors, no_prior and the fitted parameters = the tuning's free parameters but ν_nonres (held at its
+boundary). With the nominal mx 3D tuning: 24 fitted (13 − ν_nonres + kt, β + 10 normalizations). The SR keeps
+Part A's binning on MissM2 × p_D_l. The output config records the tuning file, fit model and p\*_D form; the
+default tag is the tuning tag. The linearization point stays the start values (kt = β = 0; at the tuned point at
+B8). Without a tuning (tests only) the old defaults stay.
 
 ### 9.3 Shape and yield (M5.2 a)
 

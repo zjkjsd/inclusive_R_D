@@ -6,7 +6,11 @@ M6.3: one joint e + mu tuning).
 Run by the analyst on the ntuples (Belle II rule: data and MC are not passed to agents):
 
     python3 scripts/5a_continuum_priors.py                      # once per region cut (stored, reused)
-    python3 scripts/5b_BBbkg_c_propagation.py --channels e mu --runs run1 run2 --validate 3
+    python3 scripts/5b_BBbkg_c_propagation.py --tuning BBbkg_weights/bbbar_tuning_<tag>.json --validate 3
+
+The settings (fit model, regions, channels, runs, control-region binning, continuum priors, free parameters but
+nu_nonres) come from the nominal tuning JSON (5b-align, 2026-12-10), so the propagation linearizes the objective
+the tuning fitted.
 
 Steps (loading and objectives in scripts/tools/bbbar_io.py, shared with the tuning scripts/5_BBbkg_tuning.py):
   1. loads CC-comb, WC-comb and the SR (MC only) per channel, as the plotting notebooks do; PID corrections in every
@@ -45,23 +49,53 @@ def joint_label(channels):
 
 
 def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra_config=None, edges=None,
-                 priors=None, open_samples=None, separate_channels=False):
+                 priors=None, open_samples=None, separate_channels=False, tuning=None):
     """Steps 2-5 on classified samples {channel: {region: {component: DataFrame}}} (with BASE_COL, D_M and the fit
     variables). edges: {channel: {(region, 'win'|'sb', ''): edges}}; default: Part A's rule on open_samples
     {channel: {region: DataFrame}} or, without them, on the samples themselves. priors: {(region, channel):
     {'n', 'delta', ...}}; default a placeholder width 0.15. One joint setup over all channels (M6.3), or one per
-    channel with separate_channels. Separate from the loading so that it is tested."""
+    channel with separate_channels. Separate from the loading so that it is tested.
+    tuning: the nominal tuning JSON of 5_BBbkg_tuning.py (path or dict; 5b-align, 2026-12-10): its fit model,
+    regions, control-region binning, continuum priors, no_prior and free parameters (but nu_nonres) are used, so the
+    propagation linearizes the same objective as the tuning; without it the old defaults (kinematic-2d, Part A's
+    binning, DEFAULT_FITTED) stay (tests)."""
     bio.check_other_tdtl(samples)
     model_table = model_table or bm.ModelTable()
     W = bm.ModelWeights(model_table)
     model = bt.SourceModel(None, None, model_table, components_json=bt.COMMON_JSON)
-    e_all = edges or bio.all_edges(samples, open_samples)
-    pr = priors or {(r, ch): dict(n=0.15, delta=0.0, placeholder=True) for r in bio.CR_REGIONS for ch in samples}
+    ts = None
+    if tuning is not None:
+        ts = bio.tuning_settings(tuning)
+        missing = set(samples) - set(ts['channels'])
+        if missing:
+            raise ValueError(f'the tuning has no channel {sorted(missing)} (its channels: {ts["channels"]})')
+        if ts['joint_channels'] == bool(separate_channels):
+            raise ValueError('separate_channels does not match the tuning (joint_channels '
+                             f'{ts["joint_channels"]})')
+        e_all = {ch: dict(ts['cr_edges'][ch]) for ch in samples}
+        sr_e = (edges or bio.all_edges(samples, open_samples, regions=('SR',)))
+        for ch in samples:
+            e_all[ch].update({k: v for k, v in sr_e.get(ch, {}).items() if k[0] == 'SR'})
+        pr = ts['priors']
+        regions, fit_model, alpha = ts['regions'], ts['fit_model'], ts['alpha']
+    else:
+        e_all = edges or bio.all_edges(samples, open_samples)
+        pr = priors or {(r, ch): dict(n=0.15, delta=0.0, placeholder=True) for r in bio.CR_REGIONS for ch in samples}
+        regions, fit_model, alpha = bio.CR_REGIONS, 'kinematic-2d', 1.0
     groups = [[ch] for ch in samples] if separate_channels else [list(samples)]
     setups = []
     for chs in groups:
         sub = {ch: samples[ch] for ch in chs}
-        tune = bio.build_cr_objective(sub, e_all, pr, W)
+        if ts is None:
+            tune = bio.build_cr_objective(sub, e_all, pr, W)
+        else:
+            tune = bio.build_cr_objective(sub, e_all, pr, W, regions=regions, fit_model=fit_model, alpha=alpha,
+                                          no_prior=ts['no_prior'])
+            names = set(bm.PARAMETERS) | {nm.name for nm in tune.norms}
+            tune.fitted = [n for n in ts['fitted'] if n in names]
+            unknown = [n for n in ts['fitted'] if n not in names]
+            if unknown and not separate_channels:
+                raise ValueError(f'the tuning fitted parameters this objective does not have: {unknown}')
         sr, masks = bio.build_sr_objective({ch: samples[ch]['SR'] for ch in chs}, e_all, tune, W)
         setups.append(dict(channel=joint_label(chs), tune=tune, sr=sr, sr_mask=masks))
         print(f'  {joint_label(chs)}: tuning bins in the fit {[int(m.sum()) for m in tune.mask.values()]}; SR bins '
@@ -74,11 +108,16 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
     out_csv = out_json.replace('.json', '_yields.csv')
     binning = {ch: {f'{r}_{k}{x}': [np.asarray(v).tolist() for v in e] for (r, k, x), e in es.items()}
                for ch, es in e_all.items()}
+    tinfo = {}
+    if ts is not None:
+        tinfo = dict(tuning=tuning if isinstance(tuning, str) else '(dict)', fit_model=fit_model,
+                     pd_form=ts['pd_form'], tuning_fixed=ts['fixed'])
     config = dict(channels=list(samples), setups=[st['channel'] for st in setups],
-                  joint_channels=not separate_channels, tuning_regions=list(bio.CR_REGIONS),
+                  joint_channels=not separate_channels, tuning_regions=list(regions),
                   variables=list(bio.VARIABLES), binning=binning,
-                  binning_rule='Part A auto_cr_bins (quantiles 0.1-99.9 %, steps 0.5 / 0.1, 20 x 20, overflow '
-                               'folded), open-cut BCS candidates',
+                  binning_rule=('control regions: the tuning JSON binning; SR: ' if ts is not None else '') +
+                               'Part A auto_cr_bins (quantiles 0.1-99.9 %, steps 0.5 / 0.1, 20 x 20, overflow '
+                               'folded), open-cut BCS candidates', **tinfo,
                   d_window=bio.D_WINDOW, d_sidebands=bio.D_SIDEBANDS, sr_min_expected=bio.SR_MIN_MC,
                   fitted=list(setups[0]['tune'].fitted) if setups else [], mc_scale=bio.MC_SCALE,
                   mc_statistics='Barlow-Beeston-lite', fake_tracks_width=bio.FAKE_TRACKS_WIDTH,
@@ -141,24 +180,28 @@ def load_all(args, model_table, with_data=False):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--channels', nargs='+', default=['e', 'mu'])
-    ap.add_argument('--runs', nargs='+', default=['run1', 'run2'])
+    ap.add_argument('--tuning', required=True,
+                    help='the nominal tuning JSON of 5_BBbkg_tuning.py (BBbkg_weights/bbbar_tuning_<tag>.json): '
+                         'fit model, regions, channels, runs, control-region binning, continuum priors and free '
+                         'parameters are taken from it (5b-align)')
     ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
     ap.add_argument('--wc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_{run}_deimos_1')
-    ap.add_argument('--priors', default=bio.PRIORS_JSON, help='continuum priors of 5a_continuum_priors.py')
-    ap.add_argument('--continuum-placeholder', type=float, default=None,
-                    help='use this width where no stored continuum prior matches the cut (otherwise stop)')
     ap.add_argument('--no-data-binning', action='store_true', help='automatic binning from MC only')
-    ap.add_argument('--separate-channels', action='store_true', help='one tuning per channel (cross-check, M6.3)')
-    ap.add_argument('--tag', default=None, help='default kinematic-2d_CC+WC_<runs>[_sep]')
+    ap.add_argument('--tag', default=None, help='default: the tuning tag (bbbar_tuning_<tag>.json)')
     ap.add_argument('--validate', type=int, default=3, help='full nonlinear refits per setup (0: none)')
     args = ap.parse_args(argv)
-    tag = args.tag or f'kinematic-2d_CC+WC_{"+".join(args.runs)}{"_sep" if args.separate_channels else ""}'
+    ts = bio.tuning_settings(args.tuning)
+    args.channels, args.runs, args.regions = ts['channels'], ts['runs'], ts['regions']
+    args.separate_channels = not ts['joint_channels']
+    base = os.path.basename(args.tuning)
+    tag = args.tag or (base[len('bbbar_tuning_'):-len('.json')] if base.startswith('bbbar_tuning_') else
+                       os.path.splitext(base)[0])
+    print(f'tuning {args.tuning}: fit model {ts["fit_model"]}, p*_D form {ts["pd_form"]}, regions {ts["regions"]}, '
+          f'channels {ts["channels"]}, runs {ts["runs"]}, {len(ts["fitted"])} fitted (nu_nonres held)')
     model_table = bm.ModelTable()
     samples, opens, _, util = load_all(args, model_table)
-    priors = bio.read_continuum_priors(args.priors, util, args.channels, placeholder=args.continuum_placeholder)
     run_pipeline(samples, tag, args.validate, model_table, extra_config=dict(runs=args.runs),
-                 priors=priors, open_samples=opens, separate_channels=args.separate_channels)
+                 open_samples=opens, separate_channels=args.separate_channels, tuning=args.tuning)
 
 
 if __name__ == '__main__':
