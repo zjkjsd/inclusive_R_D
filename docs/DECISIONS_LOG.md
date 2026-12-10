@@ -355,6 +355,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-run4 | physics form mx: deviance −460 (+2), between power (−438) and bins (−514, +7); kt 0.80 ± 0.08, β 0.164 ± 0.013 GeV⁻²; a still needed (fixing a = 0 costs +34.7) | finding; checked 2026-12-10 | analyst 2026-12-10 (de8e944) | 8 Tuning fit |
 | B4-mx-nominal | the physics form mx (p^kt exp(−β m_X²), with a free) is the nominal p\*_D correction; the free bins give its systematic (bins − mx) | AGREED 2026-12-10 | user 2026-12-10 | 8 Tuning fit |
 | B4-mx-default | mx is the default `--pd-form`; the bins − mx systematic: `<tag>_pdform_syst.csv` (CR) and `bbbar_model.pd_form_shift` (per candidate, one SR nuisance `bbbar_pd_form`) | DONE 2026-12-10 | user 2026-12-10 | 8 Tuning fit |
+| SKELETON | validation checks and tests (toys, WC-tight, profile scans, cross-predictions) deferred; finish the skeleton of steps B5-B10 end to end first | AGREED 2026-12-10 | user 2026-12-10 | 0 Plan |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2044,6 +2045,12 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### SKELETON: skeleton first, checks later (AGREED, user 2026-12-10)
+**Context.** After B4-mx-default I mentioned toys and the WC-tight check against degeneracies. User (2026-12-10):
+reserve the checks and tests for later; finish the skeleton of the work first. **Decision.** Deferred: Poisson toys,
+profile scans of θ and the gap nuisances, cross-predictions, the validation ladder, B9 as a pass/fail test. Next: a
+complete chain from the tuning to the SR templates with provisional settings, each step kept simple and replaceable.
 
 ### B4-mx-default: mx as default and the bins − mx systematic (DONE, user 2026-12-10)
 **Context.** B4-mx-nominal. User (2026-12-10): make mx the default and implement the bins − mx systematic; asked

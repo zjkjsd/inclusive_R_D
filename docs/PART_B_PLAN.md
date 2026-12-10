@@ -395,6 +395,8 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
 
 *Context.* The plan of 2026-12-04 (AGREED, each point with the user's agreement; `DECISIONS_LOG.md`, M6-plan2; `BBBAR_FIT.md`, section 11.5).
 
+0. **Skeleton first** (AGREED 2026-12-10, SKELETON): the chain tuning → propagation → SR templates end to end with
+   provisional settings; checks (toys, scans, cross-predictions, ladder, WC-tight pass/fail) deferred.
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`: DONE 2026-12-05, checked 2026-12-06 (usable;
    `BBBAR_FIT.md`, section 11.6).
 2. In parallel: **B3** with the diagnostics script (designed 2026-12-06; coded and tested here, then run by the
