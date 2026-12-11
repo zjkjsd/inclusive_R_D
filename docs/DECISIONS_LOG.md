@@ -357,6 +357,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | B4-mx-default | mx is the default `--pd-form`; the bins − mx systematic: `<tag>_pdform_syst.csv` (CR) and `bbbar_model.pd_form_shift` (per candidate, one SR nuisance `bbbar_pd_form`) | DONE 2026-12-10 | user 2026-12-10 | 8 Tuning fit |
 | SKELETON | validation checks and tests (toys, WC-tight, profile scans, cross-predictions) deferred; finish the skeleton of steps B5-B10 end to end first | AGREED 2026-12-10 | user 2026-12-10 | 0 Plan |
 | 5b-align | the M5 propagation takes fit model, regions, channels, runs, CR binning, continuum priors and fitted parameters (kt, β included; ν_nonres held) from the nominal tuning JSON (`--tuning`) | AGREED and DONE 2026-12-10 | user 2026-12-10 | 8 Tuning fit |
+| 5b-run-mx | nominal mx + bins run and 5b on it: tuning reproduces B4-run4; 5b fits 24 (kt, β included), 20 c eigen-NPs (97.3 %), validation within 1.5 %; SR yield σ c 1.0-1.5 %, parameters 0.7-1.1 %; bins − mx in the CR: ±0.2-0.3 % per term, −5 to −8 % at p\*_D < 0.2 GeV | finding; checked 2026-12-11 | analyst 2026-12-11 (2616fa9) | 8 Tuning fit |
+| sr-templates | skeleton step 2: `7_BBbkg_sr_templates.py` writes the SR comb + hadB templates (tuned nominal, one Δ per 5b NP, `bbbar_pd_form`, remainder normsys) in the SR fit binning, and pyhf sample dicts | DONE 2026-12-11 | user 2026-12-10 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2046,6 +2048,36 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### sr-templates: the SR templates with the BBbar NPs (DONE, user 2026-12-10/11)
+**Context.** Skeleton step 2 (SKELETON; user: go ahead). The SR fit needs comb + hadB templates after the tuning and
+one variation per BBbar nuisance; the M5 convention (BBBAR_FIT.md, 9.3) gives per candidate dw at the 5b
+linearization point. **Choices made (provisional, raised in the report).** (1) The 5b NPs act relative to the 5b
+linearization weight: Δ = base × w_t × dw / w₀ (w_t tuned, w₀ at the start values), since the nominal is now the
+tuned weight while dw is linear at θ₀; at B8 (relinearized at the tuned point) w₀ = w_t and this equals the
+documented base × (w ± dw). (2) Binning and histogramming as the SR fit code (`fitting.create_templates_new`:
+np.histogram2d, no overflow folding, `MM2_bins_sr` × `p_D_l_bins_sr` in the window, the `_sb` edges in the
+sidebands). (3) Outputs as npz + JSON + summary CSV; up/down not stored (symmetric). **Done.**
+`scripts/tools/bbbar_templates.py` (`build_templates`, `check_inputs`, `write_templates`, `read_templates`,
+`pyhf_samples`), driver `scripts/7_BBbkg_sr_templates.py` (`--tuning`, `--alternative`, `--nps`; channels and runs
+from the tuning; SR MC only). **Tests.** `test_sr_templates` (nominal, p\*_D-form Δ and one parameter NP by hand,
+files, summary size, input refusals, a valid pyhf workspace when pyhf is installed). **Now in:** BBBAR_FIT.md, 7.4;
+scripts/README.md.
+
+### 5b-run-mx: the nominal run and the propagation on it (finding, checked 2026-12-11)
+**Runs.** Analyst 2026-12-11 (2616fa9): `5_BBbkg_tuning.py --fit-model kinematic-3d --pd-form mx bins --tag
+kinematic-3d_CC+WC_run1+run2_nominal`; `5b_BBbkg_c_propagation.py --tuning .._nominal_mx.json --validate 3`.
+**Tuning.** mx 2058.1 (25 free), bins 2004.8 (30): both valid, usable, closure passed, the same as B4-run4 (on
+limits k_etapipi, nu_nonres). **p\*_D form systematic (CR, bins − mx):** per term ±0.15-0.26 % (the normalizations
+absorb the yield); by p\*_D bin in the window −5.4 to −7.9 % at 0-0.2 GeV, −3.2 to −4.6 % at 0.2-0.4, +1.4 to
++3.4 % at 0.4-0.6, within ±2.2 % above. **5b.** Config fit model kinematic-3d, form mx, the tuning file recorded;
+24 fitted (13 − ν_nonres + kt, β + 10 normalizations); 20 c eigen-NPs (cap binds), 97.32 % of the whitened
+variance (2026-12-04: 97.78 %), 10 named, 24 parameter NPs; remainder 0.019 % (win e), 0.042 % (win μ), 0.25 %
+(sb e), 0.35 % (sb μ). Validation (3 sources): refit − linear ≤ 1.5 % of the parameter shift, SR miss ≤ 1.3 %.
+SR comb + hadB yield σ (quadrature, from `_yields.csv`): c eigen 1.01 / 1.34 % (win e / μ), 1.03 / 1.49 % (sb);
+named 0.34 / 0.37 %; parameter block 0.74 / 0.88 % (win), 0.91 / 1.14 % (sb). **Raised.** σ(kt) at the
+linearization point is 0.026, against 0.084 from the data fit (σ(β) 0.016 vs 0.013): the 5b point is kt = β = 0
+on Asimov MC, where the factor is flat; the B8 relinearization at the tuned point is needed for the right size.
 
 ### 5b-align: the M5 propagation follows the nominal tuning (AGREED and DONE, user 2026-12-10)
 **Context/facts.** Skeleton step 1 (SKELETON). 5b linearized the old setup (kinematic-2d, Part A's binning,

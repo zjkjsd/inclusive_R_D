@@ -764,3 +764,98 @@ def test_5b_follows_tuning():
             raise AssertionError('a tuning without the mu channel was accepted')
     finally:
         bio.SR_MIN_MC = old_min
+
+
+def test_sr_templates():
+    """sr-templates (skeleton step 2, 2026-12-11): from the nominal (mx) and alternative (bins) tunings and the 5b NP
+    JSON, 7_BBbkg_sr_templates.py writes the SR comb + hadB templates: nominal = base x tuned weight, the p*_D form
+    delta = base x (w_bins - w_mx), the 5b NP deltas = base x w_t x dw / w_0; files and summary complete; pyhf sample
+    dicts give a valid workspace; inputs that do not belong together stop."""
+    import types
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    data = _data(s)
+    sr = {}
+    for ch, seed in (('e', 43), ('mu', 44)):
+        sr[ch] = tf._cr_samples(None, 'SR', seed, n_comb=3000, n_hadb=800)
+        for df in sr[ch].values():
+            df['D_M'] = np.random.default_rng(len(df)).uniform(1.80, 1.95, len(df))   # window and sidebands
+    util = types.SimpleNamespace(MM2_bins_sr=np.linspace(-2.5, 10, 11), p_D_l_bins_sr=np.linspace(0.4, 4.8, 9),
+                                 MM2_bins_sb=np.linspace(-2.5, 10, 6), p_D_l_bins_sb=np.linspace(0.4, 4.8, 5))
+    spec = importlib.util.spec_from_file_location('drv5b', os.path.join(ROOT, 'scripts', '5b_BBbkg_c_propagation.py'))
+    drv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(drv)
+    spec = importlib.util.spec_from_file_location('s7', os.path.join(ROOT, 'scripts', '7_BBbkg_sr_templates.py'))
+    s7 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s7)
+    import bbbar_templates as btp
+    import bbbar_toys as bt
+    mt = tf.ctx()['mt']
+    old_min, bio.SR_MIN_MC = bio.SR_MIN_MC, 2
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            nom, alt = tun.run(s, data, PRIORS, 'tp', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d,
+                               plot_dir=d, model_table=mt, plots=False, pd_form=['mx', 'bins'])
+            s5 = {ch: dict(s[ch], SR=sr[ch]) for ch in s}
+            drv.run_pipeline(s5, 'tp_mx', validate=0, model_table=mt, out_dir=d, tuning=nom)
+            nps = os.path.join(d, 'bbbar_c_nps_tp_mx.json')
+            arrays, info, summ = s7.run(sr, nom, alt, nps, util, 'tp_mx', out_dir=d, model_table=mt)
+            arr2, info2 = btp.read_templates(os.path.join(d, 'bbbar_sr_templates_tp_mx'))
+            csv = pd.read_csv(os.path.join(d, 'bbbar_sr_templates_tp_mx_summary.csv'))
+            npdoc = bt.load_np_outputs(nps, bt.SourceModel(None, None, mt, components_json=bt.COMMON_JSON))
+            for bad, msg in ((dict(nom, config=dict(nom['config'], pd_form='bins')), 'not mx'),
+                             (dict(alt, config=dict(alt['config'], pd_form='mx')), 'same p*_D form')):
+                try:
+                    s7.run(sr, bad, alt if msg == 'not mx' else bad, nps, util, 'bad', out_dir=d, model_table=mt)
+                except ValueError as err:
+                    assert msg in str(err) or 'fit model' in str(err), err
+                else:
+                    raise AssertionError(msg)
+    finally:
+        bio.SR_MIN_MC = old_min
+    source = bt.SourceModel(None, None, mt, components_json=bt.COMMON_JSON)
+    assert set(arr2) == set(arrays) and info2['nps'] == info['nps'] and bm.PD_FORM_NP in info['nps']
+    n_np = len(info['nps'])
+    assert len(csv) == len(summ) and len(summ) == 2 * 2 * 2 * n_np          # channels x intervals x components x NPs
+    W = bm.ModelWeights(mt)
+    edges = btp.sr_binning(util)
+    for ch in ('e', 'mu'):
+        for kind, cut in btp.SR_CUTS.items():
+            term = bio.term_name('SR', kind, ch)
+            assert info['terms'][term]['edges'][0] == edges[kind][0].tolist()
+            for comp in btp.COMPONENTS:
+                key = f'{term}|{comp}'
+                sub = {comp: sr[ch][comp].query(cut).copy()}
+                bm.tuned_weights(sub, nom, 'SR', ch, model=mt, column='wn')
+                bm.tuned_weights(sub, alt, 'SR', ch, model=mt, column='wa')
+                x = sub[comp]
+                base = x[bio.BASE_COL].to_numpy()
+                h = lambda w: np.histogram2d(x['B0_recMissM2'], x['p_D_l'], bins=edges[kind], weights=w)[0]
+                assert np.allclose(arrays[f'{key}|nominal'], h(base * x['wn']), rtol=1e-12, atol=1e-9)
+                assert arrays[f'{key}|nominal'].shape == (len(edges[kind][0]) - 1, len(edges[kind][1]) - 1)
+                assert np.allclose(arrays[f'{key}|delta|{bm.PD_FORM_NP}'], h(base * (x['wa'] - x['wn'])), atol=1e-9)
+                # one parameter NP by hand
+                st = npdoc['setups'][0]
+                pn = npdoc['par_nps'][0]['name']
+                f = bt.event_factors(x, comp, st['channel'], npdoc, source, W)
+                w0 = W.event_weight(x, st['theta0'], sides=bm.sr_sides(comp))
+                ref = h(base * x['wn'] / w0 * f[f'dw_{pn}'])
+                assert np.allclose(arrays[f'{key}|delta|{pn}'], ref, atol=1e-9)
+    # pyhf (if installed): the samples of every term in one valid workspace (a toy signal for the POI)
+    try:
+        import pyhf
+    except ImportError:
+        return
+    chans, obs = [], []
+    for term in info['terms']:
+        smp = btp.pyhf_samples(arrays, info, term, min_rel=1e-6)
+        tot = np.sum([x['data'] for x in smp], axis=0)
+        smp.append(dict(name='signal', data=(0.1 * tot + 1).tolist(),
+                        modifiers=[dict(name='mu', type='normfactor', data=None)]))
+        chans.append(dict(name=term, samples=smp))
+        obs.append(dict(name=term, data=np.round(tot + 0.1 * tot + 1).tolist()))
+    ws = pyhf.Workspace(dict(channels=chans, observations=obs, version='1.0.0',
+                             measurements=[dict(name='m', config=dict(poi='mu', parameters=[]))]))
+    model = ws.model()
+    assert bm.PD_FORM_NP in model.config.parameters and model.config.npars > 20
+    assert np.isfinite(model.logpdf(model.config.suggested_init(), ws.data(model))).all()

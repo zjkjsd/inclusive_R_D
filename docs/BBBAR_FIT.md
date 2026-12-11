@@ -501,6 +501,30 @@ N₂, ... to the form is included):
 - The M5 propagation follows the nominal tuning (section 9.2, 5b-align): with an mx tuning it fits kt and β, so
   their uncertainty is in the parameter NPs; the form choice itself is only in `bbbar_pd_form`.
 
+### 7.4 SR templates for the SR fit (sr-templates, skeleton step 2, DONE 2026-12-11)
+
+`scripts/7_BBbkg_sr_templates.py --tuning <nominal mx JSON> --alternative <bins JSON> --nps <5b NP JSON>`
+(module `scripts/tools/bbbar_templates.py`; analyst runs it; SR MC only, channels and runs from the tuning):
+- **Templates** of comb and hadB per channel and D_M interval, as the SR fit code (`fitting.create_templates_new`):
+  np.histogram2d over (MissM2, p_D_l), no overflow folding; window 1.855 < D_M < 1.885 on `MM2_bins_sr` ×
+  `p_D_l_bins_sr`, sidebands on `MM2_bins_sb` × `p_D_l_bins_sb`; arrays (n_MissM2, n_p_D_l).
+- **Nominal** = base × w_t, w_t the tuned weight (`tuned_weights`, SR); sumw2 for the staterror.
+- **Variations** (linear, symmetric: up = nominal + Δ, down = nominal − Δ):
+  - the 5b c eigen-NPs, named NPs and parameter NPs: Δ = base × w_t × dw / w₀, dw from `event_factors` at the 5b
+    linearization point θ₀ (start values) and w₀ the weight there. **Provisional** until B8 relinearizes at the
+    tuned point (then w₀ = w_t and the relative and absolute forms agree);
+  - `bbbar_pd_form`: Δ = base × (w(bins) − w(mx)) (section 7.3);
+  - the 5b remainder per SR term: one yield normsys `bbbar_c_remainder_<term>` (both components).
+- **Checks of the inputs:** the NP JSON was made from the nominal (fit model and p\*_D form), the nominal is mx, the
+  alternative another form of the same run (`pd_form_shift` checks configuration and binning), one joint setup.
+- **Outputs** `BBbkg_weights/bbbar_sr_templates_<tag>`: `.npz` (keys `<term>|<component>|nominal`, `|sumw2`,
+  `|delta|<np>`), `.json` (meta, inputs, binning, NP list, normsys), `_summary.csv` (per term, component, NP:
+  nominal yield, Δ yield, rel, shape_rel = Σ|Δ| / yield); console: yield uncertainty per block.
+- **Use:** `bbbar_templates.read_templates(base)` and `pyhf_samples(arrays, info, term, mask=None, min_rel=0)`
+  give pyhf sample dicts (data, staterror, one histosys per NP, the remainder normsys); the SR fit applies its own
+  bin mask. Tested: a valid pyhf workspace from them.
+- Not yet: replacing Part A's placeholder in the SR fit notebook (B10 item 1), weights on the other SR templates.
+
 ## 8. Uncertainty of the c: the source model (4.1 b3, 4.2, M4; DONE 2026-12-02)
 
 *Context.* The c are fixed weights in the fit, but each has an uncertainty σ_c (per line:

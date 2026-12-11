@@ -397,7 +397,8 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
 
 0. **Skeleton first** (AGREED 2026-12-10, SKELETON): the chain tuning → propagation → SR templates end to end with
    provisional settings; checks (toys, scans, cross-predictions, ladder, WC-tight pass/fail) deferred.
-   Skeleton steps: (1) 5b follows the nominal tuning (DONE 2026-12-10, 5b-align); (2) SR template export; (3) WC-tight
+   Skeleton steps: (1) 5b follows the nominal tuning (DONE 2026-12-10, 5b-align; run checked 2026-12-11,
+   5b-run-mx); (2) SR template export (DONE 2026-12-11, sr-templates; to be run by the analyst); (3) WC-tight
    plots; (4) B7 cut-scan tool; (5) provisional B5 settings in one place.
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`: DONE 2026-12-05, checked 2026-12-06 (usable;
    `BBBAR_FIT.md`, section 11.6).
