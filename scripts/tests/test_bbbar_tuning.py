@@ -1209,6 +1209,12 @@ def test_v1_toys():
             assert np.all(U[:, i] == 0), n
         else:
             assert abs(U[:, i].var() / A[i, i] - 1) < 0.1, (n, U[:, i].var(), A[i, i])
+    # the draw of a toy does not depend on an earlier toy's tilt (Cholesky factor, not an eigen basis)
+    ua = obj.toy_prior_shift(np.random.default_rng([1, 1]), at)
+    obj.recentre_prior(at, shift=obj.toy_prior_shift(np.random.default_rng([1, 0]), at))
+    ub = obj.toy_prior_shift(np.random.default_rng([1, 1]), at)
+    obj.recentre_prior(False)
+    assert max(abs(ua[n] - ub[n]) for n in ua) == 0.0
     # a drawn tilt moves the minimum of the prior alone by A^-1 u (quadratic priors: theta_qq, k_d1)
     u = obj.toy_prior_shift(np.random.default_rng(9), at)
     obj.recentre_prior(at, shift=u)

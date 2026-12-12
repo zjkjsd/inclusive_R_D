@@ -379,11 +379,19 @@ class Objective:
             g[n] = (fu - fd) / (2 * step) + 2.0 * float((shift or {}).get(n, 0.0))
         self._prior_tilt = (at, g)
 
-    def toy_prior_shift(self, rng, at=None):
+    def toy_prior_shift(self, rng, at=None, H=None):
         """{name: u} with u ~ N(0, A), A = prior_half_hessian at `at` over the fitted parameters with a finite,
-        non-zero prior curvature (free parameters and those on a hard bound get 0): for recentre_prior(shift=...)."""
+        non-zero prior curvature (free parameters and those on a hard bound get 0): for recentre_prior(shift=...).
+        u = L z with L the Cholesky factor of A (unique, so a toy's draw does not depend on rounding in A; an eigen
+        basis is not unique where priors share a curvature). H: a precomputed prior_half_hessian(at) (toys_at
+        computes it once, without a tilt)."""
         at = dict(self.theta0 if at is None else at)
-        H = self.prior_half_hessian(at)
+        if H is None:
+            tilt, self._prior_tilt = getattr(self, '_prior_tilt', None), None
+            try:
+                H = self.prior_half_hessian(at)
+            finally:
+                self._prior_tilt = tilt
         d = np.diag(H)
         idx = np.where(np.isfinite(d) & (np.abs(d) > 0))[0]
         if len(idx) and not np.isfinite(H[np.ix_(idx, idx)]).all():
@@ -391,9 +399,13 @@ class Objective:
         u = np.zeros(len(self.fitted))
         if len(idx):
             A = 0.5 * (H[np.ix_(idx, idx)] + H[np.ix_(idx, idx)].T)
-            w, V = np.linalg.eigh(A)
-            w = np.clip(w, 0.0, None)
-            u[idx] = V @ (np.sqrt(w) * rng.standard_normal(len(idx)))
+            A = np.round(A, 9)                       # finite-difference noise (1e-11) out: the same A every call
+            z = rng.standard_normal(len(idx))
+            try:
+                u[idx] = np.linalg.cholesky(A) @ z
+            except np.linalg.LinAlgError:
+                raise ValueError('toy_prior_shift: the prior curvature is not positive definite over the '
+                                 f'constrained parameters {[self.fitted[i] for i in idx]}')
         return {n: float(u[i]) for i, n in enumerate(self.fitted)}
 
     def prior(self, p):
@@ -836,12 +848,14 @@ def toys_at(obj, indices, seed=20261213, randomize_priors=True, at=None, **kw):
     objective's prior tilt is undone afterwards."""
     at = dict(obj.theta0 if at is None else at)
     nu0 = obj.nu(at)
+    obj.recentre_prior(False)
+    H = obj.prior_half_hessian(at) if randomize_priors else None
     rows = []
     try:
         for k in indices:
             rng = np.random.default_rng([int(seed), int(k)])
             data = {t: rng.poisson(np.clip(v, 0, None)).astype(float) for t, v in nu0.items()}
-            obj.recentre_prior(at, shift=obj.toy_prior_shift(rng, at) if randomize_priors else None)
+            obj.recentre_prior(at, shift=obj.toy_prior_shift(rng, at, H=H) if randomize_priors else None)
             r = minuit_fit(obj, data, start=at, **kw)
             p_fit = obj.params(np.array([r['values'][n] for n in obj.fitted]))
             dev = obj.deviance_terms(p_fit, data)

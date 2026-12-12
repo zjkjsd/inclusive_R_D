@@ -369,6 +369,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | 5b-relin-run | check of the 5b and 7 rerun at the tuned values (dbe4d20): σ(kt) 0.082 vs HESSE 0.084; 5b and template uncertainty blocks agree; yields differ 2-4 % by the template range; validation SR miss 3-7 % (was ≤ 1.5 %) because the reference refit moves 1.5 units under the prior pull; proposed: prior centres at θ₀ in the validation | AGREED and DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | template-binning | SR templates on the 5b NP file's SR edges (Part A's automatic rule, same round as the tuning), overflow folded (`--binning auto`, default); `--binning partA` keeps the fixed SR fit edges; the other SR templates must follow at B10 | AGREED and DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | ladder | validation ladder V1-V5 with pass criteria: V1 technical closure (closure, 200 toys at the tuned point, pulls ±0.2, width 0.85-1.15, 5b miss ≤ 5 %), V2 in-sample fit quality, V3 variables not in the fit, V4 cross-predictions (u = Δ/D, fail if \|Δ\| > 2σ), V5 WC-tight at B9 | AGREED 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
+| v1-toys | `10_BBbkg_toys.py`: Poisson toys of the tuning objective at the tuned point, prior measurements drawn around it (Cholesky of the prior curvature), fitted like the data; parallel jobs (toy k fixed by its index) and a merge that evaluates V1 pulls and the V2 deviance reference | DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2058,6 +2059,26 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### v1-toys: toys of the nominal tuning for V1 (DONE, user 2026-12-13)
+**Context.** User 2026-12-13: "go ahead with the toys". The existing `--toys` of script 5 throws toys at the start
+values with fixed prior centres, inside a full tuning run. **Done.** `scripts/10_BBbkg_toys.py` (analyst; MC only):
+the tuning's objective (`tuning_settings`: fit model, regions, channels, runs, CR edges, continuum priors, no_prior;
+the tuning's free parameters with nu_nonres) at the tuned point. Per toy k (`bbbar_fit.toys_at`, rng seeded with
+(20261213, k), so any split into jobs gives the same toys): data Poisson(ν(tuned)); the prior measurements drawn
+around the tuned values (`Objective.toy_prior_shift`: u ~ N(0, A), A = ½ ∇²prior, via its Cholesky factor;
+`recentre_prior(shift=u)` moves a quadratic prior's minimum by A⁻¹u; parameters on a hard bound, nu_nonres at 1,
+are not drawn; free parameters have none); fitted with `minuit_fit` from the tuned values. MC templates not
+fluctuated. Jobs `--first K --n N` write `bbbar_toys_<tag>_<first>-<last>.csv` (valid, deviance, per-term data
+deviance, value / error / pull per parameter); `--merge` checks for overlapping jobs, writes `_pulls.csv` (V1: mean
+within ±0.2, width 0.85-1.15; at/near-limit parameters flagged, not exempted), `_deviance.csv` (V2: the tuning's
+per-term data deviance against the toys, p = fraction of toys at or above it, pass p ≥ 0.01), `.json` and a US
+Letter PDF (`Notebooks/Plotting/plots/bbbar_toys/`, whitelisted). **Found while testing.** The first prior draw used
+an eigen basis of A: priors with the same curvature (the unit-width nuisances) make it non-unique, and 10⁻¹¹
+rounding changed a toy's draw by up to 1.07 depending on the previous toy, i.e. on the job split; fixed with the
+Cholesky factor (unique) and A computed once per job; the fits themselves were reproducible to the last digit.
+Test `test_v1_toys`. **Expected.** One synthetic-toy fit ran into N1's lower limit (0.001); on the real objective
+the merge flags such toys through the pull tails and validity.
 
 ### ladder: validation ladder V1-V5 with fixed criteria (AGREED, user 2026-12-13)
 **Context.** Design topic 7 agreed a ladder V1-V5 with criteria fixed beforehand; the rungs were never written down
