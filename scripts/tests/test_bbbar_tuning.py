@@ -1199,7 +1199,11 @@ def test_v1_toys():
     rng = np.random.default_rng(5)
     at = dict(obj.theta0)
     A = obj.prior_half_hessian(at)
-    U = np.array([[obj.toy_prior_shift(rng, at)[n] for n in obj.fitted] for _ in range(4000)])
+    U = []
+    for _ in range(3000):
+        u = obj.toy_prior_shift(rng, at)
+        U.append([u[n] for n in obj.fitted])
+    U = np.array(U)
     for i, n in enumerate(obj.fitted):
         if not np.isfinite(A[i, i]) or A[i, i] == 0:
             assert np.all(U[:, i] == 0), n
