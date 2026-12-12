@@ -2069,7 +2069,7 @@ k_etapipi 0.18 (0.26, at its boundary 0, HESSE not reliable there). SR comb + ha
 (Part A's `MM2_bins_sr`, `p_D_l_bins_sr`), 5b folds the overflow (all events); expected, not a problem.
 **Raised: validation.** max |Δθ_full − Δθ_lin| 0.004-0.006 against |Δθ_lin| 0.04-0.05 (10-14 %; was ≤ 1.5 %), SR
 miss 3.4-7.0 % (was 1.2 %). `ref_max_shift` = 1.52: the refit of the unshifted Asimov data moves 1.5 units from θ₀
-under the prior pull (largest pull θ_qq e ≈ +4.9 σ), so the shifted refits are compared around a point far from
+under the prior pull (the CSV does not name the parameter; the largest prior pulls of the tuning are θ_qq e ≈ +4.9 and k_dds −1.6), so the shifted refits are compared around a point far from
 where the derivatives were taken. The propagation itself (F, C, Δ, D) does not use the prior centres. **Proposal.**
 In the validation only, put the prior centres at θ₀ (then the reference refit returns θ₀ and the check tests the
 linearization at θ₀ alone); no rerun needed now, it comes with the next 5b run. **Decision.** Pending (user).
