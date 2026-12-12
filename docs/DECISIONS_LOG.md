@@ -2061,8 +2061,8 @@ US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 SR veto on). **Facts (scan).** 40 cuts × (e, μ, all), no errors; 24 fitted; B_SR = 21022 for every cut (the SR is
 fixed). σ_tot (all channels): 1.61 % (comb > 0.3, no sig_prob cut) to 3.87 % (comb > 0.7, sig_prob > 0.2);
 reference (0.5, no sig_prob cut) 1.66 % (σ_par 1.05 %, σ_c 1.29 %). σ_c is almost flat (1.24-1.32 %); the spread
-comes from σ_par, i.e. from CR statistics. Every sig_prob > s raises σ_tot (s = 0.05: +0.05 to +0.3 points;
-s = 0.2: +0.3 to +2.1); sig_prob < 0.4 changes nothing (+0.0 to +0.03) and < 0.2 a little (+0.1). Comb loosening
+comes from σ_par, i.e. from CR statistics. Every sig_prob > s raises σ_tot (s = 0.05: +0.05 to +0.2 points;
+s = 0.2: +0.3 to +2.1); sig_prob < 0.4 changes almost nothing (+0.0 to +0.03) and < 0.2 a little (+0.01 to +0.12). Comb loosening
 0.5 → 0.3: −0.05 points, with CC-comb e "other" +55 % and comb + hadB +25 % (purity 45 % → 40 %). Consistency: at
 comb ≥ 0.6, sig_prob < 0.4 equals no cut (the outputs sum to 1); the quick test (σ_tot 5.6 %) is the same cut on
 fewer MC files. **Raised.** The scan rewards only statistics: the transfer term u × D (how well a CR cut represents the
