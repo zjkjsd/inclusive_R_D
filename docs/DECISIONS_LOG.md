@@ -366,6 +366,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b5-settings | skeleton step 5: provisional B5 settings in one file `scripts/tools/bbbar_settings.json` (fit model kinematic-3d, forms mx + bins, regions, channels, runs, tag, `comb_cut`); script 5 defaults and `bbbar_io.region_cut` read it; a custom cut reads CC-comb from the raw trees; 5b refuses a tuning at another cut | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
 | cutscan-run | check of the WC-tight (blind) and cut-scan runs (8c0c19e): scan clean; σ_tot 1.61-3.87 %, reference 1.66 %; sig_prob cuts never help; looser comb only −0.05 points and the scan lacks u × D; recommendation: keep lgb_comb, no sig_prob cut, for the skeleton | AGREED 2026-12-12 (keep lgb_comb, no sig_prob cut) | user 2026-12-12 | 8 Tuning fit |
 | 5b-relin | 5b linearizes at the tuning's fitted values (Asimov there; `--linearize-at start` keeps the old point); validation refits against a reference refit at z = 0; templates then use w₀ = w_t | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
+| 5b-relin-run | check of the 5b and 7 rerun at the tuned values (dbe4d20): σ(kt) 0.082 vs HESSE 0.084; 5b and template uncertainty blocks agree; yields differ 2-4 % by the template range; validation SR miss 3-7 % (was ≤ 1.5 %) because the reference refit moves 1.5 units under the prior pull; proposed: prior centres at θ₀ in the validation | PROPOSED 2026-12-13 | analyst run 2026-12-13 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2055,6 +2056,23 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### 5b-relin-run: check of the 5b and 7 rerun at the tuned values (PROPOSED, 2026-12-13)
+**Context.** Analyst commit dbe4d20: 5b (`--validate 3`, linearized at the tuned values) and 7 rerun. **Facts.**
+`linearize_at` tuned; 24 fitted; 20 c eigen-NPs at 97.48 % (was 97.32 %). σ from 5b now matches the data fit's
+HESSE: pd_kt 0.0817 (HESSE 0.0837; was 0.026), pd_beta 0.0142 (0.0133), theta 0.230 (0.234; was 0.135), s_gap
+0.185 (0.182; was 0.075), k_dds 0.266 (0.281), a 0.076 (0.075), N1 0.0224 (0.0215); exceptions eps 0.035 (0.030) and
+k_etapipi 0.18 (0.26, at its boundary 0, HESSE not reliable there). SR comb + hadB, window e / μ: parameter block
+5b 1.04 / 1.13 % = templates 1.04 / 1.13 % (before 0.73 / 0.88 vs 1.52 / 1.43 %); c eigen block 1.09 / 1.58 vs
+1.11 / 1.64 %; sidebands alike. The mismatch of sr-templates-run is resolved. Yields: 5b 14853 / 6142, templates
+14518 / 5897 (−2.3 / −4.0 %): the templates keep MissM2 in [−2.5, 10] and p_D_l in [0.4, 4.8] without overflow
+(Part A's `MM2_bins_sr`, `p_D_l_bins_sr`), 5b folds the overflow (all events); expected, not a problem.
+**Raised: validation.** max |Δθ_full − Δθ_lin| 0.004-0.006 against |Δθ_lin| 0.04-0.05 (10-14 %; was ≤ 1.5 %), SR
+miss 3.4-7.0 % (was 1.2 %). `ref_max_shift` = 1.52: the refit of the unshifted Asimov data moves 1.5 units from θ₀
+under the prior pull (largest pull θ_qq e ≈ +4.9 σ), so the shifted refits are compared around a point far from
+where the derivatives were taken. The propagation itself (F, C, Δ, D) does not use the prior centres. **Proposal.**
+In the validation only, put the prior centres at θ₀ (then the reference refit returns θ₀ and the check tests the
+linearization at θ₀ alone); no rerun needed now, it comes with the next 5b run. **Decision.** Pending (user).
 
 ### 5b-relin: the M5 propagation linearized at the tuned values (DONE, user 2026-12-12)
 **Context.** First deferred check (user 2026-12-12: "yes, go ahead with the 5b relinearization"). 5b linearized at
