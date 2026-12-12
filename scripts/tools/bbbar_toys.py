@@ -955,6 +955,13 @@ def validate_refits(prop, setups, model, n_sources=3, setup_index=0, sources=Non
     rows = []
     ks = ([model.names.index(s) for s in sources] if sources else
           np.argsort(-np.abs(st['Delta']).sum(axis=0))[:n_sources])
+    # reference refit at z = 0 (5b-relin, 2026-12-12): at a linearization point that is not the prior centre (the
+    # tuned values) the Asimov refit returns theta0 plus a prior pull; the shifted refits are compared to it. At
+    # the start values the reference is theta0 itself.
+    ref = tune.fit(tune.nu(dict(tune.theta0)))
+    ref_th = {n: ref[n] for n in tune.fitted}
+    ref_p = dict(tune.theta0, **ref_th)
+    sr_ref = {t.name: sr.nu_term(t, tune.theta0) - sr.nu_term(t, ref_p) for t in sr.terms}
     for k in ks:
         z = np.zeros(len(model.names))
         z[k] = 1.0
@@ -968,15 +975,16 @@ def validate_refits(prop, setups, model, n_sources=3, setup_index=0, sources=Non
         data = shifted.nu(truth)
         fit = tune.fit(data)
         lin = st['Delta'] @ z
-        full = np.array([fit[n] - tune.theta0[n] for n in tune.fitted])
+        full = np.array([fit[n] - ref_th[n] for n in tune.fitted])
         sr_true = bf.Objective(sr.terms, {t.name: _shift_parts(sr.parts.get(t.name, ()), model, z) for t in sr.terms},
                                sr.fixed, sr.W, fitted=sr.fitted, theta0=sr.theta0, norms=sr.norms)
         dev = []
         for t in sr.terms:
             m = st['mask'][t.name]
-            miss = (sr_true.nu_term(t, truth) - sr.nu_term(t, fit))[m]
+            miss = (sr_true.nu_term(t, truth) - sr.nu_term(t, fit) - sr_ref[t.name])[m]
             D = sum(d['D'] for (tn, _), d in st['terms'].items() if tn == t.name)[m] @ z
             dev.append(np.abs(miss - D).sum() / max(np.abs(D).sum(), 1e-12))
         rows.append(dict(source=model.names[k], beta=float(prop['beta'][k]), max_dtheta_lin=float(np.abs(lin).max()),
+                         ref_max_shift=float(max(abs(ref_th[n] - tune.theta0[n]) for n in tune.fitted)),
                          max_dtheta_diff=float(np.abs(full - lin).max()), sr_miss_rel_diff=float(max(dev))))
     return pd.DataFrame(rows)

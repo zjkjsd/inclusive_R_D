@@ -348,7 +348,8 @@ def tuning_settings(tuning):
     (5b_BBbkg_c_propagation.py) must share with it (5b-align, user 2026-12-10): fit model, regions, channels, runs,
     joint channels, alpha, no_prior, the continuum priors {(region, channel): entry}, the control-region edges
     {channel: {(region, kind, suffix): edges}} from its binning, and the fitted parameters = its free parameters but
-    nu_nonres (held at its boundary in M5, section 9.2), in the order of bbbar_model.PARAMETERS and then the Norms."""
+    nu_nonres (held at its boundary in M5, section 9.2), in the order of bbbar_model.PARAMETERS and then the Norms;
+    tuned: every parameter's fitted value (the linearization point of 5b-relin)."""
     doc = json.load(open(tuning)) if isinstance(tuning, str) else tuning
     cfg, binning, par = doc['config'], doc['binning'], doc['parameters']
     fit_model, regions, channels = cfg['fit_model'], tuple(cfg['regions']), list(cfg['channels'])
@@ -377,7 +378,7 @@ def tuning_settings(tuning):
                 alpha=float(cfg['alpha']) if cfg.get('alpha') is not None else 1.0,
                 no_prior=tuple(cfg.get('no_prior') or ()), priors=priors, cr_edges=edges,
                 fitted=physics + norms, pd_form=cfg.get('pd_form'), fixed=list(cfg.get('fixed') or []),
-                comb_cut=cfg.get('comb_cut'))
+                comb_cut=cfg.get('comb_cut'), tuned={k: float(v['value']) for k, v in par.items()})
 
 
 def check_comb_cut(settings, util):

@@ -1089,3 +1089,60 @@ def test_b5_settings():
     except Stop:
         pass
     assert got['pd_form'] is None                              # exp-free with --free-pd-p0 (unchanged)
+
+
+def test_5b_relinearize():
+    """5b-relin (user 2026-12-12): 5b linearizes at the tuning's fitted values by default (theta0 = tuned, nu_nonres
+    included, held), at the start values with linearize_at='start'; the priors keep their centres; the validation
+    refits are compared with a reference refit at z = 0, so they close at a point that is not the prior centre."""
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    data = _data(s)
+    with tempfile.TemporaryDirectory() as d:
+        doc = tun.run(s, data, PRIORS, 'rl', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d,
+                      plot_dir=d, model_table=tf.ctx()['mt'], plots=False)[0]
+    ts = bio.tuning_settings(doc)
+    tuned = ts['tuned']
+    assert set(tuned) == set(doc['parameters']) and 'nu_nonres' in tuned and 'nu_nonres' not in ts['fitted']
+    moved = [n for n in ts['fitted'] if abs(tuned[n] - bm.PARAMETERS.get(n, {'start': tuned[n]})['start']) > 1e-3]
+    assert moved, 'the synthetic tuning moved no parameter'
+    for ch, seed in (('e', 47), ('mu', 48)):
+        s[ch]['SR'] = tf._cr_samples(None, 'SR', seed, n_comb=1500, n_hadb=400)
+    spec = importlib.util.spec_from_file_location('drv5b', os.path.join(ROOT, 'scripts', '5b_BBbkg_c_propagation.py'))
+    drv = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(drv)
+    old_min, bio.SR_MIN_MC = bio.SR_MIN_MC, 2
+    out = {}
+    try:
+        for at in ('tuned', 'start'):
+            with tempfile.TemporaryDirectory() as d:
+                prop, nps, summ = drv.run_pipeline(s, 'rl', validate=2, model_table=tf.ctx()['mt'], out_dir=d,
+                                                   tuning=doc, linearize_at=at)
+                np_doc = json.load(open(os.path.join(d, 'bbbar_c_nps_rl.json')))
+                val = pd.read_csv(os.path.join(d, 'bbbar_c_nps_rl_validation_e+mu.csv'))
+            out[at] = (prop, np_doc, summ, val)
+        try:
+            drv.run_pipeline(s, 'x', model_table=tf.ctx()['mt'], tuning=doc, linearize_at='elsewhere')
+            raise AssertionError('linearize_at accepted an unknown point')
+        except ValueError:
+            pass
+    finally:
+        bio.SR_MIN_MC = old_min
+    th_t = out['tuned'][0]['setups'][0]['theta0']
+    th_s = out['start'][0]['setups'][0]['theta0']
+    for n, v in tuned.items():
+        assert abs(th_t[n] - v) < 1e-12, n
+    for n in moved:
+        assert abs(th_s[n] - bm.PARAMETERS[n]['start']) < 1e-12, n
+    assert out['tuned'][1]['meta']['config']['linearize_at'] == 'tuned'
+    assert out['start'][1]['meta']['config']['linearize_at'] == 'start'
+    # the SR nominal is the model at the linearization point: it differs between the two
+    y_t = out['tuned'][2].set_index('term')['comb_hadB_yield']
+    y_s = out['start'][2].set_index('term')['comb_hadB_yield']
+    assert (abs(y_t / y_s - 1) > 1e-4).any()
+    # validation closes at the tuned point (reference refit at z = 0)
+    v = out['tuned'][3]
+    assert len(v) == 2 and (v['max_dtheta_diff'] <= 0.2 * v['max_dtheta_lin'] + 1e-6).all(), v
+    assert (v['sr_miss_rel_diff'] < 0.2).all(), v
+    vs = out['start'][3]
+    assert (vs['ref_max_shift'] < 1e-6).all(), vs                     # at the prior centre the reference is theta0

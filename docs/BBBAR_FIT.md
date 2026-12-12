@@ -89,7 +89,7 @@ One line each; the dated facts and options are in `DECISIONS_LOG.md` under the p
 | M4.3 S1, P1, D1 | Gaussian (symmetrized), clip at 0, D_s0* one-sided, fixed seed | DONE 2026-12-02 | shape and asymmetry change < 2 % of transfer variance | 8.4 |
 | M4.4 (a) | analytic covariance is the result; 1000 toys and 20 rebuilds check it | DONE 2026-12-02 | non-linear parts < 2 % of the variance | 8.5 |
 | M4.5 (a) | full source model handed to M5; every truncation in M5 | DONE 2026-12-02 | exact, small, keeps named sources for B10 | 8.6 |
-| M5.1 (a) | one shared objective, minimized by the tuning and differentiated by M5; linearized at the start values on Asimov MC | DONE 2026-12-02 | tuning and propagation cannot diverge | 9.2 |
+| M5.1 (a) | one shared objective, minimized by the tuning and differentiated by M5; linearized on Asimov MC, at the start values until 2026-12-12, at the tuned values since (5b-relin) | DONE 2026-12-02 | tuning and propagation cannot diverge | 9.2 |
 | M5.2 (a) | per-event weight factors → SR histosys + normsys; yield table beside | DONE 2026-12-02 | carries shape, independent of the SR binning | 9.3 |
 | M5.3 (a) | two blocks (c, parameters), each rotated to its own eigen-NPs; r_s-LHCb as a shift of the r_s prior center | DONE 2026-12-02 | keeps data-driven and c-driven directions apart | 9.4 |
 | M5.4 M1, K1, R1, S1, P1 | whitened by SR bin statistics; 99 % at most 20; remainder as yield normsys; named sources kept out; one decomposition | DONE 2026-12-02 | eigenvalues rank the effect on the fit; named sources can be shared at B10 | 9.5 |
@@ -513,8 +513,8 @@ N₂, ... to the form is included):
 - **Nominal** = base × w_t, w_t the tuned weight (`tuned_weights`, SR); sumw2 for the staterror.
 - **Variations** (linear, symmetric: up = nominal + Δ, down = nominal − Δ):
   - the 5b c eigen-NPs, named NPs and parameter NPs: Δ = base × w_t × dw / w₀, dw from `event_factors` at the 5b
-    linearization point θ₀ (start values) and w₀ the weight there. **Provisional** until B8 relinearizes at the
-    tuned point (then w₀ = w_t and the relative and absolute forms agree);
+    linearization point θ₀ and w₀ the weight there. Since 5b-relin (2026-12-12) θ₀ is the tuned point, so w₀ = w_t
+    and Δ = base × dw (the formula stays general for NP files made with `--linearize-at start`);
   - `bbbar_pd_form`: Δ = base × (w(bins) − w(mx)) (section 7.3);
   - the 5b remainder per SR term: one yield normsys `bbbar_c_remainder_<term>` (both components).
 - **Checks of the inputs:** the NP JSON was made from the nominal (fit model and p\*_D form), the nominal is mx, the
@@ -641,8 +641,8 @@ propagation must work per bin (it needs the ntuples).
 ### 9.2 What is linearized (M5.1 a)
 
 One shared objective (`bbbar_fit.Objective`, section 3): the tuning minimizes it, M5 differentiates it.
-Linearization at the start values on Asimov MC (recomputed at the tuned point at B8); ν_nonres held at its
-boundary; SR objective with the same fitted list and no MC-statistics term (`build_sr_objective`). Per setup:
+Linearization at the tuning's fitted values on Asimov MC made there (5b-relin, DONE 2026-12-12; before: the start
+values); ν_nonres held at its tuned value (its boundary); the priors keep their centres; SR objective with the same fitted list and no MC-statistics term (`build_sr_objective`). Per setup:
 
   F = K + ½ ∇²prior (K = Σ α J_θᵀ V⁻¹ J_θ),  C = F⁻¹,
   G = Σ α J_θᵀ V⁻¹ J_z,  J_z = (∂ν/∂c) A   (CR response per source),
@@ -660,8 +660,13 @@ channels, runs, joint or separate channels, the control-region binning (the same
 continuum priors, no_prior and the fitted parameters = the tuning's free parameters but ν_nonres (held at its
 boundary). With the nominal mx 3D tuning: 24 fitted (13 − ν_nonres + kt, β + 10 normalizations). The SR keeps
 Part A's binning on MissM2 × p_D_l. The output config records the tuning file, fit model and p\*_D form; the
-default tag is the tuning tag. The linearization point stays the start values (kt = β = 0; at the tuned point at
-B8). Without a tuning (tests only) the old defaults stay.
+default tag is the tuning tag. **Linearization point** (5b-relin, AGREED and DONE 2026-12-12): the tuning's fitted
+values (`tuning_settings(...)['tuned']`, every parameter of the JSON; `--linearize-at start` keeps the start values,
+tag `<tag>_start`). Reason: at kt = β = 0 the mx factor is 1 and its derivatives differ from those at the fit result
+(σ(kt) 0.026 at the start values vs 0.084 from the data fit, 5b-run-mx; parameter block 0.7-1.1 % in 5b vs
+1.4-1.7 % in the templates, sr-templates-run). The validation refits compare with a reference refit of the
+unshifted Asimov data (at the tuned point it carries the prior pull; `ref_max_shift` in the validation CSV). Without
+a tuning (tests only) the old defaults stay.
 
 ### 9.3 Shape and yield (M5.2 a)
 

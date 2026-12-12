@@ -20,7 +20,8 @@ Steps (loading and objectives in scripts/tools/bbbar_io.py, shared with the tuni
      one per channel, the cross-check) with shared physics parameters and per channel the fakeD normalizations,
      the continuum priors and the fakeTracks prior; all M2 parameters but nu_nonres; in the SR the model acts on
      comb + hadB only;
-  4. linearizes at the start values (Asimov), propagates every M4 source, decomposes, writes
+  4. linearizes at the tuning's fitted values (Asimov there; 5b-relin, 2026-12-12; --linearize-at start: the start
+     values, as before), propagates every M4 source, decomposes, writes
      BBbkg_weights/bbbar_c_nps_<tag>.json and <tag>_yields.csv (aggregated numbers only; may be committed);
   5. with --validate N: N full nonlinear refits with shifted c per setup.
 
@@ -49,7 +50,7 @@ def joint_label(channels):
 
 
 def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra_config=None, edges=None,
-                 priors=None, open_samples=None, separate_channels=False, tuning=None):
+                 priors=None, open_samples=None, separate_channels=False, tuning=None, linearize_at='tuned'):
     """Steps 2-5 on classified samples {channel: {region: {component: DataFrame}}} (with BASE_COL, D_M and the fit
     variables). edges: {channel: {(region, 'win'|'sb', ''): edges}}; default: Part A's rule on open_samples
     {channel: {region: DataFrame}} or, without them, on the samples themselves. priors: {(region, channel):
@@ -58,7 +59,10 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
     tuning: the nominal tuning JSON of 5_BBbkg_tuning.py (path or dict; 5b-align, 2026-12-10): its fit model,
     regions, control-region binning, continuum priors, no_prior and free parameters (but nu_nonres) are used, so the
     propagation linearizes the same objective as the tuning; without it the old defaults (kinematic-2d, Part A's
-    binning, DEFAULT_FITTED) stay (tests)."""
+    binning, DEFAULT_FITTED) stay (tests).
+    linearize_at (with a tuning; 5b-relin, 2026-12-12): 'tuned' (default) linearizes and builds the Asimov data at
+    the tuning's fitted values (every parameter of its JSON, nu_nonres at its tuned value, held); 'start' at the
+    start values (the skeleton runs before 5b-relin). The priors keep their centres either way."""
     bio.check_other_tdtl(samples)
     model_table = model_table or bm.ModelTable()
     W = bm.ModelWeights(model_table)
@@ -78,6 +82,9 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
             e_all[ch].update({k: v for k, v in sr_e.get(ch, {}).items() if k[0] == 'SR'})
         pr = ts['priors']
         regions, fit_model, alpha = ts['regions'], ts['fit_model'], ts['alpha']
+        if linearize_at not in ('tuned', 'start'):
+            raise ValueError(f'linearize_at must be tuned or start, not {linearize_at!r}')
+        start_over = dict(ts['tuned']) if linearize_at == 'tuned' else None
     else:
         e_all = edges or bio.all_edges(samples, open_samples)
         pr = priors or {(r, ch): dict(n=0.15, delta=0.0, placeholder=True) for r in bio.CR_REGIONS for ch in samples}
@@ -90,7 +97,7 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
             tune = bio.build_cr_objective(sub, e_all, pr, W)
         else:
             tune = bio.build_cr_objective(sub, e_all, pr, W, regions=regions, fit_model=fit_model, alpha=alpha,
-                                          no_prior=ts['no_prior'])
+                                          no_prior=ts['no_prior'], start_over=start_over)
             names = set(bm.PARAMETERS) | {nm.name for nm in tune.norms}
             tune.fitted = [n for n in ts['fitted'] if n in names]
             unknown = [n for n in ts['fitted'] if n not in names]
@@ -111,7 +118,7 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
     tinfo = {}
     if ts is not None:
         tinfo = dict(tuning=tuning if isinstance(tuning, str) else '(dict)', fit_model=fit_model,
-                     pd_form=ts['pd_form'], tuning_fixed=ts['fixed'])
+                     pd_form=ts['pd_form'], tuning_fixed=ts['fixed'], linearize_at=linearize_at)
     config = dict(channels=list(samples), setups=[st['channel'] for st in setups],
                   joint_channels=not separate_channels, tuning_regions=list(regions),
                   variables=list(bio.VARIABLES), binning=binning,
@@ -189,13 +196,15 @@ def main(argv=None):
     ap.add_argument('--no-data-binning', action='store_true', help='automatic binning from MC only')
     ap.add_argument('--tag', default=None, help='default: the tuning tag (bbbar_tuning_<tag>.json)')
     ap.add_argument('--validate', type=int, default=3, help='full nonlinear refits per setup (0: none)')
+    ap.add_argument('--linearize-at', default='tuned', choices=('tuned', 'start'),
+                    help="linearization point: the tuning's fitted values (default, 5b-relin) or the start values")
     args = ap.parse_args(argv)
     ts = bio.tuning_settings(args.tuning)
     args.channels, args.runs, args.regions = ts['channels'], ts['runs'], ts['regions']
     args.separate_channels = not ts['joint_channels']
     base = os.path.basename(args.tuning)
     tag = args.tag or (base[len('bbbar_tuning_'):-len('.json')] if base.startswith('bbbar_tuning_') else
-                       os.path.splitext(base)[0])
+                       os.path.splitext(base)[0]) + ('_start' if args.linearize_at == 'start' and not args.tag else '')
     print(f'tuning {args.tuning}: fit model {ts["fit_model"]}, p*_D form {ts["pd_form"]}, regions {ts["regions"]}, '
           f'channels {ts["channels"]}, runs {ts["runs"]}, {len(ts["fitted"])} fitted (nu_nonres held)')
     import utilities as util
@@ -203,7 +212,8 @@ def main(argv=None):
     model_table = bm.ModelTable()
     samples, opens, _, util = load_all(args, model_table)
     run_pipeline(samples, tag, args.validate, model_table, extra_config=dict(runs=args.runs),
-                 open_samples=opens, separate_channels=args.separate_channels, tuning=args.tuning)
+                 open_samples=opens, separate_channels=args.separate_channels, tuning=args.tuning,
+                 linearize_at=args.linearize_at)
 
 
 if __name__ == '__main__':

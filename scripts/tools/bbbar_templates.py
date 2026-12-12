@@ -9,8 +9,9 @@ Inputs (all made by the analyst's runs):
 Templates (per channel, D_M interval, component):
   * nominal  = histogram of base x w_t, w_t the tuned weight (bbbar_model.tuned_weights, SR: comb + hadB);
   * c eigen-NPs, named NPs, parameter NPs (5b): dw from bbbar_toys.event_factors is linear at the 5b linearization
-    point theta_0 (the start values); it is applied relative to that point's weight w_0: delta = base x w_t x dw / w_0
-    (PROVISIONAL until B8 relinearizes at the tuned point, where w_0 = w_t and both forms agree);
+    point theta_0; it is applied relative to that point's weight w_0: delta = base x w_t x dw / w_0. Since 5b-relin
+    (2026-12-12) theta_0 is the tuned point, w_0 = w_t and delta = base x dw; NP files made with --linearize-at start
+    keep the relative form;
   * bbbar_pd_form: delta = base x (w(bins) - w(mx)) (bbbar_model.pd_form_shift);
   * the 5b remainder per SR term as one yield normsys (both components).
 All variations linear and symmetric: up = nominal + delta, down = nominal - delta (M5 convention).
@@ -136,7 +137,7 @@ def write_templates(arrays, info, summary, tag, out_dir, inputs):
                 decisions='docs/BBBAR_FIT.md, section 7.4; docs/DECISIONS_LOG.md, sr-templates',
                 convention='up = nominal + delta, down = nominal - delta (linear, symmetric); arrays (n_MissM2, '
                            'n_p_D_l) as np.histogram2d, no overflow; 5b NPs applied relative to the 5b '
-                           'linearization weight (provisional until B8)',
+                           'linearization weight (= the tuned weight since 5b-relin)',
                 inputs=inputs)
     with open(base + '.json', 'w') as f:
         json.dump(dict(meta=meta, **info), f, indent=1)

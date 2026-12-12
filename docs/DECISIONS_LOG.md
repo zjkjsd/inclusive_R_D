@@ -365,6 +365,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | cutscan-sig | the B7 grid covers all four BDT outputs: `--sig-max` / `--sig-min` with 'none' = no sig_prob cut, so the scan decides; default SR veto `and not (lgb_tight)` | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
 | b5-settings | skeleton step 5: provisional B5 settings in one file `scripts/tools/bbbar_settings.json` (fit model kinematic-3d, forms mx + bins, regions, channels, runs, tag, `comb_cut`); script 5 defaults and `bbbar_io.region_cut` read it; a custom cut reads CC-comb from the raw trees; 5b refuses a tuning at another cut | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
 | cutscan-run | check of the WC-tight (blind) and cut-scan runs (8c0c19e): scan clean; σ_tot 1.61-3.87 %, reference 1.66 %; sig_prob cuts never help; looser comb only −0.05 points and the scan lacks u × D; recommendation: keep lgb_comb, no sig_prob cut, for the skeleton | AGREED 2026-12-12 (keep lgb_comb, no sig_prob cut) | user 2026-12-12 | 8 Tuning fit |
+| 5b-relin | 5b linearizes at the tuning's fitted values (Asimov there; `--linearize-at start` keeps the old point); validation refits against a reference refit at z = 0; templates then use w₀ = w_t | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2054,6 +2055,21 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### 5b-relin: the M5 propagation linearized at the tuned values (DONE, user 2026-12-12)
+**Context.** First deferred check (user 2026-12-12: "yes, go ahead with the 5b relinearization"). 5b linearized at
+the start values (kt = β = 0, where the mx factor is 1): σ(kt) 0.026 there vs 0.084 from the data fit
+(5b-run-mx); the parameter block of the SR yield 0.7-1.1 % in 5b vs 1.4-1.7 % in the templates, whose nominal is
+tuned (sr-templates-run). **Done.** `5b_BBbkg_c_propagation.py --linearize-at tuned` (default; `start` keeps the old
+point, tag `<tag>_start`): `bbbar_io.tuning_settings` returns `tuned` (every parameter's fitted value) and
+`build_cr_objective(start_over=tuned)` makes it θ₀: Asimov data, Jacobians, F, C and the SR objective there;
+ν_nonres held at its tuned value (1.0, its boundary); priors keep their centres. `bbbar_toys.validate_refits`: a
+reference refit of the unshifted Asimov data (it carries the prior pull away from θ₀ at the tuned point); shifted
+refits and the SR miss are compared with it; column `ref_max_shift`. The NP config records `linearize_at`.
+Templates (script 7) read θ₀ from the NP file, so w₀ = w_t now; no code change there. Test `test_5b_relinearize`.
+**Expected on the rerun.** σ(kt), σ(β) close to the data fit's HESSE; the 5b SR comb + hadB yields equal the tuned
+ones of the templates; the parameter blocks of 5b and the templates agree. **Run.** 5b, then 7 (7 needs the new NP
+file); 5 and 8 need no rerun.
 
 ### cutscan-run: check of the WC-tight and cut-scan runs (AGREED, user 2026-12-12)
 **Context.** Analyst commit 8c0c19e: `8_BBbkg_wc_tight_check.py` (blind) and `9_BBbkg_cut_scan.py` (quick test,
