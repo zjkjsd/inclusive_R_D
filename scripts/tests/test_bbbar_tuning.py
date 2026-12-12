@@ -1216,7 +1216,7 @@ def test_v1_toys():
         if n not in obj.fitted:
             continue
         i = obj.fitted.index(n)
-        grid = at[n] + np.linspace(-0.5, 0.5, 2001) / np.sqrt(A[i, i])
+        grid = at[n] + np.linspace(-5, 5, 20001) / np.sqrt(A[i, i])
         vals = [obj.prior(dict(at, **{n: g})) for g in grid]
         best = grid[int(np.argmin(vals))]
         assert abs(best - (at[n] + u[n] / A[i, i])) < 2e-3 / np.sqrt(A[i, i]) + 1e-9, n   # diagonal A for these
