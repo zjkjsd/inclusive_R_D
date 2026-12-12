@@ -927,13 +927,40 @@ def test_cut_scan():
             for df in s[ch][r].values():
                 rng = np.random.default_rng(len(df) + 3)
                 df['combinatorial_prob'] = rng.uniform(0, 1, len(df))
+                df['sig_prob'] = (1 - df['combinatorial_prob']) * rng.uniform(0, 1, len(df))
                 df['fakeD_prob'] = 0.0
                 df['continuum_prob'] = 0.0
 
     def select(cut):
         return {ch: {r: {k: v.query(cut) for k, v in s[ch][r].items()} for r in s[ch]} for ch in s}
-    cuts = bcs.candidate_cuts([0.15], [0.5], [0.0, 0.5]) + [(dict(fakeD_max=0, continuum_max=0, comb_min=2,
-                                                                   extra=''), 'combinatorial_prob>2')]
+    tight = 'sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11'
+    # cutscan-sig: the grid over all four outputs; None = no sig_prob cut; s >= S skipped; the SR veto appended
+    grid = bcs.candidate_cuts([0.15], [0.5], [0.0, 0.5], sig_max=[None, 0.3], sig_min=[None, 0.05, 0.4],
+                              sr_veto=tight)
+    assert len(grid) == 2 * (2 * 3 - 1)                                # (0.4, 0.3) skipped
+    labs = [lab for lab, _ in grid]
+    assert sum(lab['sig_max'] is None and lab['sig_min'] is None for lab in labs) == 2
+    for lab, cut in grid:
+        assert cut.endswith(f'and not ({tight})') and lab['sr_veto']
+        assert ('sig_prob<' in cut) == (lab['sig_max'] is not None)
+        assert ('sig_prob>0.05' in cut or 'sig_prob>0.4' in cut) == (lab['sig_min'] is not None)
+    df0 = s['e']['CC-comb']['bkg_combinatorial']
+    for lab, cut in grid:
+        q = df0.query(cut)
+        assert not q.eval(tight).any()                                   # no SR candidate in a CR
+        if lab['sig_max'] is not None:
+            assert (q.sig_prob < lab['sig_max']).all()
+        if lab['sig_min'] is not None:
+            assert (q.sig_prob > lab['sig_min']).all()
+    loose_nov = df0.query(bcs.candidate_cuts([0.15], [0.5], [0.0])[0][1])
+    loose_v = df0.query(bcs.candidate_cuts([0.15], [0.5], [0.0], sr_veto=tight)[0][1])
+    assert len(loose_v) < len(loose_nov) and len(loose_nov) - len(loose_v) == int(loose_nov.eval(tight).sum())
+    hi_nov = df0.query(bcs.candidate_cuts([0.15], [0.5], [0.5])[0][1])
+    hi_v = df0.query(bcs.candidate_cuts([0.15], [0.5], [0.5], sr_veto=tight)[0][1])
+    assert len(hi_v) == len(hi_nov)                                    # K >= 0.48: the veto removes nothing
+    cuts = (bcs.candidate_cuts([0.15], [0.5], [0.0, 0.5])
+            + bcs.candidate_cuts([0.15], [0.5], [0.0], sig_max=[0.3], sr_veto=tight)
+            + [(dict(fakeD_max=0, continuum_max=0, comb_min=2, extra=''), 'combinatorial_prob>2')])
     spec = importlib.util.spec_from_file_location('s9', os.path.join(ROOT, 'scripts', '9_BBbkg_cut_scan.py'))
     s9 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(s9)
@@ -945,18 +972,22 @@ def test_cut_scan():
             meta = json.load(open(os.path.join(d, 'bbbar_cutscan_cs.json')))
     finally:
         bio.SR_MIN_MC = old_min
-    assert len(disk) == len(tab) and meta['fit_model'] == 'kinematic-3d' and len(meta['cuts']) == 3
+    assert len(disk) == len(tab) and meta['fit_model'] == 'kinematic-3d' and len(meta['cuts']) == 4
     ok = tab[tab.error.fillna('') == '']
-    assert set(ok.channel) == {'e', 'mu', 'all'} and len(ok) == 6
+    assert set(ok.channel) == {'e', 'mu', 'all'} and len(ok) == 9
+    sig = ok[(ok.channel == 'all') & (ok.sig_max == 0.3)].iloc[0]
+    ref = ok[(ok.channel == 'all') & (ok.comb_min == 0.0) & ok.sig_max.isna()].iloc[0]
+    assert sig['mc_CC-comb_e_combhadB'] < ref['mc_CC-comb_e_combhadB'] and sig['B_SR'] == ref['B_SR']
     assert (ok.sigma_par > 0).all() and (ok.sigma_c > 0).all()
     assert np.allclose(ok.sigma_tot, np.hypot(ok.sigma_par, ok.sigma_c))
     for cut in ok.cut.unique():
         r = ok[ok.cut == cut].set_index('channel')
         assert abs(r.loc['all', 'B_SR'] - r.loc['e', 'B_SR'] - r.loc['mu', 'B_SR']) < 1e-6 * r.loc['all', 'B_SR']
         assert r.loc['all', 'n_fitted'] == len(bio.tuning_settings(nom)['fitted'])
-    loose, tight = (ok[(ok.channel == 'all') & (ok.comb_min == v)].iloc[0] for v in (0.0, 0.5))
-    assert loose['mc_CC-comb_e_combhadB'] > tight['mc_CC-comb_e_combhadB']
-    assert loose['B_SR'] == tight['B_SR']                                     # the SR does not depend on the cut
+    loose, tighter = (ok[(ok.channel == 'all') & (ok.comb_min == v) & ok.sig_max.isna()].iloc[0]
+                      for v in (0.0, 0.5))
+    assert loose['mc_CC-comb_e_combhadB'] > tighter['mc_CC-comb_e_combhadB']
+    assert loose['B_SR'] == tighter['B_SR']                                     # the SR does not depend on the cut
     bad = tab[tab.cut == 'combinatorial_prob>2']
     assert len(bad) == 1 and bad.error.iloc[0]
     # sigma_sr against its formula on a hand-made propagation result
@@ -975,3 +1006,86 @@ def test_cut_scan():
     assert abs(rows['e']['sigma_par'] - np.sqrt(g @ C @ g) / 30.0) < 1e-12
     assert abs(rows['e']['sigma_c'] - np.sqrt((d['D'][:2].sum(axis=0) ** 2).sum()) / 30.0) < 1e-12
     assert abs(rows['e+mu']['B_SR'] - 60.0) < 1e-12
+
+
+def test_b5_settings():
+    """b5-settings (skeleton step 5, 2026-12-12): one settings file (scripts/tools/bbbar_settings.json) gives the
+    defaults of 5_BBbkg_tuning.py and the control-region cut of bbbar_io.region_cut; a tuning records its cut and 5b
+    refuses a tuning made at another cut; a custom cut reads CC-comb from the raw B0_<ch> trees."""
+    import types
+    st = bio.read_settings()
+    assert st['fit_model'] == 'kinematic-3d' and st['pd_forms'] == ['mx', 'bins'] and st['comb_cut'] is None
+    assert tuple(st['regions']) == bio.CR_REGIONS and st['channels'] == ['e', 'mu'] and st['runs'] == ['run1', 'run2']
+    util = types.SimpleNamespace(lgb_comb='fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5',
+                                 lgb_tight='sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11')
+    assert bio.region_cut('CC-comb', util) == util.lgb_comb and bio.region_cut('SR', util) == util.lgb_tight
+    assert not bio.custom_comb_cut(util)
+    new = 'fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.4 and not (%s)' % util.lgb_tight
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, 'settings.json')
+        json.dump(dict(st, comb_cut=new), open(path, 'w'))
+        old = bio.SETTINGS_JSON
+        bio.SETTINGS_JSON = path
+        try:
+            assert bio.region_cut('CC-comb', util) == new and bio.region_cut('WC-comb', util) == new
+            assert bio.region_cut('WC-tight', util) == util.lgb_tight and bio.custom_comb_cut(util)
+            bio.check_comb_cut(dict(comb_cut=new), util)
+            for then in (None, util.lgb_comb):                  # an old tuning (lgb_comb) at the new cut: refused
+                try:
+                    bio.check_comb_cut(dict(comb_cut=then), util)
+                    raise AssertionError('check_comb_cut accepted a tuning at another cut')
+                except ValueError:
+                    pass
+            # CC-comb at a custom cut: the raw B0_<ch> trees with the BDT evaluated (not the *_comb trees)
+            seen = {}
+            orig = bio._load
+
+            def fake_load(paths, tree, u, uproot):
+                seen['tree'], seen['paths'] = tree, paths
+                raise RuntimeError('stop')
+            bio._load = fake_load
+            try:
+                for data, want in ((False, 'B0_e'), (True, 'B0_e')):
+                    try:
+                        bio.load_region('CC-comb', 'run1', 'e', d, os.path.join(d, 'mc_{run}'), util, None, data=data)
+                    except RuntimeError:
+                        pass
+                    assert seen['tree'] == want
+                assert seen['paths'][0].endswith(os.path.join('Data', '4S_run1_deimos_1.root'))
+            finally:
+                bio._load = orig
+        finally:
+            bio.SETTINGS_JSON = old
+    bio.check_comb_cut(dict(comb_cut=None), util)                # back at lgb_comb
+    try:
+        bio.check_comb_cut(dict(comb_cut=new), util)
+        raise AssertionError('check_comb_cut accepted a tuning at another cut')
+    except ValueError:
+        pass
+    # 5_BBbkg_tuning.py: the CLI defaults come from the settings (stopped before the loading)
+    tun = _tuning()
+    got = {}
+
+    class Stop(Exception):
+        pass
+
+    def fake_load_all(args, model_table, with_data=False):
+        got.update(vars(args))
+        raise Stop
+    drv = types.SimpleNamespace(load_all=fake_load_all)
+    tun._driver_5b = lambda: drv
+    for argv, tag in (([], st['tag']), (['--fit-model', 'kinematic-2d'], 'kinematic-2d_CC+WC_run1+run2')):
+        got.clear()
+        try:
+            tun.main(argv + ['--no-plots'])
+        except Stop:
+            pass
+        assert got['channels'] == st['channels'] and list(got['regions']) == st['regions']
+        assert got['pd_form'] == st['pd_forms'] and got['runs'] == st['runs']
+        assert got['fit_model'] == (st['fit_model'] if not argv else 'kinematic-2d')
+    got.clear()
+    try:
+        tun.main(['--free-pd-p0'])
+    except Stop:
+        pass
+    assert got['pd_form'] is None                              # exp-free with --free-pd-p0 (unchanged)

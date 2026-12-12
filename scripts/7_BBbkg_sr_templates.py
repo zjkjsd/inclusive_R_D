@@ -4,7 +4,7 @@ docs/BBBAR_FIT.md, section 7.4.
 
 Run by the analyst on the ntuples (Belle II rule: MC is not passed to agents), after the nominal tuning and 5b:
 
-    python3 scripts/5_BBbkg_tuning.py --fit-model kinematic-3d --pd-form mx bins --tag <tag>
+    python3 scripts/5_BBbkg_tuning.py      # settings from scripts/tools/bbbar_settings.json (b5-settings)
     python3 scripts/5b_BBbkg_c_propagation.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json --validate 3
     python3 scripts/7_BBbkg_sr_templates.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json \\
         --alternative BBbkg_weights/bbbar_tuning_<tag>_bins.json --nps BBbkg_weights/bbbar_c_nps_<tag>_mx.json

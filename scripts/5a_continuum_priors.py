@@ -29,6 +29,7 @@ import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
+import bbbar_io as bio            # noqa: E402
 
 OUT = os.path.join(ROOT, 'BBbkg_weights', 'continuum_priors.json')
 LUMI_SCALE = 0.25                 # L_data / L_MC for all generic MC (on- and off-resonance), as Part A
@@ -79,7 +80,8 @@ def main(argv=None):
     rows = []
     for region in args.regions:
         charge, cut_name = REGIONS[region]
-        cut = args.cut or getattr(util, cut_name)
+        # the region's current cut (bbbar_io.region_cut: the CRs follow scripts/tools/bbbar_settings.json, b5-settings)
+        cut = args.cut or bio.region_cut(region, util)
         for ch in args.channels:
             tree = f'B0_{ch}' if charge == 'CC' else f'B0_wc_{ch}'
             if tree not in loaded:

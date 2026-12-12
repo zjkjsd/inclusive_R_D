@@ -1,6 +1,10 @@
 """Skeleton step 4 (cutscan, 2026-12-12): the B7 tool (Use B, docs/PART_B_PLAN.md, section 9): for candidate
 CC-comb cuts, the expected uncertainty of the SR comb + hadB yield after the tuning, on MC only.
 
+Candidate cuts: a grid over all four BDT outputs (fakeD_prob < F, continuum_prob < C, combinatorial_prob > K and
+optionally sig_prob < S and / or sig_prob > s; cutscan-sig, 2026-12-12), by default with the SR veto
+'and not (lgb_tight)'.
+
 Per candidate cut (the same cut on CC-comb and WC-comb, proposal I9; each region then BCS):
   1. the tuning objective of the nominal tuning's settings (fit model, regions, fitted parameters, no_prior,
      continuum prior widths) on the candidate's samples, Asimov at the nominal tuned parameter values; binning by
@@ -26,14 +30,35 @@ import bbbar_toys as bt
 
 COMB_HADB = ('bkg_combinatorial', 'bkg_hadronicB_secondaryL')
 CUT_TEMPLATE = 'fakeD_prob<{fakeD} and continuum_prob<{continuum} and combinatorial_prob>{comb}'
+# all four BDT outputs (cutscan-sig, 2026-12-12): sig_prob may be cut from above, from below, both or not at all;
+# None = no cut on that side, so the scan itself says whether a sig_prob cut helps
+SIG_MAX_TEMPLATE = 'sig_prob<{sig_max}'
+SIG_MIN_TEMPLATE = 'sig_prob>{sig_min}'
+# the SR veto (cutscan-sig): a candidate that passes the SR cut (lgb_tight) never enters a control region. With
+# combinatorial_prob > K and K >= 0.48 the veto removes nothing (the four outputs sum to 1, lgb_tight needs
+# sig_prob > 0.52); below that it keeps the CR and the SR candidate sets disjoint (SR-blind, B8)
+SR_VETO_TEMPLATE = 'not ({tight})'
 
 
-def candidate_cuts(fakeD, continuum, comb, extra=''):
-    """[(label dict, cut string)] over the grid; extra: an optional conjunction (e.g. 'sig_prob>0.1' for a band)."""
+def candidate_cuts(fakeD, continuum, comb, extra='', sig_max=(None,), sig_min=(None,), sr_veto=None):
+    """[(label dict, cut string)] over the grid of the four BDT outputs. sig_max / sig_min: values of
+    sig_prob < S / sig_prob > s, None = no cut (pairs with s >= S are skipped); sr_veto: the SR cut string (e.g.
+    utilities.lgb_tight) whose candidates are vetoed, None = no veto; extra: an optional further conjunction."""
     out = []
-    for f, c, b in itertools.product(fakeD, continuum, comb):
-        cut = CUT_TEMPLATE.format(fakeD=f, continuum=c, comb=b) + (f' and {extra}' if extra else '')
-        out.append((dict(fakeD_max=f, continuum_max=c, comb_min=b, extra=extra), cut))
+    for f, c, b, smax, smin in itertools.product(fakeD, continuum, comb, sig_max, sig_min):
+        if smax is not None and smin is not None and smin >= smax:
+            continue
+        parts = [CUT_TEMPLATE.format(fakeD=f, continuum=c, comb=b)]
+        if smin is not None:
+            parts.append(SIG_MIN_TEMPLATE.format(sig_min=smin))
+        if smax is not None:
+            parts.append(SIG_MAX_TEMPLATE.format(sig_max=smax))
+        if extra:
+            parts.append(extra)
+        if sr_veto:
+            parts.append(SR_VETO_TEMPLATE.format(tight=' '.join(str(sr_veto).split())))
+        out.append((dict(fakeD_max=f, continuum_max=c, comb_min=b, sig_min=smin, sig_max=smax, extra=extra,
+                         sr_veto=bool(sr_veto)), ' and '.join(parts)))
     return out
 
 

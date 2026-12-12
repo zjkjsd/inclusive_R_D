@@ -652,11 +652,16 @@ def _driver_5b():
 
 
 def main(argv=None):
+    st = bio.read_settings()                        # provisional B5 settings (b5-settings, 2026-12-12)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--channels', nargs='+', default=['e', 'mu'])
-    ap.add_argument('--runs', nargs='+', default=['run1', 'run2'])
-    ap.add_argument('--regions', nargs='+', default=list(bio.CR_REGIONS), choices=list(bio.CR_REGIONS))
-    ap.add_argument('--fit-model', default='kinematic-2d', choices=list(bio.FIT_MODELS))
+    ap.add_argument('--settings', default=None, help=f'settings JSON (default {bio.SETTINGS_JSON}); its values are '
+                                                     'the defaults of the options below')
+    ap.add_argument('--channels', nargs='+', default=None, help=f'default from the settings ({st["channels"]})')
+    ap.add_argument('--runs', nargs='+', default=None, help=f'default from the settings ({st["runs"]})')
+    ap.add_argument('--regions', nargs='+', default=None, choices=list(bio.CR_REGIONS),
+                    help=f'default from the settings ({st["regions"]})')
+    ap.add_argument('--fit-model', default=None, choices=list(bio.FIT_MODELS),
+                    help=f'default from the settings ({st["fit_model"]})')
     ap.add_argument('--alpha', type=float, default=1.0, help='weight of the nROE shape term (kinematic-2d-plus-roe)')
     ap.add_argument('--separate-channels', action='store_true', help='one fit per channel (cross-check)')
     ap.add_argument('--fix', nargs='*', default=[], help='parameters fixed at their start values')
@@ -680,13 +685,25 @@ def main(argv=None):
     ap.add_argument('--continuum-placeholder', type=float, default=None)
     ap.add_argument('--no-data-binning', action='store_true', help='automatic binning from MC only')
     ap.add_argument('--no-plots', action='store_true')
-    ap.add_argument('--tag', default=None, help='default <fit-model>_<regions>_<runs>[_sep]')
+    ap.add_argument('--tag', default=None, help='default: the settings tag when fit model, regions, channels and '
+                                                'runs are the settings ones, else <fit-model>_<regions>_<runs>[_sep]')
     args = ap.parse_args(argv)
+    if args.settings:
+        st = bio.read_settings(args.settings)
+        bio.SETTINGS_JSON = os.path.abspath(args.settings)          # region_cut follows the same file
+    from_settings = all(getattr(args, k) is None for k in ('channels', 'runs', 'regions', 'fit_model'))
+    args.channels = args.channels or list(st['channels'])
+    args.runs = args.runs or list(st['runs'])
+    args.regions = args.regions or list(st['regions'])
+    args.fit_model = args.fit_model or st['fit_model']
+    if args.pd_form is None and not args.free_pd_p0:
+        args.pd_form = list(st['pd_forms'])
     if args.fit_model == 'kinematic-2d-plus-roe':
         print('WARNING: kinematic-2d-plus-roe is a study option: every event enters twice, the HESSE errors are not '
               'a covariance (M6.3)')
     reg = '+'.join(r.split('-')[0] for r in args.regions)
-    tag = args.tag or f'{args.fit_model}_{reg}_{"+".join(args.runs)}{"_sep" if args.separate_channels else ""}'
+    tag = args.tag or (st['tag'] if from_settings and not args.separate_channels else
+                       f'{args.fit_model}_{reg}_{"+".join(args.runs)}{"_sep" if args.separate_channels else ""}')
     args.regions = tuple(args.regions)
     args.with_sr = False
     args.slim_columns = True                        # only the columns the tuning reads (memory; S1, 2026-12-08)
@@ -696,7 +713,9 @@ def main(argv=None):
                                        placeholder=args.continuum_placeholder)
     run(samples, data, priors, tag, open_samples=opens, regions=args.regions, fit_model=args.fit_model,
         alpha=args.alpha, separate_channels=args.separate_channels, fix=args.fix, no_prior=args.no_prior,
-        minos=args.minos, toys=args.toys, model_table=model_table, extra_config=dict(runs=args.runs),
+        minos=args.minos, toys=args.toys, model_table=model_table,
+        extra_config=dict(runs=args.runs, comb_cut=bio.normalize_cut(bio.comb_cut(util)),
+                          settings=os.path.relpath(bio.SETTINGS_JSON, bio.ROOT)),
         plots=not args.no_plots, free_pd_p0=args.free_pd_p0, pd_a_start=args.pd_a_start,
         pd_form=args.pd_form)
 

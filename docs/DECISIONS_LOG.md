@@ -362,6 +362,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | sr-templates-run | SR templates run: yield σ per block; bbbar_pd_form is the largest single NP on hadB (−3.7 to −4.5 %); applied-relative choice and npz uncommitted agreed | finding + AGREED 2026-12-12 | analyst 2026-12-12 (eda854f), user 2026-12-12 | 8 Tuning fit |
 | wctight-check | skeleton step 3: `8_BBbkg_wc_tight_check.py` applies the frozen tuning to WC-tight; blind by default (MC only), `--unblind` for B9; no pass/fail yet | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
 | cutscan | skeleton step 4: `9_BBbkg_cut_scan.py` scans CC-comb cuts on MC: expected σ_B/B of the SR comb + hadB yield after the tuning (parameter and c blocks); u × D, new continuum priors and I8 scaling left out | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
+| cutscan-sig | the B7 grid covers all four BDT outputs: `--sig-max` / `--sig-min` with 'none' = no sig_prob cut, so the scan decides; default SR veto `and not (lgb_tight)` | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
+| b5-settings | skeleton step 5: provisional B5 settings in one file `scripts/tools/bbbar_settings.json` (fit model kinematic-3d, forms mx + bins, regions, channels, runs, tag, `comb_cut`); script 5 defaults and `bbbar_io.region_cut` read it; a custom cut reads CC-comb from the raw trees; 5b refuses a tuning at another cut | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2051,6 +2053,36 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### b5-settings: provisional B5 settings in one place (DONE, user 2026-12-12)
+**Context.** Skeleton step 5 (user 2026-12-12: "Please go ahead"). PART_B_PLAN section 7 listed "the CC-comb
+definition read from a file"; until now the settings were spread over CLI defaults (script 5 still defaulted to
+kinematic-2d) and `utilities.lgb_comb`. **Done.** `scripts/tools/bbbar_settings.json`: `fit_model` kinematic-3d,
+`pd_forms` [mx, bins], `regions` CC-comb + WC-comb, `channels` e + μ, `runs` run1 + run2, `tag`
+`kinematic-3d_CC+WC_run1+run2_nominal` (the nominal run's tag), `comb_cut` null (= `utilities.lgb_comb`).
+`bbbar_io.read_settings`, `comb_cut`, `custom_comb_cut`; `region_cut` gives the settings' cut for CC-comb and
+WC-comb (I9), so 5a, 5, 5b and B8 follow it; with a cut other than lgb_comb, `load_region` reads CC-comb from the raw
+`B0_<ch>` trees (MC files of `--wc-dir`, data `Data/4S_<run>_deimos_1.root`) with the BDT evaluated, because the
+BDT ntuple's `*_comb` trees are preselected with lgb_comb. Script 5: `--settings`; `--fit-model`, `--pd-form`,
+`--regions`, `--channels`, `--runs` and the tag default to the file (`--free-pd-p0` alone keeps exp-free); the
+tuning config records `comb_cut` and `settings`. `bbbar_io.check_comb_cut` (5b): refuses a tuning made at another cut
+(older tunings count as lgb_comb). The stale-prior check of `read_continuum_priors` already compares the cut.
+Test `test_b5_settings`. **Use.** After B7: copy the chosen `cut` string of the scan CSV into `comb_cut`, change
+`tag`, rerun 5a, then 5 → 5b → 7 → 8. PROVISIONAL: every value is revisited at B8.
+
+### cutscan-sig: the B7 grid over all four BDT outputs (DONE, user 2026-12-12)
+**Context.** User 2026-12-12: "the tuning should explore all 4 bdt variables, including the signal_prob and let data
+decide whether to use it or not". **Done.** `bbbar_cutscan.candidate_cuts(..., sig_max, sig_min, sr_veto)`;
+`9_BBbkg_cut_scan.py --sig-max .. --sig-min ..` ('none' = no cut on that side; pairs with s ≥ S skipped); columns
+`sig_min`, `sig_max`, `sr_veto`. **Decide note.** "Let data decide" is read as: the scan's expected σ decides
+(agreed rule, cutscan: B7 chooses on MC only, CC-comb data are not looked at while the cut is chosen); listing
+'none' in the grid makes "no sig_prob cut" one of the candidates. **Raised: SR veto.** The four outputs sum to 1,
+so with `combinatorial_prob > K`, K ≥ 0.48, no candidate passes lgb_tight (sig_prob > 0.52); a looser K (or a
+sig_prob band near the SR edge, PART_B_PLAN section 9 open question) lets SR candidates into CC-comb. Default now
+`and not (lgb_tight)` (`--no-sr-veto` drops it): the CR and SR candidate sets stay disjoint (SR-blind at B8). Not
+covered: the same event can still give a CR candidate and an SR candidate after the two separate BCS. Test
+`test_cut_scan` extended (grid size, skipped pairs, veto removes nothing at K = 0.5 and exactly the tight
+candidates at K = 0).
 
 ### cutscan: the B7 cut-scan tool (DONE, user 2026-12-12)
 **Context.** Skeleton step 4 (user: yes). B7 chooses the CC-comb cut that predicts the SR comb + hadB yield best,

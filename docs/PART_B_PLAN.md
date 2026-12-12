@@ -289,8 +289,11 @@ determine. Tool and inputs: `BBBAR_FIT.md`, section 12 (AGREED, design topic 5).
 priors; defaults in `BBBAR_FIT.md`, "Fit setup at a glance"). B5 fixes the settings with the B4 result.
 
 - To decide: fit model; which parameters free, constrained or fixed; the bin mask (≥ 1 raw MC event today, vs
-  ≥ 10 or merged bins; Part A's rule merges low-count bins rather than dropping them); the CC-comb definition
-  read from a file.
+  ≥ 10 or merged bins; Part A's rule merges low-count bins rather than dropping them).
+- **Provisional settings in one file** (b5-settings, DONE 2026-12-12): `scripts/tools/bbbar_settings.json` (fit
+  model kinematic-3d, p\*_D forms mx + bins, regions, channels, runs, nominal tag, `comb_cut`). Script 5 takes its
+  defaults from it; `bbbar_io.region_cut` takes the CR cut from it (null = `lgb_comb`; a B7 cut reads CC-comb from
+  the raw `B0_<ch>` trees), so 5a, 5, 5b and B8 follow; 5b refuses a tuning made at another cut.
 
 ## 8. Step B6: pre-tuning at the baseline CC-comb
 
@@ -334,7 +337,12 @@ result replaces the combinatorial placeholder of Part A.
   σ_B/B of the SR window comb + hadB yield, parameter block √(gᵀCg)/B and c block, per channel and together. Left
   out: u × D (u deferred), new continuum priors (5a at the chosen cut), the I8 luminosity scaling. Outputs
   `BBbkg_weights/bbbar_cutscan_<tag>.csv`, `.json`.
-- **After the cut:** rerun `scripts/5a_continuum_priors.py` for the new cut (the continuum priors are stale
+- **All four BDT outputs** (cutscan-sig, DONE 2026-12-12): `--sig-max` / `--sig-min` add `sig_prob < S` /
+  `sig_prob > s`, 'none' = no cut, so the scan decides whether a sig_prob cut helps (on the expected σ, MC only).
+  Default SR veto `and not (lgb_tight)`: removes nothing for K ≥ 0.48, keeps SR candidates out of the CR for a
+  looser comb cut or a band near the SR edge.
+- **After the cut:** put the chosen cut string into `comb_cut` of `scripts/tools/bbbar_settings.json` (with a new
+  `tag`); rerun `scripts/5a_continuum_priors.py` for the new cut (the continuum priors are stale
   otherwise); fakeD needs no separate step (free in the fit).
 - Superseded: the design-time "HESSE check with the trees' exact old chain" (I8 part); `common_cut` is dropped
   and the Fisher tool is checked by the Asimov closure instead (`BBBAR_FIT.md`, section 12).
@@ -410,7 +418,9 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
    provisional settings; checks (toys, scans, cross-predictions, ladder, WC-tight pass/fail) deferred.
    Skeleton steps: (1) 5b follows the nominal tuning (DONE 2026-12-10, 5b-align; run checked 2026-12-11,
    5b-run-mx); (2) SR template export (DONE 2026-12-11, sr-templates; run 2026-12-11); (3) WC-tight plots (DONE
-   2026-12-12, wctight-check, blind); (4) B7 cut-scan tool (DONE 2026-12-12, cutscan); (5) provisional B5 settings in one place.
+   2026-12-12, wctight-check, blind); (4) B7 cut-scan tool (DONE 2026-12-12, cutscan; all four BDT outputs, cutscan-sig); (5) provisional B5
+   settings in one place (DONE 2026-12-12, b5-settings: `scripts/tools/bbbar_settings.json`). Next: the analyst
+   runs 5 → 5b → 7 → 8 → 9 with the settings file.
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`: DONE 2026-12-05, checked 2026-12-06 (usable;
    `BBBAR_FIT.md`, section 11.6).
 2. In parallel: **B3** with the diagnostics script (designed 2026-12-06; coded and tested here, then run by the

@@ -175,7 +175,9 @@ the components other than comb + hadB enter. Code: `scripts/tools/bbbar_io.py` (
 
 ### 2.1 Regions, intervals, channels, terms (M6.3, M5 addendum; DONE)
 
-- **Regions:** CC-comb and WC-comb (cut `lgb_comb`, then BCS); definitions: `BBBAR_MODEL.md`, section 2.2.
+- **Regions:** CC-comb and WC-comb (cut `lgb_comb`, then BCS); definitions: `BBBAR_MODEL.md`, section 2.2. The
+  cut comes from `comb_cut` of `scripts/tools/bbbar_settings.json` (null = `lgb_comb`; b5-settings, 2026-12-12),
+  which also holds the provisional defaults of script 5 (fit model, p\*_D forms, regions, channels, runs, tag).
   Option `--regions CC-comb` fits CC-comb alone. WC-tight is not in the tuning (user, 2026-12-04): it validates
   it. The SR is used only by M5 (MC, cut `lgb_tight` → BCS, no D\* veto as in Part A).
 - **D_M intervals:** window (`D_WINDOW = '1.855 < D_M < 1.885'`) and sidebands (`D_SIDEBANDS = '(D_M < 1.85)

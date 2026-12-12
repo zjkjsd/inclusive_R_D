@@ -198,6 +198,8 @@ def main(argv=None):
                        os.path.splitext(base)[0])
     print(f'tuning {args.tuning}: fit model {ts["fit_model"]}, p*_D form {ts["pd_form"]}, regions {ts["regions"]}, '
           f'channels {ts["channels"]}, runs {ts["runs"]}, {len(ts["fitted"])} fitted (nu_nonres held)')
+    import utilities as util
+    bio.check_comb_cut(ts, util)                    # the CRs are loaded at the current cut (b5-settings)
     model_table = bm.ModelTable()
     samples, opens, _, util = load_all(args, model_table)
     run_pipeline(samples, tag, args.validate, model_table, extra_config=dict(runs=args.runs),

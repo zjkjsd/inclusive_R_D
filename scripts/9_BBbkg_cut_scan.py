@@ -5,14 +5,19 @@ what is left out: scripts/tools/bbbar_cutscan.py; docs/PART_B_PLAN.md, section 9
 Run by the analyst (Belle II rule: MC is not passed to agents; no data is read):
 
     python3 scripts/9_BBbkg_cut_scan.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json \\
-        --fakeD 0.15 --continuum 0.5 --comb 0.3 0.4 0.5 0.6 0.7
+        --fakeD 0.15 --continuum 0.5 --comb 0.3 0.4 0.5 0.6 0.7 --sig-max none 0.3 --sig-min none 0.05
 
-Every grid point is a cut 'fakeD_prob<F and continuum_prob<C and combinatorial_prob>K' (optionally 'and <--extra>'),
-applied to CC-comb and WC-comb alike, each followed by the BCS. The CC candidates are read from the raw MC trees
-B0_<ch> (as WC-comb reads B0_wc_<ch>), the BDT is evaluated once, the PID corrections are applied once; the SR is
-fixed (lgb_tight -> BCS). Channels and runs come from the tuning. Include the current cut (0.15, 0.5, 0.5) in the grid
-as the reference. Outputs: BBbkg_weights/bbbar_cutscan_<tag>.csv (per cut and channel: thresholds, B_SR, sigma_par,
-sigma_c, sigma_tot, CR bins, MC yields) and .json (meta).
+Every grid point is a cut over the four BDT outputs, 'fakeD_prob<F and continuum_prob<C and combinatorial_prob>K'
+plus optionally 'sig_prob>s' and / or 'sig_prob<S' ('none' in --sig-min / --sig-max = no cut on that side; list it
+with the values, so the scan decides whether a sig_prob cut helps; cutscan-sig, 2026-12-12), plus by default the SR
+veto 'and not (lgb_tight)' (a candidate that passes the SR cut never enters a CR; removes nothing for K >= 0.48;
+--no-sr-veto drops it). The cut is applied to CC-comb and WC-comb alike, each followed by the BCS. The CC candidates
+are read from the raw MC trees B0_<ch> (as WC-comb reads B0_wc_<ch>), the BDT is evaluated once, the PID corrections
+are applied once; the SR is fixed (lgb_tight -> BCS). Channels and runs come from the tuning. Include the current cut
+(0.15, 0.5, 0.5, no sig_prob cut) in the grid as the reference. The choice is made on MC only (the expected sigma;
+CC-comb data are not looked at, AGREED). Outputs: BBbkg_weights/bbbar_cutscan_<tag>.csv (per cut and channel:
+thresholds, the full cut string, B_SR, sigma_par, sigma_c, sigma_tot, CR bins, MC yields) and .json (meta). The
+chosen cut string goes into scripts/tools/bbbar_settings.json ('comb_cut'; step 5, b5-settings).
 
 Needs: uproot, numpy, pandas, lightgbm.
 """
@@ -34,6 +39,10 @@ import bbbar_toys as bt           # noqa: E402
 
 OUT_DIR = os.path.join(ROOT, 'BBbkg_weights')
 TREES = {'CC-comb': 'B0_{ch}', 'WC-comb': 'B0_wc_{ch}'}
+
+
+def _opt_float(v):
+    return None if str(v).lower() in ('none', 'no', '-') else float(v)
 
 
 def load_candidates(region, ch, runs, mc_dir, util, uproot, max_files=None):
@@ -82,6 +91,7 @@ def run(make_cr_samples, cuts, sr_samples, tuning, tag, out_dir=OUT_DIR, model_t
     meta = dict(written_by='scripts/9_BBbkg_cut_scan.py', date=datetime.date.today().isoformat(),
                 tuning=tuning if isinstance(tuning, str) else '(dict)', fit_model=settings['fit_model'],
                 pd_form=settings['pd_form'], regions=list(settings['regions']), cut_template=bcs.CUT_TEMPLATE,
+                sig_templates=[bcs.SIG_MIN_TEMPLATE, bcs.SIG_MAX_TEMPLATE], sr_veto=bcs.SR_VETO_TEMPLATE,
                 asimov_point='nominal tuned values', binning='automatic rule on MC only, per cut',
                 left_out='transfer term u x D (u deferred); continuum priors of the nominal tuning (rerun 5a at the '
                          'chosen cut); luminosity scaling (I8)',
@@ -90,7 +100,7 @@ def run(make_cr_samples, cuts, sr_samples, tuning, tag, out_dir=OUT_DIR, model_t
         json.dump(meta, f, indent=1)
     print(f'wrote {base}.csv and .json')
     if len(tab) and 'sigma_tot' in tab:
-        cols = [c for c in ('fakeD_max', 'continuum_max', 'comb_min', 'channel', 'B_SR', 'sigma_par', 'sigma_c',
+        cols = [c for c in ('fakeD_max', 'continuum_max', 'comb_min', 'sig_min', 'sig_max', 'channel', 'B_SR', 'sigma_par', 'sigma_c',
                             'sigma_tot', 'n_cr_bins', 'error') if c in tab]
         with pd.option_context('display.width', 200, 'display.float_format', '{:.4g}'.format):
             print(tab[cols].to_string(index=False))
@@ -108,7 +118,14 @@ def main(argv=None):
     ap.add_argument('--continuum', nargs='+', type=float, default=[0.5], help='continuum_prob < values')
     ap.add_argument('--comb', nargs='+', type=float, default=[0.3, 0.4, 0.5, 0.6, 0.7],
                     help='combinatorial_prob > values')
-    ap.add_argument('--extra', default='', help="optional extra conjunction, e.g. 'sig_prob>0.1'")
+    ap.add_argument('--sig-max', nargs='+', type=_opt_float, default=[None],
+                    help="sig_prob < values; 'none' = no upper sig_prob cut (cutscan-sig: list 'none' with the "
+                         "values so the scan says whether the cut helps)")
+    ap.add_argument('--sig-min', nargs='+', type=_opt_float, default=[None],
+                    help="sig_prob > values; 'none' = no lower sig_prob cut")
+    ap.add_argument('--no-sr-veto', action='store_true',
+                    help="drop the default 'and not (lgb_tight)' (the SR candidates never enter a CR)")
+    ap.add_argument('--extra', default='', help="optional extra conjunction")
     ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
     ap.add_argument('--mc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_{run}_deimos_1')
     ap.add_argument('--max-files', type=int, default=None, help='MC files per run (quick test)')
@@ -130,7 +147,9 @@ def main(argv=None):
         print(f'channel {ch}: loading the SR MC')
         sr[ch], _, _ = bio.samples_of('SR', ch, ts['runs'], args.samples_dir, args.mc_dir, util, uproot, model_table,
                                       data_binning=False)
-    cuts = bcs.candidate_cuts(args.fakeD, args.continuum, args.comb, args.extra)
+    cuts = bcs.candidate_cuts(args.fakeD, args.continuum, args.comb, args.extra, sig_max=args.sig_max,
+                              sig_min=args.sig_min, sr_veto=None if args.no_sr_veto else util.lgb_tight)
+    print(f'{len(cuts)} candidate cuts')
     run(make_selector(cands, util, model_table), cuts, sr, args.tuning, tag, model_table=model_table,
         extra_meta=dict(runs=ts['runs'], max_files=args.max_files))
 

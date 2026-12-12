@@ -1,0 +1,10 @@
+{
+ "_doc": "Provisional B5 settings of the BBbar background model, in one place (skeleton step 5, b5-settings, 2026-12-12; docs/PART_B_PLAN.md section 7 and 14). Read by scripts/5_BBbkg_tuning.py (defaults of --fit-model, --pd-form, --regions, --channels, --runs, --tag) and by scripts/tools/bbbar_io.region_cut (the control-region cut 'comb_cut', so 5a, 5, 5b, 7, 8 and B8 all use it). comb_cut null = utilities.lgb_comb (read from the BDT ntuple's MC/Data_<ch>_comb trees); any other string = the cut chosen at B7 (copy the 'cut' column of BBbkg_weights/bbbar_cutscan_<tag>.csv; the same cut on CC-comb and WC-comb, I9), CC-comb then read from the raw B0_<ch> trees with the BDT evaluated. After changing comb_cut: rerun 5a (continuum priors at the new cut) and give a new tag. PROVISIONAL: every value is revisited at B8.",
+ "fit_model": "kinematic-3d",
+ "pd_forms": ["mx", "bins"],
+ "regions": ["CC-comb", "WC-comb"],
+ "channels": ["e", "mu"],
+ "runs": ["run1", "run2"],
+ "tag": "kinematic-3d_CC+WC_run1+run2_nominal",
+ "comb_cut": null
+}

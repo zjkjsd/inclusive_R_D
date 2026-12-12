@@ -72,8 +72,35 @@ def _load(paths, tree, util, uproot):
                               filter_branch=lambda b: b.name in util.all_relevant_variables)
 
 
-def region_cut(region, util):
-    return util.lgb_tight if region in ('SR', 'WC-tight') else util.lgb_comb
+SETTINGS_JSON = os.path.join(ROOT, 'scripts', 'tools', 'bbbar_settings.json')
+SETTINGS_KEYS = ('fit_model', 'pd_forms', 'regions', 'channels', 'runs', 'tag', 'comb_cut')
+
+
+def read_settings(path=None):
+    """The provisional B5 settings (b5-settings, 2026-12-12): scripts/tools/bbbar_settings.json (or path)."""
+    doc = json.load(open(path or SETTINGS_JSON))
+    missing = [k for k in SETTINGS_KEYS if k not in doc]
+    if missing:
+        raise ValueError(f'read_settings: {path or SETTINGS_JSON} lacks {missing}')
+    bad = [r for r in doc['regions'] if r not in CR_REGIONS]
+    if bad:
+        raise ValueError(f'read_settings: unknown control regions {bad}')
+    return {k: doc[k] for k in SETTINGS_KEYS}
+
+
+def comb_cut(util, settings=None):
+    """The control-region cut (CC-comb and WC-comb alike, I9): the settings' comb_cut, or utilities.lgb_comb."""
+    cut = (settings if settings is not None else read_settings()).get('comb_cut')
+    return util.lgb_comb if cut in (None, '') else cut
+
+
+def custom_comb_cut(util, settings=None):
+    """True when the control-region cut is not utilities.lgb_comb (CC-comb is then read from the raw trees)."""
+    return normalize_cut(comb_cut(util, settings)) != normalize_cut(util.lgb_comb)
+
+
+def region_cut(region, util, settings=None):
+    return util.lgb_tight if region in ('SR', 'WC-tight') else comb_cut(util, settings)
 
 
 def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False):
@@ -81,7 +108,15 @@ def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False):
     region's cut -> BCS, and BCS without a BDT cut (the reference sample of the automatic binning). MC gets the PID
     corrections (every region, user 2026-12-03) and BASE_COL = PID weight x MC_SCALE; data (None, None) in the SR."""
     bdt_file = os.path.join(samples_dir, f'4S_{run}_deimos_BDT_{ch}_3.root')
-    if region == 'CC-comb':
+    if region == 'CC-comb' and custom_comb_cut(util):
+        # a cut other than lgb_comb (chosen at B7, bbbar_settings.json): the BDT ntuple's *_comb trees are
+        # preselected with lgb_comb, so read the raw B0_<ch> trees and evaluate the BDT (b5-settings, 2026-12-12)
+        paths = ([os.path.join(samples_dir, 'Data', f'4S_{run}_deimos_1.root')] if data else
+                 sorted(glob.glob(os.path.join(wc_dir.format(run=run), '*.root'))))
+        df = _load(paths, f'B0_{ch}', util, uproot)
+        util.add_derived_variables([df])
+        lib, kw = 'lgbm', dict(model='multiclass')
+    elif region == 'CC-comb':
         df = _load([bdt_file], f'{"Data" if data else "MC"}_{ch}_comb', util, uproot)
         util.add_derived_variables([df])
         lib, kw = None, {}
@@ -341,7 +376,18 @@ def tuning_settings(tuning):
                 joint_channels=bool(cfg.get('joint_channels', True)),
                 alpha=float(cfg['alpha']) if cfg.get('alpha') is not None else 1.0,
                 no_prior=tuple(cfg.get('no_prior') or ()), priors=priors, cr_edges=edges,
-                fitted=physics + norms, pd_form=cfg.get('pd_form'), fixed=list(cfg.get('fixed') or []))
+                fitted=physics + norms, pd_form=cfg.get('pd_form'), fixed=list(cfg.get('fixed') or []),
+                comb_cut=cfg.get('comb_cut'))
+
+
+def check_comb_cut(settings, util):
+    """Raise when a tuning (tuning_settings) was made at another control-region cut than the current one
+    (bbbar_settings.json; b5-settings). Tunings from before b5-settings record none: lgb_comb is assumed."""
+    then = normalize_cut(settings.get('comb_cut') or util.lgb_comb)
+    now = normalize_cut(comb_cut(util))
+    if then != now:
+        raise ValueError(f'the tuning was made at the control-region cut {then!r}, the settings now give {now!r}: '
+                         f'rerun 5_BBbkg_tuning.py (and 5a) at the current cut')
 
 
 def build_sr_objective(sr_samples, edges, tune, W):
