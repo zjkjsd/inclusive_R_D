@@ -421,7 +421,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
    2026-12-12, wctight-check, blind); (4) B7 cut-scan tool (DONE 2026-12-12, cutscan; all four BDT outputs, cutscan-sig); (5) provisional B5
    settings in one place (DONE 2026-12-12, b5-settings: `scripts/tools/bbbar_settings.json`). Runs of 8 and 9
    checked 2026-12-12 (cutscan-run): no sig_prob cut helps; a looser comb cut gains 0.05 points only, without u × D;
-   proposed: keep lgb_comb for the skeleton.
+   kept lgb_comb, no sig_prob cut (AGREED 2026-12-12). **Skeleton complete**; next: the deferred checks.
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`: DONE 2026-12-05, checked 2026-12-06 (usable;
    `BBBAR_FIT.md`, section 11.6).
 2. In parallel: **B3** with the diagnostics script (designed 2026-12-06; coded and tested here, then run by the

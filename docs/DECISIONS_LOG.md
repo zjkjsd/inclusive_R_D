@@ -364,7 +364,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | cutscan | skeleton step 4: `9_BBbkg_cut_scan.py` scans CC-comb cuts on MC: expected σ_B/B of the SR comb + hadB yield after the tuning (parameter and c blocks); u × D, new continuum priors and I8 scaling left out | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
 | cutscan-sig | the B7 grid covers all four BDT outputs: `--sig-max` / `--sig-min` with 'none' = no sig_prob cut, so the scan decides; default SR veto `and not (lgb_tight)` | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
 | b5-settings | skeleton step 5: provisional B5 settings in one file `scripts/tools/bbbar_settings.json` (fit model kinematic-3d, forms mx + bins, regions, channels, runs, tag, `comb_cut`); script 5 defaults and `bbbar_io.region_cut` read it; a custom cut reads CC-comb from the raw trees; 5b refuses a tuning at another cut | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
-| cutscan-run | check of the WC-tight (blind) and cut-scan runs (8c0c19e): scan clean; σ_tot 1.61-3.87 %, reference 1.66 %; sig_prob cuts never help; looser comb only −0.05 points and the scan lacks u × D; recommendation: keep lgb_comb, no sig_prob cut, for the skeleton | PROPOSED 2026-12-12 | analyst run 2026-12-12 | 8 Tuning fit |
+| cutscan-run | check of the WC-tight (blind) and cut-scan runs (8c0c19e): scan clean; σ_tot 1.61-3.87 %, reference 1.66 %; sig_prob cuts never help; looser comb only −0.05 points and the scan lacks u × D; recommendation: keep lgb_comb, no sig_prob cut, for the skeleton | AGREED 2026-12-12 (keep lgb_comb, no sig_prob cut) | user 2026-12-12 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2055,7 +2055,7 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
-### cutscan-run: check of the WC-tight and cut-scan runs (PROPOSED, 2026-12-12)
+### cutscan-run: check of the WC-tight and cut-scan runs (AGREED, user 2026-12-12)
 **Context.** Analyst commit 8c0c19e: `8_BBbkg_wc_tight_check.py` (blind) and `9_BBbkg_cut_scan.py` (quick test,
 2 files per run; full grid fakeD 0.15, continuum 0.5, comb 0.3-0.7, sig_max none/0.2/0.4, sig_min none/0.05/0.2,
 SR veto on). **Facts (scan).** 40 cuts × (e, μ, all), no errors; 24 fitted; B_SR = 21022 for every cut (the SR is
@@ -2072,7 +2072,8 @@ norms 1).** Window comb after/before −38 % (e) / −36 % (μ), above the SR ch
 fakeD −14 % / −9 %, hadB −17 % / −7 %; the after/before ratio falls to ≈ 0.5 at low p\*_D (mx form). Continuum e 244 vs
 μ 14 expected candidates. No pass/fail (deferred). θ_qq e ≈ +4.9 σ in both CRs, as in the earlier runs (known,
 diagnostics). **Recommendation.** For the skeleton keep `comb_cut` null (lgb_comb) and no sig_prob cut; redo B7 with
-u × D and 5a at each cut before choosing. **Decision.** Pending (user).
+u × D and 5a at each cut before choosing. **Decision.** User 2026-12-12: "yes, keep lgb_comb and move on to the
+deferred checks". `comb_cut` stays null; the skeleton is complete.
 
 ### b5-settings: provisional B5 settings in one place (DONE, user 2026-12-12)
 **Context.** Skeleton step 5 (user 2026-12-12: "Please go ahead"). PART_B_PLAN section 7 listed "the CC-comb
