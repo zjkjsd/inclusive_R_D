@@ -361,6 +361,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | sr-templates | skeleton step 2: `7_BBbkg_sr_templates.py` writes the SR comb + hadB templates (tuned nominal, one Δ per 5b NP, `bbbar_pd_form`, remainder normsys) in the SR fit binning, and pyhf sample dicts | DONE 2026-12-11 | user 2026-12-10 | 8 Tuning fit |
 | sr-templates-run | SR templates run: yield σ per block; bbbar_pd_form is the largest single NP on hadB (−3.7 to −4.5 %); applied-relative choice and npz uncommitted agreed | finding + AGREED 2026-12-12 | analyst 2026-12-12 (eda854f), user 2026-12-12 | 8 Tuning fit |
 | wctight-check | skeleton step 3: `8_BBbkg_wc_tight_check.py` applies the frozen tuning to WC-tight; blind by default (MC only), `--unblind` for B9; no pass/fail yet | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
+| cutscan | skeleton step 4: `9_BBbkg_cut_scan.py` scans CC-comb cuts on MC: expected σ_B/B of the SR comb + hadB yield after the tuning (parameter and c blocks); u × D, new continuum priors and I8 scaling left out | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2050,6 +2051,23 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### cutscan: the B7 cut-scan tool (DONE, user 2026-12-12)
+**Context.** Skeleton step 4 (user: yes). B7 chooses the CC-comb cut that predicts the SR comb + hadB yield best,
+on MC only (target σ_B/B + u × D, PART_B_PLAN.md, 9). **Choices made (provisional).** (1) Candidates from the raw MC
+trees B0_<ch> / B0_wc_<ch> (offline cut, BDT evaluated once, PID once), per cut the BCS; the same cut on CC-comb and
+WC-comb (I9 proposal). (2) Per cut the tuning objective with the nominal tuning's settings (`tuning_settings`: fit
+model, regions, fitted, no_prior, continuum widths) at the nominal tuned values (Asimov), automatic binning on MC
+only; SR fixed. (3) σ_B/B from `bbbar_toys.propagate`: parameter block √(gᵀCg)/B and c block √Σ_k(Σ_bins D_k)²/B on
+the SR window bins with ≥ SR_MIN_MC events, per channel and together; total in quadrature. (4) Left out: u × D
+(u from the deferred cross-predictions), continuum priors at the new cut (5a), the I8 luminosity scaling. (5) The
+grid: fakeD_prob < F, continuum_prob < C, combinatorial_prob > K (+ optional extra conjunction); the current cut
+(0.15, 0.5, 0.5) to be in the grid as the reference (the raw-tree selection is meant to reproduce the BDT-file comb
+tree: to be confirmed on the first run). **Done.** `scripts/tools/bbbar_cutscan.py` (`candidate_cuts`,
+`sigma_sr`, `evaluate`, `scan`), driver `scripts/9_BBbkg_cut_scan.py`; a failing candidate is recorded and the scan
+goes on. **Tests.** `test_cut_scan` (rows per channel and together, σ_tot = hypot, B_SR additive and independent of
+the cut, MC yields fall with a tighter cut, failing candidate, `sigma_sr` against its formula). **Now in:**
+PART_B_PLAN.md, 9; scripts/README.md.
 
 ### wctight-check: WC-tight plots of the frozen tuning, blind (DONE, user 2026-12-12)
 **Context.** Skeleton step 3 (user: go ahead). WC-tight is the only comb-rich data sample next to the SR in the BDT;

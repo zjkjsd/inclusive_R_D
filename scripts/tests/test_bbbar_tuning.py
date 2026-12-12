@@ -906,3 +906,72 @@ def test_wc_tight_check():
     assert set(yu['component']) >= {'data'}
     k = ('e', 'win', 'B0_recMissM2')
     assert hu[k]['data'] is not None and hu[k]['data'].sum() == len(data['e'].query(bio.D_WINDOW))
+
+
+def test_cut_scan():
+    """cutscan (skeleton step 4, 2026-12-12): 9_BBbkg_cut_scan.py evaluates candidate CC-comb cuts on MC: per cut the
+    tuning objective with the nominal settings at the tuned point, the SR objective and the propagation give
+    sigma_B / B (parameter and c blocks) per channel and together; sigma_sr follows its formula; a failing candidate
+    is recorded and the scan goes on."""
+    import bbbar_cutscan as bcs
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    with tempfile.TemporaryDirectory() as d:
+        nom = tun.run(s, _data(s), PRIORS, 'cs', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d,
+                      plot_dir=d, model_table=tf.ctx()['mt'], plots=False)[0]
+    sr = {}
+    for ch, seed in (('e', 61), ('mu', 62)):
+        sr[ch] = tf._cr_samples(None, 'SR', seed, n_comb=3000, n_hadb=800)
+    for ch in s:
+        for r in s[ch]:
+            for df in s[ch][r].values():
+                rng = np.random.default_rng(len(df) + 3)
+                df['combinatorial_prob'] = rng.uniform(0, 1, len(df))
+                df['fakeD_prob'] = 0.0
+                df['continuum_prob'] = 0.0
+
+    def select(cut):
+        return {ch: {r: {k: v.query(cut) for k, v in s[ch][r].items()} for r in s[ch]} for ch in s}
+    cuts = bcs.candidate_cuts([0.15], [0.5], [0.0, 0.5]) + [(dict(fakeD_max=0, continuum_max=0, comb_min=2,
+                                                                   extra=''), 'combinatorial_prob>2')]
+    spec = importlib.util.spec_from_file_location('s9', os.path.join(ROOT, 'scripts', '9_BBbkg_cut_scan.py'))
+    s9 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s9)
+    old_min, bio.SR_MIN_MC = bio.SR_MIN_MC, 2
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            tab = s9.run(select, cuts, sr, nom, 'cs', out_dir=d, model_table=tf.ctx()['mt'])
+            disk = pd.read_csv(os.path.join(d, 'bbbar_cutscan_cs.csv'))
+            meta = json.load(open(os.path.join(d, 'bbbar_cutscan_cs.json')))
+    finally:
+        bio.SR_MIN_MC = old_min
+    assert len(disk) == len(tab) and meta['fit_model'] == 'kinematic-3d' and len(meta['cuts']) == 3
+    ok = tab[tab.error.fillna('') == '']
+    assert set(ok.channel) == {'e', 'mu', 'all'} and len(ok) == 6
+    assert (ok.sigma_par > 0).all() and (ok.sigma_c > 0).all()
+    assert np.allclose(ok.sigma_tot, np.hypot(ok.sigma_par, ok.sigma_c))
+    for cut in ok.cut.unique():
+        r = ok[ok.cut == cut].set_index('channel')
+        assert abs(r.loc['all', 'B_SR'] - r.loc['e', 'B_SR'] - r.loc['mu', 'B_SR']) < 1e-6 * r.loc['all', 'B_SR']
+        assert r.loc['all', 'n_fitted'] == len(bio.tuning_settings(nom)['fitted'])
+    loose, tight = (ok[(ok.channel == 'all') & (ok.comb_min == v)].iloc[0] for v in (0.0, 0.5))
+    assert loose['mc_CC-comb_e_combhadB'] > tight['mc_CC-comb_e_combhadB']
+    assert loose['B_SR'] == tight['B_SR']                                     # the SR does not depend on the cut
+    bad = tab[tab.cut == 'combinatorial_prob>2']
+    assert len(bad) == 1 and bad.error.iloc[0]
+    # sigma_sr against its formula on a hand-made propagation result
+    rng = np.random.default_rng(3)
+    C = np.diag([0.04, 0.09])
+    terms, mask = {}, {}
+    for ch in ('e', 'mu'):
+        t = bio.term_name('SR', 'win', ch)
+        mask[t] = np.array([True, True, False])
+        terms[(t, 'bkg_combinatorial')] = dict(nominal=np.array([10.0, 20.0, 5.0]), Jp=rng.normal(size=(3, 2)),
+                                               D=rng.normal(size=(3, 4)))
+    prop = dict(setups=[dict(fitted=['N1', 'a'], C=C, terms=terms, mask=mask)])
+    rows = {r['channel']: r for r in bcs.sigma_sr(prop, ['e', 'mu'])}
+    d = terms[(bio.term_name('SR', 'win', 'e'), 'bkg_combinatorial')]
+    g = d['Jp'][:2].sum(axis=0)
+    assert abs(rows['e']['sigma_par'] - np.sqrt(g @ C @ g) / 30.0) < 1e-12
+    assert abs(rows['e']['sigma_c'] - np.sqrt((d['D'][:2].sum(axis=0) ** 2).sum()) / 30.0) < 1e-12
+    assert abs(rows['e+mu']['B_SR'] - 60.0) < 1e-12

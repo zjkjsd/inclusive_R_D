@@ -327,6 +327,13 @@ result replaces the combinatorial placeholder of Part A.
 - **Open question:** the BDT probabilities sum to 1, so `combinatorial_prob > 0.5` forces `sig_prob < 0.5`; a
   band reaching the SR edge (0.52) needs a looser comb cut.
 - **WC-comb** follows the B7 cut, with its own BCS (PROPOSED, I9).
+- **Tool** (cutscan, DONE 2026-12-12, provisional): `python3 scripts/9_BBbkg_cut_scan.py --tuning <nominal JSON>
+  --fakeD .. --continuum .. --comb ..` (module `scripts/tools/bbbar_cutscan.py`). MC only: the raw CC and WC trees,
+  BDT once, PID once; per grid cut (CC-comb and WC-comb alike, I9) BCS, classification, the tuning objective with the
+  nominal settings at the nominal tuned values (Asimov), automatic binning on MC, the SR objective, `propagate`:
+  σ_B/B of the SR window comb + hadB yield, parameter block √(gᵀCg)/B and c block, per channel and together. Left
+  out: u × D (u deferred), new continuum priors (5a at the chosen cut), the I8 luminosity scaling. Outputs
+  `BBbkg_weights/bbbar_cutscan_<tag>.csv`, `.json`.
 - **After the cut:** rerun `scripts/5a_continuum_priors.py` for the new cut (the continuum priors are stale
   otherwise); fakeD needs no separate step (free in the fit).
 - Superseded: the design-time "HESSE check with the trees' exact old chain" (I8 part); `common_cut` is dropped
@@ -403,7 +410,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
    provisional settings; checks (toys, scans, cross-predictions, ladder, WC-tight pass/fail) deferred.
    Skeleton steps: (1) 5b follows the nominal tuning (DONE 2026-12-10, 5b-align; run checked 2026-12-11,
    5b-run-mx); (2) SR template export (DONE 2026-12-11, sr-templates; run 2026-12-11); (3) WC-tight plots (DONE
-   2026-12-12, wctight-check, blind); (4) B7 cut-scan tool; (5) provisional B5 settings in one place.
+   2026-12-12, wctight-check, blind); (4) B7 cut-scan tool (DONE 2026-12-12, cutscan); (5) provisional B5 settings in one place.
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`: DONE 2026-12-05, checked 2026-12-06 (usable;
    `BBBAR_FIT.md`, section 11.6).
 2. In parallel: **B3** with the diagnostics script (designed 2026-12-06; coded and tested here, then run by the
