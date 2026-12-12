@@ -1,0 +1,29 @@
+{
+ "written_by": "scripts/9_BBbkg_cut_scan.py",
+ "date": "2026-12-12",
+ "tuning": "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_mx.json",
+ "fit_model": "kinematic-3d",
+ "pd_form": "mx",
+ "regions": [
+  "CC-comb",
+  "WC-comb"
+ ],
+ "cut_template": "fakeD_prob<{fakeD} and continuum_prob<{continuum} and combinatorial_prob>{comb}",
+ "sig_templates": [
+  "sig_prob>{sig_min}",
+  "sig_prob<{sig_max}"
+ ],
+ "sr_veto": "not ({tight})",
+ "asimov_point": "nominal tuned values",
+ "binning": "automatic rule on MC only, per cut",
+ "left_out": "transfer term u x D (u deferred); continuum priors of the nominal tuning (rerun 5a at the chosen cut); luminosity scaling (I8)",
+ "cuts": [
+  "fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5 and not (sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11)",
+  "fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5 and sig_prob<0.3 and not (sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11)"
+ ],
+ "runs": [
+  "run1",
+  "run2"
+ ],
+ "max_files": 2
+}
