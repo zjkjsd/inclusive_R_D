@@ -348,6 +348,10 @@ close to WC-comb and far from the SR (`BBBAR_MODEL.md`, section 3.5).
 
 - Tests the extrapolation of the frozen model in the BDT (`lgb_comb` → `lgb_tight`) on wrong-charge events,
   not the SR composition itself. Looked at once, after B8, with pass criteria fixed beforehand (section 13).
+- **Tool** (wctight-check, DONE 2026-12-12): `python3 scripts/8_BBbkg_wc_tight_check.py --tuning <nominal JSON>`;
+  blind by default (WC-tight data not read: MC before and after the tuning by component, after/before ratio);
+  `--unblind` adds data, data/MC and χ² per projection, for B9 only after the decision; no pass/fail yet. Outputs
+  `BBbkg_weights/bbbar_wctight_<tag>_yields.csv`, `.json`, `Notebooks/Plotting/plots/bbbar_wctight/*.pdf`.
 - Template scope and normalizations: `BBBAR_MODEL.md`, section 1.3.
 
 ## 12. Step B10: hand-over to the SR
@@ -398,8 +402,8 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
 0. **Skeleton first** (AGREED 2026-12-10, SKELETON): the chain tuning → propagation → SR templates end to end with
    provisional settings; checks (toys, scans, cross-predictions, ladder, WC-tight pass/fail) deferred.
    Skeleton steps: (1) 5b follows the nominal tuning (DONE 2026-12-10, 5b-align; run checked 2026-12-11,
-   5b-run-mx); (2) SR template export (DONE 2026-12-11, sr-templates; to be run by the analyst); (3) WC-tight
-   plots; (4) B7 cut-scan tool; (5) provisional B5 settings in one place.
+   5b-run-mx); (2) SR template export (DONE 2026-12-11, sr-templates; run 2026-12-11); (3) WC-tight plots (DONE
+   2026-12-12, wctight-check, blind); (4) B7 cut-scan tool; (5) provisional B5 settings in one place.
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`: DONE 2026-12-05, checked 2026-12-06 (usable;
    `BBBAR_FIT.md`, section 11.6).
 2. In parallel: **B3** with the diagnostics script (designed 2026-12-06; coded and tested here, then run by the

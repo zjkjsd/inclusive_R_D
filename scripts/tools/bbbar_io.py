@@ -85,7 +85,7 @@ def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False):
         df = _load([bdt_file], f'{"Data" if data else "MC"}_{ch}_comb', util, uproot)
         util.add_derived_variables([df])
         lib, kw = None, {}
-    elif region == 'WC-comb':
+    elif region in ('WC-comb', 'WC-tight'):              # WC-tight: same trees, lgb_tight (wctight-check)
         paths = ([os.path.join(samples_dir, 'Data', f'4S_{run}_deimos_1.root')] if data else
                  sorted(glob.glob(os.path.join(wc_dir.format(run=run), '*.root'))))
         df = _load(paths, f'B0_wc_{ch}', util, uproot)

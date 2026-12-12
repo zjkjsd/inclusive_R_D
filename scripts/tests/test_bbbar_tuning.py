@@ -859,3 +859,50 @@ def test_sr_templates():
     model = ws.model()
     assert bm.PD_FORM_NP in model.config.parameters and model.config.npars > 20
     assert np.isfinite(model.logpdf(model.config.suggested_init(), ws.data(model))).all()
+
+
+def test_wc_tight_check():
+    """wctight-check (skeleton step 3, 2026-12-12): 8_BBbkg_wc_tight_check.py applies the frozen tuning to WC-tight
+    (every BB event weighted, normalizations 1); blind by default (no data anywhere in the outputs); with data
+    (--unblind, B9) the data yields and projections are added; yields equal base x tuned weight; US Letter PDF."""
+    spec = importlib.util.spec_from_file_location('s8', os.path.join(ROOT, 'scripts', '8_BBbkg_wc_tight_check.py'))
+    s8 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s8)
+    mt = tf.ctx()['mt']
+    par = {'N1': 1.1, 'a': -0.3, 'pd_kt': 0.8, 'pd_beta': 0.16}
+    samples = {}
+    for ch, seed in (('e', 51), ('mu', 52)):
+        samples[ch] = tf._cr_samples(None, 'WC-comb', seed, n_comb=1500, n_hadb=400)
+        for df in samples[ch].values():
+            df['ell_CMS_p'] = np.random.default_rng(len(df)).uniform(0.3, 2.4, len(df))
+    with tempfile.TemporaryDirectory() as d:
+        y, h = s8.run({ch: {k: v.copy() for k, v in s.items()} for ch, s in samples.items()}, par, 'bl', out_dir=d,
+                      plot_dir=d, model_table=mt)
+        meta = json.load(open(os.path.join(d, 'bbbar_wctight_bl.json')))
+        pdf = open(os.path.join(d, 'bbbar_wctight_bl.pdf'), 'rb').read()
+        data = {ch: pd.concat([v for v in s.values() if v is not None and len(v)]).sample(frac=0.25, random_state=1)
+                for ch, s in samples.items()}
+        yu, hu = s8.run({ch: {k: v.copy() for k, v in s.items()} for ch, s in samples.items()}, par, 'ub', data=data,
+                        out_dir=d, plot_dir=d, model_table=mt)
+    assert meta['blind'] is True and 'data' not in set(y['component'])
+    assert all(v['data'] is None for v in h.values())
+    import re
+    boxes = re.findall(rb'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]', pdf)
+    assert boxes and all(abs(float(w) - 612) < 1 and abs(float(hh) - 792) < 1 for w, hh in boxes)
+    # yields: base x tuned weight of the WC-tight rules (the norms of the tuning do not apply)
+    for ch in ('e', 'mu'):
+        ref = {k: v.copy() for k, v in samples[ch].items()}
+        bm.tuned_weights(ref, par, 'WC-tight', ch, model=mt, column='w')
+        for kind, cut in bio.D_INTERVALS:
+            for comp, df in ref.items():
+                if df is None or not len(df):
+                    continue
+                x = df.query(cut)
+                r = y[(y.channel == ch) & (y.interval == kind) & (y.component == comp)].iloc[0]
+                assert abs(r.after - float((x[bio.BASE_COL] * x['w']).sum())) < 1e-9 * max(1.0, r.after)
+                assert abs(r.before - float(x[bio.BASE_COL].sum())) < 1e-9 * max(1.0, r.before)
+        comb = y[(y.channel == ch) & (y.component == 'bkg_combinatorial')]
+        assert (comb.after != comb.before).all()                       # the model acts
+    assert set(yu['component']) >= {'data'}
+    k = ('e', 'win', 'B0_recMissM2')
+    assert hu[k]['data'] is not None and hu[k]['data'].sum() == len(data['e'].query(bio.D_WINDOW))

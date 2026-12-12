@@ -359,6 +359,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | 5b-align | the M5 propagation takes fit model, regions, channels, runs, CR binning, continuum priors and fitted parameters (kt, β included; ν_nonres held) from the nominal tuning JSON (`--tuning`) | AGREED and DONE 2026-12-10 | user 2026-12-10 | 8 Tuning fit |
 | 5b-run-mx | nominal mx + bins run and 5b on it: tuning reproduces B4-run4; 5b fits 24 (kt, β included), 20 c eigen-NPs (97.3 %), validation within 1.5 %; SR yield σ c 1.0-1.5 %, parameters 0.7-1.1 %; bins − mx in the CR: ±0.2-0.3 % per term, −5 to −8 % at p\*_D < 0.2 GeV | finding; checked 2026-12-11 | analyst 2026-12-11 (2616fa9) | 8 Tuning fit |
 | sr-templates | skeleton step 2: `7_BBbkg_sr_templates.py` writes the SR comb + hadB templates (tuned nominal, one Δ per 5b NP, `bbbar_pd_form`, remainder normsys) in the SR fit binning, and pyhf sample dicts | DONE 2026-12-11 | user 2026-12-10 | 8 Tuning fit |
+| sr-templates-run | SR templates run: yield σ per block; bbbar_pd_form is the largest single NP on hadB (−3.7 to −4.5 %); applied-relative choice and npz uncommitted agreed | finding + AGREED 2026-12-12 | analyst 2026-12-12 (eda854f), user 2026-12-12 | 8 Tuning fit |
+| wctight-check | skeleton step 3: `8_BBbkg_wc_tight_check.py` applies the frozen tuning to WC-tight; blind by default (MC only), `--unblind` for B9; no pass/fail yet | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2048,6 +2050,32 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### wctight-check: WC-tight plots of the frozen tuning, blind (DONE, user 2026-12-12)
+**Context.** Skeleton step 3 (user: go ahead). WC-tight is the only comb-rich data sample next to the SR in the BDT;
+it may be unblinded once at B9, with criteria fixed before (PART_B_PLAN.md, 11 and 13); the criteria are deferred
+(SKELETON). **Choices made.** Blind by default: the script does not read WC-tight data unless `--unblind` (with a
+warning and an `_unblinded` tag suffix); blind pages show MC before and after the tuning by component group (comb,
+hadB, fakeD, continuum, other) and the after/before ratio. Projections MissM2, p_D_l, p\*_D, p\*_ℓ, fixed edges,
+overflow in the edge bins; D_M window and sidebands per channel. Weights `tuned_weights(region='WC-tight')` (every BB
+event, normalizations 1). **Done.** `scripts/8_BBbkg_wc_tight_check.py`; `bbbar_io.load_region` loads WC-tight from
+the WC trees with `lgb_tight` (same BCS chain as WC-comb); `.gitignore` whitelists
+`Notebooks/Plotting/plots/bbbar_wctight/`. **Tests.** `test_wc_tight_check` (blind outputs carry no data, yields =
+base × tuned weight, the model acts on comb, data added only when given, US Letter). **Now in:** PART_B_PLAN.md,
+11; scripts/README.md.
+
+### sr-templates-run: the SR templates on the nominal (finding and agreement, 2026-12-12)
+**Run.** Analyst 2026-12-12 (eda854f): `7_BBbkg_sr_templates.py` on the nominal mx / bins / 5b outputs; JSON and
+summary committed, npz not (agreed). **Agreed** (user 2026-12-12): the 5b NPs applied relative to the 5b
+linearization weight until B8; npz not committed. **Yield σ per block** (quadrature over the NPs; window; comb / hadB):
+c eigen e 1.11 / 2.45 %, μ 0.88 / 3.53 %; named 0.48 / 0.69 %, 0.32 / 0.97 %; parameters 2.19 / 1.99 %,
+1.83 / 1.68 %; bbbar_pd_form +1.64 / −4.48 % (e), −0.49 / −3.72 % (μ); shape part Σ|Δ|/yield of the form NP 3.8-4.6 %.
+Nominal window yields comb 8362 (e), 3394 (μ), hadB 6156, 2503. **Raised.** (1) The p\*_D form NP is the largest
+single BBbar NP on hadB: the bins and mx fits differ where hadB sits (soft D). (2) Parameter block on comb + hadB together: 1.52 / 1.43 % (win
+e / μ), 1.35 / 1.73 % (sb) here, against 0.73 / 0.88 %, 0.91 / 1.13 % in the 5b yields table; nominal window yield
+14518 / 5897 (tuned weights) against 19719 / 7826 in 5b (start values; 5b also keeps only its own SR bins with ≥ 10
+expected events). The difference comes with the relative scaling w_t / w₀ at a point far from θ₀ (non-uniform over
+the events); not traced further (checks deferred, SKELETON); it settles at B8 (relinearization at the tuned point).
 
 ### sr-templates: the SR templates with the BBbar NPs (DONE, user 2026-12-10/11)
 **Context.** Skeleton step 2 (SKELETON; user: go ahead). The SR fit needs comb + hadB templates after the tuning and
