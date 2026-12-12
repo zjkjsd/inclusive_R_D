@@ -356,11 +356,14 @@ class Objective:
                 v = v + (nm.shape * self.nu_group(t, p, nm.groups)) ** 2
         return v
 
-    def recentre_prior(self, at=None, step=1e-4):
+    def recentre_prior(self, at=None, step=1e-4, shift=None):
         """Tilt the prior so that its gradient over the fitted parameters vanishes at `at` (default theta0): the
         penalty minus its tangent plane there. For a Gaussian prior this moves the centre to `at`; the Hessian is
         unchanged for every prior kind. Used by the M5 validation refits at the tuned point (5b-relin-run,
-        2026-12-13), so that the Asimov refit returns `at`. Call with at=False to undo."""
+        2026-12-13), so that the Asimov refit returns `at`. shift {name: u}: an extra linear term -2 u (p - at),
+        which moves the minimum of a quadratic prior by A^-1 u (A = prior_half_hessian); the toys draw u ~ N(0, A)
+        to randomize the prior measurements (V1 toys, 2026-12-13). Parameters on a hard prior bound (a one-sided
+        difference is infinite, e.g. nu_nonres at its limit) get no tilt. Call with at=False to undo."""
         self._prior_tilt = None
         if at is False:
             return
@@ -370,8 +373,28 @@ class Objective:
             up, dn = dict(at), dict(at)
             up[n] += step
             dn[n] -= step
-            g[n] = (self.prior(up) - self.prior(dn)) / (2 * step)
+            fu, fd = self.prior(up), self.prior(dn)
+            if not (np.isfinite(fu) and np.isfinite(fd)):
+                continue
+            g[n] = (fu - fd) / (2 * step) + 2.0 * float((shift or {}).get(n, 0.0))
         self._prior_tilt = (at, g)
+
+    def toy_prior_shift(self, rng, at=None):
+        """{name: u} with u ~ N(0, A), A = prior_half_hessian at `at` over the fitted parameters with a finite,
+        non-zero prior curvature (free parameters and those on a hard bound get 0): for recentre_prior(shift=...)."""
+        at = dict(self.theta0 if at is None else at)
+        H = self.prior_half_hessian(at)
+        d = np.diag(H)
+        idx = np.where(np.isfinite(d) & (np.abs(d) > 0))[0]
+        if len(idx) and not np.isfinite(H[np.ix_(idx, idx)]).all():
+            raise ValueError('toy_prior_shift: non-finite prior curvature between finite parameters')
+        u = np.zeros(len(self.fitted))
+        if len(idx):
+            A = 0.5 * (H[np.ix_(idx, idx)] + H[np.ix_(idx, idx)].T)
+            w, V = np.linalg.eigh(A)
+            w = np.clip(w, 0.0, None)
+            u[idx] = V @ (np.sqrt(w) * rng.standard_normal(len(idx)))
+        return {n: float(u[i]) for i, n in enumerate(self.fitted)}
 
     def prior(self, p):
         """-2 ln prior: the M2 priors (without those in no_prior) plus theta^2 per normsys Norm (minus the tangent
@@ -802,6 +825,37 @@ def minuit_fit(obj, data, fixed=(), limits=None, strategy=1, minos=False, start=
         m.minos()
         out['minos'] = {n: (float(m.merrors[n].lower), float(m.merrors[n].upper)) for n in free if n in m.merrors}
     return out
+
+
+def toys_at(obj, indices, seed=20261213, randomize_priors=True, at=None, **kw):
+    """V1 toys (ladder, 2026-12-13) at the point `at` (default obj.theta0, the tuned values): per toy index k (rng
+    seeded with (seed, k), so jobs can split the indices freely) Poisson data around obj.nu(at) and, with
+    randomize_priors, the prior measurements drawn around `at` (Objective.toy_prior_shift / recentre_prior); each toy
+    fitted with minuit_fit. Returns a DataFrame per toy: toy, valid, deviance (total, data part per term
+    'dev_<term>' at the fit, without the prior), value_<p>, error_<p>, pull_<p> = (value - at) / error. The
+    objective's prior tilt is undone afterwards."""
+    at = dict(obj.theta0 if at is None else at)
+    nu0 = obj.nu(at)
+    rows = []
+    try:
+        for k in indices:
+            rng = np.random.default_rng([int(seed), int(k)])
+            data = {t: rng.poisson(np.clip(v, 0, None)).astype(float) for t, v in nu0.items()}
+            obj.recentre_prior(at, shift=obj.toy_prior_shift(rng, at) if randomize_priors else None)
+            r = minuit_fit(obj, data, start=at, **kw)
+            p_fit = obj.params(np.array([r['values'][n] for n in obj.fitted]))
+            dev = obj.deviance_terms(p_fit, data)
+            row = dict(toy=int(k), valid=bool(r['valid']), deviance=float(r['deviance']),
+                       **{f'dev_{t}': float(v) for t, v in dev.items()})
+            for n in obj.fitted:
+                v, e = r['values'][n], r['errors'][n]
+                row[f'value_{n}'] = float(v)
+                row[f'error_{n}'] = float(e)
+                row[f'pull_{n}'] = float((v - at[n]) / e) if n in r['free'] and e > 0 else np.nan
+            rows.append(row)
+    finally:
+        obj.recentre_prior(False)
+    return pd.DataFrame(rows)
 
 
 def poisson_toys(obj, n, seed=20261204, **kw):

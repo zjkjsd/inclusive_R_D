@@ -368,6 +368,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | 5b-relin | 5b linearizes at the tuning's fitted values (Asimov there; `--linearize-at start` keeps the old point); validation refits against a reference refit at z = 0; templates then use w₀ = w_t | DONE 2026-12-12 | user 2026-12-12 | 8 Tuning fit |
 | 5b-relin-run | check of the 5b and 7 rerun at the tuned values (dbe4d20): σ(kt) 0.082 vs HESSE 0.084; 5b and template uncertainty blocks agree; yields differ 2-4 % by the template range; validation SR miss 3-7 % (was ≤ 1.5 %) because the reference refit moves 1.5 units under the prior pull; proposed: prior centres at θ₀ in the validation | AGREED and DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | template-binning | SR templates on the 5b NP file's SR edges (Part A's automatic rule, same round as the tuning), overflow folded (`--binning auto`, default); `--binning partA` keeps the fixed SR fit edges; the other SR templates must follow at B10 | AGREED and DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
+| ladder | validation ladder V1-V5 with pass criteria: V1 technical closure (closure, 200 toys at the tuned point, pulls ±0.2, width 0.85-1.15, 5b miss ≤ 5 %), V2 in-sample fit quality, V3 variables not in the fit, V4 cross-predictions (u = Δ/D, fail if \|Δ\| > 2σ), V5 WC-tight at B9 | AGREED 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2057,6 +2058,19 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### ladder: validation ladder V1-V5 with fixed criteria (AGREED, user 2026-12-13)
+**Context.** Design topic 7 agreed a ladder V1-V5 with criteria fixed beforehand; the rungs were never written down
+(OPEN since 2026-12-05). Proposal 2026-12-13; user: "yes, agree with V1–V5, go ahead with the toys". **Decision.**
+V1 technical closure (MC): Asimov closure as now; 200 toys at the tuned point, every parameter mean pull within
+±0.2 and width 0.85-1.15; 5b validation SR miss ≤ 5 %. V2 fit quality in the fitted variables (CR data): deviance per
+term inside the toy distribution (p ≥ 0.01); profile scans with one minimum, near-parabolic within ±1 σ. V3
+variables not in the fit (CR data): MissM2, p_D_l, nROE, D_M projections after the tuning within stat + BBbar
+uncertainty (p ≥ 0.01) and no worse than before. V4 cross-predictions: CC-comb alone → WC-comb and the reverse;
+Δ sets u = Δ / D; fail if |Δ| > 2 × the propagated BBbar uncertainty. V5 WC-tight at B9: frozen tuning + u, window
+yield within 2 σ_tot, MissM2 and p_D_l projections p ≥ 0.01; a failure goes back to B6. In order; the simplest
+physical model that passes all five is used; the model closure checks (BBBAR_MODEL section 9) stay reported.
+The thresholds were proposed here (not from earlier records). **Now in:** PART_B_PLAN.md, section 13.
 
 ### template-binning: SR templates on the automatic binning of the round (AGREED and DONE, user 2026-12-13)
 **Context.** User 2026-12-13: "feel free to use the auto method everywhere if applicable, instead of sticking with

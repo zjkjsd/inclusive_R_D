@@ -1173,3 +1173,77 @@ def test_5b_relinearize():
     assert (vs['ref_max_shift'] < 1e-6).all(), vs                     # at the prior centre the reference is theta0
     # 5b-relin-run: the validation recentres the prior at theta0, so the reference refit returns the tuned point too
     assert (v['ref_max_shift'] < 1e-4).all(), v
+
+
+def test_v1_toys():
+    """v1-toys (ladder V1, user 2026-12-13): 10_BBbkg_toys.py fits Poisson toys of the tuning objective at the tuned
+    point with the prior measurements drawn around it; toy k is the same whatever the job split; the merge checks
+    for overlapping jobs and evaluates the V1 pull and V2 deviance criteria; the prior draws have the prior's
+    covariance and move a quadratic prior's minimum by A^-1 u."""
+    spec = importlib.util.spec_from_file_location('s10', os.path.join(ROOT, 'scripts', '10_BBbkg_toys.py'))
+    s10 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s10)
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    data = _data(s)
+    with tempfile.TemporaryDirectory() as d:
+        doc = tun.run(s, data, PRIORS, 'ty', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d,
+                      plot_dir=d, model_table=tf.ctx()['mt'], plots=False)[0]
+    mt = tf.ctx()['mt']
+    obj = s10.build_objective(s, doc, bm.ModelWeights(mt))
+    ts = bio.tuning_settings(doc)
+    assert obj.fitted[0] == 'nu_nonres' and obj.fitted[1:] == ts['fitted']
+    for n, v in ts['tuned'].items():
+        assert abs(obj.theta0[n] - v) < 1e-12
+    # prior draws: covariance A (prior half-Hessian) over the prior-constrained parameters, none for free ones
+    rng = np.random.default_rng(5)
+    at = dict(obj.theta0)
+    A = obj.prior_half_hessian(at)
+    U = np.array([[obj.toy_prior_shift(rng, at)[n] for n in obj.fitted] for _ in range(4000)])
+    for i, n in enumerate(obj.fitted):
+        if not np.isfinite(A[i, i]) or A[i, i] == 0:
+            assert np.all(U[:, i] == 0), n
+        else:
+            assert abs(U[:, i].var() / A[i, i] - 1) < 0.1, (n, U[:, i].var(), A[i, i])
+    # a drawn tilt moves the minimum of the prior alone by A^-1 u (quadratic priors: theta_qq, k_d1)
+    u = obj.toy_prior_shift(np.random.default_rng(9), at)
+    obj.recentre_prior(at, shift=u)
+    for n in ('k_d1', 's_gap') + tuple(x for x in obj.fitted if x.startswith('theta_qq')):
+        if n not in obj.fitted:
+            continue
+        i = obj.fitted.index(n)
+        grid = at[n] + np.linspace(-0.5, 0.5, 2001) / np.sqrt(A[i, i])
+        vals = [obj.prior(dict(at, **{n: g})) for g in grid]
+        best = grid[int(np.argmin(vals))]
+        assert abs(best - (at[n] + u[n] / A[i, i])) < 2e-3 / np.sqrt(A[i, i]) + 1e-9, n   # diagonal A for these
+    obj.recentre_prior(False)
+    with tempfile.TemporaryDirectory() as d:
+        t1 = s10.run_job(s, doc, 0, 3, tag='ty', out_dir=d, model_table=mt)
+        t2 = s10.run_job(s, doc, 3, 2, tag='ty', out_dir=d, model_table=mt)
+        t_one = s10.run_job(s, doc, 1, 1, tag='single', out_dir=d, model_table=mt)
+        r1 = t1[t1.toy == 1].iloc[0]
+        r_one = t_one.iloc[0]
+        for c in [c for c in t1.columns if c.startswith('value_')]:
+            assert abs(r1[c] - r_one[c]) < 1e-6 * max(1.0, abs(r1[c])), c        # same toy whatever the split
+        assert len(set(t1.toy) | set(t2.toy)) == 5
+        pulls, dev, verdict = s10.merge(doc, tag='ty', out_dir=d, plot_dir=d, plots=True)
+        assert os.path.exists(os.path.join(d, 'bbbar_toys_ty.pdf'))
+        meta = json.load(open(os.path.join(d, 'bbbar_toys_ty.json')))
+        assert meta['n_toys'] == 5 and meta['missing_indices'] == []
+        assert set(pulls.parameter) == set(obj.fitted) and (pulls.n <= 5).all()
+        assert set(dev.term) == {t.name for t in obj.terms}
+        assert dev.p_value.between(0, 1).all()
+        r = pulls.set_index('parameter')
+        for n in obj.fitted:
+            x = pd.concat([t1, t2])
+            x = x[x.valid.astype(bool)][f'pull_{n}'].dropna()
+            if len(x) > 1:
+                assert abs(r.loc[n, 'mean'] - x.mean()) < 1e-12 and abs(r.loc[n, 'width'] - x.std(ddof=1)) < 1e-12
+        # an overlapping job stops the merge
+        s10.run_job(s, doc, 4, 1, tag='ty', out_dir=d, model_table=mt)
+        try:
+            s10.merge(doc, tag='ty', out_dir=d, plot_dir=d, plots=False)
+            raise AssertionError('merge accepted overlapping jobs')
+        except ValueError as err:
+            assert 'twice' in str(err)
+    assert getattr(obj, '_prior_tilt', None) is None

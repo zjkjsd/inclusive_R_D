@@ -1,0 +1,271 @@
+"""V1 toys of the nominal tuning (ladder, AGREED 2026-12-13; docs/PART_B_PLAN.md, section 13): Poisson toys of the
+tuning objective at the tuned point, each fitted like the data, for the V1 pull criteria and the V2 deviance
+reference.
+
+Run by the analyst (Belle II rule: MC is not passed to agents; no data is read). The toys are independent: split
+them over parallel jobs with --first / --n (toy k always gets the same random numbers, whatever the split), then
+merge once all jobs are done:
+
+    python3 scripts/10_BBbkg_toys.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json --first 0 --n 25
+    python3 scripts/10_BBbkg_toys.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json --first 25 --n 25
+    ...                                                                         (up to --first 175 for 200 toys)
+    python3 scripts/10_BBbkg_toys.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json --merge
+
+Per toy (bbbar_fit.toys_at): the objective of the tuning (bbbar_io.tuning_settings: fit model, regions, channels,
+runs, control-region edges, continuum priors, no_prior; the tuning's free parameters, nu_nonres included) with the
+start at the tuned values; data = Poisson(nu(tuned)); the prior measurements drawn around the tuned values (each
+prior's curvature; parameters on a hard bound such as nu_nonres at its limit are not drawn); fitted with
+bbbar_fit.minuit_fit as the data. The MC templates are not fluctuated (Barlow-Beeston-lite stays as in the fit).
+
+Outputs: job: BBbkg_weights/bbbar_toys_<tag>_<first>-<last>.csv (one row per toy: valid, deviance, per-term data
+deviance dev_<term>, value / error / pull per parameter). Merge: BBbkg_weights/bbbar_toys_<tag>_pulls.csv (per
+parameter: n, mean pull and width with errors, V1 pass), _deviance.csv (per term: data deviance of the tuning,
+toy mean and spread, p-value = fraction of toys at or above the data: V2), .json (meta, verdicts) and a US Letter
+PDF in Notebooks/Plotting/plots/bbbar_toys/.
+
+Needs: uproot, numpy, pandas, lightgbm, iminuit, matplotlib.
+"""
+import argparse
+import datetime
+import glob
+import json
+import os
+import re
+import sys
+
+import numpy as np
+import pandas as pd
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
+import bbbar_fit as bf            # noqa: E402
+import bbbar_io as bio            # noqa: E402
+import bbbar_model as bm          # noqa: E402
+
+OUT_DIR = os.path.join(ROOT, 'BBbkg_weights')
+PLOT_DIR = os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'bbbar_toys')
+SEED = 20261213
+# V1 criteria (ladder, AGREED 2026-12-13)
+PULL_MEAN_MAX = 0.2
+PULL_WIDTH = (0.85, 1.15)
+# V2: a term passes if the fraction of toys with a deviance at or above the data's is at least this
+DEV_P_MIN = 0.01
+
+
+def tag_of(tuning):
+    base = os.path.basename(tuning)
+    return base[len('bbbar_tuning_'):-len('.json')] if base.startswith('bbbar_tuning_') else os.path.splitext(base)[0]
+
+
+def toy_fitted(doc):
+    """The tuning's free parameters in the order of tuning_settings (nu_nonres added when it was free)."""
+    ts = bio.tuning_settings(doc)
+    par = doc['parameters']
+    fitted = list(ts['fitted'])
+    if 'nu_nonres' in par and not par['nu_nonres'].get('fixed', False):
+        fitted.insert(0, 'nu_nonres')
+    return fitted
+
+
+def build_objective(samples, doc, W):
+    """The tuning's objective on samples {channel: {region: {component: DataFrame}}}, theta0 = the tuned values."""
+    ts = bio.tuning_settings(doc)
+    if ts['joint_channels'] is not True:
+        raise ValueError('toys are implemented for the joint e + mu tuning only')
+    missing = set(ts['channels']) - set(samples)
+    if missing:
+        raise ValueError(f'samples lack channels {sorted(missing)}')
+    edges = {ch: dict(ts['cr_edges'][ch]) for ch in ts['channels']}
+    obj = bio.build_cr_objective({ch: samples[ch] for ch in ts['channels']}, edges, ts['priors'], W,
+                                 regions=ts['regions'], fit_model=ts['fit_model'], alpha=ts['alpha'],
+                                 no_prior=ts['no_prior'], start_over=ts['tuned'])
+    names = set(bm.PARAMETERS) | {nm.name for nm in obj.norms}
+    fitted = toy_fitted(doc)
+    unknown = [n for n in fitted if n not in names]
+    if unknown:
+        raise ValueError(f'the tuning fitted parameters this objective does not have: {unknown}')
+    obj.fitted = fitted
+    return obj
+
+
+def run_job(samples, tuning, first, n, tag=None, out_dir=OUT_DIR, model_table=None, seed=SEED,
+            randomize_priors=True, **fit_kw):
+    """Toys first .. first + n - 1; writes and returns the per-toy table."""
+    doc = json.load(open(tuning)) if isinstance(tuning, str) else tuning
+    tag = tag or (tag_of(tuning) if isinstance(tuning, str) else 'toys')
+    W = bm.ModelWeights(model_table or bm.ModelTable())
+    obj = build_objective(samples, doc, W)
+    print(f'toys {first}-{first + n - 1}: {len(obj.fitted)} fitted, '
+          f'{sum(int(m.sum()) for m in obj.mask.values())} bins')
+    tab = bf.toys_at(obj, range(first, first + n), seed=seed, randomize_priors=randomize_priors, **fit_kw)
+    os.makedirs(out_dir, exist_ok=True)
+    path = os.path.join(out_dir, f'bbbar_toys_{tag}_{first:04d}-{first + n - 1:04d}.csv')
+    tab.to_csv(path, index=False)
+    print(f'wrote {path} ({int(tab.valid.sum())} of {len(tab)} valid)')
+    return tab
+
+
+def load_parts(tag, out_dir=OUT_DIR):
+    """All job tables of a tag, concatenated; duplicate toy indices stop the merge."""
+    pat = re.compile(re.escape(f'bbbar_toys_{tag}_') + r'\d{4}-\d{4}\.csv$')
+    files = sorted(f for f in glob.glob(os.path.join(out_dir, f'bbbar_toys_{tag}_*.csv'))
+                   if pat.search(os.path.basename(f)))
+    if not files:
+        raise FileNotFoundError(f'no toy job files bbbar_toys_{tag}_<first>-<last>.csv in {out_dir}')
+    tab = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    dup = tab.toy[tab.toy.duplicated()].tolist()
+    if dup:
+        raise ValueError(f'toy indices appear twice (overlapping jobs): {dup[:10]}')
+    return tab.sort_values('toy').reset_index(drop=True), files
+
+
+def summarize(tab, doc):
+    """(pulls DataFrame, deviance DataFrame, verdict dict) of the valid toys against the V1 / V2 criteria."""
+    ok = tab[tab.valid.astype(bool)]
+    par = doc['parameters']
+    rows = []
+    for c in [c for c in tab.columns if c.startswith('pull_')]:
+        name = c[len('pull_'):]
+        x = ok[c].dropna().to_numpy(float)
+        n = len(x)
+        mean = float(x.mean()) if n else np.nan
+        width = float(x.std(ddof=1)) if n > 1 else np.nan
+        p = par.get(name, {})
+        rows.append(dict(parameter=name, n=n, mean=mean, mean_err=width / np.sqrt(n) if n > 1 else np.nan,
+                         width=width, width_err=width / np.sqrt(2 * (n - 1)) if n > 1 else np.nan,
+                         tuned=p.get('value'), hesse=p.get('error'),
+                         at_limit=bool(p.get('at_limit', False)), near_limit=bool(p.get('near_limit', False)),
+                         passed=bool(n > 1 and abs(mean) <= PULL_MEAN_MAX and PULL_WIDTH[0] <= width <= PULL_WIDTH[1])))
+    pulls = pd.DataFrame(rows)
+    drows = []
+    for c in [c for c in tab.columns if c.startswith('dev_')]:
+        term = c[len('dev_'):]
+        x = ok[c].to_numpy(float)
+        data_dev = doc.get('terms', {}).get(term, {}).get('deviance_after')
+        nb = doc.get('terms', {}).get(term, {}).get('n_bins')
+        pval = float(np.mean(x >= data_dev)) if data_dev is not None and len(x) else np.nan
+        drows.append(dict(term=term, n_bins=nb, data_deviance=data_dev, toy_mean=float(np.mean(x)) if len(x) else np.nan,
+                          toy_std=float(np.std(x, ddof=1)) if len(x) > 1 else np.nan, p_value=pval,
+                          passed=bool(np.isfinite(pval) and pval >= DEV_P_MIN)))
+    dev = pd.DataFrame(drows)
+    verdict = dict(n_toys=int(len(tab)), n_valid=int(len(ok)),
+                   v1_pulls_passed=bool(len(pulls) and pulls.passed.all()),
+                   v1_failed=pulls.loc[~pulls.passed, 'parameter'].tolist() if len(pulls) else [],
+                   v1_failed_at_limit=pulls.loc[~pulls.passed & (pulls.at_limit | pulls.near_limit),
+                                                'parameter'].tolist() if len(pulls) else [],
+                   v2_deviance_passed=bool(len(dev) and dev.passed.all()),
+                   v2_failed=dev.loc[~dev.passed, 'term'].tolist() if len(dev) else [],
+                   criteria=dict(pull_mean_max=PULL_MEAN_MAX, pull_width=list(PULL_WIDTH), deviance_p_min=DEV_P_MIN))
+    return pulls, dev, verdict
+
+
+def plot(tab, pulls, dev, path, title):
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.backends.backend_pdf import PdfPages
+    ok = tab[tab.valid.astype(bool)]
+    xs = np.linspace(-4, 4, 200)
+    with PdfPages(path) as pdf:
+        per_page = 12
+        recs = pulls.to_dict('records')
+        for i0 in range(0, len(recs), per_page):
+            fig, axes = plt.subplots(4, 3, figsize=(8.5, 11))
+            fig.suptitle(f'{title}: pulls (value - tuned) / HESSE, valid toys {len(ok)} of {len(tab)}\n'
+                         f'V1: |mean| <= {PULL_MEAN_MAX}, width {PULL_WIDTH[0]}-{PULL_WIDTH[1]}', fontsize=9)
+            for ax, r in zip(axes.flat, recs[i0:i0 + per_page]):
+                x = ok[f"pull_{r['parameter']}"].dropna()
+                ax.hist(x.clip(-4, 4), bins=24, range=(-4, 4), color='C0', alpha=0.7)
+                if len(x):
+                    ax.plot(xs, len(x) * (8 / 24) * np.exp(-0.5 * xs ** 2) / np.sqrt(2 * np.pi), color='k', lw=1)
+                flag = 'pass' if r['passed'] else 'FAIL'
+                lim = ' (at/near limit)' if r['at_limit'] or r['near_limit'] else ''
+                ax.set_title(f"{r['parameter']}{lim}\nmean {r['mean']:.2f}, width {r['width']:.2f}: {flag}",
+                             fontsize=7, color='k' if r['passed'] else 'C3')
+                ax.tick_params(labelsize=6)
+            for ax in list(axes.flat)[len(recs[i0:i0 + per_page]):]:
+                ax.axis('off')
+            fig.tight_layout(rect=(0, 0, 1, 0.95))
+            pdf.savefig(fig)
+            plt.close(fig)
+        if len(dev):
+            recs = dev.to_dict('records')
+            fig, axes = plt.subplots(4, 3, figsize=(8.5, 11))
+            fig.suptitle(f'{title}: data part of the deviance per term, toys vs the data fit (V2: p >= {DEV_P_MIN})',
+                         fontsize=9)
+            for ax, r in zip(axes.flat, recs):
+                x = ok[f"dev_{r['term']}"]
+                ax.hist(x, bins=25, color='C0', alpha=0.7)
+                if r['data_deviance'] is not None:
+                    ax.axvline(r['data_deviance'], color='C3', lw=1.5)
+                ax.set_title(f"{r['term']} ({r['n_bins']} bins)\ndata {r['data_deviance']:.1f}, p = {r['p_value']:.3f}",
+                             fontsize=7, color='k' if r['passed'] else 'C3')
+                ax.tick_params(labelsize=6)
+            for ax in list(axes.flat)[len(recs):]:
+                ax.axis('off')
+            fig.tight_layout(rect=(0, 0, 1, 0.95))
+            pdf.savefig(fig)
+            plt.close(fig)
+
+
+def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True):
+    doc = json.load(open(tuning)) if isinstance(tuning, str) else tuning
+    tag = tag or (tag_of(tuning) if isinstance(tuning, str) else 'toys')
+    tab, files = load_parts(tag, out_dir)
+    pulls, dev, verdict = summarize(tab, doc)
+    base = os.path.join(out_dir, f'bbbar_toys_{tag}')
+    pulls.to_csv(base + '_pulls.csv', index=False)
+    dev.to_csv(base + '_deviance.csv', index=False)
+    missing = sorted(set(range(int(tab.toy.max()) + 1)) - set(tab.toy.astype(int)))
+    meta = dict(written_by='scripts/10_BBbkg_toys.py', date=datetime.date.today().isoformat(),
+                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys',
+                fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'), seed=SEED,
+                job_files=[os.path.basename(f) for f in files], missing_indices=missing[:50],
+                point='tuned values', priors='measurements drawn around the tuned values', **verdict)
+    with open(base + '.json', 'w') as f:
+        json.dump(meta, f, indent=1)
+    if plots:
+        os.makedirs(plot_dir, exist_ok=True)
+        plot(tab, pulls, dev, os.path.join(plot_dir, f'bbbar_toys_{tag}.pdf'), f'BBbar tuning toys {tag}')
+    with pd.option_context('display.width', 200, 'display.float_format', '{:.3g}'.format):
+        print(pulls.to_string(index=False))
+        print(dev.to_string(index=False))
+    print(f"V1 pulls: {'PASSED' if verdict['v1_pulls_passed'] else 'FAILED ' + str(verdict['v1_failed'])}; "
+          f"V2 deviance: {'PASSED' if verdict['v2_deviance_passed'] else 'FAILED ' + str(verdict['v2_failed'])}; "
+          f"{verdict['n_valid']} of {verdict['n_toys']} toys valid" + (f'; missing toys {missing[:10]}' if missing else ''))
+    print(f'wrote {base}_pulls.csv, _deviance.csv, .json')
+    return pulls, dev, verdict
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--tuning', required=True, help='nominal tuning JSON')
+    ap.add_argument('--first', type=int, default=0, help='first toy index of this job')
+    ap.add_argument('--n', type=int, default=25, help='toys in this job')
+    ap.add_argument('--merge', action='store_true', help='merge the job files and evaluate V1 / V2 (no loading)')
+    ap.add_argument('--no-prior-draw', action='store_true', help='keep the prior measurements at the tuned values')
+    ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
+    ap.add_argument('--wc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_{run}_deimos_1')
+    ap.add_argument('--tag', default=None, help='default: the tuning tag')
+    args = ap.parse_args(argv)
+    if args.merge:
+        merge(args.tuning, args.tag)
+        return
+    import uproot
+    import utilities as util
+    ts = bio.tuning_settings(args.tuning)
+    bio.check_comb_cut(ts, util)
+    model_table = bm.ModelTable()
+    samples = {}
+    for ch in ts['channels']:
+        samples[ch] = {}
+        for r in ts['regions']:
+            print(f'channel {ch}: loading {r}')
+            samples[ch][r], _, _ = bio.samples_of(r, ch, ts['runs'], args.samples_dir, args.wc_dir, util, uproot,
+                                                  model_table, data_binning=False, slim_columns=True)
+    run_job(samples, args.tuning, args.first, args.n, tag=args.tag, model_table=model_table,
+            randomize_priors=not args.no_prior_draw)
+
+
+if __name__ == '__main__':
+    main()

@@ -404,8 +404,18 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
   the final check is WC-tight (B9). The cross-predictions need single-region fits (`--regions`, a B5 setting);
   the joint CC-comb + WC-comb fit is the default (M6.3) and is used for the final model.
 - **Choice:** the simplest physical model that passes; the remaining non-closure sets u = Δ / D.
-- **Ladder V1-V5** with pass criteria fixed before looking. **OPEN: the rungs V1-V5 and their criteria are not
-  written down in any current document; to be defined before B6.**
+- **Ladder V1-V5** with pass criteria fixed before looking (AGREED 2026-12-13, ladder; `DECISIONS_LOG.md`, ladder).
+  In order; the simplest physical model that passes all five is used.
+
+  | Rung | Tests | Sample | Pass criteria |
+  |---|---|---|---|
+  | V1 technical closure | the fit returns what it should | MC only | Asimov closure (each parameter within 0.05 σ, HESSE / expected within 5 %); 200 toys at the tuned point: every parameter mean pull within ±0.2 and pull width 0.85-1.15; 5b validation SR miss ≤ 5 % |
+  | V2 fit quality in the fitted variables | the model describes the data it was fitted to | CR data | deviance per term inside the toy distribution (p ≥ 0.01); profile scans with one minimum, near-parabolic within ±1 σ |
+  | V3 variables not in the fit | shapes the fit never saw, the SR fit variables included | CR data | after the tuning the MissM2, p_D_l, nROE and D_M projections agree within stat + BBbar uncertainty (p ≥ 0.01) and are no worse than before |
+  | V4 cross-predictions | the tuning carries over to another sample | CR data | fit CC-comb alone, predict WC-comb, and the reverse; the mismatch Δ sets u = Δ / D; fail if \|Δ\| > 2 × the propagated BBbar uncertainty |
+  | V5 WC-tight (B9) | the tuning carries over to the SR BDT region | WC-tight data, unblinded at B9 only | frozen tuning + u: window yield within 2 σ_tot; MissM2 and p_D_l projections p ≥ 0.01; a failure goes back to B6 |
+
+  The model closure checks of `BBBAR_MODEL.md`, section 9, stay reported, not rungs.
 - **Model closure checks** carried to this topic (S042.609, Λ_cΛ̄_cK, D_sD_sK, D(\*)πℓν nodes, per-flavor ε):
   `BBBAR_MODEL.md`, section 9. The M5 propagation assumes the model describes the shapes, which this ladder must test.
 - nROE and tag-side conditions: section 5.
@@ -424,7 +434,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
    kept lgb_comb, no sig_prob cut (AGREED 2026-12-12). **Skeleton complete**; next: the deferred checks.
    Deferred checks, order proposed 2026-12-12: (1) 5b at the tuned values (DONE 2026-12-12, 5b-relin; run checked
    2026-12-13, 5b-relin-run; validation with the prior recentred at θ₀; SR templates on the 5b automatic SR binning,
-   template-binning); (2) validation ladder V1-V5 written down; (3) toys of the nominal tuning; (4) profile scans of θ and the
+   template-binning); (2) validation ladder V1-V5 written down (AGREED 2026-12-13, ladder, section 13); (3) toys of the nominal tuning; (4) profile scans of θ and the
    gap nuisances; (5) cross-predictions (u); (6) WC-tight pass/fail criteria before B9.
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`: DONE 2026-12-05, checked 2026-12-06 (usable;
    `BBBAR_FIT.md`, section 11.6).
@@ -449,7 +459,7 @@ check, B10 list) are kept there; this table lists only those with no step-sectio
 | C1: confirm `nMC_K_L` (used by `utilities.analysis_variables`, but only in commented-out lines of `Recon_scripts/2_Reconstruction.py`) | to do before C1 | C1 |
 | Piece 5: AGREED: separate modules, merged into or re-exported from `utilities.py` at the end of B1 (`decay_table.py` and `pdg_match.py` included). Final form: keep the modules and re-export, remove the deprecated functions (`BBBAR_MODEL.md`, section 8), decide about `Old_scripts/` | final form PROPOSED, decision after a usable tuning | B1 |
 | Notebooks to `tuned_weights` (`6_Plot_BBbkg_{e,mu}_{run1,run2}`, `5_Plot_WC_e_run1`, `3_Plot_norm_e_run1` still plot the old `BB_weight`) | after a usable tuning | B1 |
-| Validation ladder V1-V5 not written down | OPEN | before B6 |
+| Validation ladder V1-V5 | AGREED 2026-12-13 (section 13) | before B6 |
 | B7 target: σ_B/B and u × D combined linearly or in quadrature (section 9) | OPEN | B7 |
 | `ANALYSIS_CONTEXT.md` (and the August slides) still define the old BDT sideband (`combinatorial_prob>0.6, ...`) | to update | – |
 | File layout of the design (I12): notebook 8 (MC only, writes the CC-comb definition), the tuning script, a validation notebook 9 | AGREED in principle; notebooks 8 and 9 do not exist; the model lives in `scripts/tools/` (piece 5) | B5-B9 |
