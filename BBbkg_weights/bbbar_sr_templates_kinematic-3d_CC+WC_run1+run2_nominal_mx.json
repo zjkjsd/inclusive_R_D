@@ -3,7 +3,7 @@
   "written_by": "scripts/7_BBbkg_sr_templates.py",
   "date": "2026-12-12",
   "decisions": "docs/BBBAR_FIT.md, section 7.4; docs/DECISIONS_LOG.md, sr-templates",
-  "convention": "up = nominal + delta, down = nominal - delta (linear, symmetric); arrays (n_MissM2, n_p_D_l) as np.histogram2d, no overflow; 5b NPs applied relative to the 5b linearization weight (provisional until B8)",
+  "convention": "up = nominal + delta, down = nominal - delta (linear, symmetric); arrays (n_MissM2, n_p_D_l) as np.histogram2d, no overflow; 5b NPs applied relative to the 5b linearization weight (= the tuned weight since 5b-relin)",
   "inputs": {
    "tuning": "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_mx.json",
    "alternative": "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_bins.json",
@@ -393,16 +393,16 @@
  ],
  "normsys": {
   "bbbar_c_remainder_SR_win_e": {
-   "SR_win_e": 0.00019156408343741258
+   "SR_win_e": 0.0002467929782844144
   },
   "bbbar_c_remainder_SR_sb_e": {
-   "SR_sb_e": 0.0025114040984695104
+   "SR_sb_e": 0.003821949057311222
   },
   "bbbar_c_remainder_SR_win_mu": {
-   "SR_win_mu": 0.0004188457165310465
+   "SR_win_mu": 0.0005766440731160561
   },
   "bbbar_c_remainder_SR_sb_mu": {
-   "SR_sb_mu": 0.0034564383677335533
+   "SR_sb_mu": 0.004118477270431108
   }
  },
  "components": [
