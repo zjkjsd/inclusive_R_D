@@ -955,9 +955,18 @@ def validate_refits(prop, setups, model, n_sources=3, setup_index=0, sources=Non
     rows = []
     ks = ([model.names.index(s) for s in sources] if sources else
           np.argsort(-np.abs(st['Delta']).sum(axis=0))[:n_sources])
-    # reference refit at z = 0 (5b-relin, 2026-12-12): at a linearization point that is not the prior centre (the
-    # tuned values) the Asimov refit returns theta0 plus a prior pull; the shifted refits are compared to it. At
-    # the start values the reference is theta0 itself.
+    # the prior is recentred at theta0 for the refits (5b-relin-run, 2026-12-13): gradient zero at theta0, Hessian
+    # unchanged, so the Asimov refit returns theta0 and the check tests the linearization at theta0 alone; the
+    # reference refit at z = 0 then only measures the fit's convergence (ref_max_shift ~ 0)
+    tune.recentre_prior()
+    try:
+        return _validate_refits(prop, st, tune, sr, model, ks, bf)
+    finally:
+        tune.recentre_prior(False)
+
+
+def _validate_refits(prop, st, tune, sr, model, ks, bf):
+    rows = []
     ref = tune.fit(tune.nu(dict(tune.theta0)))
     ref_th = {n: ref[n] for n in tune.fitted}
     ref_p = dict(tune.theta0, **ref_th)

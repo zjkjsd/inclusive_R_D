@@ -799,7 +799,10 @@ def test_sr_templates():
             s5 = {ch: dict(s[ch], SR=sr[ch]) for ch in s}
             drv.run_pipeline(s5, 'tp_mx', validate=0, model_table=mt, out_dir=d, tuning=nom)
             nps = os.path.join(d, 'bbbar_c_nps_tp_mx.json')
-            arrays, info, summ = s7.run(sr, nom, alt, nps, util, 'tp_mx', out_dir=d, model_table=mt)
+            arrays, info, summ = s7.run(sr, nom, alt, nps, util, 'tp_mx', out_dir=d, model_table=mt,
+                                        binning='partA')
+            # template-binning (2026-12-13): the default 'auto' takes the 5b SR edges, overflow folded
+            arr_a, info_a, summ_a = s7.run(sr, nom, alt, nps, util, 'tp_auto', out_dir=d, model_table=mt)
             arr2, info2 = btp.read_templates(os.path.join(d, 'bbbar_sr_templates_tp_mx'))
             csv = pd.read_csv(os.path.join(d, 'bbbar_sr_templates_tp_mx_summary.csv'))
             npdoc = bt.load_np_outputs(nps, bt.SourceModel(None, None, mt, components_json=bt.COMMON_JSON))
@@ -841,6 +844,28 @@ def test_sr_templates():
                 w0 = W.event_weight(x, st['theta0'], sides=bm.sr_sides(comp))
                 ref = h(base * x['wn'] / w0 * f[f'dw_{pn}'])
                 assert np.allclose(arrays[f'{key}|delta|{pn}'], ref, atol=1e-9)
+    # auto binning: the edges of the NP file, every event in (overflow folded), the same yields per event as partA
+    assert info_a['binning'] == 'auto' and info['binning'] == 'partA'
+    for ch in ('e', 'mu'):
+        eb = btp.np_binning(npdoc, ch)
+        for kind, cut in btp.SR_CUTS.items():
+            term = bio.term_name('SR', kind, ch)
+            assert info_a['terms'][term]['edges'] == [x.tolist() for x in eb[kind]]
+            assert info_a['terms'][term]['fold_overflow'] and not info['terms'][term]['fold_overflow']
+            for comp in btp.COMPONENTS:
+                key = f'{term}|{comp}'
+                sub = {comp: sr[ch][comp].query(cut).copy()}
+                bm.tuned_weights(sub, nom, 'SR', ch, model=mt, column='wn')
+                x = sub[comp]
+                tot = float((x[bio.BASE_COL] * x['wn']).sum())
+                assert abs(arr_a[f'{key}|nominal'].sum() - tot) < 1e-9 * tot           # nothing dropped
+                assert arr_a[f'{key}|nominal'].shape == (len(eb[kind][0]) - 1, len(eb[kind][1]) - 1)
+                assert arr_a[f'{key}|nominal'].sum() >= arrays[f'{key}|nominal'].sum() - 1e-9
+    try:
+        btp.np_binning(dict(meta=dict(config=dict(binning={}))), 'e')
+        raise AssertionError('np_binning accepted a file without SR binning')
+    except ValueError:
+        pass
     # pyhf (if installed): the samples of every term in one valid workspace (a toy signal for the POI)
     try:
         import pyhf
@@ -1146,3 +1171,5 @@ def test_5b_relinearize():
     assert (v['sr_miss_rel_diff'] < 0.2).all(), v
     vs = out['start'][3]
     assert (vs['ref_max_shift'] < 1e-6).all(), vs                     # at the prior centre the reference is theta0
+    # 5b-relin-run: the validation recentres the prior at theta0, so the reference refit returns the tuned point too
+    assert (v['ref_max_shift'] < 1e-4).all(), v

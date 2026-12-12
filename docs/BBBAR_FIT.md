@@ -507,9 +507,14 @@ N₂, ... to the form is included):
 
 `scripts/7_BBbkg_sr_templates.py --tuning <nominal mx JSON> --alternative <bins JSON> --nps <5b NP JSON>`
 (module `scripts/tools/bbbar_templates.py`; analyst runs it; SR MC only, channels and runs from the tuning):
-- **Templates** of comb and hadB per channel and D_M interval, as the SR fit code (`fitting.create_templates_new`):
-  np.histogram2d over (MissM2, p_D_l), no overflow folding; window 1.855 < D_M < 1.885 on `MM2_bins_sr` ×
-  `p_D_l_bins_sr`, sidebands on `MM2_bins_sb` × `p_D_l_bins_sb`; arrays (n_MissM2, n_p_D_l).
+- **Templates** of comb and hadB per channel and D_M interval over (MissM2, p_D_l); window 1.855 < D_M < 1.885,
+  sidebands D_M < 1.85 or 1.9 < D_M; arrays (n_MissM2, n_p_D_l). **Binning** (template-binning, user 2026-12-13:
+  the automatic rule wherever it applies, one binning per round of tuning): default `--binning auto` = the SR edges
+  of the 5b NP file (Part A's automatic rule, made in the same round as the tuning's CR edges), overflow folded as
+  in 5b and the tuning, so the template yields equal 5b's; `--binning partA` = the SR fit code's fixed edges
+  (`fitting.create_templates_new`: `MM2_bins_sr` × `p_D_l_bins_sr`, `MM2_bins_sb` × `p_D_l_bins_sb`,
+  np.histogram2d, no overflow; MissM2 in [−2.5, 10], p_D_l in [0.4, 4.8]). The other SR templates of the final fit
+  (signal, normalization, fakeD, ...) must use the same edges at B10.
 - **Nominal** = base × w_t, w_t the tuned weight (`tuned_weights`, SR); sumw2 for the staterror.
 - **Variations** (linear, symmetric: up = nominal + Δ, down = nominal − Δ):
   - the 5b c eigen-NPs, named NPs and parameter NPs: Δ = base × w_t × dw / w₀, dw from `event_factors` at the 5b
@@ -662,10 +667,11 @@ boundary). With the nominal mx 3D tuning: 24 fitted (13 − ν_nonres + kt, β +
 Part A's binning on MissM2 × p_D_l. The output config records the tuning file, fit model and p\*_D form; the
 default tag is the tuning tag. **Linearization point** (5b-relin, AGREED and DONE 2026-12-12): the tuning's fitted
 values (`tuning_settings(...)['tuned']`, every parameter of the JSON; `--linearize-at start` keeps the start values,
-tag `<tag>_start`). Reason: at kt = β = 0 the mx factor is 1 and its derivatives differ from those at the fit result
+tag `<tag>_start`). Validation refits (5b-relin-run, 2026-12-13): the prior is recentred at θ₀ for them
+(`Objective.recentre_prior`: the penalty minus its tangent plane at θ₀; gradient 0 there, Hessian unchanged), so the
+Asimov refit returns θ₀ and the check tests the linearization alone (`ref_max_shift` ≈ 0). Reason: at kt = β = 0 the mx factor is 1 and its derivatives differ from those at the fit result
 (σ(kt) 0.026 at the start values vs 0.084 from the data fit, 5b-run-mx; parameter block 0.7-1.1 % in 5b vs
-1.4-1.7 % in the templates, sr-templates-run). The validation refits compare with a reference refit of the
-unshifted Asimov data (at the tuned point it carries the prior pull; `ref_max_shift` in the validation CSV). Without
+1.4-1.7 % in the templates, sr-templates-run). Without
 a tuning (tests only) the old defaults stay.
 
 ### 9.3 Shape and yield (M5.2 a)

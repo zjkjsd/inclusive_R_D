@@ -31,12 +31,13 @@ import bbbar_toys as bt           # noqa: E402
 OUT_DIR = os.path.join(ROOT, 'BBbkg_weights')
 
 
-def run(sr_samples, tuning, alternative, nps_path, util, tag, out_dir=OUT_DIR, model_table=None):
+def run(sr_samples, tuning, alternative, nps_path, util, tag, out_dir=OUT_DIR, model_table=None, binning='auto'):
     """Everything after the loading (tested on synthetic samples): build, write, print the summary."""
     model_table = model_table or bm.ModelTable()
     source = bt.SourceModel(None, None, model_table, components_json=bt.COMMON_JSON)
     np_doc = bt.load_np_outputs(nps_path, source) if isinstance(nps_path, str) else nps_path
-    arrays, info, summ = btp.build_templates(sr_samples, tuning, alternative, np_doc, model_table, source, util)
+    arrays, info, summ = btp.build_templates(sr_samples, tuning, alternative, np_doc, model_table, source, util,
+                                             binning=binning)
     inputs = dict(tuning=tuning if isinstance(tuning, str) else '(dict)',
                   alternative=alternative if isinstance(alternative, str) else '(dict)',
                   nps=nps_path if isinstance(nps_path, str) else '(dict)')
@@ -62,6 +63,9 @@ def main(argv=None):
     ap.add_argument('--nps', required=True, help='5b NP JSON made with --tuning <nominal>')
     ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
     ap.add_argument('--wc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_{run}_deimos_1')
+    ap.add_argument('--binning', default='auto', choices=btp.BINNINGS,
+                    help="auto: the 5b NP file's SR edges (Part A's automatic rule, same round), overflow folded "
+                         "(default, template-binning); partA: utilities' fixed SR fit edges, no overflow")
     ap.add_argument('--tag', default=None, help='default: the nominal tuning tag')
     args = ap.parse_args(argv)
     import uproot
@@ -76,7 +80,7 @@ def main(argv=None):
         print(f'channel {ch}: loading the SR MC ({"+".join(ts["runs"])})')
         sr[ch], _, _ = bio.samples_of('SR', ch, ts['runs'], args.samples_dir, args.wc_dir, util, uproot, model_table,
                                       data_binning=False)
-    run(sr, args.tuning, args.alternative, args.nps, util, tag, model_table=model_table)
+    run(sr, args.tuning, args.alternative, args.nps, util, tag, model_table=model_table, binning=args.binning)
 
 
 if __name__ == '__main__':

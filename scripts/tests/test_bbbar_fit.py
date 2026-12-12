@@ -459,3 +459,45 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+def test_recentre_prior():
+    """5b-relin-run (2026-12-13): recentre_prior tilts the prior so its gradient vanishes at a point away from the
+    prior centres, keeps its Hessian (so F and C of the propagation are unchanged), makes the Asimov refit there
+    return that point, and is undone with at=False; validate_refits uses it and leaves the objective as it was."""
+    m = ctx()['model']
+    s_tune = {r: synthetic(r, seed=3) for r in ('CC-comb', 'WC-comb')}
+    s_sr = {'SR': synthetic('SR', seed=4)}
+    base = objective(['CC-comb', 'WC-comb'], fitted=FITTED, samples=s_tune)
+    point = dict(base.theta0)
+    for n in FITTED:
+        point[n] = point[n] + (0.3 if bm.PARAMETERS.get(n, {}).get('prior', ('free',))[0] != 'free' else 0.05)
+    o = objective(['CC-comb', 'WC-comb'], fitted=FITTED, samples=s_tune)
+    o.theta0 = dict(point)
+    data = o.nu(point)
+    off = o.fit(data)
+    moved = max(abs(off[n] - point[n]) for n in FITTED)
+    assert moved > 1e-3, 'the prior should pull the plain refit away from the point'
+    H0 = o.prior_half_hessian(point)
+    p0 = o.prior(point)
+    o.recentre_prior()
+    assert abs(o.prior(point) - p0) < 1e-12
+    for n in FITTED:
+        up, dn = dict(point), dict(point)
+        up[n] += 1e-4
+        dn[n] -= 1e-4
+        assert abs(o.prior(up) - o.prior(dn)) / 2e-4 < 1e-5, n
+    assert np.allclose(o.prior_half_hessian(point), H0, atol=1e-6 * max(1.0, np.abs(H0).max()))
+    back = o.fit(data)
+    assert max(abs(back[n] - point[n]) for n in FITTED) < 1e-5
+    o.recentre_prior(False)
+    assert abs(o.prior(dict(point, **{FITTED[0]: point[FITTED[0]] + 0.1})) -
+               base.prior(dict(point, **{FITTED[0]: point[FITTED[0]] + 0.1}))) < 1e-12
+    # validate_refits at that point: the reference refit returns it; the objective is restored afterwards
+    sr = objective(['SR'], fitted=FITTED, samples=s_sr)
+    sr.theta0 = dict(point)
+    prop = bt.propagate([dict(channel='x', tune=o, sr=sr)], m, use_rs_beta=False)
+    v = bt.validate_refits(prop, [dict(channel='x', tune=o, sr=sr)], m, n_sources=2)
+    assert (v['ref_max_shift'] < 1e-5).all(), v
+    assert (v['max_dtheta_diff'] < 0.1 * v['max_dtheta_lin'] + 1e-6).all() and (v['sr_miss_rel_diff'] < 0.1).all(), v
+    assert getattr(o, '_prior_tilt', None) is None

@@ -356,8 +356,33 @@ class Objective:
                 v = v + (nm.shape * self.nu_group(t, p, nm.groups)) ** 2
         return v
 
+    def recentre_prior(self, at=None, step=1e-4):
+        """Tilt the prior so that its gradient over the fitted parameters vanishes at `at` (default theta0): the
+        penalty minus its tangent plane there. For a Gaussian prior this moves the centre to `at`; the Hessian is
+        unchanged for every prior kind. Used by the M5 validation refits at the tuned point (5b-relin-run,
+        2026-12-13), so that the Asimov refit returns `at`. Call with at=False to undo."""
+        self._prior_tilt = None
+        if at is False:
+            return
+        at = dict(self.theta0 if at is None else at)
+        g = {}
+        for n in self.fitted:
+            up, dn = dict(at), dict(at)
+            up[n] += step
+            dn[n] -= step
+            g[n] = (self.prior(up) - self.prior(dn)) / (2 * step)
+        self._prior_tilt = (at, g)
+
     def prior(self, p):
-        """-2 ln prior: the M2 priors (without those in no_prior) plus theta^2 per normsys Norm."""
+        """-2 ln prior: the M2 priors (without those in no_prior) plus theta^2 per normsys Norm (minus the tangent
+        plane of recentre_prior, if set)."""
+        tilt = getattr(self, '_prior_tilt', None)
+        if tilt is not None:
+            at, g = tilt
+            return self._prior_raw(p) - sum(gn * (p[n] - at[n]) for n, gn in g.items())
+        return self._prior_raw(p)
+
+    def _prior_raw(self, p):
         if self.no_prior:
             p = dict(p)
             for n in self.no_prior:
