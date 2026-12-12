@@ -419,8 +419,9 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
    Skeleton steps: (1) 5b follows the nominal tuning (DONE 2026-12-10, 5b-align; run checked 2026-12-11,
    5b-run-mx); (2) SR template export (DONE 2026-12-11, sr-templates; run 2026-12-11); (3) WC-tight plots (DONE
    2026-12-12, wctight-check, blind); (4) B7 cut-scan tool (DONE 2026-12-12, cutscan; all four BDT outputs, cutscan-sig); (5) provisional B5
-   settings in one place (DONE 2026-12-12, b5-settings: `scripts/tools/bbbar_settings.json`). Next: the analyst
-   runs 5 → 5b → 7 → 8 → 9 with the settings file.
+   settings in one place (DONE 2026-12-12, b5-settings: `scripts/tools/bbbar_settings.json`). Runs of 8 and 9
+   checked 2026-12-12 (cutscan-run): no sig_prob cut helps; a looser comb cut gains 0.05 points only, without u × D;
+   proposed: keep lgb_comb for the skeleton.
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`: DONE 2026-12-05, checked 2026-12-06 (usable;
    `BBBAR_FIT.md`, section 11.6).
 2. In parallel: **B3** with the diagnostics script (designed 2026-12-06; coded and tested here, then run by the
