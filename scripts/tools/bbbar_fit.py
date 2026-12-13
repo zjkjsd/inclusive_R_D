@@ -513,7 +513,9 @@ class Objective:
         return J - np.outer(nu, J[m].sum(axis=0)) / tot
 
     def prior_half_hessian(self, p=None, step=1e-3):
-        """1/2 of the Hessian of the prior penalty over the fitted parameters (central differences)."""
+        """1/2 of the Hessian of the prior penalty over the fitted parameters (central differences). A parameter on
+        a hard bound of its prior (e.g. nu_nonres = 0, half-Gauss) gets a non-finite row on purpose (inf - inf, no
+        warning): toy_prior_shift leaves it out of the draw."""
         p = self.theta0 if p is None else p
         k = len(self.fitted)
         H = np.zeros((k, k))
@@ -524,13 +526,14 @@ class Objective:
             for a, v in d.items():
                 q[a] = q.get(a, 0.0) + v
             return self.prior(q)
-        for i, a in enumerate(self.fitted):
-            for j, b in enumerate(self.fitted[i:], start=i):
-                if i == j:
-                    H[i, i] = (at(**{a: step}) - 2 * f0 + at(**{a: -step})) / step ** 2
-                else:
-                    H[i, j] = H[j, i] = (at(**{a: step, b: step}) - at(**{a: step, b: -step})
-                                         - at(**{a: -step, b: step}) + at(**{a: -step, b: -step})) / (4 * step ** 2)
+        with np.errstate(invalid='ignore', over='ignore'):
+            for i, a in enumerate(self.fitted):
+                for j, b in enumerate(self.fitted[i:], start=i):
+                    if i == j:
+                        H[i, i] = (at(**{a: step}) - 2 * f0 + at(**{a: -step})) / step ** 2
+                    else:
+                        H[i, j] = H[j, i] = (at(**{a: step, b: step}) - at(**{a: step, b: -step})
+                                             - at(**{a: -step, b: step}) + at(**{a: -step, b: -step})) / (4 * step ** 2)
         return 0.5 * H
 
     def fisher_parts(self, p=None, Jt=None, nus=None):
