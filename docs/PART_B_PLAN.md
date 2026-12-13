@@ -434,7 +434,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
    kept lgb_comb, no sig_prob cut (AGREED 2026-12-12). **Skeleton complete**; next: the deferred checks.
    Deferred checks, order proposed 2026-12-12: (1) 5b at the tuned values (DONE 2026-12-12, 5b-relin; run checked
    2026-12-13, 5b-relin-run; validation with the prior recentred at θ₀; SR templates on the 5b automatic SR binning,
-   template-binning); (2) validation ladder V1-V5 written down (AGREED 2026-12-13, ladder, section 13); (3) toys of the nominal tuning (tool DONE 2026-12-13, v1-toys: `scripts/10_BBbkg_toys.py`); (4) profile scans of θ and the
+   template-binning); (2) validation ladder V1-V5 written down (AGREED 2026-12-13, ladder, section 13); (3) toys of the nominal tuning (tool DONE 2026-12-13, v1-toys: `scripts/10_BBbkg_toys.py`; on LSF in one command with `scripts/10b_BBbkg_toys_b2luigi.py`, v1-toys-b2luigi; not yet run); (4) profile scans of θ and the
    gap nuisances; (5) cross-predictions (u); (6) WC-tight pass/fail criteria before B9.
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`: DONE 2026-12-05, checked 2026-12-06 (usable;
    `BBBAR_FIT.md`, section 11.6).

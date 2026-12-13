@@ -1,0 +1,162 @@
+"""Test of scripts/10b_BBbkg_toys_b2luigi.py (v1-toys-b2luigi, user 2026-12-13) on synthetic samples: the LSF route
+with stand-in bsub / bjobs commands that run b2luigi's job scripts on this machine. Checks: the jobs give the same
+toys as 10_BBbkg_toys.run_job; the bsub options (queue, slots, name); a rerun submits nothing; --remerge with a deleted
+job file resubmits only that job; b2luigi's own files stay under the work folder; the merge uses exactly the
+jobs' files. Skipped without b2luigi (>= 1.3.0) or bash.
+
+    python3 scripts/tests/test_bbbar_b2luigi.py
+"""
+import glob
+import json
+import os
+import pickle
+import shutil
+import subprocess
+import sys
+import tempfile
+
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
+sys.path.insert(0, HERE)
+import bbbar_io as bio                  # noqa: E402
+import test_bbbar_tuning as T           # noqa: E402
+
+WRAPPER = os.path.join(ROOT, 'scripts', '10b_BBbkg_toys_b2luigi.py')
+
+BSUB = r'''#!/bin/bash
+# stand-in for LSF bsub: runs the job script in the background and records its exit code
+st=$FAKE_LSF_DIR; mkdir -p $st
+n=$(ls $st | grep -c 'cmd$'); id=$((n + 1000))
+args=("$@"); out=""; err=""
+for ((i=0;i<${#args[@]};i++)); do
+  case "${args[$i]}" in -oo) out=${args[$((i+1))]};; -eo) err=${args[$((i+1))]};; esac
+done
+echo "$@" > $st/job$id.cmd
+( bash ${args[-1]} > $out 2> $err; echo $? > $st/job$id.rc ) &
+echo "Job <$id> is submitted to queue <l>."
+'''
+BJOBS = r'''#!/bin/bash
+exec python3 - "$FAKE_LSF_DIR" <<'P'
+import glob, json, os, sys
+rec = []
+for c in glob.glob(os.path.join(sys.argv[1], 'job*.cmd')):
+    i = os.path.basename(c)[3:-4]
+    rc = os.path.join(sys.argv[1], f'job{i}.rc')
+    stat = ('DONE' if open(rc).read().strip() == '0' else 'EXIT') if os.path.exists(rc) else 'RUN'
+    rec.append(dict(JOBID=i, STAT=stat))
+print(json.dumps(dict(RECORDS=rec)))
+P
+'''
+
+
+def _available():
+    try:
+        import b2luigi
+    except ImportError:
+        return 'b2luigi not installed'
+    v = tuple(int(x) for x in b2luigi.__version__.split('.')[:2])
+    if v < (1, 3):
+        return f'b2luigi {b2luigi.__version__} < 1.3'
+    if shutil.which('bash') is None:
+        return 'no bash'
+    return ''
+
+
+def _run(d, *extra):
+    env = dict(os.environ, FAKE_LSF_DIR=os.path.join(d, 'lsf'), PATH=os.path.join(d, 'bin') + os.pathsep +
+               os.environ['PATH'], B2LUIGI_SETTINGS_JSON=os.path.join(d, 'settings.json'))
+    cmd = [sys.executable, '-W', 'ignore', WRAPPER, '--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--toys', '5',
+           '--per-job', '2', '--samples-pickle', os.path.join(d, 'samples.pkl'), '--out-dir', os.path.join(d, 'out'),
+           '--plot-dir', os.path.join(d, 'plots'), '--work-dir', os.path.join(d, 'work'), '--queue', 's',
+           '--job-slots', '2', '--batch', *extra]
+    r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=3000)
+    assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
+    return r.stdout + r.stderr
+
+
+def _jobs(d):
+    return sorted(glob.glob(os.path.join(d, 'lsf', 'job*.cmd')))
+
+
+def test_v1_toys_b2luigi():
+    why = _available()
+    if why:
+        print(f'test_v1_toys_b2luigi skipped: {why}')
+        return
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('s10', os.path.join(ROOT, 'scripts', '10_BBbkg_toys.py'))
+    s10 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s10)
+    tun = T._tuning()
+    s = T._samples(n_comb=1500, n_hadb=400)
+    data = T._data(s)
+    mt = T.tf.ctx()['mt']
+    with tempfile.TemporaryDirectory() as d:
+        doc = tun.run(s, data, T.PRIORS, 'ty', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d,
+                      plot_dir=d, model_table=mt, plots=False)[0]
+        with open(os.path.join(d, 'bbbar_tuning_ty.json'), 'w') as f:
+            json.dump(doc, f, default=float)
+        with open(os.path.join(d, 'samples.pkl'), 'wb') as f:
+            pickle.dump((s, mt), f)
+        os.makedirs(os.path.join(d, 'bin'))
+        for name, text in (('bsub', BSUB), ('bjobs', BJOBS)):
+            p = os.path.join(d, 'bin', name)
+            with open(p, 'w') as f:
+                f.write(text)
+            os.chmod(p, 0o755)
+        with open(os.path.join(d, 'settings.json'), 'w') as f:
+            json.dump(dict(batch_status_cache_ttl=1), f)
+        # a stray job file of the same tag with another split: the b2luigi merge must not read it
+        os.makedirs(os.path.join(d, 'out'))
+        pd.DataFrame(dict(toy=[0])).to_csv(os.path.join(d, 'out', 'bbbar_toys_ty_0000-0000.csv'), index=False)
+        before = set(os.listdir(d))
+        _run(d)
+        jobs = _jobs(d)
+        assert len(jobs) == 3, jobs                                       # toys 0-1, 2-3, 4
+        for j in jobs:
+            c = open(j).read()
+            assert '-q s' in c and '-n 2' in c and '-J toys_ty' in c, c
+            assert '-oo ' + os.path.join(d, 'work', 'ty', 'logs') in c, c
+        assert set(os.listdir(d)) - before == {'lsf', 'plots', 'work'}, set(os.listdir(d)) - before
+        out = sorted(os.listdir(os.path.join(d, 'out')))
+        assert out == ['bbbar_toys_ty.json', 'bbbar_toys_ty_0000-0000.csv', 'bbbar_toys_ty_0000-0001.csv',
+                       'bbbar_toys_ty_0002-0003.csv', 'bbbar_toys_ty_0004-0004.csv', 'bbbar_toys_ty_deviance.csv',
+                       'bbbar_toys_ty_pulls.csv'], out
+        assert os.listdir(os.path.join(d, 'plots')) == ['bbbar_toys_ty.pdf']
+        meta = json.load(open(os.path.join(d, 'out', 'bbbar_toys_ty.json')))
+        assert meta['job_files'] == ['bbbar_toys_ty_0000-0001.csv', 'bbbar_toys_ty_0002-0003.csv',
+                                     'bbbar_toys_ty_0004-0004.csv'] and meta['n_toys'] == 5, meta
+        assert meta['written_by'].startswith('scripts/10b_BBbkg_toys_b2luigi.py')
+        # same toys as run_job in this process
+        ref = s10.run_job(s, doc, 0, 5, tag='ref', out_dir=os.path.join(d, 'ref'), model_table=mt)
+        got = pd.concat([pd.read_csv(os.path.join(d, 'out', f)) for f in meta['job_files']]).set_index('toy')
+        ref = ref.set_index('toy')
+        for c in [c for c in ref.columns if c.startswith('value_') or c == 'deviance']:
+            for k in ref.index:
+                assert abs(got.loc[k, c] - ref.loc[k, c]) < 1e-6 * max(1.0, abs(ref.loc[k, c])), (k, c)
+        # a rerun submits nothing
+        _run(d)
+        assert len(_jobs(d)) == 3
+        # a lost job file and --remerge: only that job runs again, then the merge
+        os.remove(os.path.join(d, 'out', 'bbbar_toys_ty_0002-0003.csv'))
+        mtime = os.path.getmtime(os.path.join(d, 'out', 'bbbar_toys_ty_0000-0001.csv'))
+        log = _run(d, '--remerge')
+        assert len(_jobs(d)) == 4 and '--remerge: removed' in log
+        assert os.path.exists(os.path.join(d, 'out', 'bbbar_toys_ty_0002-0003.csv'))
+        assert os.path.getmtime(os.path.join(d, 'out', 'bbbar_toys_ty_0000-0001.csv')) == mtime
+        assert os.path.exists(os.path.join(d, 'out', 'bbbar_toys_ty.json'))
+        # b2luigi's own files only under the work folder; no temporary files left among the results
+        assert not [f for f in os.listdir(os.path.join(d, 'out')) if '.tmp' in f]
+        assert os.path.isdir(os.path.join(d, 'work', 'ty', 'logs'))
+
+
+def main():
+    test_v1_toys_b2luigi()
+    print('test_bbbar_b2luigi.py: passed')
+
+
+if __name__ == '__main__':
+    main()

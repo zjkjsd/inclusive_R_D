@@ -38,6 +38,12 @@ Toy_pipeline/pyhf_toys_wrapper/*
 Toy_pipeline/n_toys_per_point=50/*
 Toy_pipeline/Toy_results_MM2/*
 Toy_pipeline/workspace*
+# b2luigi's own files (logs, executable wrappers, parameter-named result folders): never committed.
+# The toy results the scripts write at fixed names (BBbkg_weights/, Notebooks/Plotting/plots/bbbar_toys/) are
+# whitelisted above; nothing under b2luigi_work/ needs unmasking.
+b2luigi_work/
+logs/
+task_files/
 
 # Whitelist the file you're interested in. 
 !*.py

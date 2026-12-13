@@ -11,13 +11,18 @@ merge once all jobs are done:
     ...                                                                         (up to --first 175 for 200 toys)
     python3 scripts/10_BBbkg_toys.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json --merge
 
+The same jobs and the merge can be submitted to the KEKCC LSF batch system in one command with
+scripts/10b_BBbkg_toys_b2luigi.py (same functions, same output files). With --no-prior-draw the tag gets the suffix
+_nopriordraw, so those toys never mix with the nominal ones.
+
 Per toy (bbbar_fit.toys_at): the objective of the tuning (bbbar_io.tuning_settings: fit model, regions, channels,
 runs, control-region edges, continuum priors, no_prior; the tuning's free parameters, nu_nonres included) with the
 start at the tuned values; data = Poisson(nu(tuned)); the prior measurements drawn around the tuned values (each
 prior's curvature; parameters on a hard bound such as nu_nonres at its limit are not drawn); fitted with
 bbbar_fit.minuit_fit as the data. The MC templates are not fluctuated (Barlow-Beeston-lite stays as in the fit).
 
-Outputs: job: BBbkg_weights/bbbar_toys_<tag>_<first>-<last>.csv (one row per toy: valid, deviance, per-term data
+Outputs (each file is written under a temporary name and renamed when complete, so a killed job leaves no partial
+file): job: BBbkg_weights/bbbar_toys_<tag>_<first>-<last>.csv (one row per toy: valid, deviance, per-term data
 deviance dev_<term>, value / error / pull per parameter). Merge: BBbkg_weights/bbbar_toys_<tag>_pulls.csv (per
 parameter: n, mean pull and width with errors, V1 pass), _deviance.csv (per term: data deviance of the tuning,
 toy mean and spread, p-value = fraction of toys at or above the data: V2), .json (meta, verdicts) and a US Letter
@@ -31,6 +36,7 @@ import glob
 import json
 import os
 import re
+import resource
 import sys
 
 import numpy as np
@@ -55,6 +61,57 @@ DEV_P_MIN = 0.01
 def tag_of(tuning):
     base = os.path.basename(tuning)
     return base[len('bbbar_tuning_'):-len('.json')] if base.startswith('bbbar_tuning_') else os.path.splitext(base)[0]
+
+
+def default_tag(tuning, randomize_priors=True):
+    """The tuning tag, with _nopriordraw when the prior measurements are not drawn."""
+    return tag_of(tuning) + ('' if randomize_priors else '_nopriordraw')
+
+
+def part_path(tag, first, n, out_dir=OUT_DIR):
+    """The job table of toys first .. first + n - 1."""
+    return os.path.join(out_dir, f'bbbar_toys_{tag}_{first:04d}-{first + n - 1:04d}.csv')
+
+
+def merge_paths(tag, out_dir=OUT_DIR, plot_dir=PLOT_DIR):
+    """The merge outputs: pulls and deviance tables, the meta JSON (written last) and the PDF."""
+    base = os.path.join(out_dir, f'bbbar_toys_{tag}')
+    return dict(pulls=base + '_pulls.csv', deviance=base + '_deviance.csv', json=base + '.json',
+                pdf=os.path.join(plot_dir, f'bbbar_toys_{tag}.pdf'))
+
+
+def _atomic(path, write):
+    """write(tmp_path), then rename to path: a reader never sees a partial file."""
+    tmp = f'{path}.tmp{os.getpid()}'
+    try:
+        write(tmp)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+def peak_memory_gb():
+    """Peak resident memory of this process so far (Linux reports kB)."""
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024 ** 2
+
+
+def load_samples(tuning, samples_dir, wc_dir):
+    """(samples {channel: {region: {component: DataFrame}}}, ModelTable) of the tuning's channels, regions and runs."""
+    import uproot
+    import utilities as util
+    ts = bio.tuning_settings(tuning)
+    bio.check_comb_cut(ts, util)
+    model_table = bm.ModelTable()
+    samples = {}
+    for ch in ts['channels']:
+        samples[ch] = {}
+        for r in ts['regions']:
+            print(f'channel {ch}: loading {r}')
+            samples[ch][r], _, _ = bio.samples_of(r, ch, ts['runs'], samples_dir, wc_dir, util, uproot,
+                                                  model_table, data_binning=False, slim_columns=True)
+    print(f'samples loaded: peak memory {peak_memory_gb():.2f} GB')
+    return samples, model_table
 
 
 def toy_fitted(doc):
@@ -99,17 +156,21 @@ def run_job(samples, tuning, first, n, tag=None, out_dir=OUT_DIR, model_table=No
           f'{sum(int(m.sum()) for m in obj.mask.values())} bins')
     tab = bf.toys_at(obj, range(first, first + n), seed=seed, randomize_priors=randomize_priors, **fit_kw)
     os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, f'bbbar_toys_{tag}_{first:04d}-{first + n - 1:04d}.csv')
-    tab.to_csv(path, index=False)
-    print(f'wrote {path} ({int(tab.valid.sum())} of {len(tab)} valid)')
+    path = part_path(tag, first, n, out_dir)
+    _atomic(path, lambda t: tab.to_csv(t, index=False))
+    print(f'wrote {path} ({int(tab.valid.sum())} of {len(tab)} valid); peak memory {peak_memory_gb():.2f} GB')
     return tab
 
 
-def load_parts(tag, out_dir=OUT_DIR):
-    """All job tables of a tag, concatenated; duplicate toy indices stop the merge."""
-    pat = re.compile(re.escape(f'bbbar_toys_{tag}_') + r'\d{4}-\d{4}\.csv$')
-    files = sorted(f for f in glob.glob(os.path.join(out_dir, f'bbbar_toys_{tag}_*.csv'))
-                   if pat.search(os.path.basename(f)))
+def load_parts(tag, out_dir=OUT_DIR, files=None):
+    """The job tables of a tag (all in out_dir, or the given files), concatenated; duplicate toy indices stop
+    the merge."""
+    if files is None:
+        pat = re.compile(re.escape(f'bbbar_toys_{tag}_') + r'\d{4}-\d{4}\.csv$')
+        files = sorted(f for f in glob.glob(os.path.join(out_dir, f'bbbar_toys_{tag}_*.csv'))
+                       if pat.search(os.path.basename(f)))
+    else:
+        files = sorted(files)
     if not files:
         raise FileNotFoundError(f'no toy job files bbbar_toys_{tag}_<first>-<last>.csv in {out_dir}')
     tab = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
@@ -208,25 +269,32 @@ def plot(tab, pulls, dev, path, title):
             plt.close(fig)
 
 
-def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True):
+def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, files=None,
+          written_by='scripts/10_BBbkg_toys.py'):
+    """Merge the job tables (all of the tag in out_dir, or the given files) and evaluate V1 / V2. The meta JSON is
+    written last: when it exists, the merge finished."""
     doc = json.load(open(tuning)) if isinstance(tuning, str) else tuning
     tag = tag or (tag_of(tuning) if isinstance(tuning, str) else 'toys')
-    tab, files = load_parts(tag, out_dir)
+    tab, files = load_parts(tag, out_dir, files)
     pulls, dev, verdict = summarize(tab, doc)
+    paths = merge_paths(tag, out_dir, plot_dir)
     base = os.path.join(out_dir, f'bbbar_toys_{tag}')
-    pulls.to_csv(base + '_pulls.csv', index=False)
-    dev.to_csv(base + '_deviance.csv', index=False)
+    _atomic(paths['pulls'], lambda t: pulls.to_csv(t, index=False))
+    _atomic(paths['deviance'], lambda t: dev.to_csv(t, index=False))
     missing = sorted(set(range(int(tab.toy.max()) + 1)) - set(tab.toy.astype(int)))
-    meta = dict(written_by='scripts/10_BBbkg_toys.py', date=datetime.date.today().isoformat(),
+    meta = dict(written_by=written_by, date=datetime.date.today().isoformat(),
                 tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys',
                 fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'), seed=SEED,
                 job_files=[os.path.basename(f) for f in files], missing_indices=missing[:50],
                 point='tuned values', priors='measurements drawn around the tuned values', **verdict)
-    with open(base + '.json', 'w') as f:
-        json.dump(meta, f, indent=1)
     if plots:
         os.makedirs(plot_dir, exist_ok=True)
-        plot(tab, pulls, dev, os.path.join(plot_dir, f'bbbar_toys_{tag}.pdf'), f'BBbar tuning toys {tag}')
+        _atomic(paths['pdf'], lambda t: plot(tab, pulls, dev, t, f'BBbar tuning toys {tag}'))
+
+    def _dump(t):
+        with open(t, 'w') as f:
+            json.dump(meta, f, indent=1)
+    _atomic(paths['json'], _dump)
     with pd.option_context('display.width', 200, 'display.float_format', '{:.3g}'.format):
         print(pulls.to_string(index=False))
         print(dev.to_string(index=False))
@@ -246,24 +314,14 @@ def main(argv=None):
     ap.add_argument('--no-prior-draw', action='store_true', help='keep the prior measurements at the tuned values')
     ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
     ap.add_argument('--wc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_{run}_deimos_1')
-    ap.add_argument('--tag', default=None, help='default: the tuning tag')
+    ap.add_argument('--tag', default=None, help='default: the tuning tag (+ _nopriordraw with --no-prior-draw)')
     args = ap.parse_args(argv)
+    tag = args.tag or default_tag(args.tuning, not args.no_prior_draw)
     if args.merge:
-        merge(args.tuning, args.tag)
+        merge(args.tuning, tag)
         return
-    import uproot
-    import utilities as util
-    ts = bio.tuning_settings(args.tuning)
-    bio.check_comb_cut(ts, util)
-    model_table = bm.ModelTable()
-    samples = {}
-    for ch in ts['channels']:
-        samples[ch] = {}
-        for r in ts['regions']:
-            print(f'channel {ch}: loading {r}')
-            samples[ch][r], _, _ = bio.samples_of(r, ch, ts['runs'], args.samples_dir, args.wc_dir, util, uproot,
-                                                  model_table, data_binning=False, slim_columns=True)
-    run_job(samples, args.tuning, args.first, args.n, tag=args.tag, model_table=model_table,
+    samples, model_table = load_samples(args.tuning, args.samples_dir, args.wc_dir)
+    run_job(samples, args.tuning, args.first, args.n, tag=tag, model_table=model_table,
             randomize_priors=not args.no_prior_draw)
 
 

@@ -2,27 +2,67 @@
 # #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Fit toys with b2luigi
+Fit toys of the old pyhf / cabinetry workspace (2dws_SR_e_MC16rd_fakeD_cont.json) with b2luigi on the KEKCC LSF
+batch system. Updated 2026-12-13 for b2luigi 1.3.0 (b2luigi.belle2.org); the fit model is unchanged (the current
+BBbar toys are scripts/10b_BBbkg_toys_b2luigi.py).
 
-Usage: python3 9_Toyfit_pipeline.py
+Usage (from Fit_toys/; the jobs also start in Fit_toys/, the folder of this script):
 
+    python3 FitToys_b2luigi.py --dry-run      # list the jobs that would run
+    python3 FitToys_b2luigi.py --batch        # submit to LSF and merge when all jobs are done
+    python3 FitToys_b2luigi.py                # run on this machine instead
+
+or with the new b2luigi command line (b2luigi >= 1.3.0; the settings below are read in both ways):
+
+    b2luigi run pyhf_toys_wrapper -f FitToys_b2luigi.py --batch
+
+Re-running the same command skips the jobs whose output exists, so it also resubmits jobs that died.
+
+Settings (set below with b2luigi.set_setting; a settings.json in this folder is read first and is overridden):
+  - result_dir, log_dir, task_file_dir: all under b2luigi_work/ in this folder, which git ignores (results, logs and
+    the executable wrappers in parameter-named folders; the hashed parameters give the folder names that look
+    random). Copy what you want to keep out of b2luigi_work/.
+  - queue 'l' (long) and job_slots: on KEKCC more slots per job give the job more memory (bsub -n). Raise
+    JOB_SLOTS if jobs die for memory (the LSF log stdout ends with the job's Max Memory).
+
+Changes from the 2025 version: settings above (outputs were written into the current folder); pars_toFix is now
+significant (it changes the fit, so a different list must not reuse old outputs); pyhf_toy_fitTask declares only its
+JSON as output (the number of plots is known only after the merge: the old count included the fixed parameters, so
+the task never looked complete) and no longer loads the workspace in output(); the linearity task stops with a clear
+message (the part task no longer takes toy_pars / fit_inits); unused imports removed; the command-line flags
+(--batch, --dry-run, ...) are no longer overridden in process().
 """
-import numpy as np
-import pandas as pd
-
-import cabinetry
-import pyhf
-import uncertainties
-from tqdm.auto import tqdm
-
-import b2luigi
 import json
+import os
+import sys
+
+import numpy as np
+import uncertainties
 import yaml
 
-import sys
-sys.path.append('/home/belle/zhangboy/inclusive_R_D/scripts/tools/')
-import utilities as util
-import fitting
+import b2luigi
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.append(os.path.join(os.path.dirname(HERE), 'scripts', 'tools'))
+import fitting  # noqa: E402
+
+JOB_SLOTS = 1
+# the toys run by pyhf_toys_wrapper (defaults, so that `b2luigi run pyhf_toys_wrapper` runs the same as __main__)
+WORKSPACE = os.path.join(HERE, '2dws_SR_e_MC16rd_fakeD_cont.json')
+PARS_TO_FIX = ['bkg_fakeTracks_norm',
+               'bkg_TDFl_norm',
+               # 'bkg_fakeD_norm',
+               'bkg_continuum_norm',
+               'bkg_combinatorial_norm',
+               'bkg_singleBbkg_norm',
+               # r'$D^\ast\tau\nu$_norm',
+               # r'$D^{\ast\ast}\tau\nu$_norm',
+               ]
+b2luigi.set_setting('result_dir', os.path.join(HERE, 'b2luigi_work', 'results'))
+b2luigi.set_setting('log_dir', os.path.join(HERE, 'b2luigi_work', 'logs'))
+b2luigi.set_setting('task_file_dir', os.path.join(HERE, 'b2luigi_work', 'task_files'))
+b2luigi.set_setting('batch_system', 'lsf')
+b2luigi.set_setting('job_slots', JOB_SLOTS)
 
 def to_string(x):
     """
@@ -81,7 +121,7 @@ class pyhf_toy_mle_part_fitTask(b2luigi.Task):
     
     queue = 'l'
     
-    pars_toFix = b2luigi.ListParameter(default=[],significant=False,hashed=True,
+    pars_toFix = b2luigi.ListParameter(default=[],significant=True,hashed=True,
                                        hash_function=join_list_hash_function)
     
     toy_workspace = b2luigi.Parameter(default='',hashed=True)
@@ -124,7 +164,7 @@ class pyhf_toy_fitTask(b2luigi.Task):
     
     queue = 'l'
     
-    pars_toFix = b2luigi.ListParameter(default=[],significant=False,hashed=True,
+    pars_toFix = b2luigi.ListParameter(default=[],significant=True,hashed=True,
                                        hash_function=join_list_hash_function)
     
     toy_workspace = b2luigi.Parameter(default='',hashed=True)
@@ -163,15 +203,8 @@ class pyhf_toy_fitTask(b2luigi.Task):
       
             
     def output(self):
+        # only the JSON (written last): the plots toy_fit_pulls_<i>.pdf go into the same folder
         yield self.add_to_output('pulls_toy_results.json')
-        ft = cabinetry.workspace.load(self.fit_workspace)
-        model_fit, _ = cabinetry.model_utils.model_and_data(ft)
-        norm_parameter_names = [par for par in model_fit.config.par_order if par.endswith('_norm')]
-        float_norm_pars = [par not in self.pars_toFix for par in norm_parameter_names]
-        n_plot = len(float_norm_pars)
-        
-        for i in range(n_plot):
-            yield self.add_to_output(f'toy_fit_pulls_{i}.pdf')
 
     def run(self):
         # load and merge all the toy results
@@ -216,9 +249,10 @@ class pyhf_toy_fitTask(b2luigi.Task):
                 mu=mu if abs(sigma.n)<5 else uncertainties.ufloat(0, 0.1),
                 sigma=sigma if 0<abs(sigma.n)<5 else uncertainties.ufloat(1, 0.1),
                 vertical_lines=([0,]), title_info= poi,
-                xlabel='$(\mu-\mu_{in}) /\sigma_{\mu}$' if self.normalize_by_uncertainty else r'$\mu-\mu_{in}$',
+                xlabel=r'$(\mu-\mu_{in}) /\sigma_{\mu}$' if self.normalize_by_uncertainty else r'$\mu-\mu_{in}$',
                 extra_info=f'''Avg error: {error_toplot.mean():.3f} \n Toys error: {toys_error:.3f}''' if 0<abs(sigma.n)<5 else 'Fit failed',
-                file_name=self.get_output_file_name(f'toy_fit_pulls_{nplot}.pdf'),
+                file_name=os.path.join(os.path.dirname(self.get_output_file_name('pulls_toy_results.json')),
+                                       f'toy_fit_pulls_{nplot}.pdf'),
             )
             nplot+=1
         with open(self.get_output_file_name('pulls_toy_results.json'), 'w') as f:
@@ -227,9 +261,11 @@ class pyhf_toy_fitTask(b2luigi.Task):
 
 
 class pyhf_linearity_fitTask(b2luigi.Task):
+    """Linearity test: NOT RUNNABLE as is. It needs toy_pars / fit_inits on pyhf_toy_mle_part_fitTask and in
+    fitting.toy_utils, which were removed; without them every test point would be the same task."""
     queue = 'l'
     
-    pars_toFix = b2luigi.ListParameter(default=[],significant=False,hashed=True,
+    pars_toFix = b2luigi.ListParameter(default=[],significant=True,hashed=True,
                                        hash_function=join_list_hash_function)
     
     toy_workspace = b2luigi.Parameter(default='',hashed=True)
@@ -251,6 +287,8 @@ class pyhf_linearity_fitTask(b2luigi.Task):
 
 
     def requires(self):
+        raise NotImplementedError('pyhf_linearity_fitTask needs toy_pars / fit_inits in pyhf_toy_mle_part_fitTask '
+                                  'and fitting.toy_utils (see the class docstring)')
         # generate random signal strengths 
         lin_start = self.linearity_parameter_bonds[0]
         lin_end = self.linearity_parameter_bonds[1]
@@ -482,12 +520,12 @@ class pyhf_toys_wrapper(b2luigi.WrapperTask):
     Wrapper for submitting all the pyhf asimov toys tasks.
     """
 
-    pars_toFix = b2luigi.ListParameter(default=[],significant=False,hashed=True,
+    pars_toFix = b2luigi.ListParameter(default=PARS_TO_FIX,significant=True,hashed=True,
                                        hash_function=join_list_hash_function)
     
-    toy_workspace = b2luigi.Parameter(default='',hashed=True)
+    toy_workspace = b2luigi.Parameter(default=WORKSPACE,hashed=True)
     
-    fit_workspace = b2luigi.Parameter(default='',hashed=True)
+    fit_workspace = b2luigi.Parameter(default=WORKSPACE,hashed=True)
     
     def requires(self):
     
@@ -522,22 +560,8 @@ class pyhf_toys_wrapper(b2luigi.WrapperTask):
 
 
 if __name__ == '__main__':
-    
+    # flags come from the command line: --batch, --dry-run, --show-output, --test
     b2luigi.process(
-        pyhf_toys_wrapper(toy_workspace='2dws_SR_e_MC16rd_fakeD_cont.json',
-                          fit_workspace='2dws_SR_e_MC16rd_fakeD_cont.json',
-                          pars_toFix = ['bkg_fakeTracks_norm',
-                                        'bkg_TDFl_norm',
-                                        # 'bkg_fakeD_norm',
-                                        'bkg_continuum_norm',
-                                        'bkg_combinatorial_norm',
-                                        'bkg_singleBbkg_norm',
-                                        # r'$D^\ast\tau\nu$_norm',
-                                        # r'$D^{\ast\ast}\tau\nu$_norm',
-                                          ]),
+        pyhf_toys_wrapper(),
         workers=int(1e3),
-        batch=True,
-        show_output=False,
-        dry_run=False,
-        test=False,
     )

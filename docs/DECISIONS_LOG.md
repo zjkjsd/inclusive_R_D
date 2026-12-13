@@ -370,6 +370,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | template-binning | SR templates on the 5b NP file's SR edges (Part A's automatic rule, same round as the tuning), overflow folded (`--binning auto`, default); `--binning partA` keeps the fixed SR fit edges; the other SR templates must follow at B10 | AGREED and DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | ladder | validation ladder V1-V5 with pass criteria: V1 technical closure (closure, 200 toys at the tuned point, pulls ±0.2, width 0.85-1.15, 5b miss ≤ 5 %), V2 in-sample fit quality, V3 variables not in the fit, V4 cross-predictions (u = Δ/D, fail if \|Δ\| > 2σ), V5 WC-tight at B9 | AGREED 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | v1-toys | `10_BBbkg_toys.py`: Poisson toys of the tuning objective at the tuned point, prior measurements drawn around it (Cholesky of the prior curvature), fitted like the data; parallel jobs (toy k fixed by its index) and a merge that evaluates V1 pulls and the V2 deviance reference | DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
+| v1-toys-b2luigi | `10b_BBbkg_toys_b2luigi.py`: the toy jobs and the merge on KEKCC LSF in one command (b2luigi 1.3.0; slots per job for memory; results at fixed names, b2luigi's files under the ignored `b2luigi_work/`); `Fit_toys/FitToys_b2luigi.py` updated to b2luigi 1.3.0 | DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2059,6 +2060,39 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### v1-toys-b2luigi: toy jobs on LSF with b2luigi; the old pyhf toy script updated (DONE, user 2026-12-13)
+**Context.** User 2026-12-13 pointed to the old `Fit_toys/FitToys_b2luigi.py` (b2luigi on the KEKCC batch system) and
+asked whether the toys should use b2luigi (docs b2luigi.belle2.org, v1.3.0, read 2026-12-13); proposed: a thin wrapper,
+user: "yes, write the wrapper and update the old script too", with two requirements: enough memory per job, and no
+doubt about which of b2luigi's folders (parameter-named, some hashed) belong in git. **Done.**
+`scripts/10b_BBbkg_toys_b2luigi.py` (analyst): `ToyPartTask` (one job: `10_BBbkg_toys.run_job` on toys
+first .. first + n − 1) and `ToyMergeTask` (requires all jobs, runs `merge` on exactly their files, on the submitting
+machine); `python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning <json> --batch` (default 200 toys, 25 per job, queue
+l); `--dry-run` lists the jobs; a rerun submits only missing jobs; `--remerge` redoes the merge. The toys are the
+same as with script 10 (same functions; toy k fixed by its index). **Memory.** Every job loads the tuning's samples;
+b2luigi's only LSF memory control is the slot count (`bsub -n`, `--job-slots`, default 1; on KEKCC more slots give
+more memory, per the b2luigi docs); each job prints its peak memory and LSF writes Max Memory into the job log; a
+one-toy probe under its own tag is the first step. No per-slot memory number is quoted here: `bqueues -l <queue>`
+shows it on KEKCC. **Files.** Results at fixed names, as script 10 writes them (`BBbkg_weights/bbbar_toys_<tag>_*`,
+`Notebooks/Plotting/plots/bbbar_toys/`, both whitelisted); b2luigi's `add_to_output` is not used. Everything of
+b2luigi's own (logs, executable wrappers, hashed parameter folders) goes to `b2luigi_work/<tag>/`; `.gitignore`
+names `b2luigi_work/`, `logs/`, `task_files/` explicitly (they were already ignored by the leading `*`); nothing there
+needs unmasking. **Changes to script 10.** Job and merge files written under a temporary name and renamed when
+complete (a killed job leaves no file that b2luigi would take as done; the merge JSON is written last as the
+merge's completion mark); `--no-prior-draw` adds `_nopriordraw` to the default tag (such toys no longer share file
+names with the nominal ones); `load_samples`, `part_path`, `merge_paths`, `merge(files=...)` factored out for the
+wrapper. **Found while testing.** b2luigi builds log-folder names from the parameters and refuses a path with `/`:
+the tuning path is a hashed parameter. A batch job restarts the script with `--batch-runner --task-id`; the options
+that define the toys are passed on with b2luigi's `task_cmd_additional_args`. **Old script** (`Fit_toys/`, fit model
+unchanged): b2luigi's files under `Fit_toys/b2luigi_work/` (were written into the current folder); `job_slots` set;
+`pars_toFix` made significant (a different list reused old outputs); the merge task declared one PDF per norm
+parameter including the fixed ones, so it never looked complete: now its JSON is the only declared output, plots in
+the same folder; the workspace no longer loaded in `output()`; the linearity task stops with a clear message (it
+passed `toy_pars` / `fit_inits`, which the part task no longer has); `--batch` etc. from the command line; defaults
+of `pyhf_toys_wrapper` = the `__main__` values, so `b2luigi run pyhf_toys_wrapper -f FitToys_b2luigi.py --batch`
+(new CLI) runs the same. Tests: `scripts/tests/test_bbbar_b2luigi.py` (stand-in bsub / bjobs that run b2luigi's job
+scripts here); the old script's dry run lists 500 jobs + merge, and a 4-toy local run through the new CLI was made.
 
 ### v1-toys: toys of the nominal tuning for V1 (DONE, user 2026-12-13)
 **Context.** User 2026-12-13: "go ahead with the toys". The existing `--toys` of script 5 throws toys at the start
