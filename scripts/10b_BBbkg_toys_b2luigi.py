@@ -106,6 +106,7 @@ class ToyMergeTask(b2luigi.Task):
     def run(self):
         files = [t.path for t in luigi.task.flatten(self.input())]
         s10.merge(self.tuning, self.tag, out_dir=self.out_dir, plot_dir=self.plot_dir, files=files,
+                  randomize_priors=self.prior_draw,
                   written_by='scripts/10b_BBbkg_toys_b2luigi.py (10_BBbkg_toys.merge)')
 
 
@@ -130,7 +131,7 @@ def parse(argv=None):
     args, rest = ap.parse_known_args(argv)
     if args.toys < 1 or args.per_job < 1:
         ap.error('--toys and --per-job must be positive')
-    for k in ('tuning', 'out_dir', 'plot_dir', 'work_dir', 'samples_pickle'):   # the jobs start in scripts/
+    for k in ('tuning', 'out_dir', 'plot_dir', 'work_dir', 'samples_pickle', 'samples_dir', 'wc_dir'):   # jobs start in scripts/
         if getattr(args, k):
             setattr(args, k, os.path.abspath(getattr(args, k)))
     args.tag = args.tag or s10.default_tag(args.tuning, not args.no_prior_draw)
@@ -174,7 +175,8 @@ def main(argv=None):
     args, rest = parse(argv)
     batch_runner = '--batch-runner' in rest
     configure(args)
-    if args.remerge and not batch_runner:
+    looking = bool({'--dry-run', '--show-output'} & set(rest))       # these only list: change nothing
+    if args.remerge and not batch_runner and not looking:
         path = s10.merge_paths(args.tag, args.out_dir, args.plot_dir)['json']
         if os.path.exists(path):
             os.remove(path)

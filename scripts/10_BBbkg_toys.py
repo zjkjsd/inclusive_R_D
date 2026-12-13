@@ -270,7 +270,7 @@ def plot(tab, pulls, dev, path, title):
 
 
 def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, files=None,
-          written_by='scripts/10_BBbkg_toys.py'):
+          written_by='scripts/10_BBbkg_toys.py', randomize_priors=True):
     """Merge the job tables (all of the tag in out_dir, or the given files) and evaluate V1 / V2. The meta JSON is
     written last: when it exists, the merge finished."""
     doc = json.load(open(tuning)) if isinstance(tuning, str) else tuning
@@ -286,7 +286,8 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
                 tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys',
                 fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'), seed=SEED,
                 job_files=[os.path.basename(f) for f in files], missing_indices=missing[:50],
-                point='tuned values', priors='measurements drawn around the tuned values', **verdict)
+                point='tuned values', priors='measurements drawn around the tuned values' if randomize_priors
+                else 'measurements fixed at the tuned values (--no-prior-draw)', **verdict)
     if plots:
         os.makedirs(plot_dir, exist_ok=True)
         _atomic(paths['pdf'], lambda t: plot(tab, pulls, dev, t, f'BBbar tuning toys {tag}'))
@@ -318,7 +319,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     tag = args.tag or default_tag(args.tuning, not args.no_prior_draw)
     if args.merge:
-        merge(args.tuning, tag)
+        merge(args.tuning, tag, randomize_priors=not args.no_prior_draw)
         return
     samples, model_table = load_samples(args.tuning, args.samples_dir, args.wc_dir)
     run_job(samples, args.tuning, args.first, args.n, tag=tag, model_table=model_table,

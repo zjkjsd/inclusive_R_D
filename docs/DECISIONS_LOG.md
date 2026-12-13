@@ -2091,7 +2091,10 @@ parameter including the fixed ones, so it never looked complete: now its JSON is
 the same folder; the workspace no longer loaded in `output()`; the linearity task stops with a clear message (it
 passed `toy_pars` / `fit_inits`, which the part task no longer has); `--batch` etc. from the command line; defaults
 of `pyhf_toys_wrapper` = the `__main__` values, so `b2luigi run pyhf_toys_wrapper -f FitToys_b2luigi.py --batch`
-(new CLI) runs the same. Tests: `scripts/tests/test_bbbar_b2luigi.py` (stand-in bsub / bjobs that run b2luigi's job
+(new CLI) runs the same (the `workers` setting is set at module level: the CLI's default of one worker would submit
+the 500 jobs one after another). Review 2026-12-13 also fixed: relative `--samples-dir` / `--wc-dir` made absolute
+(the jobs start in `scripts/`); `--remerge` does nothing with `--dry-run` / `--show-output`; the merge JSON records
+whether the priors were drawn. Tests: `scripts/tests/test_bbbar_b2luigi.py` (stand-in bsub / bjobs that run b2luigi's job
 scripts here); the old script's dry run lists 500 jobs + merge, and a 4-toy local run through the new CLI was made.
 
 ### v1-toys: toys of the nominal tuning for V1 (DONE, user 2026-12-13)

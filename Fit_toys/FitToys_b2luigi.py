@@ -63,6 +63,7 @@ b2luigi.set_setting('log_dir', os.path.join(HERE, 'b2luigi_work', 'logs'))
 b2luigi.set_setting('task_file_dir', os.path.join(HERE, 'b2luigi_work', 'task_files'))
 b2luigi.set_setting('batch_system', 'lsf')
 b2luigi.set_setting('job_slots', JOB_SLOTS)
+b2luigi.set_setting('workers', 1000)   # jobs in flight at once; also used by `b2luigi run` (its default is 1)
 
 def to_string(x):
     """
