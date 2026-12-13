@@ -374,7 +374,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | toys-per-job | toys per job n ≈ loading time / fit time per toy, measured by the probe job (prints the suggestion); 25 until then | answered 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | tuning-objective | toys, scans, 5b and the cut scan rebuild the tuning's objective at its start values (BB-lite Σw² frozen there), then move to the tuned point: deviance equal to the tuning's | FIXED 2026-12-13 (toys, scans); DONE 2026-12-13 (5b, cut scan) | user 2026-12-13 | 8 Tuning fit |
 | scans | `11_BBbkg_profile_scans.py`: profile scans of every free tuning parameter (±0.25 … ±3 HESSE), one b2luigi job per parameter and side; V2 verdict: no lower minimum, monotone, Δ = 1 crossing within 1 ± 0.2 of HESSE | IMPLEMENTED 2026-12-13; thresholds AGREED 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
-| CLEAN-2 | remove old scripts (12 in `Old_scripts/`, 3 in `Recon_scripts/Old_scripts/`, MVA comparison), old notebooks (`Old_tests/`, 1D SR), duplicate tuning runs and the cut-scan quick test (56 files); script 11 replaces nothing; borderline files listed for the user | DONE 2026-12-13 (sure ones); rest asked | user 2026-12-13 | 9 Docs/layout |
+| CLEAN-2 | remove old scripts (12 in `Old_scripts/`, 3 in `Recon_scripts/Old_scripts/`, MVA comparison), old notebooks (`Old_tests/`, 1D SR), duplicate tuning runs and the cut-scan quick test (56 files); script 11 replaces nothing; borderline files listed for the user | DONE 2026-12-13; asked items KEPT (user 2026-12-13) | user 2026-12-13 | 9 Docs/layout |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2065,7 +2065,7 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
-### CLEAN-2: remove old scripts, notebooks and duplicate outputs (DONE for the sure ones, user 2026-12-13)
+### CLEAN-2: remove old scripts, notebooks and duplicate outputs (DONE; asked items kept, user 2026-12-13)
 **Context.** User 2026-12-13: "Please also remove old, no longer needed files and scripts. Does the new script 11
 replace any old script? if so, should we remove the old one?". Inventory of every tracked file: removed only what no
 code, notebook or current doc reads and what a newer file replaces or duplicates; each candidate checked a second
@@ -2105,6 +2105,9 @@ v1/v2, the XGBoost model's training script is now removed: recommend removing);
 `efficiency_candidate.pdf` (their save calls are commented out in the notebook); `MC16_sys_tables/slow_pi0/` (12
 tables nothing reads; maybe for the pending π⁰ weights); `docs/NEXT_SESSION.md` (state 2026-12-05, out of date, but the
 only home of the working rules: rewrite it).
+**Decision (user 2026-12-13: "I would keep all 5 items in my call").** All five asked items stay as they are: the
+XGBoost model and `eval_result_v1/v2.json`, `1_Reconstruction_test.py` and `submit_local_jobs.sh`, the corr table and
+the two Part A PDFs, `MC16_sys_tables/slow_pi0/`, `docs/NEXT_SESSION.md`. CLEAN-2 closed.
 
 ### tuning-objective: toys, scans, 5b and the cut scan rebuild the tuning's exact objective (FOUND and DONE 2026-12-13)
 **Found while testing the scans.** On the synthetic test tuning, the objective rebuilt from the tuning JSON gave

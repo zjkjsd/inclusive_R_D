@@ -436,7 +436,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
    2026-12-13, 5b-relin-run; validation with the prior recentred at θ₀; SR templates on the 5b automatic SR binning,
    template-binning); (2) validation ladder V1-V5 written down (AGREED 2026-12-13, ladder, section 13); (3) toys of the nominal tuning (tool DONE 2026-12-13, v1-toys: `scripts/10_BBbkg_toys.py`; on LSF in one command with `scripts/10b_BBbkg_toys_b2luigi.py`, v1-toys-b2luigi; not yet run); (4) profile scans of θ and the
    gap nuisances (tool IMPLEMENTED 2026-12-13 for every free parameter, scans: `scripts/11_BBbkg_profile_scans.py`, b2luigi; V2 thresholds AGREED 2026-12-13; not yet run); 5b and the cut scan now build the tuning's exact objective (DONE 2026-12-13, tuning-objective: rerun 5b → 7 → 8; 9 independent); (5) cross-predictions (u); (6) WC-tight pass/fail criteria before B9.
-   Cleanup 2026-12-13 (CLEAN-2): 56 old scripts, notebooks and duplicate outputs removed; script 11 replaces nothing; borderline files asked.
+   Cleanup 2026-12-13 (CLEAN-2): 56 old scripts, notebooks and duplicate outputs removed; script 11 replaces nothing; the five borderline items KEPT (user 2026-12-13).
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`: DONE 2026-12-05, checked 2026-12-06 (usable;
    `BBBAR_FIT.md`, section 11.6).
 2. In parallel: **B3** with the diagnostics script (designed 2026-12-06; coded and tested here, then run by the
