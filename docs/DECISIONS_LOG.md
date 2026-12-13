@@ -2083,7 +2083,7 @@ to 7 × 10⁻¹⁶. The exp form 1 − A exp(−p/p0) cannot overflow (exponent 
 **Real overflow at extreme parameters.** With the warning as an error the toy test still failed: in the synthetic
 test the toy fits ran along a nearly flat direction of the physics form, `pd_kt` ≈ 80-200 with `pd_beta` ≈ −105 (over
 the narrow synthetic p*_D range kt ln p and β m_X² nearly cancel), where single event weights exceed the float range.
-**Guard:** `Objective.deviance_terms` returns inf for a term with a non-finite ν, variance or Barlow-Beeston width (ν ~ 10⁻¹⁵⁰ makes Σw²/ν² overflow) (as for ν ≤ 0); the
+**Guard:** `Objective.deviance_terms` returns inf for a term with a non-finite ν or a non-finite result (variance, Barlow-Beeston width Σw²/ν² for ν ~ 10⁻¹⁵⁰, log1p of a rounded μ < 0 at such points), as for ν ≤ 0; finite terms are computed exactly as before, and the floating-point warnings of such points are not raised; the
 Minuit wrapper never starts MIGRAD from an infinite deviance, so the fit is pushed back instead of seeing NaN.
 No model change. On the real nominal tuning (pd_kt = 0.80 ± 0.08, pd_beta = 0.164 ± 0.013, `_nominal_mx.json`) the data constrain the form; the
 toys and scans will show whether a toy runs off (the toy merge counts invalid fits).

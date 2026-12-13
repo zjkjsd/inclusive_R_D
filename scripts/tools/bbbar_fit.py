@@ -447,44 +447,37 @@ class Objective:
         return sum(terms.values()) + self.prior(p)
 
     def deviance_terms(self, p, data):
-        """{term: alpha x its deviance} (without the priors); inf where a masked bin has nu <= 0 or a non-finite nu or
-        variance (weights overflowed at extreme parameters: the fit is pushed back instead of seeing NaN; slope-norm,
-        2026-12-13)."""
+        """{term: alpha x its deviance} (without the priors); inf where a masked bin has nu <= 0 or where the term
+        is not finite (weights, variance or Barlow-Beeston width over/underflowed at extreme parameters: the fit is
+        pushed back instead of seeing NaN; the floating-point warnings of such points are not raised; slope-norm,
+        2026-12-13). Finite terms are computed exactly as before."""
         out = {}
-        with np.errstate(over='ignore', invalid='ignore', divide='ignore'):   # caught by the guards below
+        with np.errstate(all='ignore'):                  # non-finite results are caught below
             nus = self.nu(p)
-        for t in self.terms:
-            m = self.mask[t.name]
-            n = np.asarray(data[t.name], dtype=float)[m]
-            with np.errstate(over='ignore', invalid='ignore', divide='ignore'):
+            for t in self.terms:
+                m = self.mask[t.name]
+                n = np.asarray(data[t.name], dtype=float)[m]
                 nu = self._effective(t, nus[t.name], n.sum())[m]
-            if (nu <= 0).any() or not np.isfinite(nu).all():
-                out[t.name] = np.inf
-                continue
-            with np.errstate(over='ignore', invalid='ignore'):
+                if (nu <= 0).any() or not np.isfinite(nu).all():
+                    out[t.name] = np.inf
+                    continue
                 extra = (self.variance(t, nus[t.name], p) - nus[t.name])[m]   # MC statistics + shape terms
-            if not np.isfinite(extra).all():
-                out[t.name] = np.inf
-                continue
-            # M6.6 (2026-12-04): written without subtracting numbers of size n, so that the rounding error scales
-            # with |mu - n| and not with n (the old form left a noise of ~1e-12 that Minuit's HESSE picked up).
-            # g = gamma - 1 is the small root of g^2 + g (1 + nu d2) + (nu - n) d2 = 0 (the profiled
-            # Barlow-Beeston-lite factor), mu - n = (nu - n) + g nu, and the Poisson part
-            # 2 (mu - n + n ln(n / mu)) = 2 n (x - ln(1 + x)) with x = (mu - n) / n (2 mu for n = 0).
-            with np.errstate(all='ignore'):              # nu^2 can over/underflow: checked just below
+                # M6.6 (2026-12-04): written without subtracting numbers of size n, so that the rounding error
+                # scales with |mu - n| and not with n (the old form left a noise of ~1e-12 that Minuit's HESSE
+                # picked up). g = gamma - 1 is the small root of g^2 + g (1 + nu d2) + (nu - n) d2 = 0 (the
+                # profiled Barlow-Beeston-lite factor), mu - n = (nu - n) + g nu, and the Poisson part
+                # 2 (mu - n + n ln(n / mu)) = 2 n (x - ln(1 + x)) with x = (mu - n) / n (2 mu for n = 0).
                 d2 = np.maximum(extra, 0.0) / nu ** 2                       # >= 0 (rounding can give -0)
-            if not np.isfinite(d2).all():                # nu ~ 1e-150 at extreme parameters: as a non-finite nu
-                out[t.name] = np.inf
-                continue
-            r = nu - n
-            A = 1.0 + nu * d2
-            g = -2.0 * r * d2 / (A + np.sqrt(np.maximum(A * A - 4.0 * r * d2, 0.0)))
-            dm = r + g * nu
-            pen = np.where(d2 > 0, g * g / np.where(d2 > 0, d2, 1.0), 0.0)
-            pos = n > 0
-            x = np.where(pos, dm / np.where(pos, n, 1.0), 0.0)
-            pois = np.where(pos, 2.0 * n * (x - np.log1p(x)), 2.0 * (n + dm))
-            out[t.name] = t.alpha * float((pois + pen).sum())
+                r = nu - n
+                A = 1.0 + nu * d2
+                g = -2.0 * r * d2 / (A + np.sqrt(np.maximum(A * A - 4.0 * r * d2, 0.0)))
+                dm = r + g * nu
+                pen = np.where(d2 > 0, g * g / np.where(d2 > 0, d2, 1.0), 0.0)
+                pos = n > 0
+                x = np.where(pos, dm / np.where(pos, n, 1.0), 0.0)
+                pois = np.where(pos, 2.0 * n * (x - np.log1p(x)), 2.0 * (n + dm))
+                val = t.alpha * float((pois + pen).sum())
+                out[t.name] = val if np.isfinite(val) else np.inf
         return out
 
     # ---------------------------------------------------------------------------------------------
