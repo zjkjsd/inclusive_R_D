@@ -447,14 +447,23 @@ class Objective:
         return sum(terms.values()) + self.prior(p)
 
     def deviance_terms(self, p, data):
-        """{term: alpha x its deviance} (without the priors); inf where a masked bin has nu <= 0."""
+        """{term: alpha x its deviance} (without the priors); inf where a masked bin has nu <= 0 or a non-finite nu or
+        variance (weights overflowed at extreme parameters: the fit is pushed back instead of seeing NaN; slope-norm,
+        2026-12-13)."""
         out = {}
-        nus = self.nu(p)
+        with np.errstate(over='ignore', invalid='ignore', divide='ignore'):   # caught by the guards below
+            nus = self.nu(p)
         for t in self.terms:
             m = self.mask[t.name]
             n = np.asarray(data[t.name], dtype=float)[m]
-            nu = self._effective(t, nus[t.name], n.sum())[m]
-            if (nu <= 0).any():
+            with np.errstate(over='ignore', invalid='ignore', divide='ignore'):
+                nu = self._effective(t, nus[t.name], n.sum())[m]
+            if (nu <= 0).any() or not np.isfinite(nu).all():
+                out[t.name] = np.inf
+                continue
+            with np.errstate(over='ignore', invalid='ignore'):
+                extra = (self.variance(t, nus[t.name], p) - nus[t.name])[m]   # MC statistics + shape terms
+            if not np.isfinite(extra).all():
                 out[t.name] = np.inf
                 continue
             # M6.6 (2026-12-04): written without subtracting numbers of size n, so that the rounding error scales
@@ -462,7 +471,6 @@ class Objective:
             # g = gamma - 1 is the small root of g^2 + g (1 + nu d2) + (nu - n) d2 = 0 (the profiled
             # Barlow-Beeston-lite factor), mu - n = (nu - n) + g nu, and the Poisson part
             # 2 (mu - n + n ln(n / mu)) = 2 n (x - ln(1 + x)) with x = (mu - n) / n (2 mu for n = 0).
-            extra = (self.variance(t, nus[t.name], p) - nus[t.name])[m]   # MC statistics + shape terms
             d2 = np.maximum(extra, 0.0) / nu ** 2                           # >= 0 (rounding can give -0)
             r = nu - n
             A = 1.0 + nu * d2
