@@ -374,6 +374,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | toys-per-job | toys per job n ≈ loading time / fit time per toy, measured by the probe job (prints the suggestion); 25 until then | answered 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | tuning-objective | toys, scans, 5b and the cut scan rebuild the tuning's objective at its start values (BB-lite Σw² frozen there), then move to the tuned point: deviance equal to the tuning's | FIXED 2026-12-13 (toys, scans); DONE 2026-12-13 (5b, cut scan) | user 2026-12-13 | 8 Tuning fit |
 | scans | `11_BBbkg_profile_scans.py`: profile scans of every free tuning parameter (±0.25 … ±3 HESSE), one b2luigi job per parameter and side; V2 verdict: no lower minimum, monotone, Δ = 1 crossing within 1 ± 0.2 of HESSE | IMPLEMENTED 2026-12-13; thresholds AGREED 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
+| CLEAN-2 | remove old scripts (12 in `Old_scripts/`, 3 in `Recon_scripts/Old_scripts/`, MVA comparison), old notebooks (`Old_tests/`, 1D SR), duplicate tuning runs and the cut-scan quick test (56 files); script 11 replaces nothing; borderline files listed for the user | DONE 2026-12-13 (sure ones); rest asked | user 2026-12-13 | 9 Docs/layout |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2063,6 +2064,47 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### CLEAN-2: remove old scripts, notebooks and duplicate outputs (DONE for the sure ones, user 2026-12-13)
+**Context.** User 2026-12-13: "Please also remove old, no longer needed files and scripts. Does the new script 11
+replace any old script? if so, should we remove the old one?". Inventory of every tracked file: removed only what no
+code, notebook or current doc reads and what a newer file replaces or duplicates; each candidate checked a second
+time for a reason to keep it. Git history keeps everything.
+**Script 11 replaces nothing.** There was no profile or likelihood scan before it. `9_BBbkg_cut_scan.py` is a BDT cut
+scan, `scripts/mc_truth/p32_prior_scan.py` a prior scan of decay-file inputs, `5_BBbkg_tuning.py --minos` / `--toys`
+other checks; `Fit_toys/FitToys_b2luigi.py` runs the SR pyhf toys (kept, v1-toys-b2luigi); the MINOS intervals of
+`Old_scripts/5_BBbkg_weights_optuna_minuit.py` belong to the old model (replaced as a whole by script 5, M6.1).
+**Removed (56 files).**
+(1) `Old_scripts/`: 12 MC14ri-era or old-tuning scripts, none referenced, most broken (helpers gone from
+`utilities.py`): `1_Apply_DecayHash`, `2_Prepare_Training_Samples`, `3_BDT_Grid_Search`, `4_AG_Training`,
+`4_BDT_Training`, `5_XGBoost_Multiclass_Training`, `5_XGBoost_Multiclass_Tuner`, `6_Add_Labels_or_combine`,
+`7_Split_Templates_Tests`, `8_Save_Templates_root`, `9_BBbkg_weights_optuna_MLE`, `9_BBbkg_weights_optuna_chi2`
+(replaced by scripts 2-4, the training-set notebook, `fitting.create_templates_new` / script 7, script 5).
+(2) `Recon_scripts/Old_scripts/` (3 files: separate wrong-charge e, μ, wrong-charge μ steering): `Recon_scripts/2_Reconstruction.py`
+reconstructs all of them; only the stale `submit_local_jobs.sh` named them.
+(3) `BDTs/MVA_performance_comparison.py` (MC14ri basf2_mva comparison; inputs not in the repo).
+(4) `Notebooks/3_fitting_cabinetry_1d_SR.ipynb` (broken: `create_templates` gone; inputs missing; the 2D notebook
+replaces it; README.md updated) and all 9 notebooks of `Notebooks/Old_tests/` (none referenced; inputs deleted in
+OUT-CLEAN or missing; folder whitelist removed from `.gitignore`).
+(5) Duplicate tuning runs (same parameters and deviance, byte-identical `_terms.csv`): `bbbar_tuning_kinematic-3d_CC+WC_run1+run2_<run>.json`,
+`_terms.csv`, and the two PDFs in `plots/bbbar_tuning/` for run = `mx_mx` (= `_nominal_mx`), `mx_bins` and
+`shapes_bins` (= `_nominal_bins`), `shapes_exp` (= the B4-run1 plain-tag file), `shapes_exp-free` (= `_freep0`,
+B4-run2), `shapes_none` and `shapes_power` (= `_mx_none`, `_mx_power`: kept so the B4-run4 set stays whole). The
+summaries `_shapes_shapes.*` (B4-run3) and `_mx_shapes.*` (B4-run4) stay.
+(6) `BBbkg_weights/bbbar_cutscan_quicktest.csv`, `.json` (2-file test of script 9; the full scan replaces it; the
+remark in cutscan-run stays as history).
+**Kept on purpose.** `Old_scripts/5_BBbkg_weights_optuna_minuit.py` (docs cite it; "decide about Old_scripts/" waits
+for piece 5); the 2D c-NP JSON, yields and validation CSV (BBBAR_FIT.md section 10 still cites them as current: drop
+after that section moves to the 3D nominal run); `scripts/plot_soft_D_issue.py` (only generator of the kept
+`soft_D_issue_overview.pdf`; runs).
+**Asked (user's call).** `BDTs/XGBoost/BDT_multi:softprob.json` and `BDTs/LightGBM/eval_result_v1.json`, `_v2.json`
+(kept in OUT-CLEAN as "not clearly tied to a deleted model"; v1/v2 are the training history of the deleted multiclass
+v1/v2, the XGBoost model's training script is now removed: recommend removing);
+`Recon_scripts/1_Reconstruction_test.py` and `submit_local_jobs.sh` (stale names and MC15ri paths; update or drop);
+`csv_output/corr_table_sigMC_e.csv` (a live notebook rewrites it); `plots/bdt_cut_optimization/n_minus_1.pdf`,
+`efficiency_candidate.pdf` (their save calls are commented out in the notebook); `MC16_sys_tables/slow_pi0/` (12
+tables nothing reads; maybe for the pending π⁰ weights); `docs/NEXT_SESSION.md` (state 2026-12-05, out of date, but the
+only home of the working rules: rewrite it).
 
 ### tuning-objective: toys, scans, 5b and the cut scan rebuild the tuning's exact objective (FOUND and DONE 2026-12-13)
 **Found while testing the scans.** On the synthetic test tuning, the objective rebuilt from the tuning JSON gave

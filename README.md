@@ -53,7 +53,7 @@ outputs, options, who runs it): [scripts/README.md](scripts/README.md).
    `scripts/5_BBbkg_tuning.py`; propagate the σ_c with `scripts/5b_BBbkg_c_propagation.py`
    (Part B: `docs/PART_B_PLAN.md`, `docs/BBBAR_FIT.md`).
 6. **Build templates and fit:** `scripts/tools/fitting.py` (`create_templates_new`, `create_workspace`,
-   `pyhf_utils`, `toy_utils`); examples in `Notebooks/3_fitting_cabinetry_{1d,2d}_SR.ipynb` (preliminary).
+   `pyhf_utils`, `toy_utils`); examples in `Notebooks/3_fitting_cabinetry_2d_SR.ipynb` (preliminary).
 7. **Validate** with the data/MC notebooks in `Notebooks/Plotting/` in unblinded control regions; these checks do
    not unblind the SR.
 

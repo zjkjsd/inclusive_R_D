@@ -18,7 +18,6 @@
 !Notebooks/Plotting/plots/bbbar_scans/
 !csv_output/
 !csv_output/*.csv
-!Notebooks/Old_tests/
 !Notebooks/figures/
 !Recon_scripts/
 !Fit_toys/
