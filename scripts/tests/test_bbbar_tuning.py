@@ -1277,8 +1277,9 @@ def test_profile_scans():
         return rows
     pts = pd.DataFrame(prof('par', lambda k: k ** 2) + prof('wide', lambda k: (k / 1.5) ** 2)
                        + prof('twomin', lambda k: k ** 2 - 5.0 * np.exp(-((k - 2.0) / 0.3) ** 2))
-                       + prof('limit', lambda k: k ** 2 if k > 0 else 0.1 * k ** 2, n_lo=2))
-    doc = dict(parameters={n: dict(value=0.0, error=1.0) for n in ('par', 'wide', 'twomin', 'limit')},
+                       + prof('limit', lambda k: k ** 2 if k > 0 else 0.1 * k ** 2, n_lo=2)
+                       + prof('farlimit', lambda k: k ** 2 if k > 0 else 0.1 * k ** 2, n_lo=7))
+    doc = dict(parameters={n: dict(value=0.0, error=1.0) for n in ('par', 'wide', 'twomin', 'limit', 'farlimit')},
                status=dict(limits={}))
     s = bsc.evaluate(pts, doc).set_index('parameter')
     assert s.loc['par', 'passed'] and abs(s.loc['par', 'sigma_lo'] - 1) < 1e-9 and abs(s.loc['par', 'sigma_hi'] - 1) < 1e-9
@@ -1286,7 +1287,9 @@ def test_profile_scans():
     assert not s.loc['twomin', 'passed'] and s.loc['twomin', 'lower_minimum'] and not s.loc['twomin', 'monotone']
     assert s.loc['limit', 'limit_lo'] and not s.loc['limit', 'limit_hi'] and s.loc['limit', 'passed']
     v = bsc.verdict(s.reset_index())
-    assert set(v['v2_failed']) == {'wide', 'twomin'} and v['lower_minimum'] == ['twomin']
+    # a limit side that got past 1 + tol with Delta < 1 is already too wide: judged, fails
+    assert not s.loc['farlimit', 'limit_lo'] and not s.loc['farlimit', 'passed']
+    assert set(v['v2_failed']) == {'wide', 'twomin', 'farlimit'} and v['lower_minimum'] == ['twomin']
     assert bsc.scan_points(1.0, 0.5, 'lo', (0.2, None)) == [(-0.25, 0.875), (-0.5, 0.75), (-0.75, 0.625),
                                                           (-1.0, 0.5), (-1.25, 0.375), (-1.5, 0.25)]
     # a real side scan on the synthetic tuning
@@ -1300,7 +1303,8 @@ def test_profile_scans():
     obj = bio.tuning_objective(smp, doc, bm.ModelWeights(mt))
     dat = bsc.data_hists(obj, data)
     ref = bsc.reference_deviance(obj, dat)
-    assert abs(ref - doc['status']['deviance']) < 1e-6 * abs(ref), (ref, doc['status']['deviance'])
+    # the tuning's own objective: BB-lite sum w^2 frozen at the tuning's start values (tuning-objective)
+    assert abs(ref - doc['status']['deviance']) < 1e-9 * abs(ref), (ref, doc['status']['deviance'])
     p = doc['parameters']['theta']
     tab = bsc.scan_side(obj, dat, 'theta', 'hi', p['value'], p['error'], limits=bsc.tuning_limits(doc), ref=ref,
                         sigmas=(0.5, 1.0))

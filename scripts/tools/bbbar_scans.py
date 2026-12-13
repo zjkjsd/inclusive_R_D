@@ -11,8 +11,9 @@ Per parameter (evaluate):
   - lower_minimum: some point has Delta < -LOWER_MIN_TOL (the tuning did not end at the minimum);
   - monotone: on each side Delta never falls by more than MONOTONE_TOL going outward (one minimum);
   - sigma_lo / sigma_hi: where Delta crosses 1 on each side (linear in sqrt(Delta), exact for a parabola), divided by
-    s; near_parabolic: both within 1 +- PROFILE_SIGMA_TOL; a side that reaches the fit's limit before Delta = 1 is
-    reported (limit_lo / limit_hi) and not judged;
+    s; near_parabolic: both within 1 +- PROFILE_SIGMA_TOL; a side that reaches the fit's limit before Delta = 1 and
+    before |k| = 1 + PROFILE_SIGMA_TOL is reported (limit_lo / limit_hi) and not judged (a side that got further
+    with Delta < 1 is already too wide and fails);
   - passed: no lower minimum, monotone, near-parabolic on the judged sides, every point's fit valid.
 Parameters at or near a limit in the tuning are flagged, not exempted (as in the toys).
 
@@ -25,7 +26,7 @@ import pandas as pd
 import bbbar_fit as bf
 import bbbar_io as bio
 
-SCAN_SIGMAS = tuple(np.round(np.arange(1, 13) * 0.25, 2))      # 0.25 .. 3 in units of the HESSE error
+SCAN_SIGMAS = tuple(float(k) for k in np.round(np.arange(1, 13) * 0.25, 2))   # 0.25 .. 3 in HESSE units
 SIDES = ('lo', 'hi')
 PROFILE_SIGMA_TOL = 0.2          # |sigma_profile / sigma_HESSE - 1| on each side
 MONOTONE_TOL = 0.01              # deviance units
@@ -33,8 +34,11 @@ LOWER_MIN_TOL = 0.01             # deviance units
 
 
 def tuning_limits(doc):
-    """The data fit's limits {name: (lo, hi)} recorded in the tuning (None = open)."""
-    return {n: (v[0], v[1]) for n, v in doc['status'].get('limits', {}).items()}
+    """The data fit's limits {name: (lo, hi)} recorded in the tuning (None = open); None if the tuning recorded none
+    (scan_side then uses bbbar_fit.default_limits)."""
+    if 'limits' not in doc.get('status', {}):
+        return None
+    return {n: (v[0], v[1]) for n, v in doc['status']['limits'].items()}
 
 
 def scan_points(xhat, sigma, side, limits=None, sigmas=SCAN_SIGMAS):
@@ -108,8 +112,12 @@ def evaluate(points, doc, sigmas=SCAN_SIGMAS):
             monotone &= bool(np.all(steps >= -MONOTONE_TOL)) if len(ds) else True
             ratio = _crossing(ks, ds)
             n_planned = len(sigmas)
-            limit = len(ks) < n_planned and np.isnan(ratio)         # stopped by the fit's limit before Delta = 1
+            # stopped by the fit's limit before Delta = 1, and before the profile could be judged too wide: a side
+            # that reached |k| >= 1 + tol with Delta < 1 is already wider than allowed and is judged (fails)
+            reach = float(np.max(np.abs(ks))) if len(ks) else 0.0
+            limit = len(ks) < n_planned and np.isnan(ratio) and reach < 1.0 + PROFILE_SIGMA_TOL
             row[f'sigma_{side}'] = ratio
+            row[f'reach_{side}'] = reach
             row[f'limit_{side}'] = bool(limit) or (len(ks) == 0)
             if not row[f'limit_{side}']:
                 judged_ok &= bool(np.isfinite(ratio) and abs(ratio - 1.0) <= PROFILE_SIGMA_TOL)

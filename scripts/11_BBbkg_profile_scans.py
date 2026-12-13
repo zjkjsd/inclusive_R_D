@@ -27,6 +27,7 @@ Needs: b2luigi, uproot, numpy, pandas, lightgbm, iminuit, matplotlib.
 """
 import argparse
 import datetime
+import hashlib
 import json
 import os
 import pickle
@@ -62,8 +63,13 @@ def _safe(name):
     return re.sub(r'[^A-Za-z0-9_.+-]', '_', name)
 
 
-def part_path(work, tag, name, side):
-    return os.path.join(work, 'parts', f'bbbar_scan_{tag}_{_safe(name)}_{side}.csv')
+def short_hash(items):
+    return hashlib.sha1(repr(list(items)).encode()).hexdigest()[:6]
+
+
+def part_path(work, tag, name, side, sigmas=bsc.SCAN_SIGMAS):
+    """A job file; its folder names the scan points, so different point sets never share a file."""
+    return os.path.join(work, 'parts', f'k{short_hash(sigmas)}', f'bbbar_scan_{tag}_{_safe(name)}_{side}.csv')
 
 
 def merge_paths(tag, out_dir=OUT_DIR, plot_dir=PLOT_DIR):
@@ -113,7 +119,7 @@ def run_side(doc, samples, model_table, data, name, side, out_path, sigmas=bsc.S
     return tab
 
 
-def merge(tuning, tag, files, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, sigmas=bsc.SCAN_SIGMAS):
+def merge(tuning, tag, files, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, sigmas=bsc.SCAN_SIGMAS, params=None):
     doc = json.load(open(tuning)) if isinstance(tuning, str) else tuning
     tabs = [pd.read_csv(f) for f in sorted(files)]
     pts = pd.concat([t for t in tabs if len(t)], ignore_index=True) if any(len(t) for t in tabs) else \
@@ -134,6 +140,7 @@ def merge(tuning, tag, files, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, si
                 tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, scans',
                 fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'),
                 job_files=[os.path.basename(f) for f in sorted(files)], n_points=int(len(pts)),
+                parameters=list(dict.fromkeys(params or [])),
                 reference_deviance=ref, tuning_deviance=tun_dev, reference_matches_tuning=ref_ok, **v)
 
     def _dump(t):
@@ -163,7 +170,7 @@ class ScanSideTask(b2luigi.Task):
     sigmas = b2luigi.ListParameter(default=list(bsc.SCAN_SIGMAS), hashed=True)
 
     def output(self):
-        return b2luigi.LocalTarget(part_path(self.work, self.tag, self.parameter, self.side))
+        return b2luigi.LocalTarget(part_path(self.work, self.tag, self.parameter, self.side, tuple(self.sigmas)))
 
     def run(self):
         t0 = time.time()
@@ -199,14 +206,15 @@ class ScanMergeTask(b2luigi.Task):
 
     def run(self):
         merge(self.tuning, self.tag, [t.path for t in luigi.task.flatten(self.input())], self.out_dir, self.plot_dir,
-              sigmas=tuple(self.sigmas))
+              sigmas=tuple(self.sigmas), params=list(self.parameters))
 
 
 def parse(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--tuning', required=True, help='nominal tuning JSON')
     ap.add_argument('--params', nargs='+', default=None, help="parameters to scan (default: the tuning's free ones)")
-    ap.add_argument('--tag', default=None, help='default: the tuning tag (+ _<n>par with --params)')
+    ap.add_argument('--tag', default=None, help='default: the tuning tag (+ _<name> or _<n>par<hash> with --params, '
+                    '+ _k<hash> with --sigmas)')
     ap.add_argument('--samples-dir', default=SAMPLES_DIR)
     ap.add_argument('--wc-dir', default=WC_DIR)
     ap.add_argument('--out-dir', default=OUT_DIR, help=argparse.SUPPRESS)
@@ -214,7 +222,7 @@ def parse(argv=None):
     ap.add_argument('--samples-pickle', default='', help=argparse.SUPPRESS)    # tests only
     ap.add_argument('--sigmas', type=float, nargs='+', default=None,
                     help='scan points in HESSE units, one side (default 0.25 .. 3 in steps of 0.25; another set gets\n'
-                         'its own tag suffix _coarse)')
+                         'its own tag suffix _k<hash>)')
     ap.add_argument('--work-dir', default=WORK_DIR, help="b2luigi's logs, task files and the job files")
     ap.add_argument('--queue', default='l', help='LSF queue (default l)')
     ap.add_argument('--job-slots', type=int, default=1, help='LSF slots per job, i.e. memory on KEKCC (default 1)')
@@ -235,10 +243,12 @@ def parse(argv=None):
         args.params = free
     if args.sigmas is not None and (not args.sigmas or min(args.sigmas) <= 0):
         ap.error('--sigmas must be positive')
-    custom = args.sigmas is not None and tuple(args.sigmas) != tuple(bsc.SCAN_SIGMAS)
-    args.sigmas = tuple(sorted(args.sigmas)) if args.sigmas else tuple(bsc.SCAN_SIGMAS)
-    args.tag = args.tag or (tag_of(args.tuning) + ('' if len(args.params) == len(free) else f'_{len(args.params)}par')
-                            + ('_coarse' if custom else ''))
+    args.sigmas = tuple(sorted(float(k) for k in args.sigmas)) if args.sigmas else tuple(bsc.SCAN_SIGMAS)
+    custom = args.sigmas != tuple(bsc.SCAN_SIGMAS)
+    if not args.tag:
+        sub = '' if len(args.params) == len(free) else \
+            (f'_{_safe(args.params[0])}' if len(args.params) == 1 else f'_{len(args.params)}par{short_hash(args.params)}')
+        args.tag = tag_of(args.tuning) + sub + (f'_k{short_hash(args.sigmas)}' if custom else '')
     return args, rest
 
 
@@ -247,7 +257,7 @@ def forwarded(args):
            '--wc-dir', args.wc_dir, '--out-dir', args.out_dir, '--plot-dir', args.plot_dir, '--work-dir', args.work_dir]
     if args.samples_pickle:
         out += ['--samples-pickle', args.samples_pickle]
-    out += ['--sigmas', *map(repr, args.sigmas)]
+    out += ['--sigmas', *(repr(float(k)) for k in args.sigmas)]
     return out
 
 
@@ -276,6 +286,14 @@ def main(argv=None):
         if os.path.exists(path):
             os.remove(path)
             print(f'--remerge: removed {path}')
+    if not batch_runner and not args.remerge:
+        path = merge_paths(args.tag, args.out_dir, args.plot_dir)['json']
+        if os.path.exists(path):
+            old = json.load(open(path))
+            if old.get('parameters') != list(args.params) or old.get('criteria', {}).get('scan_sigmas') != \
+                    [float(k) for k in args.sigmas]:
+                sys.exit(f'{path} holds a scan of other parameters or points: pass --remerge to replace it, or '
+                         'another --tag')
     if not batch_runner:
         n_jobs = 2 * len(args.params)
         print(f'scans {args.tag}: {len(args.params)} parameters, {n_jobs} jobs (queue {args.queue}, {args.job_slots} '

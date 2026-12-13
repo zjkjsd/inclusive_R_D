@@ -443,7 +443,10 @@ def tuning_free_parameters(doc):
 def tuning_objective(samples, doc, W):
     """The tuning's objective on samples {channel: {region: {component: DataFrame}}} (tuning_settings: fit model,
     regions, channels, CR edges, continuum priors, alpha, no_prior), theta0 = the tuned values, fitted = the
-    tuning's free parameters (joint e + mu tunings only)."""
+    tuning's free parameters (joint e + mu tunings only). Built at the tuning's own start values (defaults, pd_A =
+    config pd_a_start) and only then moved to the tuned values: the Barlow-Beeston-lite MC variance (sum w^2) is
+    frozen at the start values when the objective is built, so this reproduces the deviance the tuning minimized
+    (built at the tuned values, it differed by 5.4 on the synthetic test tuning; tuning-objective, 2026-12-13)."""
     ts = tuning_settings(doc)
     if ts['joint_channels'] is not True:
         raise ValueError('implemented for the joint e + mu tuning only')
@@ -453,7 +456,10 @@ def tuning_objective(samples, doc, W):
     edges = {ch: dict(ts['cr_edges'][ch]) for ch in ts['channels']}
     obj = build_cr_objective({ch: samples[ch] for ch in ts['channels']}, edges, ts['priors'], W,
                              regions=ts['regions'], fit_model=ts['fit_model'], alpha=ts['alpha'],
-                             no_prior=ts['no_prior'], start_over=ts['tuned'])
+                             no_prior=ts['no_prior'],
+                             start_over={'pd_A': float(doc['config'].get('pd_a_start') or 0.0)})
+    obj.theta0 = {**obj.theta0, **ts['tuned']}
+    obj.invalidate()
     names = set(bm.PARAMETERS) | {nm.name for nm in obj.norms}
     fitted = tuning_free_parameters(doc)
     unknown = [n for n in fitted if n not in names]

@@ -11,6 +11,7 @@ bbbar_scans.scan_side run here, the merge files and verdict. Skipped without b2l
     python3 scripts/tests/test_bbbar_b2luigi.py
 """
 import glob
+import hashlib
 import json
 import os
 import pickle
@@ -181,12 +182,13 @@ def test_profile_scans_b2luigi():
         args = ('--params', 'theta', '--sigmas', '0.5', '1.0')
         _run(d, script=SCANS, args=args)
         jobs = _jobs(d)
-        assert len(jobs) == 2 and all('-J scan_ty_1par_coarse' in open(j).read() for j in jobs), jobs
-        base = os.path.join(d, 'out', 'bbbar_scan_ty_1par_coarse')
+        tag = 'ty_theta_k' + hashlib.sha1(repr([0.5, 1.0]).encode()).hexdigest()[:6]     # one parameter, own points
+        assert len(jobs) == 2 and all(f'-J scan_{tag}' in open(j).read() for j in jobs), jobs
+        base = os.path.join(d, 'out', f'bbbar_scan_{tag}')
         meta = json.load(open(base + '.json'))
         assert meta['reference_matches_tuning'] and meta['n_points'] == 4, meta
         assert meta['criteria']['scan_sigmas'] == [0.5, 1.0]
-        assert os.path.exists(os.path.join(d, 'plots', 'bbbar_scan_ty_1par_coarse.pdf'))
+        assert os.path.exists(os.path.join(d, 'plots', f'bbbar_scan_{tag}.pdf')) and meta['parameters'] == ['theta']
         pts = pd.read_csv(base + '_points.csv')
         summ = pd.read_csv(base + '_summary.csv')
         assert list(summ.parameter) == ['theta'] and len(pts) == 4
@@ -201,9 +203,22 @@ def test_profile_scans_b2luigi():
             assert list(got.k) == list(ref.k)
             assert (abs(got.delta.to_numpy() - ref.delta.to_numpy()) < 1e-5).all(), (got.delta, ref.delta)
         # the job files stay in the work folder
-        assert not [f for f in os.listdir(os.path.join(d, 'out')) if f.startswith('bbbar_scan_ty_1par_coarse_theta')]
+        assert not [f for f in os.listdir(os.path.join(d, 'out')) if f.startswith(f'bbbar_scan_{tag}_theta')]
         _run(d, script=SCANS, args=args)
         assert len(_jobs(d)) == 2
+        # what a job receives parses back to the same scan (default points as plain numbers, the same tag)
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('s11', SCANS)
+        s11 = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(s11)
+        for extra in ([], ['--params', 'theta', 's_gap'], ['--sigmas', '1', '0.5']):
+            a1, _ = s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), *extra])
+            fw = s11.forwarded(a1)
+            assert not [x for x in fw if 'np.' in x], fw
+            a2, rest = s11.parse(fw + ['--batch-runner', '--task-id', 'X'])
+            assert (a2.tag, a2.params, a2.sigmas) == (a1.tag, a1.params, a1.sigmas) and '--batch-runner' in rest
+        assert s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--params', 'theta', 's_gap'])[0].tag != \
+            s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--params', 'theta', 'k_d1'])[0].tag
 
 
 def main():
