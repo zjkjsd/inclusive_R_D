@@ -758,13 +758,24 @@ class ModelWeights:
         self.gap_shape_key = np.array(keys, dtype=object)
 
     # -- slope normalization --------------------------------------------------------------------
-    def slope_norm(self, b_abs, cell, a):
-        """<exp(a n)> of a PYTHIA cell at generator level (7-slot n, as in the ntuples)."""
+    def slope_log_norm(self, b_abs, cell, a):
+        """log <exp(a n)> of a PYTHIA cell at generator level (7-slot n, as in the ntuples), computed in log space
+        over the filled slots only: finite for any finite a (slope-norm, 2026-12-13; before, exp(a n) overflowed
+        for a > ~118 and an empty slot gave 0 x inf = NaN)."""
         cnt = self.n_counts[(b_abs, cell)]
-        if cnt.sum() == 0:
-            return 1.0
-        n = np.arange(len(cnt))
-        return float((cnt * np.exp(a * n)).sum() / cnt.sum())
+        tot = cnt.sum()
+        if tot == 0:
+            return 0.0
+        n = np.arange(len(cnt))[cnt > 0]
+        x = a * n
+        m = x.max()
+        return float(m + np.log((cnt[cnt > 0] * np.exp(x - m)).sum() / tot))
+
+    def slope_norm(self, b_abs, cell, a):
+        """<exp(a n)> of a PYTHIA cell at generator level (7-slot n, as in the ntuples); may be inf for huge a,
+        the weights use slope_log_norm."""
+        with np.errstate(over='ignore'):
+            return float(np.exp(self.slope_log_norm(b_abs, cell, a)))
 
     # -- gap shape (M3) ------------------------------------------------------------------------
     def gap_shape_ratio(self, key, var, pstar):
@@ -843,7 +854,7 @@ class ModelWeights:
                 if s2 is None:
                     continue
                 f = fac if fac is not None else p['N1'] * (1 + p['eps'] * self.R[bb])
-                slope = np.exp(p['a'] * nb[s2]) / self.slope_norm(bb, cell, p['a']) if p['a'] else 1.0
+                slope = np.exp(p['a'] * nb[s2] - self.slope_log_norm(bb, cell, p['a'])) if p['a'] else 1.0
                 w[s2] = f * slope
                 if sa.var == 'pD' and sa.pstar is not None and cell in PD_CELLS and p.get('pd_A', 0.0) != 0.0:
                     A, p0 = p['pd_A'], p['pd_p0']

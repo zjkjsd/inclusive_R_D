@@ -375,6 +375,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | tuning-objective | toys, scans, 5b and the cut scan rebuild the tuning's objective at its start values (BB-lite Σw² frozen there), then move to the tuned point: deviance equal to the tuning's | FIXED 2026-12-13 (toys, scans); DONE 2026-12-13 (5b, cut scan) | user 2026-12-13 | 8 Tuning fit |
 | scans | `11_BBbkg_profile_scans.py`: profile scans of every free tuning parameter (±0.25 … ±3 HESSE), one b2luigi job per parameter and side; V2 verdict: no lower minimum, monotone, Δ = 1 crossing within 1 ± 0.2 of HESSE | IMPLEMENTED 2026-12-13; thresholds AGREED 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | CLEAN-2 | remove old scripts (12 in `Old_scripts/`, 3 in `Recon_scripts/Old_scripts/`, MVA comparison), old notebooks (`Old_tests/`, 1D SR), duplicate tuning runs and the cut-scan quick test (56 files); script 11 replaces nothing; borderline files listed for the user | DONE 2026-12-13; asked items KEPT (user 2026-12-13) | user 2026-12-13 | 9 Docs/layout |
+| slope-norm | PYTHIA slope normalization ⟨exp(a n)⟩ computed in log space: no NaN weights for a large slope `a` in toy or scan fits; same values otherwise | DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2064,6 +2065,16 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### slope-norm: the PYTHIA slope normalization in log space (DONE, user 2026-12-13)
+**Found** in the toy tests: `RuntimeWarning: invalid value encountered in multiply` at `bbbar_model.slope_norm`
+(code of 2026-12-02). The slope `a` has no fit limit (weights stay positive); for a > ~118 `exp(a n)` overflowed
+(n ≤ 6) and an empty generator slot gave 0 × inf = NaN, so the weights, the deviance and that fit point became NaN
+(a fit trying such an `a` failed instead of being pushed back). **Fix (user 2026-12-13: "Yes").** New
+`ModelWeights.slope_log_norm`: log ⟨exp(a n)⟩ over the filled slots with the maximum taken out; the weights use
+exp(a n − log norm). Same values for ordinary `a` (checked a = −3 … 2: equal to 2 × 10⁻¹⁶), finite for any finite
+`a`; `slope_norm` kept (exp of the log; inf instead of NaN for huge `a`). No rerun needed: outputs of fits that
+never reached such an `a` are unchanged.
 
 ### CLEAN-2: remove old scripts, notebooks and duplicate outputs (DONE; asked items kept, user 2026-12-13)
 **Context.** User 2026-12-13: "Please also remove old, no longer needed files and scripts. Does the new script 11

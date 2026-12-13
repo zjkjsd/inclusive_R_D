@@ -877,7 +877,8 @@ unchanged.
 - **Definition.** Every PYTHIA decay (single charm, cc̄ and charmless cells: `n1_py_same`, `n1_py_other`,
   `n1_py_rest`, `n2_py`, `n2_ds_py`, `charmless_py`) gets s_a = exp(a n) / ⟨exp(a n)⟩, n = number of stored
   daughters (PHOTOS photons removed, at most 7 slots), ⟨…⟩ = generator average over the same (|B|, PYTHIA
-  cell); counts in `Samples/dec/bbbar_model_norms.json`. The average keeps each cell's rate, so a only changes
+  cell); counts in `Samples/dec/bbbar_model_norms.json`; computed as exp(a n − log⟨exp(a n)⟩) in log space, finite
+  for any a (slope-norm, 2026-12-13). The average keeps each cell's rate, so a only changes
   the shape: a > 0 favors many-body decays (softer D and lepton).
 - **Evidence for the normalization.** The design's exp(a(n − n̄)) defined neither n nor n̄; truth mean n of
   PYTHIA is 4.75 (4.68 in 7 slots), n > 7 for 4.7 / 5.0 %; exp(a(n − n̄)) is not rate-conserving (+1.7 to +2.2 % of
@@ -1107,7 +1108,7 @@ and its limits.
   `class_shares`, `load_classified`; constants `CLASSES`, `GROUPS`, `DEFAULT_SCOPE`, `PARAMETERS`, `MVN_PRIOR`,
   `NONRES_NODES`, `D1_BF_2BODY` (0.5991), `D1_BF_3BODY` (0.4009), `D1_BF_2BODY_TARGET` (0.6429), `D1_SIGMA_2BODY`
   (0.046); `start_params`, `neutral_params`, `prior_penalty`, `d1_weights`; `ModelWeights` (`side_weight`,
-  `d1_weight`, `event_weight`, `side_weights`, `slope_norm`, `gap_shape_factor`); `first_order_change`; B2
+  `d1_weight`, `event_weight`, `side_weights`, `slope_norm`, `slope_log_norm`, `gap_shape_factor`); `first_order_change`; B2
   `composition`, `distance`, `leverage`, `write_composition_tables`, `CLASS_SETS`; `cr_sides`, `sr_sides`,
   `tuned_weights` (writes `BB_weight`; refuses an unusable tuning unless `allow_unusable=True`).
 - `side_weight(use_c=False)` gives raw-MC weights (every c = 1; masked lines 0 only via 'zero'); a weight is applied
