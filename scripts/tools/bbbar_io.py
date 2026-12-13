@@ -378,7 +378,8 @@ def tuning_settings(tuning):
                 alpha=float(cfg['alpha']) if cfg.get('alpha') is not None else 1.0,
                 no_prior=tuple(cfg.get('no_prior') or ()), priors=priors, cr_edges=edges,
                 fitted=physics + norms, pd_form=cfg.get('pd_form'), fixed=list(cfg.get('fixed') or []),
-                comb_cut=cfg.get('comb_cut'), tuned={k: float(v['value']) for k, v in par.items()})
+                comb_cut=cfg.get('comb_cut'), tuned={k: float(v['value']) for k, v in par.items()},
+                start_over={'pd_A': float(cfg.get('pd_a_start') or 0.0)})
 
 
 def check_comb_cut(settings, util):
@@ -429,6 +430,14 @@ def term_channel(t):
     return t.name[len(f'{t.region}_') :].split('_')[1]
 
 
+def move_to(obj, values):
+    """Set an objective's theta0 to `values` after it was built at the tuning's start values: what was frozen at
+    the build (the Barlow-Beeston-lite sum w^2, the masks) stays the tuning's (tuning-objective, 2026-12-13)."""
+    obj.theta0 = {**obj.theta0, **values}
+    obj.invalidate()
+    return obj
+
+
 def tuning_free_parameters(doc):
     """The tuning's free parameters in the order of tuning_settings, nu_nonres first when it was free (the toys and
     the profile scans fit what the tuning fitted)."""
@@ -457,9 +466,8 @@ def tuning_objective(samples, doc, W):
     obj = build_cr_objective({ch: samples[ch] for ch in ts['channels']}, edges, ts['priors'], W,
                              regions=ts['regions'], fit_model=ts['fit_model'], alpha=ts['alpha'],
                              no_prior=ts['no_prior'],
-                             start_over={'pd_A': float(doc['config'].get('pd_a_start') or 0.0)})
-    obj.theta0 = {**obj.theta0, **ts['tuned']}
-    obj.invalidate()
+                             start_over=ts['start_over'])
+    move_to(obj, ts['tuned'])
     names = set(bm.PARAMETERS) | {nm.name for nm in obj.norms}
     fitted = tuning_free_parameters(doc)
     unknown = [n for n in fitted if n not in names]

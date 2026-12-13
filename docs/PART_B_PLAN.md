@@ -410,7 +410,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
   | Rung | Tests | Sample | Pass criteria |
   |---|---|---|---|
   | V1 technical closure | the fit returns what it should | MC only | Asimov closure (each parameter within 0.05 σ, HESSE / expected within 5 %); 200 toys at the tuned point: every parameter mean pull within ±0.2 and pull width 0.85-1.15; 5b validation SR miss ≤ 5 % |
-  | V2 fit quality in the fitted variables | the model describes the data it was fitted to | CR data | deviance per term inside the toy distribution (p ≥ 0.01); profile scans with one minimum, near-parabolic within ±1 σ (PROPOSED 2026-12-13, scans: no point 0.01 below the minimum, Δ never falls by > 0.01 outward, Δ = 1 crossings within 1 ± 0.2 of HESSE) |
+  | V2 fit quality in the fitted variables | the model describes the data it was fitted to | CR data | deviance per term inside the toy distribution (p ≥ 0.01); profile scans with one minimum, near-parabolic within ±1 σ (thresholds AGREED 2026-12-13, scans: no point 0.01 below the minimum, Δ never falls by > 0.01 outward, Δ = 1 crossings within 1 ± 0.2 of HESSE) |
   | V3 variables not in the fit | shapes the fit never saw, the SR fit variables included | CR data | after the tuning the MissM2, p_D_l, nROE and D_M projections agree within stat + BBbar uncertainty (p ≥ 0.01) and are no worse than before |
   | V4 cross-predictions | the tuning carries over to another sample | CR data | fit CC-comb alone, predict WC-comb, and the reverse; the mismatch Δ sets u = Δ / D; fail if \|Δ\| > 2 × the propagated BBbar uncertainty |
   | V5 WC-tight (B9) | the tuning carries over to the SR BDT region | WC-tight data, unblinded at B9 only | frozen tuning + u: window yield within 2 σ_tot; MissM2 and p_D_l projections p ≥ 0.01; a failure goes back to B6 |
@@ -435,7 +435,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
    Deferred checks, order proposed 2026-12-12: (1) 5b at the tuned values (DONE 2026-12-12, 5b-relin; run checked
    2026-12-13, 5b-relin-run; validation with the prior recentred at θ₀; SR templates on the 5b automatic SR binning,
    template-binning); (2) validation ladder V1-V5 written down (AGREED 2026-12-13, ladder, section 13); (3) toys of the nominal tuning (tool DONE 2026-12-13, v1-toys: `scripts/10_BBbkg_toys.py`; on LSF in one command with `scripts/10b_BBbkg_toys_b2luigi.py`, v1-toys-b2luigi; not yet run); (4) profile scans of θ and the
-   gap nuisances (tool IMPLEMENTED 2026-12-13 for every free parameter, scans: `scripts/11_BBbkg_profile_scans.py`, b2luigi; V2 thresholds PROPOSED; not yet run); (5) cross-predictions (u); (6) WC-tight pass/fail criteria before B9.
+   gap nuisances (tool IMPLEMENTED 2026-12-13 for every free parameter, scans: `scripts/11_BBbkg_profile_scans.py`, b2luigi; V2 thresholds AGREED 2026-12-13; not yet run); 5b and the cut scan now build the tuning's exact objective (DONE 2026-12-13, tuning-objective: rerun 5b → 7 → 8; 9 independent); (5) cross-predictions (u); (6) WC-tight pass/fail criteria before B9.
 1. **Analyst's rerun** of `python3 scripts/5_BBbkg_tuning.py`: DONE 2026-12-05, checked 2026-12-06 (usable;
    `BBBAR_FIT.md`, section 11.6).
 2. In parallel: **B3** with the diagnostics script (designed 2026-12-06; coded and tested here, then run by the

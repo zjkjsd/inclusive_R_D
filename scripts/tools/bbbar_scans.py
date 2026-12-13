@@ -17,8 +17,8 @@ Per parameter (evaluate):
   - passed: no lower minimum, monotone, near-parabolic on the judged sides, every point's fit valid.
 Parameters at or near a limit in the tuning are flagged, not exempted (as in the toys).
 
-The thresholds PROFILE_SIGMA_TOL, MONOTONE_TOL and LOWER_MIN_TOL were proposed with the tool (2026-12-13); the ladder
-fixed only the wording.
+The thresholds PROFILE_SIGMA_TOL, MONOTONE_TOL and LOWER_MIN_TOL were proposed with the tool and AGREED by the user
+2026-12-13 (scans); the ladder fixed only the wording.
 """
 import numpy as np
 import pandas as pd

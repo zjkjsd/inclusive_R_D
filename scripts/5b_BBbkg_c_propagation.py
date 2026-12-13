@@ -84,7 +84,9 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
         regions, fit_model, alpha = ts['regions'], ts['fit_model'], ts['alpha']
         if linearize_at not in ('tuned', 'start'):
             raise ValueError(f'linearize_at must be tuned or start, not {linearize_at!r}')
-        start_over = dict(ts['tuned']) if linearize_at == 'tuned' else None
+        # built at the tuning's start values (its BB-lite sum w^2), then moved to the tuned values (tuning-objective)
+        start_over = ts['start_over']
+        move = dict(ts['tuned']) if linearize_at == 'tuned' else None
     else:
         e_all = edges or bio.all_edges(samples, open_samples)
         pr = priors or {(r, ch): dict(n=0.15, delta=0.0, placeholder=True) for r in bio.CR_REGIONS for ch in samples}
@@ -98,6 +100,8 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
         else:
             tune = bio.build_cr_objective(sub, e_all, pr, W, regions=regions, fit_model=fit_model, alpha=alpha,
                                           no_prior=ts['no_prior'], start_over=start_over)
+            if move:
+                bio.move_to(tune, move)
             names = set(bm.PARAMETERS) | {nm.name for nm in tune.norms}
             tune.fitted = [n for n in ts['fitted'] if n in names]
             unknown = [n for n in ts['fitted'] if n not in names]

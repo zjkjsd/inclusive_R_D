@@ -372,8 +372,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v1-toys | `10_BBbkg_toys.py`: Poisson toys of the tuning objective at the tuned point, prior measurements drawn around it (Cholesky of the prior curvature), fitted like the data; parallel jobs (toy k fixed by its index) and a merge that evaluates V1 pulls and the V2 deviance reference | DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | v1-toys-b2luigi | `10b_BBbkg_toys_b2luigi.py`: the toy jobs and the merge on KEKCC LSF in one command (b2luigi 1.3.0; slots per job for memory; results at fixed names, b2luigi's files under the ignored `b2luigi_work/`); `Fit_toys/FitToys_b2luigi.py` updated to b2luigi 1.3.0 | DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | toys-per-job | toys per job n ≈ loading time / fit time per toy, measured by the probe job (prints the suggestion); 25 until then | answered 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
-| tuning-objective | toys and scans rebuild the tuning's objective at its start values (BB-lite Σw² frozen there), then move to the tuned point: deviance equal to the tuning's; open: 5b and the cut scan build at the tuned values | FIXED 2026-12-13 (toys, scans); question open (5b, cut scan) | 2026-12-13 | 8 Tuning fit |
-| scans | `11_BBbkg_profile_scans.py`: profile scans of every free tuning parameter (±0.25 … ±3 HESSE), one b2luigi job per parameter and side; V2 verdict: no lower minimum, monotone, Δ = 1 crossing within 1 ± 0.2 of HESSE | IMPLEMENTED 2026-12-13; thresholds PROPOSED | user 2026-12-13 | 8 Tuning fit |
+| tuning-objective | toys, scans, 5b and the cut scan rebuild the tuning's objective at its start values (BB-lite Σw² frozen there), then move to the tuned point: deviance equal to the tuning's | FIXED 2026-12-13 (toys, scans); DONE 2026-12-13 (5b, cut scan) | user 2026-12-13 | 8 Tuning fit |
+| scans | `11_BBbkg_profile_scans.py`: profile scans of every free tuning parameter (±0.25 … ±3 HESSE), one b2luigi job per parameter and side; V2 verdict: no lower minimum, monotone, Δ = 1 crossing within 1 ± 0.2 of HESSE | IMPLEMENTED 2026-12-13; thresholds AGREED 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2064,7 +2064,7 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
-### tuning-objective: toys and scans rebuild the tuning's exact objective; question on 5b and the cut scan (FOUND 2026-12-13)
+### tuning-objective: toys, scans, 5b and the cut scan rebuild the tuning's exact objective (FOUND and DONE 2026-12-13)
 **Found while testing the scans.** On the synthetic test tuning, the objective rebuilt from the tuning JSON gave
 deviance 967.98 at the tuned point, the tuning 962.54 (data and prior identical; every term 0.2-1.6 higher). Cause: the
 Barlow-Beeston-lite MC variance (Σw², `Objective._sumw2`) is computed once when the objective is built, with the model
@@ -2077,8 +2077,15 @@ objective than the data deviance they are compared to). **Open question (not cha
 (`--linearize-at tuned`, 5b-relin) and `bbbar_cutscan` also build with the tuned values as start, so their Σw² uses the
 tuned model weights, not the tuning's start weights. For a linearization at the tuned point that may be the better
 choice, but it is not the objective the tuning minimized; size on the real tuning unknown (θ_qq e moved to +4.9).
+**Decision (user 2026-12-13: "Go with your recommendations!").** 5b and the cut scan use the tuning's exact objective
+as well: `bbbar_io.tuning_settings` returns `start_over` (pd_A = config `pd_a_start`), `bbbar_io.move_to` moves a
+built objective to the tuned values; 5b builds at `start_over` and moves to the tuned values with `--linearize-at
+tuned` (with `start` it stays at the start values, now with the tuning's pd_A start), `bbbar_cutscan.evaluate`
+builds at `start_over` and moves to the tuned values. Tests `test_5b_relinearize`, `test_5b_follows_tuning`,
+`test_cut_scan`, `test_sr_templates` rerun. **Analyst reruns needed:** 5b → 7 → 8 in this order (the c-NP
+uncertainties and the SR templates may change slightly); the cut scan (9) is independent and can run in parallel.
 
-### scans: profile scans of the tuning's parameters, on LSF with b2luigi (IMPLEMENTED; thresholds PROPOSED, 2026-12-13)
+### scans: profile scans of the tuning's parameters, on LSF with b2luigi (IMPLEMENTED; thresholds AGREED, 2026-12-13)
 **Context.** Deferred check (4); ladder V2 (AGREED 2026-12-13) asks for "profile scans with one minimum,
 near-parabolic within ±1 σ" without numbers. User 2026-12-13: "I agree with your thoughts about using b2luigi in
 other scripts like the profile scans, could you implement that?". **Done.** `scripts/tools/bbbar_scans.py` and the
@@ -2091,7 +2098,7 @@ submitting machine; the same LSF options and file rules as 10b (`--queue`, `--jo
 rerun, `--remerge`; job files and logs in the ignored `b2luigi_work/scan_<tag>/`). Outputs `bbbar_scan_<tag>_points.csv`,
 `_summary.csv`, `.json` and a US Letter PDF in `Notebooks/Plotting/plots/bbbar_scans/` (whitelisted). The JSON checks
 that the scan's objective gives the tuning's deviance at the tuned point (else the inputs or code changed).
-**Proposed thresholds (to confirm).** Per parameter: no point below the tuned deviance by more than 0.01 (else a
+**Thresholds (proposed with the tool, AGREED by the user 2026-12-13: "Go with your recommendations!").** Per parameter: no point below the tuned deviance by more than 0.01 (else a
 lower minimum exists); Δ never falls by more than 0.01 going outward (one minimum); the Δ = 1 crossing on each side
 (linear in √Δ, exact for a parabola) within 1 ± 0.2 of HESSE (near-parabolic); a side cut by a fit limit before Δ = 1
 is flagged and not judged; every point's fit valid. Parameters at or near a limit are flagged, not exempted.
