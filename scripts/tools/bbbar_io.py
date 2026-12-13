@@ -427,3 +427,60 @@ def data_histograms(obj, data):
 def term_channel(t):
     """The lepton channel of a term name region_kind_channel[suffix]."""
     return t.name[len(f'{t.region}_') :].split('_')[1]
+
+
+def tuning_free_parameters(doc):
+    """The tuning's free parameters in the order of tuning_settings, nu_nonres first when it was free (the toys and
+    the profile scans fit what the tuning fitted)."""
+    ts = tuning_settings(doc)
+    par = doc['parameters']
+    fitted = list(ts['fitted'])
+    if 'nu_nonres' in par and not par['nu_nonres'].get('fixed', False):
+        fitted.insert(0, 'nu_nonres')
+    return fitted
+
+
+def tuning_objective(samples, doc, W):
+    """The tuning's objective on samples {channel: {region: {component: DataFrame}}} (tuning_settings: fit model,
+    regions, channels, CR edges, continuum priors, alpha, no_prior), theta0 = the tuned values, fitted = the
+    tuning's free parameters (joint e + mu tunings only)."""
+    ts = tuning_settings(doc)
+    if ts['joint_channels'] is not True:
+        raise ValueError('implemented for the joint e + mu tuning only')
+    missing = set(ts['channels']) - set(samples)
+    if missing:
+        raise ValueError(f'samples lack channels {sorted(missing)}')
+    edges = {ch: dict(ts['cr_edges'][ch]) for ch in ts['channels']}
+    obj = build_cr_objective({ch: samples[ch] for ch in ts['channels']}, edges, ts['priors'], W,
+                             regions=ts['regions'], fit_model=ts['fit_model'], alpha=ts['alpha'],
+                             no_prior=ts['no_prior'], start_over=ts['tuned'])
+    names = set(bm.PARAMETERS) | {nm.name for nm in obj.norms}
+    fitted = tuning_free_parameters(doc)
+    unknown = [n for n in fitted if n not in names]
+    if unknown:
+        raise ValueError(f'the tuning fitted parameters this objective does not have: {unknown}')
+    obj.fitted = fitted
+    return obj
+
+
+def load_tuning_samples(tuning, samples_dir, wc_dir, with_data=False):
+    """(samples {channel: {region: {component: DataFrame}}}, ModelTable, data {channel: {region: DataFrame}} or None)
+    of a tuning's channels, regions and runs, read like the tuning (slim columns; no binning candidates). Checks
+    that the CR cut is still the tuning's."""
+    import uproot
+    import utilities as util
+    ts = tuning_settings(tuning)
+    check_comb_cut(ts, util)
+    model_table = bm.ModelTable()
+    samples, data = {}, ({} if with_data else None)
+    for ch in ts['channels']:
+        samples[ch] = {}
+        if with_data:
+            data[ch] = {}
+        for r in ts['regions']:
+            print(f'channel {ch}: loading {r}' + (' (MC and data)' if with_data else ''))
+            samples[ch][r], _, d = samples_of(r, ch, ts['runs'], samples_dir, wc_dir, util, uproot, model_table,
+                                              data_binning=False, with_data=with_data, slim_columns=True)
+            if with_data:
+                data[ch][r] = d
+    return samples, model_table, data

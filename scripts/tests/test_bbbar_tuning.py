@@ -1257,3 +1257,52 @@ def test_v1_toys():
         except ValueError as err:
             assert 'twice' in str(err)
     assert getattr(obj, '_prior_tilt', None) is None
+
+
+def test_profile_scans():
+    """scans (ladder V2, 2026-12-13): bbbar_scans.evaluate on constructed profiles (parabola passes with sigma 1;
+    a wider one, a second lower minimum, a non-monotone side fail; a side cut by a limit is flagged, not judged),
+    and scan_side on the synthetic tuning: the objective reproduces the tuning's deviance at the tuned point, the
+    scanned parameter is held, Delta >= 0 near the minimum."""
+    import bbbar_scans as bsc
+    ks = np.array(bsc.SCAN_SIGMAS)
+
+    def prof(name, f, sides=('lo', 'hi'), n_lo=None):
+        rows = []
+        for side in sides:
+            kk = -ks if side == 'lo' else ks
+            if side == 'lo' and n_lo is not None:
+                kk = kk[:n_lo]
+            rows += [dict(parameter=name, side=side, k=k, x=k, deviance=f(k), delta=f(k), valid=True) for k in kk]
+        return rows
+    pts = pd.DataFrame(prof('par', lambda k: k ** 2) + prof('wide', lambda k: (k / 1.5) ** 2)
+                       + prof('twomin', lambda k: k ** 2 - 5.0 * np.exp(-((k - 2.0) / 0.3) ** 2))
+                       + prof('limit', lambda k: k ** 2 if k > 0 else 0.1 * k ** 2, n_lo=2))
+    doc = dict(parameters={n: dict(value=0.0, error=1.0) for n in ('par', 'wide', 'twomin', 'limit')},
+               status=dict(limits={}))
+    s = bsc.evaluate(pts, doc).set_index('parameter')
+    assert s.loc['par', 'passed'] and abs(s.loc['par', 'sigma_lo'] - 1) < 1e-9 and abs(s.loc['par', 'sigma_hi'] - 1) < 1e-9
+    assert not s.loc['wide', 'passed'] and abs(s.loc['wide', 'sigma_hi'] - 1.5) < 1e-9
+    assert not s.loc['twomin', 'passed'] and s.loc['twomin', 'lower_minimum'] and not s.loc['twomin', 'monotone']
+    assert s.loc['limit', 'limit_lo'] and not s.loc['limit', 'limit_hi'] and s.loc['limit', 'passed']
+    v = bsc.verdict(s.reset_index())
+    assert set(v['v2_failed']) == {'wide', 'twomin'} and v['lower_minimum'] == ['twomin']
+    assert bsc.scan_points(1.0, 0.5, 'lo', (0.2, None)) == [(-0.25, 0.875), (-0.5, 0.75), (-0.75, 0.625),
+                                                          (-1.0, 0.5), (-1.25, 0.375), (-1.5, 0.25)]
+    # a real side scan on the synthetic tuning
+    tun = _tuning()
+    smp = _samples(n_comb=1500, n_hadb=400)
+    data = _data(smp)
+    mt = tf.ctx()['mt']
+    with tempfile.TemporaryDirectory() as d:
+        doc = tun.run(smp, data, PRIORS, 'ty', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d,
+                      plot_dir=d, model_table=mt, plots=False)[0]
+    obj = bio.tuning_objective(smp, doc, bm.ModelWeights(mt))
+    dat = bsc.data_hists(obj, data)
+    ref = bsc.reference_deviance(obj, dat)
+    assert abs(ref - doc['status']['deviance']) < 1e-6 * abs(ref), (ref, doc['status']['deviance'])
+    p = doc['parameters']['theta']
+    tab = bsc.scan_side(obj, dat, 'theta', 'hi', p['value'], p['error'], limits=bsc.tuning_limits(doc), ref=ref,
+                        sigmas=(0.5, 1.0))
+    assert list(tab.k) == [0.5, 1.0] and np.allclose(tab.value_theta, tab.x)
+    assert (tab.delta > -bsc.LOWER_MIN_TOL).all() and tab.delta.iloc[1] > tab.delta.iloc[0]

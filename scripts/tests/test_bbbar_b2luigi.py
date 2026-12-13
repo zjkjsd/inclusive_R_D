@@ -1,8 +1,12 @@
-"""Test of scripts/10b_BBbkg_toys_b2luigi.py (v1-toys-b2luigi, user 2026-12-13) on synthetic samples: the LSF route
+"""Tests of the b2luigi drivers on synthetic samples: scripts/10b_BBbkg_toys_b2luigi.py (v1-toys-b2luigi, user
+2026-12-13) and scripts/11_BBbkg_profile_scans.py (scans, 2026-12-13).
+
+10b: the LSF route
 with stand-in bsub / bjobs commands that run b2luigi's job scripts on this machine. Checks: the jobs give the same
 toys as 10_BBbkg_toys.run_job; the bsub options (queue, slots, name); a rerun submits nothing; --remerge with a deleted
 job file resubmits only that job; b2luigi's own files stay under the work folder; the merge uses exactly the
-jobs' files. Skipped without b2luigi (>= 1.3.0) or bash.
+jobs' files. 11: two jobs (one parameter, both sides) through the same stand-in LSF, the points equal
+bbbar_scans.scan_side run here, the merge files and verdict. Skipped without b2luigi (>= 1.3.0) or bash.
 
     python3 scripts/tests/test_bbbar_b2luigi.py
 """
@@ -25,6 +29,7 @@ import bbbar_io as bio                  # noqa: E402
 import test_bbbar_tuning as T           # noqa: E402
 
 WRAPPER = os.path.join(ROOT, 'scripts', '10b_BBbkg_toys_b2luigi.py')
+SCANS = os.path.join(ROOT, 'scripts', '11_BBbkg_profile_scans.py')
 
 BSUB = r'''#!/bin/bash
 # stand-in for LSF bsub: runs the job script in the background and records its exit code
@@ -65,20 +70,35 @@ def _available():
     return ''
 
 
-def _run(d, *extra):
+def _run(d, *extra, script=WRAPPER, args=('--toys', '5', '--per-job', '2'), pickle_name='samples.pkl'):
     env = dict(os.environ, FAKE_LSF_DIR=os.path.join(d, 'lsf'), PATH=os.path.join(d, 'bin') + os.pathsep +
                os.environ['PATH'], B2LUIGI_SETTINGS_JSON=os.path.join(d, 'settings.json'))
-    cmd = [sys.executable, '-W', 'ignore', WRAPPER, '--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--toys', '5',
-           '--per-job', '2', '--samples-pickle', os.path.join(d, 'samples.pkl'), '--out-dir', os.path.join(d, 'out'),
+    cmd = [sys.executable, '-W', 'ignore', script, '--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), *args,
+           '--samples-pickle', os.path.join(d, pickle_name), '--out-dir', os.path.join(d, 'out'),
            '--plot-dir', os.path.join(d, 'plots'), '--work-dir', os.path.join(d, 'work'), '--queue', 's',
            '--job-slots', '2', '--batch', *extra]
-    r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=3000)
+    r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=5400)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
     return r.stdout + r.stderr
 
 
 def _jobs(d):
     return sorted(glob.glob(os.path.join(d, 'lsf', 'job*.cmd')))
+
+
+def _setup(d, s, doc, mt, data=None):
+    with open(os.path.join(d, 'bbbar_tuning_ty.json'), 'w') as f:
+        json.dump(doc, f, default=float)
+    with open(os.path.join(d, 'samples.pkl'), 'wb') as f:
+        pickle.dump((s, mt) if data is None else (s, mt, data), f)
+    os.makedirs(os.path.join(d, 'bin'))
+    for name, text in (('bsub', BSUB), ('bjobs', BJOBS)):
+        p = os.path.join(d, 'bin', name)
+        with open(p, 'w') as f:
+            f.write(text)
+        os.chmod(p, 0o755)
+    with open(os.path.join(d, 'settings.json'), 'w') as f:
+        json.dump(dict(batch_status_cache_ttl=1), f)
 
 
 def test_v1_toys_b2luigi():
@@ -97,18 +117,7 @@ def test_v1_toys_b2luigi():
     with tempfile.TemporaryDirectory() as d:
         doc = tun.run(s, data, T.PRIORS, 'ty', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d,
                       plot_dir=d, model_table=mt, plots=False)[0]
-        with open(os.path.join(d, 'bbbar_tuning_ty.json'), 'w') as f:
-            json.dump(doc, f, default=float)
-        with open(os.path.join(d, 'samples.pkl'), 'wb') as f:
-            pickle.dump((s, mt), f)
-        os.makedirs(os.path.join(d, 'bin'))
-        for name, text in (('bsub', BSUB), ('bjobs', BJOBS)):
-            p = os.path.join(d, 'bin', name)
-            with open(p, 'w') as f:
-                f.write(text)
-            os.chmod(p, 0o755)
-        with open(os.path.join(d, 'settings.json'), 'w') as f:
-            json.dump(dict(batch_status_cache_ttl=1), f)
+        _setup(d, s, doc, mt)
         # a stray job file of the same tag with another split: the b2luigi merge must not read it
         os.makedirs(os.path.join(d, 'out'))
         pd.DataFrame(dict(toy=[0])).to_csv(os.path.join(d, 'out', 'bbbar_toys_ty_0000-0000.csv'), index=False)
@@ -153,8 +162,53 @@ def test_v1_toys_b2luigi():
         assert os.path.isdir(os.path.join(d, 'work', 'ty', 'logs'))
 
 
+def test_profile_scans_b2luigi():
+    why = _available()
+    if why:
+        print(f'test_profile_scans_b2luigi skipped: {why}')
+        return
+    sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
+    import bbbar_model as bm
+    import bbbar_scans as bsc
+    tun = T._tuning()
+    s = T._samples(n_comb=1500, n_hadb=400)
+    data = T._data(s)
+    mt = T.tf.ctx()['mt']
+    with tempfile.TemporaryDirectory() as d:
+        doc = tun.run(s, data, T.PRIORS, 'ty', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d,
+                      plot_dir=d, model_table=mt, plots=False)[0]
+        _setup(d, s, doc, mt, data)
+        args = ('--params', 'theta', '--sigmas', '0.5', '1.0')
+        _run(d, script=SCANS, args=args)
+        jobs = _jobs(d)
+        assert len(jobs) == 2 and all('-J scan_ty_1par_coarse' in open(j).read() for j in jobs), jobs
+        base = os.path.join(d, 'out', 'bbbar_scan_ty_1par_coarse')
+        meta = json.load(open(base + '.json'))
+        assert meta['reference_matches_tuning'] and meta['n_points'] == 4, meta
+        assert meta['criteria']['scan_sigmas'] == [0.5, 1.0]
+        assert os.path.exists(os.path.join(d, 'plots', 'bbbar_scan_ty_1par_coarse.pdf'))
+        pts = pd.read_csv(base + '_points.csv')
+        summ = pd.read_csv(base + '_summary.csv')
+        assert list(summ.parameter) == ['theta'] and len(pts) == 4
+        # the same points as scan_side here
+        obj = bio.tuning_objective(s, doc, bm.ModelWeights(mt))
+        dat = bsc.data_hists(obj, data)
+        p = doc['parameters']['theta']
+        for side in bsc.SIDES:
+            ref = bsc.scan_side(obj, dat, 'theta', side, p['value'], p['error'], limits=bsc.tuning_limits(doc),
+                                sigmas=(0.5, 1.0))
+            got = pts[pts.side == side].sort_values('k', key=abs)
+            assert list(got.k) == list(ref.k)
+            assert (abs(got.delta.to_numpy() - ref.delta.to_numpy()) < 1e-5).all(), (got.delta, ref.delta)
+        # the job files stay in the work folder
+        assert not [f for f in os.listdir(os.path.join(d, 'out')) if f.startswith('bbbar_scan_ty_1par_coarse_theta')]
+        _run(d, script=SCANS, args=args)
+        assert len(_jobs(d)) == 2
+
+
 def main():
     test_v1_toys_b2luigi()
+    test_profile_scans_b2luigi()
     print('test_bbbar_b2luigi.py: passed')
 
 

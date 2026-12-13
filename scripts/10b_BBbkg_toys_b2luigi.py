@@ -4,13 +4,19 @@ same output files and the same toys as running 10_BBbkg_toys.py by hand; toy k a
 
 Run by the analyst (Belle II rule: MC is not passed to agents). From the repository top directory:
 
-    # 1. memory probe: one job of one toy under its own tag; LSF writes "Max Memory" at the end of the job's
-    #    stdout (b2luigi_work/<tag>/logs/...), and the job prints its own peak memory
+    # 1. probe: one job of two toys under its own tag; the job's log (b2luigi_work/memtest/logs/.../stdout) ends
+    #    with "timing: loading L s, f s per toy -> --per-job n ..." and its peak memory; LSF adds "Max Memory"
     python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json \
-        --toys 1 --per-job 1 --tag memtest --batch
+        --toys 2 --per-job 2 --tag memtest --batch
     # 2. check what would run, then submit (8 jobs of 25 toys, then the merge on this machine)
     python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json --dry-run
     python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json --batch
+
+Toys per job (--per-job, default 25 until the probe has run): a job lasts loading + n x fit. n = loading / fit
+(printed by the probe) makes the two equal: every job then takes about twice the loading time and the farm spends
+at most twice the pure fitting time. Smaller n finishes sooner when enough slots are free but repeats the loading
+(and its memory) more often; larger n wastes less but each job runs longer (keep it well inside the queue's run
+limit, bqueues -l <queue>). The toys do not depend on n.
 
 Keep the submitting shell open (or run it in screen / tmux): it watches the jobs and starts the merge. If jobs died,
 run the same command again: finished jobs are skipped (their CSV exists) and only the missing ones are submitted.
@@ -41,6 +47,7 @@ import importlib.util
 import os
 import pickle
 import sys
+import time
 
 import b2luigi
 import luigi
@@ -71,13 +78,16 @@ class ToyPartTask(b2luigi.Task):
         return b2luigi.LocalTarget(s10.part_path(self.tag, self.first, self.n, self.out_dir))
 
     def run(self):
+        t0 = time.time()
         if self.samples_pickle:
             with open(self.samples_pickle, 'rb') as f:
                 samples, model_table = pickle.load(f)
         else:
             samples, model_table = s10.load_samples(self.tuning, self.samples_dir, self.wc_dir)
+        t1 = time.time()
         s10.run_job(samples, self.tuning, self.first, self.n, tag=self.tag, out_dir=self.out_dir,
                     model_table=model_table, randomize_priors=self.prior_draw)
+        print(timing_advice(t1 - t0, (time.time() - t1) / self.n))
 
 
 class ToyMergeTask(b2luigi.Task):
@@ -108,6 +118,14 @@ class ToyMergeTask(b2luigi.Task):
         s10.merge(self.tuning, self.tag, out_dir=self.out_dir, plot_dir=self.plot_dir, files=files,
                   randomize_priors=self.prior_draw,
                   written_by='scripts/10b_BBbkg_toys_b2luigi.py (10_BBbkg_toys.merge)')
+
+
+def timing_advice(load_s, fit_s):
+    """Toys per job such that the job spends about as long fitting as loading (each job then costs at most twice
+    its fitting time, and a job lasts about twice the loading time)."""
+    n = max(1, int(round(load_s / fit_s))) if fit_s > 0 else 1
+    return (f'timing: loading {load_s:.0f} s, {fit_s:.0f} s per toy -> --per-job {n} balances the two '
+            f'(job about {load_s + n * fit_s:.0f} s); peak memory {s10.peak_memory_gb():.2f} GB')
 
 
 def parse(argv=None):

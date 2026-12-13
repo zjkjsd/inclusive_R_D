@@ -371,6 +371,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | ladder | validation ladder V1-V5 with pass criteria: V1 technical closure (closure, 200 toys at the tuned point, pulls ±0.2, width 0.85-1.15, 5b miss ≤ 5 %), V2 in-sample fit quality, V3 variables not in the fit, V4 cross-predictions (u = Δ/D, fail if \|Δ\| > 2σ), V5 WC-tight at B9 | AGREED 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | v1-toys | `10_BBbkg_toys.py`: Poisson toys of the tuning objective at the tuned point, prior measurements drawn around it (Cholesky of the prior curvature), fitted like the data; parallel jobs (toy k fixed by its index) and a merge that evaluates V1 pulls and the V2 deviance reference | DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | v1-toys-b2luigi | `10b_BBbkg_toys_b2luigi.py`: the toy jobs and the merge on KEKCC LSF in one command (b2luigi 1.3.0; slots per job for memory; results at fixed names, b2luigi's files under the ignored `b2luigi_work/`); `Fit_toys/FitToys_b2luigi.py` updated to b2luigi 1.3.0 | DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
+| toys-per-job | toys per job n ≈ loading time / fit time per toy, measured by the probe job (prints the suggestion); 25 until then | answered 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
+| scans | `11_BBbkg_profile_scans.py`: profile scans of every free tuning parameter (±0.25 … ±3 HESSE), one b2luigi job per parameter and side; V2 verdict: no lower minimum, monotone, Δ = 1 crossing within 1 ± 0.2 of HESSE | IMPLEMENTED 2026-12-13; thresholds PROPOSED | user 2026-12-13 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2060,6 +2062,36 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### scans: profile scans of the tuning's parameters, on LSF with b2luigi (IMPLEMENTED; thresholds PROPOSED, 2026-12-13)
+**Context.** Deferred check (4); ladder V2 (AGREED 2026-12-13) asks for "profile scans with one minimum,
+near-parabolic within ±1 σ" without numbers. User 2026-12-13: "I agree with your thoughts about using b2luigi in
+other scripts like the profile scans, could you implement that?". **Done.** `scripts/tools/bbbar_scans.py` and the
+driver `scripts/11_BBbkg_profile_scans.py` (analyst; CR MC and CR data, as the tuning; SR not read). Every free
+parameter of the tuning (or `--params`) is held at tuned + k × HESSE, k = ±0.25 … ±3 (points outside the data fit's
+limits dropped), the others refitted with `minuit_fit` (the data fit's procedure and limits); each side runs outward,
+each point from the previous fit; Δ = deviance − deviance at the tuned point of the same objective (data, priors,
+BB-lite). One b2luigi job per parameter and side (25 parameters: 50 jobs, up to 12 fits each), the merge on the
+submitting machine; the same LSF options and file rules as 10b (`--queue`, `--job-slots`, `--dry-run`, `--batch`,
+rerun, `--remerge`; job files and logs in the ignored `b2luigi_work/scan_<tag>/`). Outputs `bbbar_scan_<tag>_points.csv`,
+`_summary.csv`, `.json` and a US Letter PDF in `Notebooks/Plotting/plots/bbbar_scans/` (whitelisted). The JSON checks
+that the scan's objective gives the tuning's deviance at the tuned point (else the inputs or code changed).
+**Proposed thresholds (to confirm).** Per parameter: no point below the tuned deviance by more than 0.01 (else a
+lower minimum exists); Δ never falls by more than 0.01 going outward (one minimum); the Δ = 1 crossing on each side
+(linear in √Δ, exact for a parabola) within 1 ± 0.2 of HESSE (near-parabolic); a side cut by a fit limit before Δ = 1
+is flagged and not judged; every point's fit valid. Parameters at or near a limit are flagged, not exempted.
+`--sigmas` sets other points (tag suffix `_coarse`). Tests: `test_profile_scans` (constructed profiles; a real side
+scan reproduces the tuning's deviance), `test_profile_scans_b2luigi` (two jobs through stand-in LSF equal the scan run
+in-process). **Not yet run** by the analyst.
+
+### toys-per-job: number of toys per job from the measured times (2026-12-13)
+**Context.** User 2026-12-13 asked whether 25 toys per job is best, suggesting that loading and fitting take similar
+times in a job. **Answer.** A job lasts L + n f (L loading, f per toy). n ≈ L / f makes the two equal: each job takes
+about 2L and the farm spends at most twice the fitting time; smaller n finishes sooner when slots are free but
+repeats the loading (time and memory) more often; larger n wastes less but runs longer (queue run limit). L and f
+are not known for the real samples: the probe job (now 2 toys) prints both and the n that balances them
+(`10b`: "timing: loading L s, f s per toy -> --per-job n"); 25 stays the default until then. The toys do not depend
+on n.
 
 ### v1-toys-b2luigi: toy jobs on LSF with b2luigi; the old pyhf toy script updated (DONE, user 2026-12-13)
 **Context.** User 2026-12-13 pointed to the old `Fit_toys/FitToys_b2luigi.py` (b2luigi on the KEKCC batch system) and

@@ -38,6 +38,7 @@ import os
 import re
 import resource
 import sys
+import time
 
 import numpy as np
 import pandas as pd
@@ -97,52 +98,22 @@ def peak_memory_gb():
 
 
 def load_samples(tuning, samples_dir, wc_dir):
-    """(samples {channel: {region: {component: DataFrame}}}, ModelTable) of the tuning's channels, regions and runs."""
-    import uproot
-    import utilities as util
-    ts = bio.tuning_settings(tuning)
-    bio.check_comb_cut(ts, util)
-    model_table = bm.ModelTable()
-    samples = {}
-    for ch in ts['channels']:
-        samples[ch] = {}
-        for r in ts['regions']:
-            print(f'channel {ch}: loading {r}')
-            samples[ch][r], _, _ = bio.samples_of(r, ch, ts['runs'], samples_dir, wc_dir, util, uproot,
-                                                  model_table, data_binning=False, slim_columns=True)
-    print(f'samples loaded: peak memory {peak_memory_gb():.2f} GB')
+    """(samples {channel: {region: {component: DataFrame}}}, ModelTable) of the tuning's channels, regions and runs;
+    prints the loading time (for the choice of toys per job)."""
+    t0 = time.time()
+    samples, model_table, _ = bio.load_tuning_samples(tuning, samples_dir, wc_dir)
+    print(f'samples loaded in {time.time() - t0:.0f} s; peak memory {peak_memory_gb():.2f} GB')
     return samples, model_table
 
 
 def toy_fitted(doc):
-    """The tuning's free parameters in the order of tuning_settings (nu_nonres added when it was free)."""
-    ts = bio.tuning_settings(doc)
-    par = doc['parameters']
-    fitted = list(ts['fitted'])
-    if 'nu_nonres' in par and not par['nu_nonres'].get('fixed', False):
-        fitted.insert(0, 'nu_nonres')
-    return fitted
+    """The tuning's free parameters (bbbar_io.tuning_free_parameters)."""
+    return bio.tuning_free_parameters(doc)
 
 
 def build_objective(samples, doc, W):
-    """The tuning's objective on samples {channel: {region: {component: DataFrame}}}, theta0 = the tuned values."""
-    ts = bio.tuning_settings(doc)
-    if ts['joint_channels'] is not True:
-        raise ValueError('toys are implemented for the joint e + mu tuning only')
-    missing = set(ts['channels']) - set(samples)
-    if missing:
-        raise ValueError(f'samples lack channels {sorted(missing)}')
-    edges = {ch: dict(ts['cr_edges'][ch]) for ch in ts['channels']}
-    obj = bio.build_cr_objective({ch: samples[ch] for ch in ts['channels']}, edges, ts['priors'], W,
-                                 regions=ts['regions'], fit_model=ts['fit_model'], alpha=ts['alpha'],
-                                 no_prior=ts['no_prior'], start_over=ts['tuned'])
-    names = set(bm.PARAMETERS) | {nm.name for nm in obj.norms}
-    fitted = toy_fitted(doc)
-    unknown = [n for n in fitted if n not in names]
-    if unknown:
-        raise ValueError(f'the tuning fitted parameters this objective does not have: {unknown}')
-    obj.fitted = fitted
-    return obj
+    """The tuning's objective at the tuned values (bbbar_io.tuning_objective)."""
+    return bio.tuning_objective(samples, doc, W)
 
 
 def run_job(samples, tuning, first, n, tag=None, out_dir=OUT_DIR, model_table=None, seed=SEED,
@@ -154,7 +125,9 @@ def run_job(samples, tuning, first, n, tag=None, out_dir=OUT_DIR, model_table=No
     obj = build_objective(samples, doc, W)
     print(f'toys {first}-{first + n - 1}: {len(obj.fitted)} fitted, '
           f'{sum(int(m.sum()) for m in obj.mask.values())} bins')
+    t0 = time.time()
     tab = bf.toys_at(obj, range(first, first + n), seed=seed, randomize_priors=randomize_priors, **fit_kw)
+    print(f'{n} toy fits in {time.time() - t0:.0f} s ({(time.time() - t0) / n:.0f} s per toy)')
     os.makedirs(out_dir, exist_ok=True)
     path = part_path(tag, first, n, out_dir)
     _atomic(path, lambda t: tab.to_csv(t, index=False))
