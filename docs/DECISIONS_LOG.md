@@ -2127,7 +2127,9 @@ of `pyhf_toys_wrapper` = the `__main__` values, so `b2luigi run pyhf_toys_wrappe
 the 500 jobs one after another). Review 2026-12-13 also fixed: relative `--samples-dir` / `--wc-dir` made absolute
 (the jobs start in `scripts/`); `--remerge` does nothing with `--dry-run` / `--show-output`; the merge JSON records
 whether the priors were drawn. Tests: `scripts/tests/test_bbbar_b2luigi.py` (stand-in bsub / bjobs that run b2luigi's job
-scripts here); the old script's dry run lists 500 jobs + merge, and a 4-toy local run through the new CLI was made.
+scripts here); the old script's dry run lists 500 jobs + merge, and a 2-toy run through the new CLI (`b2luigi run
+pyhf_toy_fitTask`, 2 part jobs + merge, locally) finished: 7 pull PDFs (the 7 floating norms) and the JSON, all
+under the ignored `Fit_toys/b2luigi_work/`.
 
 ### v1-toys: toys of the nominal tuning for V1 (DONE, user 2026-12-13)
 **Context.** User 2026-12-13: "go ahead with the toys". The existing `--toys` of script 5 throws toys at the start
