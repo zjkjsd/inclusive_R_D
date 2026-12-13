@@ -638,18 +638,47 @@ class ModelWeights:
             self._pd_frac[k] = np.bincount(i, weights=cnt, minlength=len(PD_BIN_PARAMS)) / cnt.sum()
         return self._pd_frac[k]
 
-    def pd_power_shape(self, pstar, k, lam):
-        """Unnormalized power-form factor p^k exp(-lam p) = exp(k ln p - lam p), p floored at PD_POWER_PMIN."""
-        x = np.maximum(np.asarray(pstar, dtype=float), PD_POWER_PMIN)
-        return np.exp(k * np.log(x) - lam * x)
+    @staticmethod
+    def _log_mean_exp(logv, cnt):
+        """log of the count-weighted mean of exp(logv) over the filled slots, the maximum taken out: finite for any
+        finite logv (slope-norm, 2026-12-13); 0 for an empty spectrum."""
+        cnt = np.asarray(cnt, dtype=float)
+        tot = cnt.sum()
+        if tot == 0:
+            return 0.0
+        ok = cnt > 0
+        v = np.asarray(logv, dtype=float)[ok]
+        m = v.max()
+        return float(m + np.log((cnt[ok] * np.exp(v - m)).sum() / tot))
 
-    def pd_power_norm(self, b_abs, cell, k, lam):
-        """<p^k exp(-lam p)> over the generated D+- spectrum of the cell (B4-pD-norm spectra)."""
+    def _pd_spectrum(self, b_abs, cell):
         if not self.pd_spectra:
             raise LookupError('bbbar_model_norms.json has no pd_counts: rerun scripts/mc_truth/model_norms.py on the '
                               'truth files with pCMS (2026-12-08)')
-        x, cnt = self.pd_spectra[(b_abs, cell)]
-        return float((cnt * self.pd_power_shape(x, k, lam)).sum() / cnt.sum())
+        return self.pd_spectra[(b_abs, cell)]
+
+    def pd_power_log_shape(self, pstar, k, lam):
+        """log of the power-form factor: k ln p - lam p, p floored at PD_POWER_PMIN."""
+        x = np.maximum(np.asarray(pstar, dtype=float), PD_POWER_PMIN)
+        return k * np.log(x) - lam * x
+
+    def pd_power_log_norm(self, b_abs, cell, k, lam):
+        """log <p^k exp(-lam p)> over the generated D+- spectrum of the cell (B4-pD-norm spectra), in log space."""
+        x, cnt = self._pd_spectrum(b_abs, cell)
+        return self._log_mean_exp(self.pd_power_log_shape(x, k, lam), cnt)
+
+    def pd_power_factor(self, pstar, b_abs, cell, k, lam):
+        """Normalized power-form factor p^k exp(-lam p) / <...>_cell, computed in log space (no inf / inf)."""
+        return np.exp(self.pd_power_log_shape(pstar, k, lam) - self.pd_power_log_norm(b_abs, cell, k, lam))
+
+    def pd_power_shape(self, pstar, k, lam):
+        """Unnormalized power-form factor p^k exp(-lam p) = exp(k ln p - lam p), p floored at PD_POWER_PMIN."""
+        return np.exp(self.pd_power_log_shape(pstar, k, lam))
+
+    def pd_power_norm(self, b_abs, cell, k, lam):
+        """<p^k exp(-lam p)> over the generated D+- spectrum of the cell (B4-pD-norm spectra)."""
+        with np.errstate(over='ignore'):
+            return float(np.exp(self.pd_power_log_norm(b_abs, cell, k, lam)))
 
     @staticmethod
     def pd_mx2(pstar):
@@ -658,19 +687,29 @@ class ModelWeights:
         x = np.asarray(pstar, dtype=float)
         return PD_MX_MB ** 2 + PD_MX_MD ** 2 - 2.0 * PD_MX_MB * np.sqrt(PD_MX_MD ** 2 + x * x)
 
+    def pd_mx_log_shape(self, pstar, kt, beta):
+        """log of the physics-form factor: kt ln p - beta (m_X^2 - m_X^2(p=0)), p floored at PD_POWER_PMIN."""
+        x = np.maximum(np.asarray(pstar, dtype=float), PD_POWER_PMIN)
+        return kt * np.log(x) - beta * (self.pd_mx2(x) - self.pd_mx2(0.0))
+
+    def pd_mx_log_norm(self, b_abs, cell, kt, beta):
+        """log <p^kt exp(-beta m_X^2)> over the generated D+- spectrum of the cell (B4-pD-norm spectra), in log space."""
+        x, cnt = self._pd_spectrum(b_abs, cell)
+        return self._log_mean_exp(self.pd_mx_log_shape(x, kt, beta), cnt)
+
+    def pd_mx_factor(self, pstar, b_abs, cell, kt, beta):
+        """Normalized physics-form factor p^kt exp(-beta m_X^2) / <...>_cell, computed in log space (no inf / inf)."""
+        return np.exp(self.pd_mx_log_shape(pstar, kt, beta) - self.pd_mx_log_norm(b_abs, cell, kt, beta))
+
     def pd_mx_shape(self, pstar, kt, beta):
         """Unnormalized physics-form factor p^kt exp(-beta m_X^2), written as exp(kt ln p - beta (m_X^2 - m_X^2(p=0)))
         (the constant cancels in the normalization and keeps the exponent small); p floored at PD_POWER_PMIN."""
-        x = np.maximum(np.asarray(pstar, dtype=float), PD_POWER_PMIN)
-        return np.exp(kt * np.log(x) - beta * (self.pd_mx2(x) - self.pd_mx2(0.0)))
+        return np.exp(self.pd_mx_log_shape(pstar, kt, beta))
 
     def pd_mx_norm(self, b_abs, cell, kt, beta):
         """<p^kt exp(-beta m_X^2)> over the generated D+- spectrum of the cell (B4-pD-norm spectra)."""
-        if not self.pd_spectra:
-            raise LookupError('bbbar_model_norms.json has no pd_counts: rerun scripts/mc_truth/model_norms.py on the '
-                              'truth files with pCMS (2026-12-08)')
-        x, cnt = self.pd_spectra[(b_abs, cell)]
-        return float((cnt * self.pd_mx_shape(x, kt, beta)).sum() / cnt.sum())
+        with np.errstate(over='ignore'):
+            return float(np.exp(self.pd_mx_log_norm(b_abs, cell, kt, beta)))
 
     def pd_shape(self, pstar, A, p0):
         """Unnormalized p*_D factor 1 - A exp(-p/p0) (NaN momenta: 1; side_weight then applies no factor at all)."""
@@ -763,13 +802,7 @@ class ModelWeights:
         over the filled slots only: finite for any finite a (slope-norm, 2026-12-13; before, exp(a n) overflowed
         for a > ~118 and an empty slot gave 0 x inf = NaN)."""
         cnt = self.n_counts[(b_abs, cell)]
-        tot = cnt.sum()
-        if tot == 0:
-            return 0.0
-        n = np.arange(len(cnt))[cnt > 0]
-        x = a * n
-        m = x.max()
-        return float(m + np.log((cnt[cnt > 0] * np.exp(x - m)).sum() / tot))
+        return self._log_mean_exp(a * np.arange(len(cnt)), cnt)
 
     def slope_norm(self, b_abs, cell, a):
         """<exp(a n)> of a PYTHIA cell at generator level (7-slot n, as in the ntuples); may be inf for huge a,
@@ -869,13 +902,12 @@ class ModelWeights:
                     k_, lam_ = p.get('pd_k', 0.0), p.get('pd_lam', 0.0)
                     if k_ != 0.0 or lam_ != 0.0:          # power form (a): p^k exp(-lam p) / <...>_cell
                         x = sa.pstar[s2]
-                        gpow = self.pd_power_shape(np.nan_to_num(x, nan=1.0), k_, lam_) / \
-                            self.pd_power_norm(bb, cell, k_, lam_)
+                        gpow = self.pd_power_factor(np.nan_to_num(x, nan=1.0), bb, cell, k_, lam_)
                         w[s2] *= np.where(np.isfinite(x), gpow, 1.0)
                     kt_, be_ = p.get('pd_kt', 0.0), p.get('pd_beta', 0.0)
                     if kt_ != 0.0 or be_ != 0.0:          # physics form: p^kt exp(-beta m_X^2) / <...>_cell
                         x = sa.pstar[s2]
-                        gmx = self.pd_mx_shape(np.nan_to_num(x, nan=1.0), kt_, be_) / self.pd_mx_norm(bb, cell, kt_, be_)
+                        gmx = self.pd_mx_factor(np.nan_to_num(x, nan=1.0), bb, cell, kt_, be_)
                         w[s2] *= np.where(np.isfinite(x), gmx, 1.0)
         w[m('sl_rsl', 'sl_tau_rsl')] *= p['r_SL']
         w[m('sl_broad', 'sl_tau_broad')] *= p['r_bg']

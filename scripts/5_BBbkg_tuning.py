@@ -539,9 +539,9 @@ def pd_factor_curve(W, form, values, x, cell=SHAPE_REF_CELL):
     if form in ('exp', 'exp-free'):
         return W.pd_shape(x, p['pd_A'], p['pd_p0']) / W.pd_norm(b, c, p['pd_A'], p['pd_p0'])
     if form == 'power':
-        return W.pd_power_shape(x, p['pd_k'], p['pd_lam']) / W.pd_power_norm(b, c, p['pd_k'], p['pd_lam'])
+        return W.pd_power_factor(x, b, c, p['pd_k'], p['pd_lam'])
     if form == 'mx':
-        return W.pd_mx_shape(x, p['pd_kt'], p['pd_beta']) / W.pd_mx_norm(b, c, p['pd_kt'], p['pd_beta'])
+        return W.pd_mx_factor(x, b, c, p['pd_kt'], p['pd_beta'])
     if form == 'bins':
         f = np.array([p[n] for n in bm.PD_BIN_PARAMS])
         i = np.clip(np.searchsorted(np.asarray(bm.PD_BIN_EDGES), x, side='right') - 1, 0, len(f) - 1)

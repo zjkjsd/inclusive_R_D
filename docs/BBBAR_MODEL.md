@@ -1042,7 +1042,8 @@ the toys (section 5.5).
   lighter X than PYTHIA (fast D enhanced); kt = β = 0: none; used with `--pd-form mx`, the default since 2026-12-10 (B4-mx-nominal); systematic bins − mx:
   `BBBAR_FIT.md`, 7.3. Coded as exp(kt ln p −
   β (m_X² − m_X²(0))): the constant cancels in the normalization. Since m_X² is linear in E_D, it is the power form
-  with E_D in place of p and a physical meaning for the sign.
+  with E_D in place of p and a physical meaning for the sign. Power and physics factors are evaluated as exp(log shape −
+  log⟨shape⟩) (`pd_power_factor`, `pd_mx_factor`; slope-norm, 2026-12-13): finite for any parameter values.
 - **Fit normalizations** (fakeD free per region and channel, continuum and fakeTracks with priors): `BBBAR_FIT.md`.
 
 ### 6.15 Sizes: first-order yield changes (M2, comb + hadB, % of each region's yield)

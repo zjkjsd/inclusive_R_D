@@ -375,7 +375,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | tuning-objective | toys, scans, 5b and the cut scan rebuild the tuning's objective at its start values (BB-lite Σw² frozen there), then move to the tuned point: deviance equal to the tuning's | FIXED 2026-12-13 (toys, scans); DONE 2026-12-13 (5b, cut scan) | user 2026-12-13 | 8 Tuning fit |
 | scans | `11_BBbkg_profile_scans.py`: profile scans of every free tuning parameter (±0.25 … ±3 HESSE), one b2luigi job per parameter and side; V2 verdict: no lower minimum, monotone, Δ = 1 crossing within 1 ± 0.2 of HESSE | IMPLEMENTED 2026-12-13; thresholds AGREED 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | CLEAN-2 | remove old scripts (12 in `Old_scripts/`, 3 in `Recon_scripts/Old_scripts/`, MVA comparison), old notebooks (`Old_tests/`, 1D SR), duplicate tuning runs and the cut-scan quick test (56 files); script 11 replaces nothing; borderline files listed for the user | DONE 2026-12-13; asked items KEPT (user 2026-12-13) | user 2026-12-13 | 9 Docs/layout |
-| slope-norm | PYTHIA slope normalization ⟨exp(a n)⟩ computed in log space: no NaN weights for a large slope `a` in toy or scan fits; same values otherwise | DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
+| slope-norm | PYTHIA slope ⟨exp(a n)⟩ and the p*_D power / mx forms normalized in log space: no NaN weights for extreme parameters in toy or scan fits; same values otherwise | DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2075,6 +2075,11 @@ US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 exp(a n − log norm). Same values for ordinary `a` (checked a = −3 … 2: equal to 2 × 10⁻¹⁶), finite for any finite
 `a`; `slope_norm` kept (exp of the log; inf instead of NaN for huge `a`). No rerun needed: outputs of fits that
 never reached such an `a` are unchanged.
+**Same issue in the p*_D forms** (found by rerunning the toy test with the warning as an error): the power form
+p^k exp(−λp) and the physics form p^kt exp(−β m_X²) divided exp(…) by its cell average, inf / inf = NaN for extreme
+parameters (`bbbar_model.py`, side weights). Same fix: `pd_power_factor`, `pd_mx_factor` = exp(log shape − log
+norm) with the shared `_log_mean_exp`; script 5's shape plot uses them too. Checked against the old formulas: equal
+to 7 × 10⁻¹⁶. The exp form 1 − A exp(−p/p0) cannot overflow (exponent ≤ 0) and is unchanged.
 
 ### CLEAN-2: remove old scripts, notebooks and duplicate outputs (DONE; asked items kept, user 2026-12-13)
 **Context.** User 2026-12-13: "Please also remove old, no longer needed files and scripts. Does the new script 11
