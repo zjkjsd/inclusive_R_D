@@ -471,7 +471,7 @@ class Objective:
             # g = gamma - 1 is the small root of g^2 + g (1 + nu d2) + (nu - n) d2 = 0 (the profiled
             # Barlow-Beeston-lite factor), mu - n = (nu - n) + g nu, and the Poisson part
             # 2 (mu - n + n ln(n / mu)) = 2 n (x - ln(1 + x)) with x = (mu - n) / n (2 mu for n = 0).
-            with np.errstate(over='ignore', under='ignore'):
+            with np.errstate(all='ignore'):              # nu^2 can over/underflow: checked just below
                 d2 = np.maximum(extra, 0.0) / nu ** 2                       # >= 0 (rounding can give -0)
             if not np.isfinite(d2).all():                # nu ~ 1e-150 at extreme parameters: as a non-finite nu
                 out[t.name] = np.inf
