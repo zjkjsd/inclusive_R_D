@@ -376,6 +376,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | scans | `11_BBbkg_profile_scans.py`: profile scans of every free tuning parameter (±0.25 … ±3 HESSE), one b2luigi job per parameter and side; V2 verdict: no lower minimum, monotone, Δ = 1 crossing within 1 ± 0.2 of HESSE | IMPLEMENTED 2026-12-13; thresholds AGREED 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | CLEAN-2 | remove old scripts (12 in `Old_scripts/`, 3 in `Recon_scripts/Old_scripts/`, MVA comparison), old notebooks (`Old_tests/`, 1D SR), duplicate tuning runs and the cut-scan quick test (56 files); script 11 replaces nothing; borderline files listed for the user | DONE 2026-12-13; asked items KEPT (user 2026-12-13) | user 2026-12-13 | 9 Docs/layout |
 | slope-norm | PYTHIA slope ⟨exp(a n)⟩ and the p*_D power / mx forms normalized in log space: no NaN weights for extreme parameters in toy or scan fits, same values otherwise; deviance inf for non-finite predictions | DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
+| rerun-1214 | reruns of 5b, 7, 8, 9 (07b119f) checked: changes as expected (σ up 1-4 %, pd_kt +13 %), 5b validation now passes (SR miss ≤ 0.97 %), cutscan-run conclusion holds | checked 2026-12-14 | analyst 2026-12-14 | 8 Tuning fit |
+| toy-mem | the toy probe was killed at 4 GB (1 LSF slot) while loading samples; rerun with `--job-slots 4` (also for the scans) | FOUND 2026-12-14 | analyst 2026-12-14 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2065,6 +2067,35 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### toy-mem: the toy probe exceeds 4 GB with one slot (FOUND 2026-12-14, analyst)
+The first probe (`10b --toys 2 --per-job 2 --tag memtest --batch`, LSF job 71180877, queue l) was killed by LSF at
+its memory limit (TERM_MEMLIMIT; 1 slot: rusage mem = 4000 MB, cgroup limit 4 GiB; Max Memory 4096 MB) after 71 s,
+while loading the second of the four sample sets (e WC-comb, after e CC-comb with 841 381 candidates): the toy code
+never ran. Next: the probe with `--job-slots 4`, which prints the peak memory; the profile scans (11) load the same
+samples plus the CR data and take the same option.
+
+### rerun-1214: reruns of 5b, 7, 8, 9 after tuning-objective and slope-norm (checked 2026-12-14; analyst commit 07b119f)
+**Checked** against the previous outputs (07b119f~1), every number verified twice. The diff mixes three code changes:
+tuning-objective (5b, 9), the 5b-relin-run prior recentring of the validation refits (4e31285; the previous 5b output
+predates it) and template-binning (4e31285; the previous 7 output predates it); slope-norm changes no value at the
+tuned point (8: 8 values differ by 1-2 ulp, ≤ 3.4 × 10⁻¹⁶ relative; 5b and 7 nominals identical).
+**5b.** Tuned point, SR binning and SR nominal yields identical; 20 kept c eigen-NPs at 97.49 % (was 97.48 %). The
+propagated parameter σ rise 0.1-4.6 % (21 of 24), pd_kt +13.4 % (0.0817 → 0.0926: Σw² now frozen where the mx
+factor is 1), eps and pd_beta −2 %; ratio to HESSE 0.73-1.15 (pd_kt 1.11, N1 1.08; eps 1.15 and k_etapipi 0.73 as
+before). SR σ_c (comb + hadB, % of the yield, win e / μ): 1.152 / 1.643 → 1.165 / 1.661; parameter block 1.037 /
+1.130 → 1.075 / 1.170. **Validation now passes:** reference shift 1.52 → 3 × 10⁻¹¹ (target < 10⁻⁴), SR miss 5.8 /
+7.0 / 3.4 % → 0.97 / 0.88 / 0.34 % (V1: ≤ 5 %); the 5b-relin-run validation item is closed (cause: the recentred
+prior).
+**7.** Parameter block of the templates equals 5b's (win e / μ 1.075 / 1.169 % vs 1.075 / 1.170 %), c block 1.094 /
+1.598 vs 1.096 / 1.600 %; the template yields equal the 5b NP-file nominal (the 5b `_yields.csv` is up to 0.47 %
+lower: it masks SR bins with < 10 expected events); the p*_D form NP on hadB stays the largest single BBbar NP
+(−4.48 / −3.72 %). Individual eigen-NPs rotate or flip sign between runs (40 rows): compare only block sums.
+**8.** Unchanged (only the date; rounding at 10⁻¹⁶).
+**9.** Yields identical; σ_par +2.8 to +4.1 %, σ_c +0.1 to +1.7 %, σ_tot +1.7 to +3.6 % relative; reference cut
+1.663 → 1.698 %. cutscan-run still holds: no sig_prob window lowers σ_tot; comb 0.5 → 0.3 gains 0.057 points (was
+0.052); keep lgb_comb, no sig_prob cut. (Correction to cutscan-run: its σ_c range was 1.236-1.388 %, not 1.24-1.32 %.)
+**To watch:** pd_kt's propagated σ is now 11 % above HESSE; compare with the profile scan and the toys.
 
 ### slope-norm: the PYTHIA slope normalization in log space (DONE, user 2026-12-13)
 **Found** in the toy tests: `RuntimeWarning: invalid value encountered in multiply` at `bbbar_model.slope_norm`
