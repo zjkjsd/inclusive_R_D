@@ -58,6 +58,9 @@ class PrepareSamplesTask(b2luigi.Task):
         if os.path.basename(self.cache) != os.path.basename(bio.samples_cache_path('', self.tuning, fp)):
             raise SystemExit(f'the inputs changed since the command was started (fingerprint now {fp}): run the '
                              'command again')
+        if os.path.exists(self.cache):    # another command's prepare job (toys and scans together) finished first
+            print(f'samples cache already written by another job: {self.cache}')
+            return
         loaded = None
         if self.samples_pickle:
             with open(self.samples_pickle, 'rb') as f:

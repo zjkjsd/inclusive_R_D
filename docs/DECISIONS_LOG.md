@@ -2079,15 +2079,23 @@ CR data) as script 5 does, slims them to the model's columns and pickles them to
 one LSF job with `--prepare-slots` (default 4 = 16 GB) and prints the loading time, the file size and its peak memory.
 (2) Every toy part (10b) and scan side (11) requires it and reads the pickle; these jobs keep `--job-slots` (default
 1). Toys and scans of the same tuning share one cache. (3) The fingerprint (16 hex digits of a sha256) covers the
-tuning JSON, the loading code (`utilities.py`, `bbbar_io.py`, `bbbar_model.py`, `bbbar_settings.json`), the sample
-directories and the name, size and modification time of every input ntuple: any change gives a new file name, so a
-stale cache is never read; each job checks the fingerprint again and stops with a message if it differs. Old cache
-files are not deleted automatically (delete `b2luigi_work/cache/` by hand). `--no-cache` restores the old path (each
+tuning JSON, the loading code (`utilities.py`, `bbbar_io.py`, `bbbar_model.py`, `bbbar_settings.json`, `pdg_match.py`,
+`decay_table.py`), the sample directories, and the name, size and modification time of every input ntuple and of the
+other files the loading reads (the LightGBM model, the MC16 PID tables, `csv_output/b_mode_pdg_table.csv`, the decay
+file and evt.pdl; the review added these and the last two code files): a change of any of them gives a new file name,
+so a stale cache is not read (an input outside this list would not be noticed); each job checks the fingerprint again
+and stops with a message if it differs. Old cache files are not deleted automatically (delete `b2luigi_work/cache/` by
+hand). The cache is written under a temporary name unique per host and process and renamed; a failed write removes
+it. Toys and scans started together for a new tuning each submit a prepare job (the second one skips the loading if
+the first finished before it starts; otherwise both load, same content). `--no-cache` restores the old path (each
 job loads the ntuples). (4) `bbbar_io.load_region` / `samples_of` gained `open_sample`: the tuning loaders no longer
 build the open BCS sample, which they never used (same results, less memory in scripts 5, 5b, 9, 10, 11 too).
 **Checks.** `test_bbbar_b2luigi.py` (stand-in LSF): one prepare job with its own slots, the light jobs with theirs, a
 rerun submits nothing, `--remerge` reuses the cache; new `test_samples_cache`: round trip of the samples, the
-fingerprint changes when an ntuple is touched or added or the tuning changes, a wrong fingerprint is refused.
+fingerprint changes when an ntuple is touched or added, the tuning or the BDT model file changes, a wrong
+fingerprint is refused, a failed write leaves no file, `utilities.py` still uses the hashed BDT and PID paths. An
+independent review (2026-12-14, verified) found the missing inputs, the temporary name (only the process id) and the
+leftover temporary file on a failed write; all three fixed.
 **Next (analyst).** The probe with the cache; its two logs give the prepare job's peak memory and the light job's.
 
 ### toy-mem: the toy probe exceeds 4 GB with one slot (FOUND 2026-12-14, analyst)

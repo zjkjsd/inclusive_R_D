@@ -282,6 +282,33 @@ def test_samples_cache():
             assert 'other inputs' in str(e)
         else:
             raise AssertionError('a cache of other inputs was read')
+        # the non-ntuple inputs (review 2026-12-14): utilities.py still uses the hashed paths, the PDG table and the
+        # decay file are in the list, and a changed BDT model gives another fingerprint
+        util_src = open(os.path.join(bio.TOOLS_DIR, 'utilities.py')).read()
+        assert bio.SAMPLES_CACHE_LGBM in util_src
+        assert bio.SAMPLES_CACHE_PID_DIR.replace('MC16', '{MC}') in util_src
+        aux = bio.samples_aux_files()
+        assert all(os.path.basename(f) in ' '.join(aux) for f in
+                   ('b_mode_pdg_table.csv', 'DECAY_BELLE2_rel08.DEC', 'evt_rel08.pdl')), aux
+        lgbm, keep = os.path.join(d, 'lgbm.txt'), bio.SAMPLES_CACHE_LGBM
+        try:
+            bio.SAMPLES_CACHE_LGBM = lgbm
+            open(lgbm, 'w').write('model 1')
+            fp5 = bio.samples_fingerprint(tuning, sd, wc)
+            assert fp5 != fp4
+            os.utime(lgbm, ns=(0, 10 ** 9))
+            assert bio.samples_fingerprint(tuning, sd, wc) != fp5
+        finally:
+            bio.SAMPLES_CACHE_LGBM = keep
+        # a failed write leaves neither a cache nor a temporary file
+        bad = os.path.join(d, 'work2', 'cache', 'samples_tc_x.pkl')
+        try:
+            bio.write_samples_cache(bad, tuning, sd, wc, 'x', loaded=(lambda: 0, mt, data))
+        except Exception:
+            pass
+        else:
+            raise AssertionError('an unpicklable sample was written')
+        assert os.listdir(os.path.dirname(bad)) == []
 
 
 def main():

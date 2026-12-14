@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 import pickle
+import socket
 import sys
 import time
 
@@ -517,7 +518,13 @@ def load_tuning_samples(tuning, samples_dir, wc_dir, with_data=False):
 SAMPLES_CACHE_VERSION = 1
 TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
 # the code that loads, selects and classifies the samples: a change of any of them makes a new cache
-SAMPLES_CACHE_CODE = ('utilities.py', 'bbbar_io.py', 'bbbar_model.py', 'bbbar_settings.json')
+SAMPLES_CACHE_CODE = ('utilities.py', 'bbbar_io.py', 'bbbar_model.py', 'bbbar_settings.json', 'pdg_match.py',
+                      'decay_table.py')
+# files the loading reads besides the ntuples (the paths as utilities.py, pdg_match.py and decay_table.py use them;
+# test_samples_cache checks that utilities.py still names these): the LightGBM model of apply_mva_bcs, the PID tables
+# of apply_pid_corrections, the PDG table and the decay file of the ModelTable
+SAMPLES_CACHE_LGBM = '/home/belle/zhangboy/inclusive_R_D/BDTs/LightGBM/lgbm_multiclass_v3.txt'
+SAMPLES_CACHE_PID_DIR = '/home/belle/zhangboy/inclusive_R_D/MC16_sys_tables/MC16_pid_tables'
 
 
 def sample_input_files(tuning, samples_dir, wc_dir, with_data=True):
@@ -532,14 +539,23 @@ def sample_input_files(tuning, samples_dir, wc_dir, with_data=True):
     return files
 
 
+def samples_aux_files():
+    """The non-ntuple files the loading reads (see SAMPLES_CACHE_LGBM); missing ones count as 'missing'."""
+    import decay_table as dt
+    import pdg_match as pm
+    return ([SAMPLES_CACHE_LGBM, pm.DEFAULT_TABLE_CSV, dt.DEFAULT_DEC, dt.DEFAULT_PDL]
+            + sorted(glob.glob(os.path.join(SAMPLES_CACHE_PID_DIR, '*.csv'))))
+
+
 def samples_fingerprint(tuning, samples_dir, wc_dir, with_data=True):
     """16 hex digits that change with the tuning JSON's content, the loading code (SAMPLES_CACHE_CODE), the sample
-    folders, and the name, size and modification time of every input ntuple."""
+    folders, and the name, size and modification time of every input ntuple and of samples_aux_files() (the BDT,
+    the PID tables, the PDG table and the decay file)."""
     h = hashlib.sha256(f'v{SAMPLES_CACHE_VERSION}|data={bool(with_data)}|{samples_dir}|{wc_dir}'.encode())
     for p in [tuning] + [os.path.join(TOOLS_DIR, c) for c in SAMPLES_CACHE_CODE]:
         h.update(os.path.basename(p).encode())
         h.update(open(p, 'rb').read() if os.path.exists(p) else b'missing')
-    for f in sample_input_files(tuning, samples_dir, wc_dir, with_data):
+    for f in sample_input_files(tuning, samples_dir, wc_dir, with_data) + samples_aux_files():
         try:
             st = os.stat(f)
             h.update(f'{f}|{st.st_size}|{st.st_mtime_ns}'.encode())
@@ -566,11 +582,17 @@ def write_samples_cache(path, tuning, samples_dir, wc_dir, fingerprint, loaded=N
                 date=datetime.datetime.now().isoformat(timespec='seconds'), load_seconds=round(time.time() - t0, 1),
                 written_by='scripts/tools/bbbar_io.py (write_samples_cache)')
     os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
-    tmp = f'{path}.tmp{os.getpid()}'
-    with open(tmp, 'wb') as f:
-        pickle.dump(dict(meta=meta, samples=samples, model_table=model_table, data=data), f,
-                    protocol=pickle.HIGHEST_PROTOCOL)
-    os.replace(tmp, path)
+    # unique per host and process: two prepare jobs (e.g. toys and scans started together) never share a temporary
+    # file; the same inputs give the same content, the last rename wins
+    tmp = f'{path}.tmp.{socket.gethostname()}.{os.getpid()}'
+    try:
+        with open(tmp, 'wb') as f:
+            pickle.dump(dict(meta=meta, samples=samples, model_table=model_table, data=data), f,
+                        protocol=pickle.HIGHEST_PROTOCOL)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):      # a failed write leaves no partial file behind
+            os.remove(tmp)
     return meta
 
 
