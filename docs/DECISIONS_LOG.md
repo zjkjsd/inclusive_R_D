@@ -2095,7 +2095,9 @@ rerun submits nothing, `--remerge` reuses the cache; new `test_samples_cache`: r
 fingerprint changes when an ntuple is touched or added, the tuning or the BDT model file changes, a wrong
 fingerprint is refused, a failed write leaves no file, `utilities.py` still uses the hashed BDT and PID paths. An
 independent review (2026-12-14, verified) found the missing inputs, the temporary name (only the process id) and the
-leftover temporary file on a failed write; all three fixed.
+leftover temporary file on a failed write; all three fixed. Test runs 2026-12-14: `test_bbbar_b2luigi.py` 3 passed (after a fix
+of its stand-in `bsub`: a half-written exit code was read as a failed job, which intermittently skipped the merge;
+the drivers were not affected); `test_bbbar_tuning.py` + `test_bbbar_diagnostics.py` 49 passed.
 **Next (analyst).** The probe with the cache; its two logs give the prepare job's peak memory and the light job's.
 
 ### toy-mem: the toy probe exceeds 4 GB with one slot (FOUND 2026-12-14, analyst)
