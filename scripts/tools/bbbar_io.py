@@ -14,10 +14,14 @@ Decisions: M6.3 (2026-12-04): one joint e + mu fit with shared physics parameter
 CC-comb + WC-comb (option CC-comb alone), fit model kinematic-2d (options missm2-roe-2d and, for studies only,
 kinematic-2d-plus-roe); addendum of 2026-12-03 (binning, MC statistics, normalizations).
 """
+import datetime
 import glob
+import hashlib
 import json
 import os
+import pickle
 import sys
+import time
 
 import numpy as np
 import pandas as pd
@@ -103,10 +107,11 @@ def region_cut(region, util, settings=None):
     return util.lgb_tight if region in ('SR', 'WC-tight') else comb_cut(util, settings)
 
 
-def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False):
+def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False, open_sample=True):
     """(selected, open) candidates of one region, run and channel, as the plotting notebooks select them: the
     region's cut -> BCS, and BCS without a BDT cut (the reference sample of the automatic binning). MC gets the PID
-    corrections (every region, user 2026-12-03) and BASE_COL = PID weight x MC_SCALE; data (None, None) in the SR."""
+    corrections (every region, user 2026-12-03) and BASE_COL = PID weight x MC_SCALE; data (None, None) in the SR.
+    open_sample=False: the open candidates are not built (None; samples-cache, 2026-12-14: memory)."""
     bdt_file = os.path.join(samples_dir, f'4S_{run}_deimos_BDT_{ch}_3.root')
     if region == 'CC-comb' and custom_comb_cut(util):
         # a cut other than lgb_comb (chosen at B7, bbbar_settings.json): the BDT ntuple's *_comb trees are
@@ -134,7 +139,8 @@ def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False):
     else:
         raise ValueError(region)
     sel = util.apply_mva_bcs(df, util.training_variables, region_cut(region, util), library=lib, **kw)
-    opn = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library=None)
+    opn = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library=None) if open_sample else None
+    del df
     if not data:                                               # the open sample stays unweighted (binning only)
         # nominal weight only (2026-12-08): the 100 default toys were never used and only cost time; n_variations=1,
         # not 0 (0 fails in sysvar, analyst run 2026-12-06); the nominal weight does not depend on the toys
@@ -161,19 +167,21 @@ def slim(samples):
 
 
 def samples_of(region, ch, runs, samples_dir, wc_dir, util, uproot, model, data_binning=True, with_data=False,
-               slim_columns=False):
+               slim_columns=False, open_sample=True):
     """Classified MC samples {component: DataFrame} of a region (every component classified with both sides), the
     open reference candidates (MC and, outside the SR and with data_binning, data) for the binning, and with
     with_data the selected data candidates of the region (None in the SR). slim_columns: keep only the columns the
-    tuning reads (5_BBbkg_tuning.py; S1, 2026-12-08)."""
+    tuning reads (5_BBbkg_tuning.py; S1, 2026-12-08). open_sample=False: no open candidates (None returned)."""
     mc, opn, dat = [], [], []
     for run in runs:
-        s, o = load_region(region, run, ch, samples_dir, wc_dir, util, uproot)
+        s, o = load_region(region, run, ch, samples_dir, wc_dir, util, uproot, open_sample=open_sample)
         mc.append(s)
-        opn.append(_cols(o))
+        if open_sample:
+            opn.append(_cols(o))
         if region != 'SR' and (data_binning or with_data):
-            sd, od = load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=True)
-            if data_binning:
+            sd, od = load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=True,
+                                 open_sample=open_sample and data_binning)
+            if data_binning and open_sample:
                 opn.append(_cols(od))
             dat.append(_cols(sd))
     df = pd.concat(mc, ignore_index=True)
@@ -183,7 +191,7 @@ def samples_of(region, ch, runs, samples_dir, wc_dir, util, uproot, model, data_
     if slim_columns:
         samples = slim(samples)
     data = pd.concat(dat, ignore_index=True) if dat else None
-    return samples, pd.concat(opn, ignore_index=True), data
+    return samples, (pd.concat(opn, ignore_index=True) if opn else None), data
 
 
 def normalize_cut(cut):
@@ -494,7 +502,88 @@ def load_tuning_samples(tuning, samples_dir, wc_dir, with_data=False):
         for r in ts['regions']:
             print(f'channel {ch}: loading {r}' + (' (MC and data)' if with_data else ''))
             samples[ch][r], _, d = samples_of(r, ch, ts['runs'], samples_dir, wc_dir, util, uproot, model_table,
-                                              data_binning=False, with_data=with_data, slim_columns=True)
+                                              data_binning=False, with_data=with_data, slim_columns=True,
+                                              open_sample=False)
             if with_data:
                 data[ch][r] = d
     return samples, model_table, data
+
+
+# ------------------------------------------------------------------------------------------------
+# samples cache of the batch drivers (samples-cache, user 2026-12-14): one job loads and slims the tuning's samples,
+# the toy and scan jobs read the file (memory: the raw WC trees and the BDT evaluation need > 4 GB, the slim samples
+# far less; time: the loading is done once)
+# ------------------------------------------------------------------------------------------------
+SAMPLES_CACHE_VERSION = 1
+TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
+# the code that loads, selects and classifies the samples: a change of any of them makes a new cache
+SAMPLES_CACHE_CODE = ('utilities.py', 'bbbar_io.py', 'bbbar_model.py', 'bbbar_settings.json')
+
+
+def sample_input_files(tuning, samples_dir, wc_dir, with_data=True):
+    """The ntuples load_tuning_samples reads for a tuning (some may not exist: then they are not read either)."""
+    cfg = (json.load(open(tuning)) if isinstance(tuning, str) else tuning)['config']
+    files = []
+    for run in cfg.get('runs') or []:
+        files += [os.path.join(samples_dir, f'4S_{run}_deimos_BDT_{ch}_3.root') for ch in cfg['channels']]
+        files += sorted(glob.glob(os.path.join(wc_dir.format(run=run), '*.root')))
+        if with_data:
+            files.append(os.path.join(samples_dir, 'Data', f'4S_{run}_deimos_1.root'))
+    return files
+
+
+def samples_fingerprint(tuning, samples_dir, wc_dir, with_data=True):
+    """16 hex digits that change with the tuning JSON's content, the loading code (SAMPLES_CACHE_CODE), the sample
+    folders, and the name, size and modification time of every input ntuple."""
+    h = hashlib.sha256(f'v{SAMPLES_CACHE_VERSION}|data={bool(with_data)}|{samples_dir}|{wc_dir}'.encode())
+    for p in [tuning] + [os.path.join(TOOLS_DIR, c) for c in SAMPLES_CACHE_CODE]:
+        h.update(os.path.basename(p).encode())
+        h.update(open(p, 'rb').read() if os.path.exists(p) else b'missing')
+    for f in sample_input_files(tuning, samples_dir, wc_dir, with_data):
+        try:
+            st = os.stat(f)
+            h.update(f'{f}|{st.st_size}|{st.st_mtime_ns}'.encode())
+        except FileNotFoundError:
+            h.update(f'{f}|missing'.encode())
+    return h.hexdigest()[:16]
+
+
+def samples_cache_path(work_dir, tuning, fingerprint):
+    """work_dir/cache/samples_<tuning tag>_<fingerprint>.pkl (git-ignored with work_dir)."""
+    tag = os.path.basename(tuning).replace('bbbar_tuning_', '').rsplit('.json', 1)[0]
+    return os.path.join(work_dir, 'cache', f'samples_{tag}_{fingerprint}.pkl')
+
+
+def write_samples_cache(path, tuning, samples_dir, wc_dir, fingerprint, loaded=None):
+    """Load (or take `loaded` = (samples, ModelTable, data)) and pickle {meta, samples, model_table, data} to path
+    (written to a temporary file, then renamed: a half-written cache is never read). Returns the meta."""
+    t0 = time.time()
+    if loaded is None:
+        loaded = load_tuning_samples(tuning, samples_dir, wc_dir, with_data=True)
+    samples, model_table, data = loaded
+    meta = dict(version=SAMPLES_CACHE_VERSION, fingerprint=fingerprint, tuning=os.path.abspath(tuning),
+                samples_dir=samples_dir, wc_dir=wc_dir, with_data=data is not None,
+                date=datetime.datetime.now().isoformat(timespec='seconds'), load_seconds=round(time.time() - t0, 1),
+                written_by='scripts/tools/bbbar_io.py (write_samples_cache)')
+    os.makedirs(os.path.dirname(path) or '.', exist_ok=True)
+    tmp = f'{path}.tmp{os.getpid()}'
+    with open(tmp, 'wb') as f:
+        pickle.dump(dict(meta=meta, samples=samples, model_table=model_table, data=data), f,
+                    protocol=pickle.HIGHEST_PROTOCOL)
+    os.replace(tmp, path)
+    return meta
+
+
+def read_samples_cache(path, fingerprint=None):
+    """(samples, ModelTable, data) from a samples cache; with `fingerprint`, refuses a cache made from other inputs."""
+    with open(path, 'rb') as f:
+        c = pickle.load(f)
+    meta = c.get('meta', {})
+    if meta.get('version') != SAMPLES_CACHE_VERSION:
+        raise SystemExit(f'{path}: samples cache version {meta.get("version")}, expected {SAMPLES_CACHE_VERSION}: '
+                         'delete it and run the command again')
+    if fingerprint is not None and meta.get('fingerprint') != fingerprint:
+        raise SystemExit(f'{path}: made from other inputs (fingerprint {meta.get("fingerprint")}, now {fingerprint}: '
+                         'the tuning, the loading code or the ntuples changed since): run the command again, '
+                         'it prepares a new cache')
+    return c['samples'], c['model_table'], c['data']

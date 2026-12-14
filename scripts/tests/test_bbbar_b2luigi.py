@@ -6,7 +6,9 @@ with stand-in bsub / bjobs commands that run b2luigi's job scripts on this machi
 toys as 10_BBbkg_toys.run_job; the bsub options (queue, slots, name); a rerun submits nothing; --remerge with a deleted
 job file resubmits only that job; b2luigi's own files stay under the work folder; the merge uses exactly the
 jobs' files. 11: two jobs (one parameter, both sides) through the same stand-in LSF, the points equal
-bbbar_scans.scan_side run here, the merge files and verdict. Skipped without b2luigi (>= 1.3.0) or bash.
+bbbar_scans.scan_side run here, the merge files and verdict. Both drivers first run one job that writes the samples
+cache (samples-cache, 2026-12-14; its own slots), which the other jobs read; test_samples_cache checks the cache and
+its fingerprint. Skipped without b2luigi (>= 1.3.0) or bash.
 
     python3 scripts/tests/test_bbbar_b2luigi.py
 """
@@ -77,14 +79,16 @@ def _run(d, *extra, script=WRAPPER, args=('--toys', '5', '--per-job', '2'), pick
     cmd = [sys.executable, '-W', 'ignore', script, '--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), *args,
            '--samples-pickle', os.path.join(d, pickle_name), '--out-dir', os.path.join(d, 'out'),
            '--plot-dir', os.path.join(d, 'plots'), '--work-dir', os.path.join(d, 'work'), '--queue', 's',
-           '--job-slots', '2', '--batch', *extra]
+           '--job-slots', '2', '--prepare-slots', '3', '--batch', *extra]
     r = subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=5400)
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
     return r.stdout + r.stderr
 
 
-def _jobs(d):
-    return sorted(glob.glob(os.path.join(d, 'lsf', 'job*.cmd')))
+def _jobs(d, prepare=False):
+    """The bsub records of the work jobs (prepare=False) or of the samples-cache jobs (prepare=True)."""
+    return sorted(j for j in glob.glob(os.path.join(d, 'lsf', 'job*.cmd'))
+                  if ('PrepareSamplesTask' in open(j).read()) == prepare)
 
 
 def _setup(d, s, doc, mt, data=None):
@@ -130,6 +134,10 @@ def test_v1_toys_b2luigi():
             c = open(j).read()
             assert '-q s' in c and '-n 2' in c and '-J toys_ty' in c, c
             assert '-oo ' + os.path.join(d, 'work', 'ty', 'logs') in c, c
+        prep = _jobs(d, prepare=True)                                     # one loading job, its own slots
+        assert len(prep) == 1 and '-n 3' in open(prep[0]).read(), prep
+        caches = glob.glob(os.path.join(d, 'work', 'cache', 'samples_ty_*.pkl'))
+        assert len(caches) == 1 and not glob.glob(os.path.join(d, 'work', 'cache', '*.tmp*')), caches
         assert set(os.listdir(d)) - before == {'lsf', 'plots', 'work'}, set(os.listdir(d)) - before
         out = sorted(os.listdir(os.path.join(d, 'out')))
         assert out == ['bbbar_toys_ty.json', 'bbbar_toys_ty_0000-0000.csv', 'bbbar_toys_ty_0000-0001.csv',
@@ -147,14 +155,14 @@ def test_v1_toys_b2luigi():
         for c in [c for c in ref.columns if c.startswith('value_') or c == 'deviance']:
             for k in ref.index:
                 assert abs(got.loc[k, c] - ref.loc[k, c]) < 1e-6 * max(1.0, abs(ref.loc[k, c])), (k, c)
-        # a rerun submits nothing
+        # a rerun submits nothing (the cache is present)
         _run(d)
-        assert len(_jobs(d)) == 3
+        assert len(_jobs(d)) == 3 and len(_jobs(d, prepare=True)) == 1
         # a lost job file and --remerge: only that job runs again, then the merge
         os.remove(os.path.join(d, 'out', 'bbbar_toys_ty_0002-0003.csv'))
         mtime = os.path.getmtime(os.path.join(d, 'out', 'bbbar_toys_ty_0000-0001.csv'))
         log = _run(d, '--remerge')
-        assert len(_jobs(d)) == 4 and '--remerge: removed' in log
+        assert len(_jobs(d)) == 4 and len(_jobs(d, prepare=True)) == 1 and '--remerge: removed' in log
         assert os.path.exists(os.path.join(d, 'out', 'bbbar_toys_ty_0002-0003.csv'))
         assert os.path.getmtime(os.path.join(d, 'out', 'bbbar_toys_ty_0000-0001.csv')) == mtime
         assert os.path.exists(os.path.join(d, 'out', 'bbbar_toys_ty.json'))
@@ -184,6 +192,7 @@ def test_profile_scans_b2luigi():
         jobs = _jobs(d)
         tag = 'ty_theta_k' + hashlib.sha1(repr([0.5, 1.0]).encode()).hexdigest()[:6]     # one parameter, own points
         assert len(jobs) == 2 and all(f'-J scan_{tag}' in open(j).read() for j in jobs), jobs
+        assert len(_jobs(d, prepare=True)) == 1                           # the cache, with the CR data
         base = os.path.join(d, 'out', f'bbbar_scan_{tag}')
         meta = json.load(open(base + '.json'))
         assert meta['reference_matches_tuning'] and meta['n_points'] == 4, meta
@@ -205,23 +214,78 @@ def test_profile_scans_b2luigi():
         # the job files stay in the work folder
         assert not [f for f in os.listdir(os.path.join(d, 'out')) if f.startswith(f'bbbar_scan_{tag}_theta')]
         _run(d, script=SCANS, args=args)
-        assert len(_jobs(d)) == 2
+        assert len(_jobs(d)) == 2 and len(_jobs(d, prepare=True)) == 1
         # what a job receives parses back to the same scan (default points as plain numbers, the same tag)
         import importlib.util
         spec = importlib.util.spec_from_file_location('s11', SCANS)
         s11 = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(s11)
-        for extra in ([], ['--params', 'theta', 's_gap'], ['--sigmas', '1', '0.5']):
+        for extra in ([], ['--params', 'theta', 's_gap'], ['--sigmas', '1', '0.5'], ['--no-cache']):
             a1, _ = s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), *extra])
             fw = s11.forwarded(a1)
             assert not [x for x in fw if 'np.' in x], fw
             a2, rest = s11.parse(fw + ['--batch-runner', '--task-id', 'X'])
-            assert (a2.tag, a2.params, a2.sigmas) == (a1.tag, a1.params, a1.sigmas) and '--batch-runner' in rest
+            assert (a2.tag, a2.params, a2.sigmas, a2.cache) == (a1.tag, a1.params, a1.sigmas, a1.cache) and \
+                '--batch-runner' in rest
+            assert (a1.cache == '') == ('--no-cache' in extra), a1.cache
         assert s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--params', 'theta', 's_gap'])[0].tag != \
             s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--params', 'theta', 'k_d1'])[0].tag
 
 
+def test_samples_cache():
+    """bbbar_io samples cache (samples-cache, 2026-12-14): round trip, fingerprint of the tuning, the loading code's
+    files and the ntuples (name, size, time), refusal of a cache made from other inputs."""
+    s = T._samples(n_comb=300, n_hadb=100)
+    data = T._data(s)
+    mt = T.tf.ctx()['mt']
+    with tempfile.TemporaryDirectory() as d:
+        doc = dict(config=dict(fit_model='kinematic-3d', regions=list(bio.CR_REGIONS), channels=['e'],
+                               runs=['run1']), binning={}, parameters={})
+        tuning = os.path.join(d, 'bbbar_tuning_tc.json')
+        json.dump(doc, open(tuning, 'w'))
+        sd, wc = os.path.join(d, 'S'), os.path.join(d, 'W_{run}')
+        os.makedirs(os.path.join(sd, 'Data'))
+        os.makedirs(wc.format(run='run1'))
+        nt = os.path.join(wc.format(run='run1'), 'a.root')
+        open(nt, 'w').write('x')
+        files = bio.sample_input_files(tuning, sd, wc)
+        assert files == [os.path.join(sd, '4S_run1_deimos_BDT_e_3.root'), nt,
+                         os.path.join(sd, 'Data', '4S_run1_deimos_1.root')], files
+        fp = bio.samples_fingerprint(tuning, sd, wc)
+        assert len(fp) == 16 and fp == bio.samples_fingerprint(tuning, sd, wc)
+        path = bio.samples_cache_path(os.path.join(d, 'work'), tuning, fp)
+        assert path == os.path.join(d, 'work', 'cache', f'samples_tc_{fp}.pkl')
+        meta = bio.write_samples_cache(path, tuning, sd, wc, fp, loaded=(s, mt, data))
+        assert meta['fingerprint'] == fp and meta['with_data'] and os.listdir(os.path.dirname(path)) == \
+            [os.path.basename(path)]
+        s2, mt2, data2 = bio.read_samples_cache(path, fp)
+        for ch in s:
+            for r in s[ch]:
+                for c, df in s[ch][r].items():
+                    if df is not None:
+                        assert s2[ch][r][c].equals(df), (ch, r, c)
+        assert set(data2) == set(data) and type(mt2) is type(mt)
+        # a touched ntuple, another ntuple, a changed tuning: another fingerprint; the old cache is refused
+        st = os.stat(nt)
+        os.utime(nt, ns=(st.st_atime_ns, st.st_mtime_ns + 10 ** 9))
+        fp2 = bio.samples_fingerprint(tuning, sd, wc)
+        assert fp2 != fp
+        open(os.path.join(wc.format(run='run1'), 'b.root'), 'w').write('y')
+        fp3 = bio.samples_fingerprint(tuning, sd, wc)
+        doc['config']['runs'] = ['run1', 'run2']
+        json.dump(doc, open(tuning, 'w'))
+        fp4 = bio.samples_fingerprint(tuning, sd, wc)
+        assert len({fp, fp2, fp3, fp4}) == 4
+        try:
+            bio.read_samples_cache(path, fp4)
+        except SystemExit as e:
+            assert 'other inputs' in str(e)
+        else:
+            raise AssertionError('a cache of other inputs was read')
+
+
 def main():
+    test_samples_cache()
     test_v1_toys_b2luigi()
     test_profile_scans_b2luigi()
     print('test_bbbar_b2luigi.py: passed')

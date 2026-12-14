@@ -378,6 +378,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | slope-norm | PYTHIA slope ⟨exp(a n)⟩ and the p*_D power / mx forms normalized in log space: no NaN weights for extreme parameters in toy or scan fits, same values otherwise; deviance inf for non-finite predictions | DONE 2026-12-13 | user 2026-12-13 | 8 Tuning fit |
 | rerun-1214 | reruns of 5b, 7, 8, 9 (07b119f) checked: changes as expected (σ up 1-4 %, pd_kt +13 %), 5b validation now passes (SR miss ≤ 0.97 %), cutscan-run conclusion holds | checked 2026-12-14 | analyst 2026-12-14 | 8 Tuning fit |
 | toy-mem | the toy probe was killed at 4 GB (1 LSF slot) while loading samples; rerun with `--job-slots 4` (also for the scans) | FOUND 2026-12-14 | analyst 2026-12-14 | 8 Tuning fit |
+| samples-cache | 10b and 11 load the samples once in a prepare job (4 slots) and pickle them to `b2luigi_work/cache/`; the toy and scan jobs read the pickle with 1 slot; the open BCS sample is no longer built where unused | IMPLEMENTED 2026-12-14 (probe to run) | user 2026-12-14 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2067,6 +2068,27 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### samples-cache: load the samples once for the toy and scan jobs (IMPLEMENTED 2026-12-14, user)
+**Question (user 2026-12-14).** Instead of 16 GB (4 slots) for every toy job: can the memory be reduced? **Options
+given:** (a) 4 slots for every job; (b) slim the loading only; (c) prepare once: one job loads the samples, the light
+jobs read a small file. **Decision (user 2026-12-14: "yes, implement the prepare-once cache for toys and scans").**
+**What changed.** (1) New `scripts/tools/bbbar_b2luigi.py`: `PrepareSamplesTask` loads the tuning's samples (and the
+CR data) as script 5 does, slims them to the model's columns and pickles them to
+`b2luigi_work/cache/samples_<tuning tag>_<fingerprint>.pkl` (written to a temporary file, then renamed). It runs as
+one LSF job with `--prepare-slots` (default 4 = 16 GB) and prints the loading time, the file size and its peak memory.
+(2) Every toy part (10b) and scan side (11) requires it and reads the pickle; these jobs keep `--job-slots` (default
+1). Toys and scans of the same tuning share one cache. (3) The fingerprint (16 hex digits of a sha256) covers the
+tuning JSON, the loading code (`utilities.py`, `bbbar_io.py`, `bbbar_model.py`, `bbbar_settings.json`), the sample
+directories and the name, size and modification time of every input ntuple: any change gives a new file name, so a
+stale cache is never read; each job checks the fingerprint again and stops with a message if it differs. Old cache
+files are not deleted automatically (delete `b2luigi_work/cache/` by hand). `--no-cache` restores the old path (each
+job loads the ntuples). (4) `bbbar_io.load_region` / `samples_of` gained `open_sample`: the tuning loaders no longer
+build the open BCS sample, which they never used (same results, less memory in scripts 5, 5b, 9, 10, 11 too).
+**Checks.** `test_bbbar_b2luigi.py` (stand-in LSF): one prepare job with its own slots, the light jobs with theirs, a
+rerun submits nothing, `--remerge` reuses the cache; new `test_samples_cache`: round trip of the samples, the
+fingerprint changes when an ntuple is touched or added or the tuning changes, a wrong fingerprint is refused.
+**Next (analyst).** The probe with the cache; its two logs give the prepare job's peak memory and the light job's.
 
 ### toy-mem: the toy probe exceeds 4 GB with one slot (FOUND 2026-12-14, analyst)
 The first probe (`10b --toys 2 --per-job 2 --tag memtest --batch`, LSF job 71180877, queue l) was killed by LSF at

@@ -13,9 +13,11 @@ read). From the repository top directory:
     python3 scripts/11_BBbkg_profile_scans.py --tuning ... --params theta s_gap k_d1 --batch
 
 Without --batch the jobs run on this machine (--workers at a time, default 1). Rerunning the same command submits
-only the jobs whose file is missing; --remerge merges again. Memory and time: every job loads the samples and the CR
-data once and makes up to 12 fits; --job-slots raises the memory (bsub -n); each job prints its loading time, fit
-time per point and peak memory.
+only the jobs whose file is missing; --remerge merges again. Memory and time (samples-cache, 2026-12-14): one job
+(--prepare-slots, default 4 = 16 GB on KEKCC) loads the samples and the CR data once into
+b2luigi_work/cache/samples_<tuning tag>_<fingerprint>.pkl, shared with the toys (10b); the scan jobs read it
+(--job-slots, default 1) and make up to 12 fits each; each job prints its loading time, fit time per point and
+peak memory. --no-cache: every job loads the ntuples itself. Details: scripts/tools/bbbar_b2luigi.py.
 
 Outputs (commit these): BBbkg_weights/bbbar_scan_<tag>_points.csv (every point: parameter, side, k, x, deviance,
 Delta, valid, the other parameters' values), _summary.csv (per parameter: tuned, HESSE, profile sigma below and above
@@ -41,6 +43,7 @@ import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
+import bbbar_b2luigi as bbl       # noqa: E402
 import bbbar_io as bio            # noqa: E402
 import bbbar_model as bm          # noqa: E402
 import bbbar_scans as bsc         # noqa: E402
@@ -168,13 +171,24 @@ class ScanSideTask(b2luigi.Task):
     wc_dir = b2luigi.Parameter(default=WC_DIR, significant=False)
     samples_pickle = b2luigi.Parameter(default='', significant=False)   # tests only
     sigmas = b2luigi.ListParameter(default=list(bsc.SCAN_SIGMAS), hashed=True)
+    cache = b2luigi.Parameter(default='', significant=False)   # the samples cache ('' = load the ntuples here)
+
+    def requires(self):
+        if self.cache:
+            yield bbl.PrepareSamplesTask(tuning=self.tuning, cache=self.cache, samples_dir=self.samples_dir,
+                                         wc_dir=self.wc_dir, samples_pickle=self.samples_pickle)
 
     def output(self):
         return b2luigi.LocalTarget(part_path(self.work, self.tag, self.parameter, self.side, tuple(self.sigmas)))
 
     def run(self):
         t0 = time.time()
-        samples, model_table, data = load_inputs(self.tuning, self.samples_dir, self.wc_dir, self.samples_pickle)
+        if self.cache:
+            samples, model_table, data = bbl.read_cache(self.cache, self.tuning, self.samples_dir, self.wc_dir)
+            if data is None:
+                raise SystemExit(f'{self.cache} holds no CR data')
+        else:
+            samples, model_table, data = load_inputs(self.tuning, self.samples_dir, self.wc_dir, self.samples_pickle)
         print(f'inputs loaded in {time.time() - t0:.0f} s; peak memory {peak_memory_gb():.2f} GB')
         run_side(json.load(open(self.tuning)), samples, model_table, data, self.parameter, self.side,
                  self.output().path, tuple(self.sigmas))
@@ -193,13 +207,14 @@ class ScanMergeTask(b2luigi.Task):
     wc_dir = b2luigi.Parameter(default=WC_DIR, significant=False)
     samples_pickle = b2luigi.Parameter(default='', significant=False)
     sigmas = b2luigi.ListParameter(default=list(bsc.SCAN_SIGMAS), hashed=True)
+    cache = b2luigi.Parameter(default='', significant=False)
 
     def requires(self):
         for name in self.parameters:
             for side in bsc.SIDES:
                 yield ScanSideTask(tuning=self.tuning, tag=self.tag, parameter=name, side=side, work=self.work,
                                    samples_dir=self.samples_dir, wc_dir=self.wc_dir,
-                                   samples_pickle=self.samples_pickle, sigmas=self.sigmas)
+                                   samples_pickle=self.samples_pickle, sigmas=self.sigmas, cache=self.cache)
 
     def output(self):
         return b2luigi.LocalTarget(merge_paths(self.tag, self.out_dir, self.plot_dir)['json'])
@@ -225,7 +240,13 @@ def parse(argv=None):
                          'its own tag suffix _k<hash>)')
     ap.add_argument('--work-dir', default=WORK_DIR, help="b2luigi's logs, task files and the job files")
     ap.add_argument('--queue', default='l', help='LSF queue (default l)')
-    ap.add_argument('--job-slots', type=int, default=1, help='LSF slots per job, i.e. memory on KEKCC (default 1)')
+    ap.add_argument('--job-slots', type=int, default=1, help='LSF slots per scan job, i.e. memory on KEKCC (default 1)')
+    ap.add_argument('--prepare-slots', type=int, default=bbl.DEFAULT_PREPARE_SLOTS,
+                    help=f'LSF slots of the one job that prepares the samples cache (default {bbl.DEFAULT_PREPARE_SLOTS})')
+    ap.add_argument('--no-cache', action='store_true',
+                    help='no samples cache: every scan job loads the ntuples itself (needs about as many slots as '
+                         '--prepare-slots)')
+    ap.add_argument('--cache', default=None, help=argparse.SUPPRESS)   # set by the submitting command for the jobs
     ap.add_argument('--workers', type=int, default=None, help='jobs at a time (default: all with --batch, 1 without)')
     ap.add_argument('--remerge', action='store_true', help='delete the merge JSON first, so the merge runs again')
     args, rest = ap.parse_known_args(argv)
@@ -249,6 +270,10 @@ def parse(argv=None):
         sub = '' if len(args.params) == len(free) else \
             (f'_{_safe(args.params[0])}' if len(args.params) == 1 else f'_{len(args.params)}par{short_hash(args.params)}')
         args.tag = tag_of(args.tuning) + sub + (f'_k{short_hash(args.sigmas)}' if custom else '')
+    if args.no_cache:
+        args.cache = ''
+    elif not args.cache:                       # the submitting command; the jobs get it with --cache
+        args.cache = bbl.cache_for(args)
     return args, rest
 
 
@@ -258,6 +283,7 @@ def forwarded(args):
     if args.samples_pickle:
         out += ['--samples-pickle', args.samples_pickle]
     out += ['--sigmas', *(repr(float(k)) for k in args.sigmas)]
+    out += ['--no-cache'] if args.no_cache else ['--cache', args.cache, '--prepare-slots', str(args.prepare_slots)]
     return out
 
 
@@ -271,6 +297,7 @@ def configure(args):
     b2luigi.set_setting('batch_system', 'lsf')
     b2luigi.set_setting('queue', args.queue)
     b2luigi.set_setting('job_slots', args.job_slots)
+    bbl.PrepareSamplesTask.job_slots = args.prepare_slots      # the one loading job (samples-cache)
     b2luigi.set_setting('job_name', f'scan_{args.tag}'[:60])
     b2luigi.set_setting('task_cmd_additional_args', forwarded(args))
     return work
@@ -298,6 +325,9 @@ def main(argv=None):
         n_jobs = 2 * len(args.params)
         print(f'scans {args.tag}: {len(args.params)} parameters, {n_jobs} jobs (queue {args.queue}, {args.job_slots} '
               f'slot(s)); b2luigi files and job files in {work}')
+        if args.cache:
+            print(f'samples cache {args.cache}: ' + ('present' if os.path.exists(args.cache) else
+                  f'prepared first by one job with {args.prepare_slots} slot(s)'))
         workers = args.workers or (n_jobs if '--batch' in rest else 1)
     else:
         workers = 1
@@ -305,7 +335,8 @@ def main(argv=None):
         sys.argv = [sys.argv[0]] + list(argv)
     b2luigi.process(ScanMergeTask(tuning=args.tuning, tag=args.tag, parameters=list(args.params), work=work,
                                   out_dir=args.out_dir, plot_dir=args.plot_dir, samples_dir=args.samples_dir,
-                                  wc_dir=args.wc_dir, samples_pickle=args.samples_pickle, sigmas=list(args.sigmas)),
+                                  wc_dir=args.wc_dir, samples_pickle=args.samples_pickle, sigmas=list(args.sigmas),
+                                  cache=args.cache),
                     workers=workers, ignore_additional_command_line_args=True)
 
 

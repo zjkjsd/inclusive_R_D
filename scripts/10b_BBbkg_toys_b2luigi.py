@@ -4,8 +4,9 @@ same output files and the same toys as running 10_BBbkg_toys.py by hand; toy k a
 
 Run by the analyst (Belle II rule: MC is not passed to agents). From the repository top directory:
 
-    # 1. probe: one job of two toys under its own tag; the job's log (b2luigi_work/memtest/logs/.../stdout) ends
-    #    with "timing: loading L s, f s per toy -> --per-job n ..." and its peak memory; LSF adds "Max Memory"
+    # 1. probe: the samples-cache job, then one job of two toys under its own tag; the toy job's log
+    #    (b2luigi_work/memtest/logs/.../stdout) ends with "timing: loading L s, f s per toy -> --per-job n ..." and
+    #    its peak memory; LSF adds "Max Memory" (the cache job's log the same for the loading)
     python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json \
         --toys 2 --per-job 2 --tag memtest --batch
     # 2. check what would run, then submit (8 jobs of 25 toys, then the merge on this machine)
@@ -22,9 +23,16 @@ Keep the submitting shell open (or run it in screen / tmux): it watches the jobs
 run the same command again: finished jobs are skipped (their CSV exists) and only the missing ones are submitted.
 Without --batch the jobs run on this machine (--workers at a time, default 1: each job loads the samples).
 
-Memory: every job loads the samples of the tuning (independent of --per-job). b2luigi's only LSF memory control is
-the number of job slots (bsub -n; on KEKCC more slots give a job more memory): --job-slots, default 1. Raise it if the
-probe's Max Memory is close to the per-slot limit of the queue (bqueues -l <queue> shows the queue's limits).
+Samples cache and memory (samples-cache, 2026-12-14): one job (PrepareSamplesTask, --prepare-slots, default 4 =
+16 GB on KEKCC) loads, selects, classifies and slims the tuning's samples and the CR data once and pickles them to
+b2luigi_work/cache/samples_<tuning tag>_<fingerprint>.pkl; the toy jobs read that file (--job-slots, default 1).
+Reading the raw WC trees and evaluating the BDT needs more than 4 GB (toy-mem: one slot was killed at 4 GB), the
+slim samples far less. The fingerprint covers the tuning JSON, the loading code and the ntuples (name, size,
+time): after a change the next command prepares a new cache, and a job refuses a cache made from other inputs.
+Toys and the profile scans (11) of the same tuning share the cache. Old caches are not removed: delete
+b2luigi_work/cache/ when they are no longer needed. --no-cache: every job loads the ntuples itself (then give
+--job-slots as many slots as the loading needs). b2luigi's only LSF memory control is the number of job slots
+(bsub -n; on KEKCC more slots give a job more memory); bqueues -l <queue> shows the queue's limits.
 
 Files:
   - results (the ones to commit), at fixed names: the job tables BBbkg_weights/bbbar_toys_<tag>_<first>-<last>.csv,
@@ -56,6 +64,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _spec = importlib.util.spec_from_file_location('bbbar_toys_script', os.path.join(ROOT, 'scripts', '10_BBbkg_toys.py'))
 s10 = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(s10)
+import bbbar_b2luigi as bbl          # noqa: E402  (scripts/tools is on the path through 10_BBbkg_toys)
 
 WORK_DIR = os.path.join(ROOT, 'b2luigi_work')
 SAMPLES_DIR = '/home/belle/zhangboy/inclusive_R_D/Samples'
@@ -73,15 +82,24 @@ class ToyPartTask(b2luigi.Task):
     samples_dir = b2luigi.Parameter(default=SAMPLES_DIR, significant=False)
     wc_dir = b2luigi.Parameter(default=WC_DIR, significant=False)
     samples_pickle = b2luigi.Parameter(default='', significant=False)   # tests only: pickled (samples, model table)
+    cache = b2luigi.Parameter(default='', significant=False)   # the samples cache ('' = load the ntuples here)
+
+    def requires(self):
+        if self.cache:
+            yield bbl.PrepareSamplesTask(tuning=self.tuning, cache=self.cache, samples_dir=self.samples_dir,
+                                         wc_dir=self.wc_dir, samples_pickle=self.samples_pickle)
 
     def output(self):
         return b2luigi.LocalTarget(s10.part_path(self.tag, self.first, self.n, self.out_dir))
 
     def run(self):
         t0 = time.time()
-        if self.samples_pickle:
+        if self.cache:
+            samples, model_table, data = bbl.read_cache(self.cache, self.tuning, self.samples_dir, self.wc_dir)
+            del data                                       # the toys draw their own data
+        elif self.samples_pickle:
             with open(self.samples_pickle, 'rb') as f:
-                samples, model_table = pickle.load(f)
+                samples, model_table = pickle.load(f)[:2]
         else:
             samples, model_table = s10.load_samples(self.tuning, self.samples_dir, self.wc_dir)
         t1 = time.time()
@@ -103,12 +121,13 @@ class ToyMergeTask(b2luigi.Task):
     samples_dir = b2luigi.Parameter(default=SAMPLES_DIR, significant=False)
     wc_dir = b2luigi.Parameter(default=WC_DIR, significant=False)
     samples_pickle = b2luigi.Parameter(default='', significant=False)
+    cache = b2luigi.Parameter(default='', significant=False)
 
     def requires(self):
         for first in range(0, self.toys, self.per_job):
             yield ToyPartTask(tuning=self.tuning, tag=self.tag, first=first, n=min(self.per_job, self.toys - first),
                               prior_draw=self.prior_draw, out_dir=self.out_dir, samples_dir=self.samples_dir,
-                              wc_dir=self.wc_dir, samples_pickle=self.samples_pickle)
+                              wc_dir=self.wc_dir, samples_pickle=self.samples_pickle, cache=self.cache)
 
     def output(self):
         return b2luigi.LocalTarget(s10.merge_paths(self.tag, self.out_dir, self.plot_dir)['json'])
@@ -142,7 +161,13 @@ def parse(argv=None):
     ap.add_argument('--samples-pickle', default='', help=argparse.SUPPRESS)    # tests only
     ap.add_argument('--work-dir', default=WORK_DIR, help="b2luigi's logs and task files (default b2luigi_work/)")
     ap.add_argument('--queue', default='l', help='LSF queue (default l)')
-    ap.add_argument('--job-slots', type=int, default=1, help='LSF slots per job, i.e. memory on KEKCC (default 1)')
+    ap.add_argument('--job-slots', type=int, default=1, help='LSF slots per toy job, i.e. memory on KEKCC (default 1)')
+    ap.add_argument('--prepare-slots', type=int, default=bbl.DEFAULT_PREPARE_SLOTS,
+                    help=f'LSF slots of the one job that prepares the samples cache (default {bbl.DEFAULT_PREPARE_SLOTS})')
+    ap.add_argument('--no-cache', action='store_true',
+                    help='no samples cache: every toy job loads the ntuples itself (needs about as many slots as '
+                         '--prepare-slots)')
+    ap.add_argument('--cache', default=None, help=argparse.SUPPRESS)   # set by the submitting command for the jobs
     ap.add_argument('--workers', type=int, default=None,
                     help='jobs at a time (default: all jobs with --batch, 1 without)')
     ap.add_argument('--remerge', action='store_true', help='delete the merge JSON first, so the merge runs again')
@@ -153,6 +178,10 @@ def parse(argv=None):
         if getattr(args, k):
             setattr(args, k, os.path.abspath(getattr(args, k)))
     args.tag = args.tag or s10.default_tag(args.tuning, not args.no_prior_draw)
+    if args.no_cache:
+        args.cache = ''
+    elif not args.cache:                       # the submitting command; the jobs get it with --cache
+        args.cache = bbl.cache_for(args)
     return args, rest
 
 
@@ -165,6 +194,7 @@ def forwarded(args):
         out.append('--no-prior-draw')
     if args.samples_pickle:
         out += ['--samples-pickle', args.samples_pickle]
+    out += ['--no-cache'] if args.no_cache else ['--cache', args.cache, '--prepare-slots', str(args.prepare_slots)]
     return out
 
 
@@ -179,6 +209,7 @@ def configure(args):
     b2luigi.set_setting('batch_system', 'lsf')
     b2luigi.set_setting('queue', args.queue)
     b2luigi.set_setting('job_slots', args.job_slots)
+    bbl.PrepareSamplesTask.job_slots = args.prepare_slots      # the one loading job (samples-cache)
     b2luigi.set_setting('job_name', f'toys_{args.tag}'[:60])
     b2luigi.set_setting('task_cmd_additional_args', forwarded(args))
 
@@ -186,7 +217,8 @@ def configure(args):
 def root_task(args):
     return ToyMergeTask(tuning=args.tuning, tag=args.tag, toys=args.toys, per_job=args.per_job,
                         prior_draw=not args.no_prior_draw, out_dir=args.out_dir, plot_dir=args.plot_dir,
-                        samples_dir=args.samples_dir, wc_dir=args.wc_dir, samples_pickle=args.samples_pickle)
+                        samples_dir=args.samples_dir, wc_dir=args.wc_dir, samples_pickle=args.samples_pickle,
+                        cache=args.cache)
 
 
 def main(argv=None):
@@ -203,6 +235,9 @@ def main(argv=None):
         n_jobs = -(-args.toys // args.per_job)
         print(f'toys {args.tag}: {args.toys} toys in {n_jobs} jobs of up to {args.per_job}; queue {args.queue}, '
               f'{args.job_slots} slot(s) per job; b2luigi files in {os.path.join(args.work_dir, args.tag)}')
+        if args.cache:
+            print(f'samples cache {args.cache}: ' + ('present' if os.path.exists(args.cache) else
+                  f'prepared first by one job with {args.prepare_slots} slot(s)'))
         workers = args.workers or (n_jobs if '--batch' in rest else 1)
     else:
         workers = 1
