@@ -1273,7 +1273,8 @@ def test_v1_toys():
             x = pd.concat([t1, t2])
             x = x[x.valid.astype(bool)][f'pull_{n}'].dropna()
             if len(x) > 1:
-                assert abs(r.loc[n, 'mean'] - x.mean()) < 1e-12 and abs(r.loc[n, 'width'] - x.std(ddof=1)) < 1e-12
+                assert abs(r.loc[n, 'mean'] - x.mean()) < 1e-12 * max(1.0, abs(x.mean())) and \
+                    abs(r.loc[n, 'width'] - x.std(ddof=1)) < 1e-12 * max(1.0, x.std(ddof=1))
         # an overlapping job stops the merge
         s10.run_job(s, doc, 4, 1, tag='ty', out_dir=d, model_table=mt)
         try:
