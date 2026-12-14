@@ -1,6 +1,6 @@
 {
  "written_by": "scripts/8_BBbkg_wc_tight_check.py",
- "date": "2026-12-12",
+ "date": "2026-12-14",
  "tuning": "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_mx.json",
  "blind": true,
  "region": "WC-tight",
