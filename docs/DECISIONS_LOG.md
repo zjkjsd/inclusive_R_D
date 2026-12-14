@@ -2095,6 +2095,11 @@ number of bins (185 → 190, 173 → 176). Plain Poisson toys give about 0.8 of 
 free parameter in one synthetic toy fit. Its prior tilt is 0, and 0 × inf gave a NaN prior, so the fit saw NaN instead
 of being pushed back (the deviance part was already guarded, slope-norm). `Objective.prior` now skips parameters
 with zero tilt and returns inf for a non-finite value. Finite values are unchanged.
+**Review and tests (2026-12-14).** Independent review: no statistical defect; two small items fixed (the per-job
+hint names the 200 toys of V1; the toys-per-job row marked superseded). `test_v1_toys` with the RuntimeWarnings of
+bbbar_fit and bbbar_model as errors: passed; `test_bbbar_b2luigi.py`: 3 passed. In the synthetic test, one valid toy
+fit gave a pull of 2 × 10⁵ (a HESSE error near 0). One such toy breaks a parameter's pull mean and width: watch for it
+in the real toys.
 **per-job-hint (user 2026-12-14: "the per-job fix").** With the samples cache a toy job reads its samples in about 1 s,
 so the toys-per-job rule n = loading / fit (2026-12-13) gave --per-job 1. The job now prints the n for jobs of about
 2 h (`TARGET_JOB_HOURS`) and the number of jobs for 200 toys. At 663 s per toy: --per-job 11, 19 jobs.
