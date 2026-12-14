@@ -19,7 +19,10 @@ Per toy (bbbar_fit.toys_at): the objective of the tuning (bbbar_io.tuning_settin
 runs, control-region edges, continuum priors, no_prior; the tuning's free parameters, nu_nonres included) with the
 start at the tuned values; data = Poisson(nu(tuned)); the prior measurements drawn around the tuned values (each
 prior's curvature; parameters on a hard bound such as nu_nonres at its limit are not drawn); fitted with
-bbbar_fit.minuit_fit as the data. The MC templates are not fluctuated (Barlow-Beeston-lite stays as in the fit).
+bbbar_fit.minuit_fit as the data. Template fluctuation (toy-fluct, user 2026-12-14): before the Poisson draw each
+bin's prediction is shifted by a Gaussian with the fit's extra variance (MC statistics sum w^2 and the continuum
+shape terms delta, as in the Barlow-Beeston-lite deviance), so the toys scatter as the fit assumes the data do;
+the toys before 2026-12-14 drew Poisson(nu(tuned)) only and gave too low a deviance reference.
 
 Outputs (each file is written under a temporary name and renamed when complete, so a killed job leaves no partial
 file): job: BBbkg_weights/bbbar_toys_<tag>_<first>-<last>.csv (one row per toy: valid, deviance, per-term data
@@ -256,10 +259,13 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
     _atomic(paths['deviance'], lambda t: dev.to_csv(t, index=False))
     missing = sorted(set(range(int(tab.toy.max()) + 1)) - set(tab.toy.astype(int)))
     meta = dict(written_by=written_by, date=datetime.date.today().isoformat(),
-                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys',
+                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct',
                 fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'), seed=SEED,
                 job_files=[os.path.basename(f) for f in files], missing_indices=missing[:50],
-                point='tuned values', priors='measurements drawn around the tuned values' if randomize_priors
+                point='tuned values',
+                templates='fluctuated: Gaussian of the fit extra variance (MC sum w^2 + continuum shape) per bin, '
+                          'then Poisson (toy-fluct, 2026-12-14)',
+                priors='measurements drawn around the tuned values' if randomize_priors
                 else 'measurements fixed at the tuned values (--no-prior-draw)', **verdict)
     if plots:
         os.makedirs(plot_dir, exist_ok=True)

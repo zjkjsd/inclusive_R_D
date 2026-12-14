@@ -152,6 +152,9 @@ def test_v1_toys_b2luigi():
         assert meta['job_files'] == ['bbbar_toys_ty_0000-0001.csv', 'bbbar_toys_ty_0002-0003.csv',
                                      'bbbar_toys_ty_0004-0004.csv'] and meta['n_toys'] == 5, meta
         assert meta['written_by'].startswith('scripts/10b_BBbkg_toys_b2luigi.py')
+        logs = glob.glob(os.path.join(d, 'work', 'ty', 'logs', '**', 'ToyPartTask', 'stdout'), recursive=True)
+        assert len(logs) == 3 and all('gives jobs of about' in open(f).read() and 'jobs for 200 toys' in open(f).read()
+                                      for f in logs), logs                # per-job-hint (2026-12-14)
         # same toys as run_job in this process
         ref = s10.run_job(s, doc, 0, 5, tag='ref', out_dir=os.path.join(d, 'ref'), model_table=mt)
         got = pd.concat([pd.read_csv(os.path.join(d, 'out', f)) for f in meta['job_files']]).set_index('toy')

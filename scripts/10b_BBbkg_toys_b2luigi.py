@@ -5,34 +5,35 @@ same output files and the same toys as running 10_BBbkg_toys.py by hand; toy k a
 Run by the analyst (Belle II rule: MC is not passed to agents). From the repository top directory:
 
     # 1. probe: the samples-cache job, then one job of two toys under its own tag; the toy job's log
-    #    (b2luigi_work/memtest/logs/.../stdout) ends with "timing: loading L s, f s per toy -> --per-job n ..." and
+    #    (b2luigi_work/memtest/logs/.../stdout) ends with "timing: reading L s, f s per toy -> --per-job n ..." and
     #    its peak memory; LSF adds "Max Memory" (the cache job's log the same for the loading)
     python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json \
         --toys 2 --per-job 2 --tag memtest --batch
-    # 2. check what would run, then submit (8 jobs of 25 toys, then the merge on this machine)
+    # 2. check what would run, then submit (jobs of --per-job toys, then the merge on this machine)
     python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json --dry-run
     python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json --batch
 
-Toys per job (--per-job, default 25 until the probe has run): a job lasts loading + n x fit. n = loading / fit
-(printed by the probe) makes the two equal: every job then takes about twice the loading time and the farm spends
-at most twice the pure fitting time. Smaller n finishes sooner when enough slots are free but repeats the loading
-(and its memory) more often; larger n wastes less but each job runs longer (keep it well inside the queue's run
-limit, bqueues -l <queue>). The toys do not depend on n.
+Toys per job (--per-job, default 25): a job lasts reading + n x fit. With the samples cache the reading takes about
+a second (probe 2026-12-14: 0.6 s; 663 s per toy), so the old rule n = loading / fit no longer applies; the probe
+prints the n that gives jobs of about 2 hours (TARGET_JOB_HOURS; per-job-hint, 2026-12-14). Smaller n finishes sooner
+when enough slots are free; larger n gives fewer, longer jobs (keep them well inside the queue's run limit,
+bqueues -l <queue>). The toys do not depend on n.
 
 Keep the submitting shell open (or run it in screen / tmux): it watches the jobs and starts the merge. If jobs died,
 run the same command again: finished jobs are skipped (their CSV exists) and only the missing ones are submitted.
 Without --batch the jobs run on this machine (--workers at a time, default 1: each job loads the samples).
 
-Samples cache and memory (samples-cache, 2026-12-14): one job (PrepareSamplesTask, --prepare-slots, default 4 =
-16 GB on KEKCC) loads, selects, classifies and slims the tuning's samples and the CR data once and pickles them to
-b2luigi_work/cache/samples_<tuning tag>_<fingerprint>.pkl; the toy jobs read that file (--job-slots, default 1).
-Reading the raw WC trees and evaluating the BDT needs more than 4 GB (toy-mem: one slot was killed at 4 GB), the
-slim samples far less. The fingerprint covers the tuning JSON, the loading code and the ntuples (name, size,
-time): after a change the next command prepares a new cache, and a job refuses a cache made from other inputs.
-Toys and the profile scans (11) of the same tuning share the cache. Old caches are not removed: delete
-b2luigi_work/cache/ when they are no longer needed. --no-cache: every job loads the ntuples itself (then give
---job-slots as many slots as the loading needs). b2luigi's only LSF memory control is the number of job slots
-(bsub -n; on KEKCC more slots give a job more memory); bqueues -l <queue> shows the queue's limits.
+Samples cache and memory (samples-cache, 2026-12-14): one job (PrepareSamplesTask, --prepare-slots, default 8 = 32
+GB on KEKCC; the loading peaked at 19.4 GB in the probe of 2026-12-14) loads, selects, classifies and slims the
+tuning's samples and the CR data once and pickles them to b2luigi_work/cache/samples_<tuning tag>_<fingerprint>.pkl;
+the toy jobs read that file (--job-slots, default 1). Reading the raw WC trees and evaluating the BDT needs more
+than 4 GB (toy-mem: one slot was killed at 4 GB), the slim samples far less. The fingerprint covers the tuning JSON,
+the loading code and the ntuples (name, size, time): after a change the next command prepares a new cache, and a job
+refuses a cache made from other inputs. Toys and the profile scans (11) of the same tuning share the cache. Old
+caches are not removed: delete b2luigi_work/cache/ when they are no longer needed. --no-cache: every job loads the
+ntuples itself (then give --job-slots as many slots as the loading needs). b2luigi's only LSF memory control is the
+number of job slots (bsub -n; on KEKCC more slots give a job more memory); bqueues -l <queue> shows the queue's
+limits.
 
 Files:
   - results (the ones to commit), at fixed names: the job tables BBbkg_weights/bbbar_toys_<tag>_<first>-<last>.csv,
@@ -105,7 +106,7 @@ class ToyPartTask(b2luigi.Task):
         t1 = time.time()
         s10.run_job(samples, self.tuning, self.first, self.n, tag=self.tag, out_dir=self.out_dir,
                     model_table=model_table, randomize_priors=self.prior_draw)
-        print(timing_advice(t1 - t0, (time.time() - t1) / self.n))
+        print(timing_advice(t1 - t0, (time.time() - t1) / self.n, toys=200))
 
 
 class ToyMergeTask(b2luigi.Task):
@@ -139,12 +140,16 @@ class ToyMergeTask(b2luigi.Task):
                   written_by='scripts/10b_BBbkg_toys_b2luigi.py (10_BBbkg_toys.merge)')
 
 
-def timing_advice(load_s, fit_s):
-    """Toys per job such that the job spends about as long fitting as loading (each job then costs at most twice
-    its fitting time, and a job lasts about twice the loading time)."""
-    n = max(1, int(round(load_s / fit_s))) if fit_s > 0 else 1
-    return (f'timing: loading {load_s:.0f} s, {fit_s:.0f} s per toy -> --per-job {n} balances the two '
-            f'(job about {load_s + n * fit_s:.0f} s); peak memory {s10.peak_memory_gb():.2f} GB')
+TARGET_JOB_HOURS = 2.0
+
+
+def timing_advice(load_s, fit_s, toys=None):
+    """Toys per job such that a job lasts about TARGET_JOB_HOURS (with the samples cache the reading takes about a
+    second, so it no longer matters; per-job-hint, user 2026-12-14)."""
+    n = max(1, int(round(TARGET_JOB_HOURS * 3600 / fit_s))) if fit_s > 0 else 1
+    jobs = f', {-(-toys // n)} jobs for {toys} toys' if toys else ''
+    return (f'timing: reading {load_s:.0f} s, {fit_s:.0f} s per toy -> --per-job {n} gives jobs of about '
+            f'{(load_s + n * fit_s) / 3600:.1f} h{jobs}; peak memory {s10.peak_memory_gb():.2f} GB')
 
 
 def parse(argv=None):

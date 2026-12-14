@@ -18,7 +18,7 @@ import b2luigi
 
 import bbbar_io as bio
 
-DEFAULT_PREPARE_SLOTS = 4      # 16 GB on KEKCC: the first probe with 1 slot was killed at 4 GB while loading
+DEFAULT_PREPARE_SLOTS = 8      # 32 GB on KEKCC: the loading peaked at 19.4 GB (LSF Max Memory, probe 2026-12-14)
 
 
 def peak_memory_gb():

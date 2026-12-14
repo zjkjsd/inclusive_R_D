@@ -1179,7 +1179,8 @@ def test_v1_toys():
     """v1-toys (ladder V1, user 2026-12-13): 10_BBbkg_toys.py fits Poisson toys of the tuning objective at the tuned
     point with the prior measurements drawn around it; toy k is the same whatever the job split; the merge checks
     for overlapping jobs and evaluates the V1 pull and V2 deviance criteria; the prior draws have the prior's
-    covariance and move a quadratic prior's minimum by A^-1 u."""
+    covariance and move a quadratic prior's minimum by A^-1 u; the template fluctuation (toy-fluct) has the fit's
+    extra variance and gives a deviance reference of about the number of bins."""
     spec = importlib.util.spec_from_file_location('s10', os.path.join(ROOT, 'scripts', '10_BBbkg_toys.py'))
     s10 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(s10)
@@ -1227,6 +1228,28 @@ def test_v1_toys():
         best = grid[int(np.argmin(vals))]
         assert abs(best - (at[n] + u[n] / A[i, i])) < 2e-3 / np.sqrt(A[i, i]) + 1e-9, n   # diagonal A for these
     obj.recentre_prior(False)
+    # toy-fluct (user 2026-12-14): the template fluctuation has the fit's extra variance; without it the draw is the
+    # old Poisson one; at the true point the mean deviance of fluctuated toys is about the number of bins (the
+    # Barlow-Beeston-lite deviance is then a chi2), of plain Poisson toys clearly less (the old, too low reference)
+    nu0, sig = obj.nu(at), bf.toy_extra_sigma(obj, at)
+    for t in obj.terms:
+        v = obj.variance(t, nu0[t.name], at) - nu0[t.name]
+        assert np.allclose(sig[t.name] ** 2, np.maximum(v, 0), rtol=1e-12, atol=1e-12) and sig[t.name].max() > 0
+    old = {t: np.random.default_rng([3, 0]).poisson(np.clip(v, 0, None)).astype(float) for t, v in nu0.items()}
+    new = bf.toy_data(nu0, np.random.default_rng([3, 0]))
+    assert all(np.array_equal(old[t], new[t]) for t in old)
+    t0 = obj.terms[0].name
+    m = obj.mask[t0] & (nu0[t0] > 5)
+    cnt = np.array([bf.toy_data({t0: nu0[t0]}, np.random.default_rng([4, k]), sig)[t0] for k in range(4000)])
+    ratio = cnt[:, m].var(axis=0).sum() / (nu0[t0][m] + sig[t0][m] ** 2).sum()
+    assert abs(ratio - 1) < 0.03, ratio
+    mean_dev = {}
+    for fl in (False, True):
+        devs = [obj.deviance_terms(at, bf.toy_data(nu0, np.random.default_rng([6, k]), sig if fl else None))
+                for k in range(300)]
+        mean_dev[fl] = {t.name: np.mean([x[t.name] for x in devs]) / obj.mask[t.name].sum() for t in obj.terms}
+    for t in obj.terms:
+        assert 0.95 < mean_dev[True][t.name] < 1.15 and mean_dev[False][t.name] < 0.9, (t.name, mean_dev)
     with tempfile.TemporaryDirectory() as d:
         t1 = s10.run_job(s, doc, 0, 3, tag='ty', out_dir=d, model_table=mt)
         t2 = s10.run_job(s, doc, 3, 2, tag='ty', out_dir=d, model_table=mt)
@@ -1240,6 +1263,7 @@ def test_v1_toys():
         assert os.path.exists(os.path.join(d, 'bbbar_toys_ty.pdf'))
         meta = json.load(open(os.path.join(d, 'bbbar_toys_ty.json')))
         assert meta['n_toys'] == 5 and meta['missing_indices'] == []
+        assert meta['templates'].startswith('fluctuated') and 'toy-fluct' in meta['decisions']
         assert set(pulls.parameter) == set(obj.fitted) and (pulls.n <= 5).all()
         assert set(dev.term) == {t.name for t in obj.terms}
         assert dev.p_value.between(0, 1).all()

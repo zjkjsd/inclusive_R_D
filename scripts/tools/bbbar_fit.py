@@ -847,22 +847,46 @@ def minuit_fit(obj, data, fixed=(), limits=None, strategy=1, minos=False, start=
     return out
 
 
-def toys_at(obj, indices, seed=20261213, randomize_priors=True, at=None, **kw):
+def toy_extra_sigma(obj, at):
+    """{term: per-bin standard deviation of the fit's extra variance at `at`}: Objective.variance minus nu, i.e. the
+    MC statistics (sum w^2, if mc_stat) and the continuum shape terms (delta), the per-bin widths the Barlow-Beeston-
+    lite deviance allows between the data and the prediction (toy-fluct, 2026-12-14)."""
+    nus = obj.nu(at)
+    return {t.name: np.sqrt(np.maximum(obj.variance(t, nus[t.name], at) - nus[t.name], 0.0)) for t in obj.terms}
+
+
+def toy_data(nu0, rng, extra_sigma=None):
+    """One toy data set: per term and bin Poisson(max(nu0 + s z, 0)) with z ~ N(0, 1) and s = extra_sigma (the
+    template fluctuation, toy-fluct, 2026-12-14; without extra_sigma plain Poisson(nu0) as before)."""
+    out = {}
+    for t, v in nu0.items():
+        mu = np.asarray(v, dtype=float)
+        if extra_sigma is not None:
+            mu = mu + extra_sigma[t] * rng.standard_normal(mu.shape)
+        out[t] = rng.poisson(np.clip(mu, 0, None)).astype(float)
+    return out
+
+
+def toys_at(obj, indices, seed=20261213, randomize_priors=True, at=None, fluctuate_templates=True, **kw):
     """V1 toys (ladder, 2026-12-13) at the point `at` (default obj.theta0, the tuned values): per toy index k (rng
-    seeded with (seed, k), so jobs can split the indices freely) Poisson data around obj.nu(at) and, with
-    randomize_priors, the prior measurements drawn around `at` (Objective.toy_prior_shift / recentre_prior); each toy
-    fitted with minuit_fit. Returns a DataFrame per toy: toy, valid, deviance (total, data part per term
-    'dev_<term>' at the fit, without the prior), value_<p>, error_<p>, pull_<p> = (value - at) / error. The
-    objective's prior tilt is undone afterwards."""
+    seeded with (seed, k), so jobs can split the indices freely) the data and, with randomize_priors, the prior
+    measurements drawn around `at` (Objective.toy_prior_shift / recentre_prior); each toy fitted with minuit_fit.
+    The data (toy_data): with fluctuate_templates (default, toy-fluct, user 2026-12-14) each bin's prediction is
+    first shifted by a Gaussian of the fit's extra variance (toy_extra_sigma: MC statistics and continuum shape
+    terms), then Poisson; so the toys scatter as the fit's likelihood assumes the data do (V1 pull widths, V2
+    deviance reference). Without it Poisson(obj.nu(at)) (the toys before 2026-12-14). Returns a DataFrame per toy:
+    toy, valid, deviance (total, data part per term 'dev_<term>' at the fit, without the prior), value_<p>,
+    error_<p>, pull_<p> = (value - at) / error. The objective's prior tilt is undone afterwards."""
     at = dict(obj.theta0 if at is None else at)
     nu0 = obj.nu(at)
+    extra = toy_extra_sigma(obj, at) if fluctuate_templates else None
     obj.recentre_prior(False)
     H = obj.prior_half_hessian(at) if randomize_priors else None
     rows = []
     try:
         for k in indices:
             rng = np.random.default_rng([int(seed), int(k)])
-            data = {t: rng.poisson(np.clip(v, 0, None)).astype(float) for t, v in nu0.items()}
+            data = toy_data(nu0, rng, extra)
             obj.recentre_prior(at, shift=obj.toy_prior_shift(rng, at, H=H) if randomize_priors else None)
             r = minuit_fit(obj, data, start=at, **kw)
             p_fit = obj.params(np.array([r['values'][n] for n in obj.fitted]))

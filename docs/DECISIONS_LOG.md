@@ -379,6 +379,9 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | rerun-1214 | reruns of 5b, 7, 8, 9 (07b119f) checked: changes as expected (σ up 1-4 %, pd_kt +13 %), 5b validation now passes (SR miss ≤ 0.97 %), cutscan-run conclusion holds | checked 2026-12-14 | analyst 2026-12-14 | 8 Tuning fit |
 | toy-mem | the toy probe was killed at 4 GB (1 LSF slot) while loading samples; rerun with `--job-slots 4` (also for the scans) | FOUND 2026-12-14 | analyst 2026-12-14 | 8 Tuning fit |
 | samples-cache | 10b and 11 load the samples once in a prepare job (4 slots) and pickle them to `b2luigi_work/cache/`; the toy and scan jobs read the pickle with 1 slot; the open BCS sample is no longer built where unused | IMPLEMENTED 2026-12-14 (probe to run) | user 2026-12-14 | 8 Tuning fit |
+| probe-1214 | toy probe with the samples cache: loading job 19.4 GB (8 slots needed; default now 8), toy job 0.7 GB in 1 slot, 663 s per toy; the 2 toys' deviance far below the data's in every term | checked 2026-12-14 | analyst 2026-12-14 | 8 Tuning fit |
+| toy-fluct | V1 toys fluctuate the templates: per bin a Gaussian of the fit's extra variance (MC Σw² + continuum shape δ), then Poisson; the old toys gave too low a deviance reference and too narrow pulls | IMPLEMENTED 2026-12-14 | user 2026-12-14 | 8 Tuning fit |
+| per-job-hint | the toy job prints the toys per job for jobs of about 2 h (reading the cache takes ~1 s; the loading / fit rule of toys-per-job is retired) | DONE 2026-12-14 | user 2026-12-14 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2069,6 +2072,37 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
+### toy-fluct: fluctuate the templates in the V1 toys (IMPLEMENTED 2026-12-14, user); per-job-hint; prepare slots 8
+**Found** in the analyst's probe (probe-1214, below). In all eight terms the data's deviance (217-324, about the
+number of bins, 191-224) lies far above the two toys' (124-135, spread 3-22). With 2 toys the pass/fail verdicts mean
+nothing, but the gap has a cause in the design: the toys drew Poisson(ν(tuned)) from the smooth prediction ("The MC
+templates are not fluctuated"), while the fit's Barlow-Beeston-lite deviance gives every bin an extra width
+(MC Σw² and the continuum shape term δ). The data really scatter by that width, the toys did not. So V2 compared
+the data with too low a reference, and V1's pull widths (the HESSE errors include the extra width) would come out
+below 1. **Options given:** (a) fluctuate the templates in each toy; (b) keep the toys and use V2 only as a
+relative check; (c) drop the toy V2. **Decision (user 2026-12-14: "Yes, implement fluctuating the templates").**
+**What changed.** `bbbar_fit.toys_at(..., fluctuate_templates=True)`. Per toy and bin, μ = ν(tuned) + s z, with
+z ~ N(0, 1) and s² = `Objective.variance` − ν (`toy_extra_sigma`). The data are then Poisson(max(μ, 0))
+(`toy_data`). s² is the fit's whole extra variance: the MC statistics Σw² and the continuum shape terms δ (0.16-0.25
+of the continuum per bin in the nominal tuning). I included δ although the proposal named only Σw²: the fit treats δ
+as per-bin variance in the same way, and the toys must scatter as the fit's likelihood assumes. Toy k keeps its own
+random numbers, whatever the job split. The merge JSON records `templates`. Toys made before 2026-12-14 (only the
+probe's memtest toys) are not comparable.
+**Check (synthetic tuning, `test_v1_toys`).** s² equals variance − ν. Without the fluctuation the draw is the old one.
+The toy counts' variance is ν + s² within 3 %. At the true point, the mean deviance of fluctuated toys is about the
+number of bins (185 → 190, 173 → 176). Plain Poisson toys give about 0.8 of it: the old, too low reference.
+**per-job-hint (user 2026-12-14: "the per-job fix").** With the samples cache a toy job reads its samples in about 1 s,
+so the toys-per-job rule n = loading / fit (2026-12-13) gave --per-job 1. The job now prints the n for jobs of about
+2 h (`TARGET_JOB_HOURS`) and the number of jobs for 200 toys. At 663 s per toy: --per-job 11, 19 jobs.
+**prepare slots (user 2026-12-14: "default 8 slots").** `--prepare-slots` now defaults to 8 (32 GB). The loading peaked
+at 19.4 GB, so 4 slots (16 GB) failed.
+
+### probe-1214: the toy probe with the samples cache (checked 2026-12-14, analyst)
+`10b --toys 2 --per-job 2 --tag memtest --batch --prepare-slots 8` (4 slots failed). Loading job: Max Memory 19 391 MB
+(script: peak 19.76 GB, ru_maxrss), loading 808 s, cache 0.27 GB. Toy job: Max Memory 675 MB (peak 0.71 GB), cache
+read in 0.6 s, 1323 s for 2 toys (662 s per toy), both valid. The merge's verdicts (V1, V2 all FAILED) come from 2 toys
+and mean nothing. Their deviance gap led to toy-fluct. The memtest outputs are not committed.
+
 ### samples-cache: load the samples once for the toy and scan jobs (IMPLEMENTED 2026-12-14, user)
 **Question (user 2026-12-14).** Instead of 16 GB (4 slots) for every toy job: can the memory be reduced? **Options
 given:** (a) 4 slots for every job; (b) slim the loading only; (c) prepare once: one job loads the samples, the light
@@ -2076,7 +2110,7 @@ jobs read a small file. **Decision (user 2026-12-14: "yes, implement the prepare
 **What changed.** (1) New `scripts/tools/bbbar_b2luigi.py`: `PrepareSamplesTask` loads the tuning's samples (and the
 CR data) as script 5 does, slims them to the model's columns and pickles them to
 `b2luigi_work/cache/samples_<tuning tag>_<fingerprint>.pkl` (written to a temporary file, then renamed). It runs as
-one LSF job with `--prepare-slots` (default 4 = 16 GB) and prints the loading time, the file size and its peak memory.
+one LSF job with `--prepare-slots` (default 4 = 16 GB; 8 = 32 GB since probe-1214) and prints the loading time, the file size and its peak memory.
 (2) Every toy part (10b) and scan side (11) requires it and reads the pickle; these jobs keep `--job-slots` (default
 1). Toys and scans of the same tuning share one cache. (3) The fingerprint (16 hex digits of a sha256) covers the
 tuning JSON, the loading code (`utilities.py`, `bbbar_io.py`, `bbbar_model.py`, `bbbar_settings.json`, `pdg_match.py`,

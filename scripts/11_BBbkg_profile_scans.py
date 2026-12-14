@@ -14,10 +14,11 @@ read). From the repository top directory:
 
 Without --batch the jobs run on this machine (--workers at a time, default 1). Rerunning the same command submits
 only the jobs whose file is missing; --remerge merges again. Memory and time (samples-cache, 2026-12-14): one job
-(--prepare-slots, default 4 = 16 GB on KEKCC) loads the samples and the CR data once into
-b2luigi_work/cache/samples_<tuning tag>_<fingerprint>.pkl, shared with the toys (10b); the scan jobs read it
-(--job-slots, default 1) and make up to 12 fits each; each job prints its loading time, fit time per point and
-peak memory. --no-cache: every job loads the ntuples itself. Details: scripts/tools/bbbar_b2luigi.py.
+(--prepare-slots, default 8 = 32 GB on KEKCC; the loading peaked at 19.4 GB in the probe of 2026-12-14) loads the
+samples and the CR data once into b2luigi_work/cache/samples_<tuning tag>_<fingerprint>.pkl, shared with the toys
+(10b); the scan jobs read it (--job-slots, default 1) and make up to 12 fits each; each job prints its loading time,
+fit time per point and peak memory. --no-cache: every job loads the ntuples itself. Details:
+scripts/tools/bbbar_b2luigi.py.
 
 Outputs (commit these): BBbkg_weights/bbbar_scan_<tag>_points.csv (every point: parameter, side, k, x, deviance,
 Delta, valid, the other parameters' values), _summary.csv (per parameter: tuned, HESSE, profile sigma below and above
