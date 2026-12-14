@@ -1235,7 +1235,8 @@ def test_v1_toys():
     for t in obj.terms:
         v = obj.variance(t, nu0[t.name], at) - nu0[t.name]
         assert np.allclose(sig[t.name] ** 2, np.maximum(v, 0), rtol=1e-12, atol=1e-12) and sig[t.name].max() > 0
-    old = {t: np.random.default_rng([3, 0]).poisson(np.clip(v, 0, None)).astype(float) for t, v in nu0.items()}
+    r_old = np.random.default_rng([3, 0])
+    old = {t: r_old.poisson(np.clip(v, 0, None)).astype(float) for t, v in nu0.items()}
     new = bf.toy_data(nu0, np.random.default_rng([3, 0]))
     assert all(np.array_equal(old[t], new[t]) for t in old)
     t0 = obj.terms[0].name
