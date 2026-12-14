@@ -35,15 +35,19 @@ WRAPPER = os.path.join(ROOT, 'scripts', '10b_BBbkg_toys_b2luigi.py')
 SCANS = os.path.join(ROOT, 'scripts', '11_BBbkg_profile_scans.py')
 
 BSUB = r'''#!/bin/bash
-# stand-in for LSF bsub: runs the job script in the background and records its exit code
+# stand-in for LSF bsub: runs the job script in the background and records its exit code (the id under a lock and
+# the exit code written atomically: jobs submitted at the same time must not share an id, and bjobs must never read
+# a half-written exit code as a failure)
 st=$FAKE_LSF_DIR; mkdir -p $st
+exec 9>$st/.lock; flock 9
 n=$(ls $st | grep -c 'cmd$'); id=$((n + 1000))
+echo "$@" > $st/job$id.cmd
+flock -u 9
 args=("$@"); out=""; err=""
 for ((i=0;i<${#args[@]};i++)); do
   case "${args[$i]}" in -oo) out=${args[$((i+1))]};; -eo) err=${args[$((i+1))]};; esac
 done
-echo "$@" > $st/job$id.cmd
-( bash ${args[-1]} > $out 2> $err; echo $? > $st/job$id.rc ) &
+( bash ${args[-1]} > $out 2> $err; echo $? > $st/job$id.rc.tmp; mv $st/job$id.rc.tmp $st/job$id.rc ) 9>&- &
 echo "Job <$id> is submitted to queue <l>."
 '''
 BJOBS = r'''#!/bin/bash
