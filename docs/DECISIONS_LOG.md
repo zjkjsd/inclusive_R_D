@@ -2091,6 +2091,10 @@ probe's memtest toys) are not comparable.
 **Check (synthetic tuning, `test_v1_toys`).** s² equals variance − ν. Without the fluctuation the draw is the old one.
 The toy counts' variance is ν + s² within 3 %. At the true point, the mean deviance of fluctuated toys is about the
 number of bins (185 → 190, 173 → 176). Plain Poisson toys give about 0.8 of it: the old, too low reference.
+**Found by the strict test** (warnings as errors): with the fluctuated toys, Minuit tried an infinite value for a
+free parameter in one synthetic toy fit. Its prior tilt is 0, and 0 × inf gave a NaN prior, so the fit saw NaN instead
+of being pushed back (the deviance part was already guarded, slope-norm). `Objective.prior` now skips parameters
+with zero tilt and returns inf for a non-finite value. Finite values are unchanged.
 **per-job-hint (user 2026-12-14: "the per-job fix").** With the samples cache a toy job reads its samples in about 1 s,
 so the toys-per-job rule n = loading / fit (2026-12-13) gave --per-job 1. The job now prints the n for jobs of about
 2 h (`TARGET_JOB_HOURS`) and the number of jobs for 200 toys. At 663 s per toy: --per-job 11, 19 jobs.

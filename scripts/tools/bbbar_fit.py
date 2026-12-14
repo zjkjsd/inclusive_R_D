@@ -410,12 +410,16 @@ class Objective:
 
     def prior(self, p):
         """-2 ln prior: the M2 priors (without those in no_prior) plus theta^2 per normsys Norm (minus the tangent
-        plane of recentre_prior, if set)."""
+        plane of recentre_prior, if set). A parameter with zero tilt adds nothing; a non-finite value (Minuit trying
+        an infinite parameter in a toy fit) gives inf, so the fit is pushed back instead of seeing NaN (as
+        deviance_terms; toy-fluct, 2026-12-14)."""
         tilt = getattr(self, '_prior_tilt', None)
-        if tilt is not None:
-            at, g = tilt
-            return self._prior_raw(p) - sum(gn * (p[n] - at[n]) for n, gn in g.items())
-        return self._prior_raw(p)
+        with np.errstate(all='ignore'):                  # non-finite results are caught below
+            val = self._prior_raw(p)
+            if tilt is not None:
+                at, g = tilt
+                val = val - sum(gn * (p[n] - at[n]) for n, gn in g.items() if gn != 0)
+        return val if np.isfinite(val) else np.inf
 
     def _prior_raw(self, p):
         if self.no_prior:
