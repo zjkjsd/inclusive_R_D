@@ -147,7 +147,7 @@ def timing_advice(load_s, fit_s, toys=None):
     """Toys per job such that a job lasts about TARGET_JOB_HOURS (with the samples cache the reading takes about a
     second, so it no longer matters; per-job-hint, user 2026-12-14)."""
     n = max(1, int(round(TARGET_JOB_HOURS * 3600 / fit_s))) if fit_s > 0 else 1
-    jobs = f', {-(-toys // n)} jobs for {toys} toys' if toys else ''
+    jobs = f', {-(-toys // n)} jobs for the {toys} toys of V1' if toys else ''
     return (f'timing: reading {load_s:.0f} s, {fit_s:.0f} s per toy -> --per-job {n} gives jobs of about '
             f'{(load_s + n * fit_s) / 3600:.1f} h{jobs}; peak memory {s10.peak_memory_gb():.2f} GB')
 
