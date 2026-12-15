@@ -382,6 +382,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | probe-1214 | toy probe with the samples cache: loading job 19.4 GB (8 slots needed; default now 8), toy job 0.7 GB in 1 slot, 663 s per toy; the 2 toys' deviance far below the data's in every term | checked 2026-12-14 | analyst 2026-12-14 | 8 Tuning fit |
 | toy-fluct | V1 toys fluctuate the templates: per bin a Gaussian of the fit's extra variance (MC Σw² + continuum shape δ), then Poisson; the old toys gave too low a deviance reference and too narrow pulls | IMPLEMENTED 2026-12-14 | user 2026-12-14 | 8 Tuning fit |
 | per-job-hint | the toy job prints the toys per job for jobs of about 2 h (reading the cache takes ~1 s; the loading / fit rule of toys-per-job is retired) | DONE 2026-12-14 | user 2026-12-14 | 8 Tuning fit |
+| toys-scans-1216 | checked the 200 V1 toys and the V2 scans (de9110b): numbers reproduce; scans pass except k_etapipi (at its limit); toy pull widths ≈ 1 but pull means −1.6 … +2.5 for 20 parameters; V2 deviance fails in WC-comb sb e / μ | checked 2026-12-15 | analyst 2026-12-15 | 8 Tuning fit |
+| bb-bias | the tuning's deviance gives biased fits: the Barlow-Beeston-lite extra variance depends on the parameters and nothing pays for raising it; the data fit carries the same bias as the toys | FOUND 2026-12-15; fix to decide | user | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2071,6 +2073,61 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### toys-scans-1216: the 200 V1 toys and the V2 profile scans (checked 2026-12-15; analyst commit de9110b)
+**Checked** (independent recomputation, verified): every number in the toy and scan outputs reproduces from the
+per-toy and per-point tables (≤ 4 × 10⁻¹⁶). Toys: 19 job files, 200 toys, all valid; summed toy deviance 1636 ±
+55 = 1661 bins − 25 parameters, so the fluctuated reference is calibrated (toy-fluct works).
+**V1** fails for 22 of 25 parameters, almost all on the pull mean: see bb-bias. Widths 0.84-1.04, except nu_nonres
+0.51 and k_etapipi 0.44 (at their limits). k_d1 and theta_fakeTracks e / μ pass (their priors decide them).
+**V2 deviance:** WC-comb_sb_e and WC-comb_sb_mu fail (data 5.0 and 4.3 toy σ above the toy mean, p = 0);
+CC-comb_win_mu passes at the threshold (p = 0.010); the data deviance is above the toy mean in all 8 terms. To be
+judged again after the bb-bias fix (the biased fit also changes the data deviance).
+**V2 scans:** 564 points, all fits valid, reference deviance = the tuning's (2058.0663), no lower minimum, all
+monotone; σ_lo / σ_hi 0.956-1.053 × HESSE for the 23 parameters inside their limits. Only k_etapipi fails (tuned at
+its lower limit 0: no low side, σ_hi 0.54). nu_nonres passes but its profile is linear (at its upper limit 1), which
+the crossing criterion cannot judge.
+**Bus errors.** Several scan jobs died with SIGBUS (exit 135, 690 MB of 4 GB; analyst: no environment change). All
+passed when resubmitted; nothing in the code maps files. Taken as transient.
+
+### bb-bias: the tuning's deviance gives biased parameter estimates (FOUND 2026-12-15)
+**Found** in the V1 toys (toys-scans-1216). The pull widths are about 1, but 20 parameters that are not at a limit
+have pull means of −1.6 … +2.5. All normalizations that carry extra variance come out high: theta_qq +1.2 … +2.5,
+norm_fakeD +0.4 … +0.85. The parameters that only move ν come out low: N1 −1.13, a −1.59, r_SL −1.15, r_bg −1.31,
+pd_beta −0.96. Through correlations s_gap comes out at +1.03.
+**Cause (shown twice, independently).** `Objective.deviance_terms` profiles one Barlow-Beeston-lite factor per bin with
+relative width d² = e/ν², where e = variance − ν. The extra variance e = Σ s_g² Σw²_g + (δ ν_qq)² is computed at the
+current parameters, and the profiled deviance has no term that pays for a larger e. At the generating point the
+deviance gradient therefore does not average to zero over data sets. To leading order (verified by a one-bin Monte
+Carlo) the mean gradient is Σ α [2 J e / V² − e′ / V], with V = ν + e and J = ∂ν/∂θ. So the fit raises the
+normalizations whose groups carry e and pushes the ν-only parameters the other way.
+- An Asimov refit has zero residuals, so its gradient is exactly zero for any e(θ). The 5b reference shift
+  (3 × 10⁻¹¹) and the profile scans (parabolic, widths 0.96-1.05 × HESSE) cannot see this; only toys do.
+- **Synthetic tuning, mean deviance gradient over 400 toy data sets at the generating point.** Predicted pull biases:
+  N1 −3.0, norm_fakeD +0.4 … +1.9, theta_qq +0.3 … +0.8. Not changed by the prior draws, 80 % of it with plain
+  Poisson toys, as large with data drawn as real data are.
+- **Real toys.** A score on the 8 variance-carrying parameters, passed through the tuning's correlations, reproduces
+  the observed biases (N1 −0.94 vs −1.13, a −1.51 vs −1.59, theta_qq_CC-comb_e +2.45 vs +2.47).
+- **Ruled out:** the prior tilt and its draws, template fluctuation and its clipping (≤ 0.26 events per term), the
+  pull definition, and the nu_nonres bound (same bias with nu_nonres at its bound or not).
+**Consequence.** The data fit minimizes the same deviance, so the tuned values carry about the same bias in HESSE
+units: theta_qq_CC-comb_e ≈ +1.3 of its +4.93, N1 ≈ −0.024, a ≈ −0.12. The errors and the covariance are about
+right (pull widths ≈ 1; 5b σ ≈ HESSE). Everything after the tuning (5b, 7, 8, 9, toys, scans) follows the tuned
+values.
+**Candidate fixes (variants tested by the mean gradient on the synthetic tuning).**
+- **(a) Quasi-likelihood.** Iterate the fit with the variance V held at the previous solution until it settles. The
+  estimating equation is Σ Jᵀ (n − ν)/V + prior = 0, with mean exactly zero at the truth. 5b's Gauss-Newton step
+  (`gn_step`) and `fisher` already use it.
+- **(b) Relative width d² held at the generating point** (as HistFactory's staterror): about ≤ 0.27 σ left.
+- **(c) Add Σ ln(V/ν)** (the normalization of the profiled factor): ≤ 0.22 σ left. The leading term is not fully
+  removed (residual J e (ν − e)/(ν V²)).
+- Holding the absolute extra variance fixed over-corrects (−0.3 … −0.5 σ).
+- The V2 goodness-of-fit deviance stays as it is in every case.
+**Secondary toy items** (toys-scans-1216):
+- nu_nonres sits on its hard bound (1). Its half-Gaussian prior gets no tilt there, so the toy fits are pulled down
+  (mean 0.49).
+- In 12 toys the fit kept the first stage with nu_nonres fixed at 1; these toys count as valid.
+- nu_nonres and k_etapipi are at their limits: their pull mean and width are not meaningful.
 
 ### toy-fluct: fluctuate the templates in the V1 toys (IMPLEMENTED 2026-12-14, user); per-job-hint; prepare slots 8
 **Found** in the analyst's probe (probe-1214, below). In all eight terms the data's deviance (217-324, about the
