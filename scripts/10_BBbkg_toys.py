@@ -259,14 +259,15 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
     _atomic(paths['deviance'], lambda t: dev.to_csv(t, index=False))
     missing = sorted(set(range(int(tab.toy.max()) + 1)) - set(tab.toy.astype(int)))
     meta = dict(written_by=written_by, date=datetime.date.today().isoformat(),
-                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct',
+                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound',
                 fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'), seed=SEED,
                 job_files=[os.path.basename(f) for f in files], missing_indices=missing[:50],
                 point='tuned values',
                 templates='fluctuated: Gaussian of the fit extra variance (MC sum w^2 + continuum shape) per bin, '
                           'then Poisson (toy-fluct, 2026-12-14)',
-                priors='measurements drawn around the tuned values' if randomize_priors
-                else 'measurements fixed at the tuned values (--no-prior-draw)', **verdict)
+                priors='measurements drawn around the tuned values, a parameter on a hard prior bound (nu_nonres at 1) from '
+                       'the inside of the bound (nu-bound, 2026-12-16)' if randomize_priors
+                else 'measurements fixed at the tuned values, bound priors centred from the inside (--no-prior-draw)', **verdict)
     if plots:
         os.makedirs(plot_dir, exist_ok=True)
         _atomic(paths['pdf'], lambda t: plot(tab, pulls, dev, t, f'BBbar tuning toys {tag}'))

@@ -501,3 +501,34 @@ def test_recentre_prior():
     assert (v['ref_max_shift'] < 1e-5).all(), v
     assert (v['max_dtheta_diff'] < 0.1 * v['max_dtheta_lin'] + 1e-6).all() and (v['sr_miss_rel_diff'] < 0.1).all(), v
     assert getattr(o, '_prior_tilt', None) is None
+
+
+def test_bound_prior_inside():
+    """nu-bound (user 2026-12-16): a parameter on a hard prior bound (nu_nonres at its upper bound 1, half-Gauss of
+    width 1) gets, with inside=True, the one-sided curvature (1/2 Hessian 1/sigma^2, no coupling to the others), the
+    tilt that centres its prior at the bound, and a draw: the prior's minimum then sits at 1 + u (cut at 1) for a
+    shift u. Without inside nothing changes (non-finite row, no tilt, no draw: 5b and fisher as before)."""
+    fitted = list(FITTED) + (['nu_nonres'] if 'nu_nonres' not in FITTED else [])
+    o = objective(['CC-comb', 'WC-comb'], fitted=fitted, samples={r: synthetic(r, seed=3) for r in ('CC-comb', 'WC-comb')})
+    at = dict(o.theta0)
+    at['nu_nonres'] = 1.0 - 1e-7
+    i = fitted.index('nu_nonres')
+    keep = [j for j in range(len(fitted)) if j != i]
+    H0 = o.prior_half_hessian(at)
+    H1 = o.prior_half_hessian(at, inside=True)
+    assert not np.isfinite(H0[i, i])
+    assert abs(H1[i, i] - 1.0) < 1e-6 and np.abs(H1[i, keep]).max() < 1e-6
+    assert np.array_equal(H1[np.ix_(keep, keep)], H0[np.ix_(keep, keep)])
+    assert o.toy_prior_shift(np.random.default_rng(1), at, H=H0)['nu_nonres'] == 0.0
+    u = np.array([o.toy_prior_shift(np.random.default_rng([2, k]), at, H=H1, inside=True)['nu_nonres']
+                  for k in range(2000)])
+    assert abs(u.mean()) < 0.08 and abs(u.std() - 1.0) < 0.05
+    o.recentre_prior(at)
+    assert 'nu_nonres' not in o._prior_tilt[1]
+    xs = np.linspace(0.0, 1.0, 1001)
+    for shift, expect in ((0.0, 1.0), (-0.4, 0.6), (0.3, 1.0)):
+        o.recentre_prior(at, shift={'nu_nonres': shift}, inside=True)
+        f = [o.prior(dict(at, nu_nonres=x)) for x in xs]
+        assert abs(xs[int(np.argmin(f))] - expect) < 2e-3, (shift, xs[int(np.argmin(f))])
+    o.recentre_prior(False)
+    assert getattr(o, '_prior_tilt', None) is None

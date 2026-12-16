@@ -133,7 +133,7 @@ python3 scripts/tests/test_decay_table.py            # 15 tests; committed Sampl
 python3 scripts/tests/test_pdg_match.py              # 38 tests; committed Samples/dec/ (no network)
 python3 scripts/tests/test_bbbar_model.py            # 19 tests; also reads csv_output/ (PDG table, 16 sample tables), ~1 min
 python3 scripts/tests/test_bbbar_toys.py             # 8 tests
-python3 scripts/tests/test_bbbar_fit.py              # 9 tests, ~5 min
+python3 scripts/tests/test_bbbar_fit.py              # 11 tests, ~5 min
 python3 -m pytest scripts/tests/test_bbbar_tuning.py # 22 tests (the script alone runs the first 7), ~1 h (test_v1_toys ~30 min); 5_BBbkg_tuning.py end to end on synthetic samples
 python3 scripts/tests/test_bbbar_b2luigi.py          # 3 tests, need b2luigi >= 1.3.0 (skipped without); 10b and 11 on stand-in LSF commands, the samples cache
 python3 scripts/tests/test_bbbar_diagnostics.py      # 28 tests, seconds; 6_BBbkg_diagnostics.py (selection, blinding, --inputs, --grid, --truth, --modes, --cands, --cutflow, --tracks, MERGE-20, --from-csv, PDF)

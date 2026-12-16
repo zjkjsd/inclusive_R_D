@@ -361,14 +361,35 @@ class Objective:
                 v = v + (nm.shape * self.nu_group(t, p, nm.groups)) ** 2
         return v
 
-    def recentre_prior(self, at=None, step=1e-4, shift=None):
+    def _bound_side(self, at, n, step):
+        """0 if the prior is finite at `at` +- step in n; -1 / +1 if only the side below / above is (a hard prior
+        bound just above / below, e.g. nu_nonres at its upper bound 1); None if neither (or not finite at `at`)."""
+        def f(d):
+            q = dict(at)
+            q[n] += d
+            return self.prior(q)
+        fin = [np.isfinite(f(d)) for d in (-2 * step, -step, 0.0, step, 2 * step)]
+        if not fin[2]:
+            return None
+        if fin[1] and fin[3]:
+            return 0
+        if fin[0] and fin[1]:
+            return -1
+        if fin[3] and fin[4]:
+            return 1
+        return None
+
+    def recentre_prior(self, at=None, step=1e-4, shift=None, inside=False):
         """Tilt the prior so that its gradient over the fitted parameters vanishes at `at` (default theta0): the
         penalty minus its tangent plane there. For a Gaussian prior this moves the centre to `at`; the Hessian is
         unchanged for every prior kind. Used by the M5 validation refits at the tuned point (5b-relin-run,
         2026-12-13), so that the Asimov refit returns `at`. shift {name: u}: an extra linear term -2 u (p - at),
         which moves the minimum of a quadratic prior by A^-1 u (A = prior_half_hessian); the toys draw u ~ N(0, A)
         to randomize the prior measurements (V1 toys, 2026-12-13). Parameters on a hard prior bound (a one-sided
-        difference is infinite, e.g. nu_nonres at its limit) get no tilt. Call with at=False to undo."""
+        difference is infinite, e.g. nu_nonres at its limit) get no tilt, unless inside: then the derivative from
+        the inside of the bound (one-sided, second order) is used, so the toys' prior of nu_nonres at its bound 1 is
+        centred on the truth like every other prior (nu-bound, user 2026-12-16; without it the half-Gaussian centred
+        at 0 pulled every toy down, qlfix-run-1216). Call with at=False to undo."""
         self._prior_tilt = None
         if at is False:
             return
@@ -379,22 +400,31 @@ class Objective:
             up[n] += step
             dn[n] -= step
             fu, fd = self.prior(up), self.prior(dn)
-            if not (np.isfinite(fu) and np.isfinite(fd)):
+            if np.isfinite(fu) and np.isfinite(fd):
+                g[n] = (fu - fd) / (2 * step)
+            elif inside and self._bound_side(at, n, step) in (-1, 1):
+                sd = self._bound_side(at, n, step)
+                q1, q2 = dict(at), dict(at)
+                q1[n] += sd * step
+                q2[n] += 2 * sd * step
+                g[n] = sd * (-3 * self.prior(at) + 4 * self.prior(q1) - self.prior(q2)) / (2 * step)
+            else:
                 continue
-            g[n] = (fu - fd) / (2 * step) + 2.0 * float((shift or {}).get(n, 0.0))
+            g[n] += 2.0 * float((shift or {}).get(n, 0.0))
         self._prior_tilt = (at, g)
 
-    def toy_prior_shift(self, rng, at=None, H=None):
+    def toy_prior_shift(self, rng, at=None, H=None, inside=False):
         """{name: u} with u ~ N(0, A), A = prior_half_hessian at `at` over the fitted parameters with a finite,
         non-zero prior curvature (free parameters and those on a hard bound get 0): for recentre_prior(shift=...).
         u = L z with L the Cholesky factor of A (unique, so a toy's draw does not depend on rounding in A; an eigen
         basis is not unique where priors share a curvature). H: a precomputed prior_half_hessian(at) (toys_at
-        computes it once, without a tilt)."""
+        computes it once, without a tilt). inside: a parameter on a hard prior bound is drawn too, with the
+        curvature from the inside (prior_half_hessian(inside=True); nu-bound, 2026-12-16)."""
         at = dict(self.theta0 if at is None else at)
         if H is None:
             tilt, self._prior_tilt = getattr(self, '_prior_tilt', None), None
             try:
-                H = self.prior_half_hessian(at)
+                H = self.prior_half_hessian(at, inside=inside)
             finally:
                 self._prior_tilt = tilt
         d = np.diag(H)
@@ -565,14 +595,19 @@ class Objective:
         tot = nu[m].sum()
         return J - np.outer(nu, J[m].sum(axis=0)) / tot
 
-    def prior_half_hessian(self, p=None, step=1e-3):
+    def prior_half_hessian(self, p=None, step=1e-3, inside=False):
         """1/2 of the Hessian of the prior penalty over the fitted parameters (central differences). A parameter on
         a hard bound of its prior (e.g. nu_nonres = 0, half-Gauss) gets a non-finite row on purpose (inf - inf, no
-        warning): toy_prior_shift leaves it out of the draw."""
+        warning): toy_prior_shift leaves it out of the draw. inside (the toys only; nu-bound, 2026-12-16): such a
+        parameter gets one-sided differences from the inside of its bound instead, so it is drawn like the others.
+        The default stays as it was (5b, fisher)."""
         p = self.theta0 if p is None else p
         k = len(self.fitted)
         H = np.zeros((k, k))
         f0 = self.prior(p)
+        side = {}
+        if inside:
+            side = {a: sd for a in self.fitted if (sd := self._bound_side(p, a, step)) in (-1, 1)}
 
         def at(**d):
             q = dict(p)
@@ -582,12 +617,30 @@ class Objective:
         with np.errstate(invalid='ignore', over='ignore'):
             for i, a in enumerate(self.fitted):
                 for j, b in enumerate(self.fitted[i:], start=i):
+                    if a in side or b in side:
+                        H[i, j] = H[j, i] = self._one_sided_second(at, a, b, side, step, f0)
+                        continue
                     if i == j:
                         H[i, i] = (at(**{a: step}) - 2 * f0 + at(**{a: -step})) / step ** 2
                     else:
                         H[i, j] = H[j, i] = (at(**{a: step, b: step}) - at(**{a: step, b: -step})
                                              - at(**{a: -step, b: step}) + at(**{a: -step, b: -step})) / (4 * step ** 2)
         return 0.5 * H
+
+    @staticmethod
+    def _one_sided_second(at, a, b, side, h, f0):
+        """d2 f / da db with one-sided (inside) differences along a parameter in `side` (its sign) and central ones
+        along the others (prior_half_hessian(inside=True)); `at` evaluates the prior at offsets."""
+        if a == b:
+            s = side[a]
+            return (f0 - 2 * at(**{a: s * h}) + at(**{a: 2 * s * h})) / h ** 2
+        if a in side and b in side:
+            sa, sb = side[a], side[b]
+            return (at(**{a: sa * h, b: sb * h}) - at(**{a: sa * h}) - at(**{b: sb * h}) + f0) / (sa * sb * h ** 2)
+        if b in side:
+            a, b = b, a
+        s = side[a]
+        return ((at(**{a: s * h, b: h}) - at(**{a: s * h, b: -h})) - (at(**{b: h}) - at(**{b: -h}))) / (s * h * 2 * h)
 
     def fisher_parts(self, p=None, Jt=None, nus=None):
         """Data part of the expected Fisher information, sum_terms alpha J^T V^-1 J over the masked bins
@@ -977,7 +1030,8 @@ def toy_data(nu0, rng, extra_sigma=None):
     return out
 
 
-def toys_at(obj, indices, seed=20261213, randomize_priors=True, at=None, fluctuate_templates=True, **kw):
+def toys_at(obj, indices, seed=20261213, randomize_priors=True, at=None, fluctuate_templates=True, bound_priors=True,
+            **kw):
     """V1 toys (ladder, 2026-12-13) at the point `at` (default obj.theta0, the tuned values): per toy index k (rng
     seeded with (seed, k), so jobs can split the indices freely) the data and, with randomize_priors, the prior
     measurements drawn around `at` (Objective.toy_prior_shift / recentre_prior); each toy fitted with minuit_fit.
@@ -986,18 +1040,22 @@ def toys_at(obj, indices, seed=20261213, randomize_priors=True, at=None, fluctua
     terms), then Poisson; so the toys scatter as the fit's likelihood assumes the data do (V1 pull widths, V2
     deviance reference). Without it Poisson(obj.nu(at)) (the toys before 2026-12-14). Returns a DataFrame per toy:
     toy, valid, deviance (total, data part per term 'dev_<term>' at the fit, without the prior), value_<p>,
-    error_<p>, pull_<p> = (value - at) / error. The objective's prior tilt is undone afterwards."""
+    error_<p>, pull_<p> = (value - at) / error. The objective's prior tilt is undone afterwards. bound_priors
+    (default; nu-bound, user 2026-12-16): a parameter whose prior has a hard bound at `at` (nu_nonres at 1) gets its
+    prior tilt and draw from the inside of the bound, like every other prior; False: no tilt and no draw for it
+    (the toys before 2026-12-16, which pulled nu_nonres down, qlfix-run-1216)."""
     at = dict(obj.theta0 if at is None else at)
     nu0 = obj.nu(at)
     extra = toy_extra_sigma(obj, at) if fluctuate_templates else None
     obj.recentre_prior(False)
-    H = obj.prior_half_hessian(at) if randomize_priors else None
+    H = obj.prior_half_hessian(at, inside=bound_priors) if randomize_priors else None
     rows = []
     try:
         for k in indices:
             rng = np.random.default_rng([int(seed), int(k)])
             data = toy_data(nu0, rng, extra)
-            obj.recentre_prior(at, shift=obj.toy_prior_shift(rng, at, H=H) if randomize_priors else None)
+            obj.recentre_prior(at, shift=obj.toy_prior_shift(rng, at, H=H, inside=bound_priors)
+                               if randomize_priors else None, inside=bound_priors)
             r = minuit_fit(obj, data, start=at, **kw)
             p_fit = obj.params(np.array([r['values'][n] for n in obj.fitted]))
             dev = obj.deviance_terms(p_fit, data)

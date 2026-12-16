@@ -387,6 +387,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | bb-bias-fix | the tuning fits with a quasi-likelihood: Σ (n − ν)²/V with the bin variance V held at the previous result, iterated; on synthetic toys all pull means ≈ 0 (old deviance: N1 −12, r_SL −2.5); the goodness of fit stays the Barlow-Beeston-lite deviance; `--estimator` | IMPLEMENTED 2026-12-16 (analyst reruns 5, 5b, 7, 8, 9, toys, scans) | user 2026-12-16 | 8 Tuning fit |
 | mc-template-bias | review of bb-bias-fix: ν and its derivatives come from the same weighted MC, so the MC statistics of the templates can still bias the fit (about −0.3 σ in a one-parameter model with ~10 MC events per bin); the V1 toys cannot see it (they fluctuate the data, not the templates) | FOUND 2026-12-16; to study | — | 8 Tuning fit |
 | qlfix-run-1216 | checked the reruns after the quasi-likelihood fix (5a2ecd6): tuning converged and usable, values moved by about minus the old bias; V1 now fails 8 of 25 (was 22), the rest mostly through nu_nonres at its bound in the toys; scans all pass; V2 deviance fails WC-comb sb e / μ and CC-comb win μ | checked 2026-12-16 | analyst 2026-12-16 | 8 Tuning fit |
+| nu-bound | V1 toys: a prior with a hard bound at the generating point (nu_nonres at 1) gets its tilt and draw from the inside of the bound, like the other priors; before, its half-Gaussian centred at 0 pulled every toy down (and r_bg, r_SL, norm_fakeD μ with it) | IMPLEMENTED 2026-12-16 (analyst reruns the toys) | user 2026-12-16 | 8 Tuning fit |
+| lognormal-tilt | the toys shift each prior by a linear term, exact only for Gaussians; with r_bg's log-normal prior the toy objective is unbounded as r_bg → ∞ in ~17 % of the toys; harmless in the real toys (data pin r_bg), runaway fits on the small synthetic sample | FOUND 2026-12-16; fix to decide | — | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2076,6 +2078,38 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### nu-bound: the toys' prior of a parameter at a hard bound (IMPLEMENTED 2026-12-16, user)
+**Decision (user 2026-12-16: "yes, implement the proper nu_nonres prior at the limit").** Option (b) of
+qlfix-run-1216 (option (a): nu_nonres fixed at 1 in the toys).
+**What changed** (`bbbar_fit`, used by the toys only; 5b and `fisher` unchanged):
+- `Objective._bound_side(at, n, step)`: whether the prior is finite on both sides of `at` or only on one.
+- `recentre_prior(..., inside=True)`: a parameter on a hard prior bound gets the tilt from the one-sided
+  (second-order) derivative from the inside, so its prior is centred at the generating point like every other.
+- `prior_half_hessian(..., inside=True)` and `toy_prior_shift(..., inside=True)`: its curvature from one-sided
+  differences, so it is drawn too (u ~ N(0, 1/σ²) for nu_nonres: the toy prior's minimum is at 1 + u, cut at 1).
+- `toys_at(bound_priors=True)` (default) uses all three; `bound_priors=False` gives the old toys. 10's merge JSON
+  records it (`priors`, decisions `nu-bound`).
+- Adding nu_nonres to the draw changes every toy's prior draws (one more normal per toy): the new toys are not the
+  same draws as before.
+**Tests (2026-12-16).**
+- New `test_bound_prior_inside` (test_bbbar_fit): one-sided half-Hessian 1 (σ = 1), no coupling, the other entries
+  unchanged; draws mean 0, sd 1; the toy prior's minimum at 1 + u for u = 0, −0.4, +0.3 (1, 0.6, 1); without inside:
+  no tilt, no draw, non-finite row as before.
+- Synthetic toys generated with nu_nonres = 1 (50 each, no prior draws): new → nu_nonres fitted at 1 in all 50; old
+  → at 0 in all 50 (pull −1.28). All 100 valid. The synthetic sample has no sensitivity to the nu_nonres coupling
+  (r_bg, k_dds, s_gap return exactly to the generating values), so the effect on r_bg shows only in the real toys.
+- With prior draws, 13 of 40 new and 4 of 35 old synthetic toys hit the 240 s limit: see lognormal-tilt.
+- Suites: SUITES_RESULT.
+**lognormal-tilt (FOUND).** The toys randomize a prior by adding −(g + 2u)(x − x₀) to its penalty (exact for a
+Gaussian). r_bg's prior is log-normal, (ln x / σ)², which grows more slowly than any line, so when g + 2u > 0 the
+toy objective falls without limit as r_bg → ∞. Real tuning: g = −9.6, u sd 4.9, so 16.5 % of the toys. In the real
+toys the data term (quadratic, r_bg error 0.039) keeps the fit at the local minimum (fitted r_bg 0.34-0.55 in all 200
+toys). On the small synthetic sample r_bg is barely constrained: a traced toy ran r_bg to 1619 and the objective to
+−10¹¹. This, not slow Minuit restarts, is the likely cause of the 9 time-outs in the bb-bias-fix synthetic study and
+of the long synthetic test_v1_toys. Fix options: tilt and shift a log-normal prior in ln x (the measurement drawn in
+log space; toys only); or an upper fit limit for r_bg.
+**Now in:** PART_B_PLAN.md section 14; scripts/README.md (tests).
 
 ### qlfix-run-1216: the reruns after the quasi-likelihood fix (checked 2026-12-16; analyst commit 5a2ecd6)
 **Checked** (independent recomputation, workflow, verified): every merged number reproduces from the job files and
