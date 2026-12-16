@@ -388,7 +388,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | mc-template-bias | review of bb-bias-fix: ν and its derivatives come from the same weighted MC, so the MC statistics of the templates can still bias the fit (about −0.3 σ in a one-parameter model with ~10 MC events per bin); the V1 toys cannot see it (they fluctuate the data, not the templates) | FOUND 2026-12-16; to study | — | 8 Tuning fit |
 | qlfix-run-1216 | checked the reruns after the quasi-likelihood fix (5a2ecd6): tuning converged and usable, values moved by about minus the old bias; V1 now fails 8 of 25 (was 22), the rest mostly through nu_nonres at its bound in the toys; scans all pass; V2 deviance fails WC-comb sb e / μ and CC-comb win μ | checked 2026-12-16 | analyst 2026-12-16 | 8 Tuning fit |
 | nu-bound | V1 toys: a prior with a hard bound at the generating point (nu_nonres at 1) gets its tilt and draw from the inside of the bound, like the other priors; before, its half-Gaussian centred at 0 pulled every toy down (and r_bg, r_SL, norm_fakeD μ with it) | IMPLEMENTED 2026-12-16 (analyst reruns the toys) | user 2026-12-16 | 8 Tuning fit |
-| lognormal-tilt | the toys shift each prior by a linear term, exact only for Gaussians; with r_bg's log-normal prior the toy objective is unbounded as r_bg → ∞ in ~17 % of the toys; harmless in the real toys (data pin r_bg), runaway fits on the small synthetic sample | FOUND 2026-12-16; fix to decide | — | 8 Tuning fit |
+| lognormal-tilt | the toys tilt and draw a log-normal prior (r_bg) in ln x, not linearly in x: the linear tilt was unbounded as r_bg → ∞ in ~17 % of the real toys (runaway fits on the synthetic sample); toy rows record `log_priors`, 10's merge refuses older files | IMPLEMENTED 2026-12-16 | user 2026-12-16 | 8 Tuning fit |
 | work-parallel | working rule: long jobs as tracked background tasks (no sleep-and-poll); big tasks split into small independent pieces run at the same time, with agents where possible; in order only what depends on an earlier result | AGREED 2026-12-16 | user 2026-12-16 | 9 Docs/layout |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
@@ -2091,6 +2091,38 @@ small independent pieces (one test file or test group per task, toys in batches)
 where the work allows; only what depends on an earlier result runs in order. The container has 4 CPU cores, so CPU
 jobs beyond 4 at once queue rather than speed up. **Now in:** NEXT_SESSION.md (working rules; also the python3 rule).
 
+### lognormal-tilt: the toys' log-normal prior tilted in ln x (IMPLEMENTED 2026-12-16, user)
+**Context.** Found during nu-bound (see the paragraph there): the toys shift each prior by a linear term
+−(g + 2u)(x − x₀), exact for a Gaussian. r_bg's prior is log-normal, (ln x / σ)² with σ = ln 1.86, which grows more
+slowly than any line; with g + 2u > 0 the toy objective falls without limit as r_bg → ∞ (16.5 % of the real toys).
+**Decision (user 2026-12-16: "Yes, implement the r_bg log-space prior fix!").**
+**What changed** (`scripts/tools/bbbar_fit.py`, toys only).
+- `Objective.log_prior_names()`: fitted parameters with a 'lognormal' prior (now r_bg).
+- `recentre_prior(..., log_priors=True)`, `prior_half_hessian(..., log_priors=True)` and
+  `toy_prior_shift(..., log_priors=True)` step, tilt and draw those parameters in ln x: the toy prior is
+  (ln x / σ)² − (g + 2u)(ln x − ln x₀), with g the gradient in ln x; its minimum is at x₀·exp(uσ²) and it grows
+  as x → ∞ for every u. The prior measurement is drawn in log space, u ~ N(0, 1/σ²) from the half-Hessian in ln x.
+- `toys_at(log_priors=True)` is the default; other callers (5b, scans) keep `log_priors=False` (no change). Toy rows
+  record `log_priors`; 10's `load_parts` stops on toy files without it ("nu-bound / lognormal-tilt"); 10's JSON
+  lists the decision.
+**Tests (2026-12-16).**
+- Mechanics: half-Hessian of r_bg in ln x 2.596626 = 1/σ²; other entries unchanged. 200 random draws: none with an
+  unbounded prior, minimum at x₀·exp(uσ²) in all.
+- New `test_log_prior_toys` (test_bbbar_fit): the same, the prior increasing at r_bg = 10², 10⁴, 10⁸ × x₀ for
+  u = −1.5 … 2.5, the old linear tilt unbounded (shown), `toys_at` records `log_priors`. `test_merge_refuses_old_toys`
+  extended to files without `log_priors`.
+- Synthetic toys at nu_nonres = 1 with prior draws (40 each, 240 s limit, 4 jobs at once): log → 0 time-outs, 40
+  valid, median 41 s, max 64 s per toy; linear → 12 time-outs, 27 valid. r_bg pull (log) mean −0.10, sd 1.34: as
+  expected when the prior alone fixes r_bg (log-normal fitted value, error in x: mean −0.34, sd 1.34, median 0);
+  in the real toys the data fix r_bg (error 0.039 against a prior width of ~0.6), so its pull is not affected.
+- Review (workflow 2026-12-16; math and plumbing): no findings.
+- Suites (pytest, 4 workers, work-parallel): fit 12, toys 8, tuning 23, model 20, diagnostics 28, b2luigi 3: 94
+  passed in 24 min. test_v1_toys 461 s (was the slowest; ~2 h of the tuning suite before), test_v1_toys_b2luigi
+  639 s (stopped after 3 h 50 min before): the b2luigi suite now completes.
+**For the analyst.** The real toys must be rerun (old files are refused). Measured 1301 s per toy (quasi), so
+`--per-job 6` gives jobs of ~2.2 h.
+**Now in:** PART_B_PLAN.md section 14; scripts/README.md (tests, the parallel command).
+
 ### nu-bound: the toys' prior of a parameter at a hard bound (IMPLEMENTED 2026-12-16, user)
 **Decision (user 2026-12-16: "yes, implement the proper nu_nonres prior at the limit").** Option (b) of
 qlfix-run-1216 (option (a): nu_nonres fixed at 1 in the toys).
@@ -2118,10 +2150,10 @@ qlfix-run-1216 (option (a): nu_nonres fixed at 1 in the toys).
   (new `test_merge_refuses_old_toys`); (2) a test that `toys_at` passes the setting on, and the lower bound
   (nu_nonres at 0: curvature 1, tilt 0, prior minimum at max(u, 0)).
 - Suites (pytest): test_bbbar_tuning 23 passed (1 h 58 min; test_v1_toys slow, lognormal-tilt), test_bbbar_fit 11,
-  test_bbbar_toys 8 passed; test_bbbar_b2luigi NOT COMPLETED: stopped after 3 h 50 min (its synthetic toy jobs hit the r_bg runaway, lognormal-tilt; one job ran 29 min for 2 toys); to rerun after lognormal-tilt is decided.
+  test_bbbar_toys 8 passed; test_bbbar_b2luigi NOT COMPLETED: stopped after 3 h 50 min (its synthetic toy jobs hit the r_bg runaway, lognormal-tilt; one job ran 29 min for 2 toys); rerun after lognormal-tilt: passed (see there).
 - The synthetic toy tests are slower now: adding nu_nonres to the draw changed the draws, and 4 of the first 5 toys
   of the test seed get an unbounded r_bg prior (2 of 5 before), see lognormal-tilt.
-**lognormal-tilt (FOUND).** The toys randomize a prior by adding −(g + 2u)(x − x₀) to its penalty (exact for a
+**lognormal-tilt (FOUND; IMPLEMENTED 2026-12-16, see its entry).** The toys randomize a prior by adding −(g + 2u)(x − x₀) to its penalty (exact for a
 Gaussian). r_bg's prior is log-normal, (ln x / σ)², which grows more slowly than any line, so when g + 2u > 0 the
 toy objective falls without limit as r_bg → ∞. Real tuning: g = −9.6, u sd 4.9, so 16.5 % of the toys. In the real
 toys the data term (quadratic, r_bg error 0.039) keeps the fit at the local minimum (fitted r_bg 0.34-0.55 in all 200
