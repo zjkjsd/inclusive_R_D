@@ -55,8 +55,11 @@ def scan_points(xhat, sigma, side, limits=None, sigmas=SCAN_SIGMAS):
 
 
 def reference_deviance(obj, data):
-    """The deviance at the tuned point (obj.theta0) with the scan's objective."""
-    return float(obj.deviance(obj.theta0, data))
+    """The objective at the tuned point (obj.theta0): the deviance, or for a quasi-likelihood tuning (bb-bias,
+    2026-12-16) the quasi-likelihood sum with the bin variance held at the tuned point (as the tuning's last round)."""
+    if getattr(obj, 'estimator', 'deviance') == 'quasi':
+        obj.freeze_variance(obj.theta0, data)
+    return float(obj.objective(obj.theta0, data))
 
 
 def scan_side(obj, data, name, side, xhat, sigma, limits=None, sigmas=SCAN_SIGMAS, ref=None, fit_kw=None):
@@ -66,13 +69,17 @@ def scan_side(obj, data, name, side, xhat, sigma, limits=None, sigmas=SCAN_SIGMA
     if name not in obj.fitted:
         raise ValueError(f'{name} is not a fitted parameter of this objective')
     ref = reference_deviance(obj, data) if ref is None else ref
+    quasi = getattr(obj, 'estimator', 'deviance') == 'quasi'
+    if quasi:                       # the profile of the quasi-likelihood sum with V held at the tuned point
+        obj.freeze_variance(obj.theta0, data)
     lims = limits if limits is not None else bf.default_limits(obj)
     start = dict(obj.theta0)
     rows = []
     for k, x in scan_points(xhat, sigma, side, lims.get(name), sigmas):
         st = dict(start)
         st[name] = x
-        r = bf.minuit_fit(obj, data, fixed=(name,), start=st, limits=lims, **(fit_kw or {}))
+        r = bf.minuit_fit(obj, data, fixed=(name,), start=st, limits=lims,
+                          **dict(dict(ql_iterate=False) if quasi else {}, **(fit_kw or {})))
         row = dict(parameter=name, side=side, k=k, x=x, deviance=r['deviance'], delta=r['deviance'] - ref,
                    valid=bool(r['valid']), edm=r['edm'], restarts=len(r['restarts']))
         row.update({f'value_{n}': r['values'][n] for n in obj.fitted})

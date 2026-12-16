@@ -248,6 +248,11 @@ class Objective:
             else:
                 self.mask[t.name] = self.nu_term(t, self.theta0) > 0
         self.sumw2_groups = {t.name: self._sumw2(t) for t in self.terms}
+        # the estimator minuit_fit minimizes (bb-bias / quasi-likelihood, user 2026-12-16): 'deviance' (the profiled
+        # Barlow-Beeston-lite deviance, the tunings before 2026-12-16) or 'quasi' (sum (n - nu)^2 / V with the bin
+        # variance V held at a point, iterated; see quasi_terms); the tuning JSON records it (config 'estimator')
+        self.estimator = 'deviance'
+        self._qv = None                                  # {term: V} held by freeze_variance
 
     # ---------------------------------------------------------------------------------------------
     def params(self, x=None):
@@ -449,6 +454,53 @@ class Objective:
         mc_stat, and the Norm shape terms), so that its curvature equals the Fisher information; plus the priors."""
         terms = self.deviance_terms(p, data)
         return sum(terms.values()) + self.prior(p)
+
+    def freeze_variance(self, p, data):
+        """Hold the bin variance V = `variance` at p (the prediction of a 'shape' term scaled to the data total, as in
+        gn_step) for quasi_terms; returns {term: V}."""
+        nus = self.nu(p)
+        qv = {}
+        with np.errstate(all='ignore'):
+            for t in self.terms:
+                m = self.mask[t.name]
+                n = np.asarray(data[t.name], dtype=float)
+                nu = self._effective(t, nus[t.name], n[m].sum())
+                v = np.asarray(self.variance(t, nu, p), dtype=float)
+                qv[t.name] = np.where(np.isfinite(v) & (v > 0), v, np.inf)   # a bin without variance adds nothing
+        self._qv = qv
+        return qv
+
+    def quasi_terms(self, p, data):
+        """{term: alpha x sum over the masked bins of (n - nu)^2 / V} with V held by freeze_variance (bb-bias,
+        quasi-likelihood, user 2026-12-16). Its gradient is -2 alpha sum J (n - nu) / V: at the point where V is
+        held equal to V(theta) (minuit_fit iterates to it) the fitted parameters solve sum J (n - nu) / V(theta) =
+        1/2 prior gradient, whose data part has mean zero at the true parameters for any V(theta) when the
+        templates are exact (MC statistical fluctuation of the templates themselves, which enters nu and J together,
+        is not removed: mc-template-bias, review 2026-12-16; the V1 toys do not fluctuate nu and J) (the profiled
+        deviance's gradient does not: the fit then raises the normalizations that carry extra variance, bb-bias,
+        2026-12-15). inf where a masked bin has nu <= 0 or the value is not finite, as deviance_terms."""
+        if self._qv is None:
+            raise ValueError('quasi_terms: call freeze_variance first')
+        out = {}
+        with np.errstate(all='ignore'):
+            nus = self.nu(p)
+            for t in self.terms:
+                m = self.mask[t.name]
+                n = np.asarray(data[t.name], dtype=float)[m]
+                nu = self._effective(t, nus[t.name], n.sum())[m]
+                if (nu <= 0).any() or not np.isfinite(nu).all():
+                    out[t.name] = np.inf
+                    continue
+                val = t.alpha * float(((n - nu) ** 2 / self._qv[t.name][m]).sum())
+                out[t.name] = val if np.isfinite(val) else np.inf
+        return out
+
+    def objective(self, p, data):
+        """What minuit_fit minimizes: the deviance (estimator 'deviance') or the quasi-likelihood sum (estimator
+        'quasi', V held by freeze_variance), plus the priors."""
+        if self.estimator == 'quasi':
+            return sum(self.quasi_terms(p, data).values()) + self.prior(p)
+        return self.deviance(p, data)
 
     def deviance_terms(self, p, data):
         """{term: alpha x its deviance} (without the priors); inf where a masked bin has nu <= 0 or where the term
@@ -672,8 +724,9 @@ def _clip(v, lo, hi, step):
 
 
 def safe_gauss_newton(obj, data, p, names, limits, iters=30, tol=1e-8, halvings=20):
-    """M6.7 c1: Gauss-Newton on `names` from p, each step halved until the deviance is finite and lower, every
-    point projected into the limits. Returns (params, deviance, converged)."""
+    """M6.7 c1: Gauss-Newton on `names` from p, each step halved until the objective (obj.objective: the deviance or
+    the quasi-likelihood sum) is finite and lower, every point projected into the limits. Returns (params, value,
+    converged)."""
     sub = __import__('copy').copy(obj)
     sub.fitted = list(names)
     x = sub.vector(p)
@@ -682,7 +735,7 @@ def safe_gauss_newton(obj, data, p, names, limits, iters=30, tol=1e-8, halvings=
     hi = np.array([(limits.get(n, (None, None))[1] if limits.get(n, (None, None))[1] is not None else np.inf)
                    for n in names])
     x = np.clip(x, lo, hi)
-    f = obj.deviance(sub.params(x), data)
+    f = obj.objective(sub.params(x), data)
     if not np.isfinite(f):
         return sub.params(x), f, False
     for _ in range(iters):
@@ -695,7 +748,7 @@ def safe_gauss_newton(obj, data, p, names, limits, iters=30, tol=1e-8, halvings=
         lam, moved = 1.0, False
         for _h in range(halvings):
             xn = np.clip(x + lam * dx, lo, hi)
-            fn = obj.deviance(sub.params(xn), data)
+            fn = obj.objective(sub.params(xn), data)
             if np.isfinite(fn) and fn <= f:
                 moved = True
                 break
@@ -709,8 +762,61 @@ def safe_gauss_newton(obj, data, p, names, limits, iters=30, tol=1e-8, halvings=
     return sub.params(x), f, False
 
 
-def minuit_fit(obj, data, fixed=(), limits=None, strategy=1, minos=False, start=None, two_stage=TWO_STAGE):
-    """Minimize obj.deviance(p, data) with iminuit (errordef 1: the deviance is -2 ln L).
+QL_MAX_ITER = 20          # quasi-likelihood iterations of minuit_fit (bb-bias, 2026-12-16)
+QL_TOL = 1e-3             # converged when no free parameter moves by more than QL_TOL x its HESSE error
+
+
+def minuit_fit(obj, data, fixed=(), limits=None, strategy=1, minos=False, start=None, two_stage=TWO_STAGE,
+               ql_iterate=True):
+    """Minimize obj.objective with iminuit (_minuit_fit_once). With obj.estimator 'quasi' (bb-bias,
+    quasi-likelihood, user 2026-12-16) and ql_iterate: the bin variance is held at the start point
+    (freeze_variance), the quasi-likelihood sum minimized, the variance held at the result, and so on until no free
+    parameter moves by more than QL_TOL x its HESSE error (at most QL_MAX_ITER rounds; later rounds start at the
+    previous result and do not hold nu_nonres first); the variance is then held at the result, whose objective
+    value is returned as 'deviance' (so a profile scan holding V there starts at the same value). Without
+    ql_iterate the variance held now is used as it is (profile scans). Adds to the result: estimator,
+    ql_iterations, ql_shift (the last round's largest move in HESSE errors), ql_converged (valid requires it) and
+    gof_deviance (the Barlow-Beeston-lite deviance at the result, the goodness of fit of either estimator)."""
+    if getattr(obj, 'estimator', 'deviance') != 'quasi':
+        r = _minuit_fit_once(obj, data, fixed, limits, strategy, minos, start, two_stage)
+        r.update(estimator='deviance', ql_iterations=0, ql_shift=np.nan, ql_converged=True,
+                 gof_deviance=r['deviance'])
+        return r
+    p = dict(obj.theta0 if start is None else start)
+    if not ql_iterate:
+        if obj._qv is None:
+            raise ValueError('minuit_fit(ql_iterate=False): call obj.freeze_variance first')
+        r = _minuit_fit_once(obj, data, fixed, limits, strategy, minos, p, two_stage)
+        r.update(estimator='quasi', ql_iterations=1, ql_shift=np.nan, ql_converged=True,
+                 gof_deviance=float(obj.deviance(obj.params(np.array([r['values'][n] for n in obj.fitted])), data)))
+        return r
+    shift, converged, k = np.inf, False, 0
+    for k in range(1, QL_MAX_ITER + 1):
+        obj.freeze_variance(p, data)
+        r = _minuit_fit_once(obj, data, fixed, limits, strategy, False, p,
+                             two_stage if k == 1 else ())
+        new = obj.params(np.array([r['values'][n] for n in obj.fitted]))
+        errs = [r['errors'][n] for n in r['free']]
+        # a round without finite HESSE errors cannot show convergence (review 2026-12-16): shift inf
+        shift = (np.inf if not all(np.isfinite(e) for e in errs) else
+                 max([abs(new[n] - p[n]) / e for n, e in zip(r['free'], errs) if e > 0] or [0.0]))
+        p = new
+        if shift < QL_TOL:
+            converged = True
+            break
+    obj.freeze_variance(p, data)
+    if minos:                       # MINOS once, with the variance held at the result
+        r = _minuit_fit_once(obj, data, fixed, limits, strategy, True, p, ())
+        p = obj.params(np.array([r['values'][n] for n in obj.fitted]))
+    r.update(estimator='quasi', ql_iterations=k, ql_shift=float(shift), ql_converged=converged,
+             deviance=float(obj.objective(p, data)), gof_deviance=float(obj.deviance(p, data)))
+    r['valid'] = bool(r['valid'] and converged)
+    return r
+
+
+def _minuit_fit_once(obj, data, fixed=(), limits=None, strategy=1, minos=False, start=None, two_stage=TWO_STAGE):
+    """Minimize obj.objective(p, data) with iminuit (errordef 1: the deviance and the quasi-likelihood sum are
+    -2 ln L-like).
 
     M6.2 / M6.7: in each stage, MIGRAD (strategy `strategy`), then MIGRAD strategy 2, then MIGRAD from a safe
     Gauss-Newton point, then SIMPLEX -> MIGRAD, stopping at the first valid one; a MIGRAD is never started from a
@@ -728,7 +834,7 @@ def minuit_fit(obj, data, fixed=(), limits=None, strategy=1, minos=False, start=
     lims = {n: v for n, v in (default_limits(obj) if limits is None else limits).items() if n in names}
 
     def fcn(*x):
-        return obj.deviance(obj.params(np.asarray(x)), data)
+        return obj.objective(obj.params(np.asarray(x)), data)
 
     def inside(x):
         """A start on a limit is moved one step inside (Minuit's bounded transform has no gradient there)."""
@@ -896,6 +1002,7 @@ def toys_at(obj, indices, seed=20261213, randomize_priors=True, at=None, fluctua
             p_fit = obj.params(np.array([r['values'][n] for n in obj.fitted]))
             dev = obj.deviance_terms(p_fit, data)
             row = dict(toy=int(k), valid=bool(r['valid']), deviance=float(r['deviance']),
+                       gof_deviance=float(r['gof_deviance']), ql_iterations=int(r['ql_iterations']),
                        **{f'dev_{t}': float(v) for t, v in dev.items()})
             for n in obj.fitted:
                 v, e = r['values'][n], r['errors'][n]

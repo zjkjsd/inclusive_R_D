@@ -79,6 +79,7 @@ def _load(paths, tree, util, uproot):
 
 SETTINGS_JSON = os.path.join(ROOT, 'scripts', 'tools', 'bbbar_settings.json')
 SETTINGS_KEYS = ('fit_model', 'pd_forms', 'regions', 'channels', 'runs', 'tag', 'comb_cut')
+ESTIMATORS = ('quasi', 'deviance')   # the tuning fit's estimator (bb-bias, 2026-12-16); settings key 'estimator'
 
 
 def read_settings(path=None):
@@ -90,7 +91,11 @@ def read_settings(path=None):
     bad = [r for r in doc['regions'] if r not in CR_REGIONS]
     if bad:
         raise ValueError(f'read_settings: unknown control regions {bad}')
-    return {k: doc[k] for k in SETTINGS_KEYS}
+    out = {k: doc[k] for k in SETTINGS_KEYS}
+    out['estimator'] = doc.get('estimator') or 'quasi'      # bb-bias (user 2026-12-16): 'quasi' or 'deviance'
+    if out['estimator'] not in ESTIMATORS:
+        raise ValueError(f'read_settings: estimator {out["estimator"]!r} not in {ESTIMATORS}')
+    return out
 
 
 def comb_cut(util, settings=None):
@@ -388,7 +393,8 @@ def tuning_settings(tuning):
                 no_prior=tuple(cfg.get('no_prior') or ()), priors=priors, cr_edges=edges,
                 fitted=physics + norms, pd_form=cfg.get('pd_form'), fixed=list(cfg.get('fixed') or []),
                 comb_cut=cfg.get('comb_cut'), tuned={k: float(v['value']) for k, v in par.items()},
-                start_over={'pd_A': float(cfg.get('pd_a_start') or 0.0)})
+                start_over={'pd_A': float(cfg.get('pd_a_start') or 0.0)},
+                estimator=cfg.get('estimator') or 'deviance')   # tunings before 2026-12-16: the deviance (bb-bias)
 
 
 def check_comb_cut(settings, util):
@@ -464,7 +470,8 @@ def tuning_objective(samples, doc, W):
     tuning's free parameters (joint e + mu tunings only). Built at the tuning's own start values (defaults, pd_A =
     config pd_a_start) and only then moved to the tuned values: the Barlow-Beeston-lite MC variance (sum w^2) is
     frozen at the start values when the objective is built, so this reproduces the deviance the tuning minimized
-    (built at the tuned values, it differed by 5.4 on the synthetic test tuning; tuning-objective, 2026-12-13)."""
+    (built at the tuned values, it differed by 5.4 on the synthetic test tuning; tuning-objective, 2026-12-13).
+    estimator: the tuning's (config 'estimator'; 'deviance' for tunings before 2026-12-16, bb-bias)."""
     ts = tuning_settings(doc)
     if ts['joint_channels'] is not True:
         raise ValueError('implemented for the joint e + mu tuning only')
@@ -483,6 +490,7 @@ def tuning_objective(samples, doc, W):
     if unknown:
         raise ValueError(f'the tuning fitted parameters this objective does not have: {unknown}')
     obj.fitted = fitted
+    obj.estimator = ts['estimator']                 # toys and scans fit as the tuning did (bb-bias, 2026-12-16)
     return obj
 
 

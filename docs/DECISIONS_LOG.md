@@ -383,7 +383,9 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | toy-fluct | V1 toys fluctuate the templates: per bin a Gaussian of the fit's extra variance (MC Σw² + continuum shape δ), then Poisson; the old toys gave too low a deviance reference and too narrow pulls | IMPLEMENTED 2026-12-14 | user 2026-12-14 | 8 Tuning fit |
 | per-job-hint | the toy job prints the toys per job for jobs of about 2 h (reading the cache takes ~1 s; the loading / fit rule of toys-per-job is retired) | DONE 2026-12-14 | user 2026-12-14 | 8 Tuning fit |
 | toys-scans-1216 | checked the 200 V1 toys and the V2 scans (de9110b): numbers reproduce; scans pass except k_etapipi (at its limit); toy pull widths ≈ 1 but pull means −1.6 … +2.5 for 20 parameters; V2 deviance fails in WC-comb sb e / μ | checked 2026-12-15 | analyst 2026-12-15 | 8 Tuning fit |
-| bb-bias | the tuning's deviance gives biased fits: the Barlow-Beeston-lite extra variance depends on the parameters and nothing pays for raising it; the data fit carries the same bias as the toys | FOUND 2026-12-15; fix to decide | user | 8 Tuning fit |
+| bb-bias | the tuning's deviance gives biased fits: the Barlow-Beeston-lite extra variance depends on the parameters and nothing pays for raising it; the data fit carries the same bias as the toys | FOUND 2026-12-15; fixed 2026-12-16 (bb-bias-fix) | user | 8 Tuning fit |
+| bb-bias-fix | the tuning fits with a quasi-likelihood: Σ (n − ν)²/V with the bin variance V held at the previous result, iterated; on synthetic toys all pull means ≈ 0 (old deviance: N1 −12, r_SL −2.5); the goodness of fit stays the Barlow-Beeston-lite deviance; `--estimator` | IMPLEMENTED 2026-12-16 (analyst reruns 5, 5b, 7, 8, 9, toys, scans) | user 2026-12-16 | 8 Tuning fit |
+| mc-template-bias | review of bb-bias-fix: ν and its derivatives come from the same weighted MC, so the MC statistics of the templates can still bias the fit (about −0.3 σ in a one-parameter model with ~10 MC events per bin); the V1 toys cannot see it (they fluctuate the data, not the templates) | FOUND 2026-12-16; to study | — | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2073,6 +2075,65 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### bb-bias-fix: the tuning fits with a quasi-likelihood (IMPLEMENTED 2026-12-16, user)
+**Decision (user 2026-12-16: "yes, implement the quasi-likelihood fix and test it with toys").** Candidate (a) of
+bb-bias.
+**What changed.**
+- `bbbar_fit.Objective` has an `estimator`: 'quasi' or 'deviance'.
+  - `freeze_variance(p, data)` holds the bin variance V at p (V = ν + MC Σw² + continuum shape term, as in the
+    deviance; the 'shape' terms scaled to the data total).
+  - `quasi_terms` gives α Σ (n − ν)²/V with that held V. `objective` is what Minuit minimizes.
+- `minuit_fit` with 'quasi':
+  - holds V at the start, fits, holds V at the result, and repeats;
+  - stops when no free parameter moves by more than `QL_TOL` = 10⁻³ of its HESSE error (at most `QL_MAX_ITER` = 20
+    rounds; a round without finite HESSE errors does not count as converged);
+  - the result then solves Σ Jᵀ (n − ν)/V(θ) = ½ ∇prior, whose data part has mean zero at the truth. 5b's
+    Gauss-Newton step solves the same equation.
+  - HESSE of the last round gives the covariance (Jᵀ V⁻¹ J plus the prior).
+- The result records `estimator`, `ql_iterations`, `ql_shift`, `ql_converged` (valid needs it) and `gof_deviance`.
+  `deviance` is the minimized sum; `gof_deviance` is the Barlow-Beeston-lite deviance at the result.
+- `5_BBbkg_tuning.py`:
+  - `--estimator quasi|deviance`; the default comes from `bbbar_settings.json` (`"estimator": "quasi"`).
+  - The JSON records it in `config.estimator` and in the status fields above. A fit that did not converge is marked
+    not usable.
+  - The per-term `deviance_after` (V2's data value) stays the Barlow-Beeston-lite deviance.
+  - The p\*_D form table and plot compare `gof_deviance` (review: the minimized sums hold different V per form, so
+    they are not comparable).
+- `bbbar_io.tuning_objective` reads the estimator back, so the toys (10, 10b) and the scans (11) fit as the tuning
+  did. A tuning JSON without it (before 2026-12-16) reads as 'deviance'.
+- Scans of a quasi tuning hold V at the tuned point and profile the quasi-likelihood sum; their reference is the
+  tuning's `status.deviance`.
+**Tests (2026-12-16).**
+- New `test_quasi_likelihood` (synthetic tuning, 80 s):
+  - the tuning converges in 2-20 rounds and is usable;
+  - Gauss-Newton step at the result < 0.01 σ;
+  - mean data score at the truth over 150 fluctuated toys, in units of its error: quasi 0.2, 1.3, 0.8, 1.1; old
+    deviance 22, −4.3, −2.8, 8.7 (N1, norm_fakeD_CC-comb_e, theta_qq_CC-comb_e, a);
+  - the 'deviance' estimator still runs one fit; no held V → error.
+- Suites: see the test results below.
+**Toy study (synthetic tuning, 2026-12-16).** The same 55 toys (fluctuated templates, prior draws) fitted with both
+estimators. 9 toys hit the 240 s time limit in both (the same toys; slow Minuit restarts on this small synthetic
+sample; the 200 real toys were all valid). 46 valid quasi toys, 45 valid in both:
+- quasi, 5.2 rounds on average (4-8): pull means within ±0.27 for 19 of the 22 parameters not at a limit;
+  theta_qq_CC-comb_mu +0.36 ± 0.14, theta_fakeTracks_mu −0.36 ± 0.14 (2.6 σ each, the largest of 22) and r_bg
+  −0.43 ± 0.10 (identical with both estimators, width 0.66: set by its prior). Widths 0.85-1.18.
+- old deviance on the same toys: N1 −12.3 (median −11.4), r_SL −2.5, norm_fakeD_CC-comb_e +2.2, theta_qq +0.5 …
+  +1.5, and the norm_fakeD WC / μ pulls run away in some toys (HESSE errors collapse).
+- Time per toy: 62 s (quasi) vs 59 s (old) on this sample.
+- At their limits in both (pull not meaningful): nu_nonres, k_etapipi, s_gap.
+**Review (workflow 2026-12-16).**
+- Fixed: the p\*_D form comparison used the minimized sum; a round with NaN HESSE errors could count as converged.
+- **mc-template-bias (FOUND, to study).** ν and J = ∂ν/∂θ come from the same weighted MC. For a normalization,
+  E[J (n − ν)] = −s Σw² per bin, so the MC statistics of the templates bias the fit. The reviewer's one-parameter
+  model (50 bins, ~10 MC events per bin, weight 4): quasi −0.3 σ, old deviance +0.8 σ. Our fit has MC 4 × data
+  (weight 0.25), so it is likely smaller here. The V1 toys keep the templates fixed and cannot see it. A test would
+  refit toys with resampled MC weights. To discuss after the reruns.
+- Scans of a quasi tuning hold V fixed, so their width check tests the nonlinearity of ν(θ) only, not V(θ); the toys
+  check the rest. Recorded as a limitation.
+**Analyst: reruns needed.** Every tuning output changes. Order: 5; then 5b, 7, 8, 9; then the toys (10b) and the
+scans (11). The samples cache fingerprint changes (bbbar_io changed), so the first prepare job runs again.
+**Now in:** PART_B_PLAN.md section 14; scripts/README.md (5 `--estimator`).
 
 ### toys-scans-1216: the 200 V1 toys and the V2 profile scans (checked 2026-12-15; analyst commit de9110b)
 **Checked** (independent recomputation, verified): every number in the toy and scan outputs reproduces from the

@@ -162,6 +162,8 @@ def usability(st, clo):
     reasons = []
     if not st['valid']:
         reasons.append('fit not valid')
+    if not st.get('ql_converged', True):
+        reasons.append('quasi-likelihood iteration not converged')
     if not st['hesse'].get('accurate', False):
         reasons.append('HESSE covariance not accurate')
     if not np.isfinite(st['deviance']):
@@ -219,6 +221,8 @@ def run_tuning(obj, data, minos=False, toys=0, label=''):
                           data=float(np.asarray(data[t.name])[obj.mask[t.name]].sum()))
              for t in obj.terms}
     out = dict(status=dict(valid=r['valid'], edm=r['edm'], deviance=r['deviance'], nfcn=r['nfcn'],
+                           estimator=r['estimator'], ql_iterations=r['ql_iterations'], ql_shift=r['ql_shift'],
+                           ql_converged=r['ql_converged'], gof_deviance=r['gof_deviance'],
                            restarts=r['restarts'], hesse=r['hesse'], attempts=r['attempts'], kept=r['kept'],
                            limits=r['limits'], nonpositive_bins=obj.nonpositive_bins(p_fit), prior_penalty=float(obj.prior(p_fit)),
                            n_bins=int(sum(v['n_bins'] for v in terms.values())), n_free=len(r['free'])),
@@ -388,7 +392,7 @@ def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, f
 def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.CR_REGIONS, fit_model='kinematic-2d',
         alpha=1.0, separate_channels=False, fix=(), no_prior=(), minos=False, toys=0, model_table=None,
         out_dir=OUT_DIR, plot_dir=PLOT_DIR, extra_config=None, plots=True, free_pd_p0=False, pd_a_start=None,
-        pd_form=None):
+        pd_form=None, estimator='quasi'):
     """Everything after the loading: samples / data {channel: {region: ...}}; writes the outputs, returns the
     result dicts per fit. pd_form: one p*_D form or a list of them (B4-pD-shapes, 2026-12-09): the forms are fitted
     one after the other on the same samples and binning, each with its outputs under <tag>_<form>, plus a comparison
@@ -414,7 +418,7 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
             try:
                 doc = _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regions, fit_model,
                                 alpha, fix, no_prior, minos, toys, W, out_dir, plot_dir, extra_config, plots,
-                                pd_a_start, form)
+                                pd_a_start, form, estimator=estimator)
             except Exception as err:                 # noqa: BLE001  (one failing form must not stop the others)
                 if not multi:
                     raise
@@ -465,12 +469,13 @@ def write_pd_syst(tag, out_dir, nominal=PD_SYST_NOMINAL, alt=PD_SYST_ALT):
 
 
 def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regions, fit_model, alpha, fix, no_prior,
-              minos, toys, W, out_dir, plot_dir, extra_config, plots, pd_a_start, form):
+              minos, toys, W, out_dir, plot_dir, extra_config, plots, pd_a_start, form, estimator='quasi'):
     """One tuning of the channels chs with the p*_D form `form`: fit, outputs, plots; returns the result dict."""
     free_pd_p0 = form == 'exp-free'
     fix = pd_fixed(fix, free_pd_p0, form)
     sub = {ch: samples[ch] for ch in chs}
     obj = build(sub, e_all, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0, pd_a_start, form)
+    obj.estimator = estimator                        # bb-bias (user 2026-12-16): 'quasi' unless asked otherwise
     dat = bio.data_histograms(obj, data)
     print(f'[{label}] p*_D form {form}: fitted p*_D parameters {[n for n in obj.fitted if n in PD_ALL]}')
     res, table, p_fit = run_tuning(obj, dat, minos=minos, toys=toys, label=label)
@@ -482,9 +487,14 @@ def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regi
                   pd_form=form, pd_bin_edges=[float(x) for x in bm.PD_BIN_EDGES[:-1]] + ['inf'],
                   d_window=bio.D_WINDOW, d_sidebands=bio.D_SIDEBANDS, mc_scale=bio.MC_SCALE,
                   mc_statistics='Barlow-Beeston-lite', fake_tracks_width=bio.FAKE_TRACKS_WIDTH,
+                  estimator=estimator,
                   continuum_priors={f'{r}|{c}': priors[(r, c)] for r in regions for c in chs},
                   minimizer='iminuit MIGRAD (strategy 1, then 2, then from a safe Gauss-Newton point, then SIMPLEX + MIGRAD; '
                             'best attempt kept; nu_nonres first fixed, then freed; physical limits), HESSE'
+                            + ('; quasi-likelihood: sum (n - nu)^2 / V with V held at the previous result, iterated '
+                               'until no parameter moves by 1e-3 of its error (bb-bias); status deviance = that sum, '
+                               'terms deviance_* = the Barlow-Beeston-lite deviance (goodness of fit)'
+                               if estimator == 'quasi' else '')
                             + (', MINOS' if minos else ''), **(extra_config or {}))
     binning = {t.name: [np.asarray(e).tolist() for e in t.edges] for t in obj.terms}
     doc = dict(meta=dict(written_by='scripts/5_BBbkg_tuning.py', date=datetime.date.today().isoformat(),
@@ -522,7 +532,10 @@ def shape_row(form, doc):
     """One row of the shape comparison (B4-pD-shapes)."""
     st, par = doc['status'], doc['parameters']
     r = dict(form=form, valid=st['valid'], usable=st['usable'], closure_passed=doc['closure']['passed'],
-             deviance=st['deviance'], n_bins=st['n_bins'], n_free=st['n_free'],
+             # the Barlow-Beeston-lite deviance (goodness of fit; for a quasi-likelihood fit the minimized sum is
+             # fit_objective, which is not comparable between forms: each holds its own variance; bb-bias 2026-12-16)
+             deviance=st.get('gof_deviance', st['deviance']), fit_objective=st['deviance'],
+             estimator=st.get('estimator', 'deviance'), n_bins=st['n_bins'], n_free=st['n_free'],
              at_limit=' '.join(st['at_limit']), near_limit=' '.join(st['near_limit']), error='')
     for n in ('a', 'N1', 'N2') + PD_FORM_PARAMS[form]:
         if n in par:
@@ -553,7 +566,8 @@ def write_shapes(rows, docs, W, tag, out_dir, plot_dir, plots=True):
     """The comparison table of the forms (deviance change against 'none' when it ran) and the overlay plot."""
     tab = pd.DataFrame(rows)
     if 'none' in docs and 'deviance' in tab:
-        d0, n0 = docs['none']['status']['deviance'], docs['none']['status']['n_free']
+        st0 = docs['none']['status']
+        d0, n0 = st0.get('gof_deviance', st0['deviance']), st0['n_free']
         tab['delta_deviance'] = tab['deviance'] - d0
         tab['delta_n_free'] = tab['n_free'] - n0
     path = os.path.join(out_dir, f'bbbar_tuning_{tag}_shapes.csv')
@@ -576,7 +590,8 @@ def write_shapes(rows, docs, W, tag, out_dir, plot_dir, plots=True):
     for form, doc in docs.items():
         vals = {n: v['value'] for n, v in doc['parameters'].items()}
         col, ls = styles.get(form, ('C3', '-'))
-        lab = f"{form}: deviance {doc['status']['deviance']:.1f}, {doc['status']['n_free']} free"
+        st_ = doc['status']
+        lab = f"{form}: deviance {st_.get('gof_deviance', st_['deviance']):.1f}, {st_['n_free']} free"
         if form == 'bins':
             e = np.array(bm.PD_BIN_EDGES[:-1] + (2.6,))
             c = 0.5 * (e[1:] + e[:-1])
@@ -630,7 +645,11 @@ def print_bin_counts(obj, data):
 
 def summary(doc):
     st = doc['status']
-    print(f'status: valid {st["valid"]}, EDM {st["edm"]:.2g}, deviance {st["deviance"]:.1f} over {st["n_bins"]} bins '
+    quasi = st.get('estimator') == 'quasi'
+    print(f'status: valid {st["valid"]}, EDM {st["edm"]:.2g}, deviance {st.get("gof_deviance", st["deviance"]):.1f} '
+          f'over {st["n_bins"]} bins'
+          + (f' (quasi-likelihood: minimized sum {st["deviance"]:.1f}, {st["ql_iterations"]} iterations, '
+             f'{"converged" if st["ql_converged"] else "NOT converged"})' if quasi else '') + ' '
           f'({st["n_free"]} free parameters), restarts {st["restarts"]}; closure '
           f'{"PASSED" if doc["closure"]["passed"] else "FAILED"}; '
           f'{"USABLE" if st["usable"] else "NOT USABLE: " + "; ".join(st["reasons"])}; on a limit {st["at_limit"]}, '
@@ -677,6 +696,10 @@ def main(argv=None):
                          'exp-free with --free-pd-p0)')
     ap.add_argument('--pd-a-start', type=float, default=None,
                     help=f'start of pd_A (default {PD_A_START_FREE_P0} with --free-pd-p0, else 0)')
+    ap.add_argument('--estimator', default=None, choices=list(bio.ESTIMATORS),
+                    help=f'the fit\'s estimator (default from the settings, {st["estimator"]}): quasi = quasi-'
+                         'likelihood, removes the bias of the deviance (bb-bias, 2026-12-16); deviance = the profiled Barlow-Beeston-lite '
+                         'deviance of the tunings before 2026-12-16 (biased; for comparison)')
     ap.add_argument('--minos', action='store_true')
     ap.add_argument('--toys', type=int, default=0, help='Poisson toys of the Asimov data (pulls)')
     ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
@@ -696,6 +719,7 @@ def main(argv=None):
     args.runs = args.runs or list(st['runs'])
     args.regions = args.regions or list(st['regions'])
     args.fit_model = args.fit_model or st['fit_model']
+    args.estimator = args.estimator or st['estimator']
     if args.pd_form is None and not args.free_pd_p0:
         args.pd_form = list(st['pd_forms'])
     if args.fit_model == 'kinematic-2d-plus-roe':
@@ -717,7 +741,7 @@ def main(argv=None):
         extra_config=dict(runs=args.runs, comb_cut=bio.normalize_cut(bio.comb_cut(util)),
                           settings=os.path.relpath(bio.SETTINGS_JSON, bio.ROOT)),
         plots=not args.no_plots, free_pd_p0=args.free_pd_p0, pd_a_start=args.pd_a_start,
-        pd_form=args.pd_form)
+        pd_form=args.pd_form, estimator=args.estimator)
 
 
 if __name__ == '__main__':

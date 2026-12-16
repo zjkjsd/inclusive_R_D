@@ -1336,3 +1336,84 @@ def test_profile_scans():
                         sigmas=(0.5, 1.0))
     assert list(tab.k) == [0.5, 1.0] and np.allclose(tab.value_theta, tab.x)
     assert (tab.delta > -bsc.LOWER_MIN_TOL).all() and tab.delta.iloc[1] > tab.delta.iloc[0]
+
+
+def test_quasi_likelihood():
+    """bb-bias / quasi-likelihood (user 2026-12-16): the synthetic tuning fits with estimator 'quasi' by default
+    (settings), the iteration converges and is recorded (status, config; tuning_objective reads it back, a tuning
+    JSON without it reads as 'deviance'); at the result the Gauss-Newton step (sum J (n - nu) / V(theta)) is zero;
+    at the true parameters the mean data score over fluctuated toys is zero for the quasi-likelihood sum and not
+    for the profiled Barlow-Beeston-lite deviance (the bias found 2026-12-15); the 'deviance' estimator still runs
+    the single fit; quasi_terms and minuit_fit(ql_iterate=False) refuse to run without a held variance."""
+    import copy
+    assert bio.read_settings()['estimator'] == 'quasi'
+    tun = _tuning()
+    smp = _samples(n_comb=1500, n_hadb=400)
+    data = _data(smp)
+    mt = tf.ctx()['mt']
+    with tempfile.TemporaryDirectory() as d:
+        doc = tun.run(smp, data, PRIORS, 'ty', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d,
+                      plot_dir=d, model_table=mt, plots=False)[0]
+    st = doc['status']
+    assert doc['config']['estimator'] == 'quasi' and st['estimator'] == 'quasi'
+    assert st['ql_converged'] and 2 <= st['ql_iterations'] <= bf.QL_MAX_ITER and st['ql_shift'] < bf.QL_TOL, st
+    assert st['valid'] and st['usable'], st['reasons']
+    # the goodness of fit is the Barlow-Beeston-lite deviance: the per-term values plus the prior
+    dev_terms = sum(v['deviance_after'] for v in doc['terms'].values())
+    assert abs(dev_terms + st['prior_penalty'] - st['gof_deviance']) < 1e-6 * st['gof_deviance']
+    assert abs(st['gof_deviance'] - st['deviance']) > 1.0          # the quasi sum is a different number
+    obj = bio.tuning_objective(smp, doc, bm.ModelWeights(mt))
+    assert obj.estimator == 'quasi'
+    old = copy.deepcopy(doc)
+    old['config'].pop('estimator')
+    assert bio.tuning_settings(old)['estimator'] == 'deviance'
+    dat = bio.data_histograms(obj, data)
+    # the Gauss-Newton step at the result (the parameters not on a limit)
+    lims = bf.default_limits(obj)
+
+    def on_limit(n):
+        v, e = doc['parameters'][n]['value'], doc['parameters'][n]['error']
+        return any(b is not None and abs(v - b) < 0.01 * max(e, 1e-12) for b in lims.get(n, (None, None)))
+    sub = copy.copy(obj)
+    sub.fitted = [n for n in obj.fitted if not on_limit(n) and not doc['parameters'][n]['fixed']]
+    dx = sub.gn_step(sub.vector(obj.theta0), dat)
+    sd = np.sqrt(np.diag(np.linalg.inv(sub.fisher(obj.theta0))))
+    assert np.abs(dx / sd).max() < 0.01, dict(zip(sub.fitted, np.round(dx / sd, 4)))
+    # mean data score at the truth (the tuned point) over toys with fluctuated templates
+    at = dict(obj.theta0)
+    nu0 = obj.nu(at)
+    sig = bf.toy_extra_sigma(obj, at)
+    names = ['N1', 'norm_fakeD_CC-comb_e', 'theta_qq_CC-comb_e', 'a']
+
+    def data_part(est, p, dd):
+        return sum((obj.quasi_terms(p, dd) if est == 'quasi' else obj.deviance_terms(p, dd)).values())
+    G = {'quasi': [], 'deviance': []}
+    for k in range(150):
+        dd = bf.toy_data(nu0, np.random.default_rng([31, k]), sig)
+        obj.freeze_variance(at, dd)
+        for est in G:
+            g = []
+            for n in names:
+                h = 1e-4 * max(1.0, abs(at[n]))
+                hi, lo = dict(at), dict(at)
+                hi[n] += h
+                lo[n] -= h
+                g.append((data_part(est, hi, dd) - data_part(est, lo, dd)) / (2 * h))
+            G[est].append(g)
+    z = {est: np.array(g).mean(0) / (np.array(g).std(0) / np.sqrt(len(g))) for est, g in G.items()}
+    assert np.abs(z['quasi']).max() < 4, z            # 2026-12-16: 0.2, 1.3, 0.8, 1.1
+    assert np.abs(z['deviance']).max() > 10, z        # 2026-12-16: 22, -4.3, -2.8, 8.7
+    # the 'deviance' estimator: one fit, nothing iterated, the goodness of fit is the minimized value
+    obj.estimator = 'deviance'
+    r = bf.minuit_fit(obj, dat, start=at)
+    p_fit = obj.params(np.array([r['values'][n] for n in obj.fitted]))
+    assert r['estimator'] == 'deviance' and r['ql_iterations'] == 0 and r['deviance'] == r['gof_deviance']
+    assert abs(r['deviance'] - obj.deviance(p_fit, dat)) < 1e-9 * r['deviance']
+    # no held variance: refused
+    o2 = bio.tuning_objective(smp, doc, bm.ModelWeights(mt))
+    for f in (lambda: o2.quasi_terms(o2.theta0, dat), lambda: bf.minuit_fit(o2, dat, ql_iterate=False)):
+        try:
+            f()
+        except ValueError:
+            continue
+        raise AssertionError('expected ValueError without freeze_variance')
