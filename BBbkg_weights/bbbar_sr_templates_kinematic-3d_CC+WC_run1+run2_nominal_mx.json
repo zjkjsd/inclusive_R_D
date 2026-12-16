@@ -1,7 +1,7 @@
 {
  "meta": {
   "written_by": "scripts/7_BBbkg_sr_templates.py",
-  "date": "2026-12-14",
+  "date": "2026-12-16",
   "decisions": "docs/BBBAR_FIT.md, section 7.4; docs/DECISIONS_LOG.md, sr-templates",
   "convention": "up = nominal + delta, down = nominal - delta (linear, symmetric); arrays (n_MissM2, n_p_D_l); binning auto = the 5b SR edges with overflow folded, partA = utilities edges without overflow (see binning); 5b NPs applied relative to the 5b linearization weight (= the tuned weight since 5b-relin)",
   "inputs": {
@@ -287,16 +287,16 @@
  ],
  "normsys": {
   "bbbar_c_remainder_SR_win_e": {
-   "SR_win_e": 0.00025013089086973095
+   "SR_win_e": 0.00023904323940086172
   },
   "bbbar_c_remainder_SR_sb_e": {
-   "SR_sb_e": 0.0038315411441682524
+   "SR_sb_e": 0.003685454094807675
   },
   "bbbar_c_remainder_SR_win_mu": {
-   "SR_win_mu": 0.0005740026082278798
+   "SR_win_mu": 0.0005812764673543032
   },
   "bbbar_c_remainder_SR_sb_mu": {
-   "SR_sb_mu": 0.004159325708977339
+   "SR_sb_mu": 0.004196025286813712
   }
  },
  "components": [

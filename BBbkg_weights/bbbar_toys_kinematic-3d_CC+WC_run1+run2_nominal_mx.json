@@ -36,35 +36,23 @@
  "v1_pulls_passed": false,
  "v1_failed": [
   "nu_nonres",
-  "N1",
-  "N2",
-  "r_s",
-  "eps",
-  "theta",
-  "a",
   "r_SL",
   "r_bg",
-  "k_dds",
   "k_etapipi",
   "s_gap",
-  "pd_kt",
-  "pd_beta",
-  "norm_fakeD_CC-comb_e",
-  "theta_qq_CC-comb_e",
-  "norm_fakeD_WC-comb_e",
-  "theta_qq_WC-comb_e",
   "norm_fakeD_CC-comb_mu",
-  "theta_qq_CC-comb_mu",
   "norm_fakeD_WC-comb_mu",
-  "theta_qq_WC-comb_mu"
+  "theta_fakeTracks_mu"
  ],
  "v1_failed_at_limit": [
   "nu_nonres",
-  "k_etapipi"
+  "k_etapipi",
+  "s_gap"
  ],
  "v2_deviance_passed": false,
  "v2_failed": [
   "WC-comb_sb_e",
+  "CC-comb_win_mu",
   "WC-comb_sb_mu"
  ],
  "criteria": {

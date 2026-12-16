@@ -57,7 +57,7 @@
   "bbbar_scan_kinematic-3d_CC+WC_run1+run2_nominal_mx_theta_qq_WC-comb_mu_hi.csv",
   "bbbar_scan_kinematic-3d_CC+WC_run1+run2_nominal_mx_theta_qq_WC-comb_mu_lo.csv"
  ],
- "n_points": 564,
+ "n_points": 557,
  "parameters": [
   "nu_nonres",
   "N1",
@@ -86,17 +86,13 @@
   "theta_fakeTracks_mu"
  ],
  "reference_deviance": [
-  2058.06632
+  2077.48587
  ],
- "tuning_deviance": 2058.0663202820924,
+ "tuning_deviance": 2077.4858699368397,
  "reference_matches_tuning": true,
- "v2_profiles_passed": false,
- "v2_failed": [
-  "k_etapipi"
- ],
- "v2_failed_at_limit": [
-  "k_etapipi"
- ],
+ "v2_profiles_passed": true,
+ "v2_failed": [],
+ "v2_failed_at_limit": [],
  "lower_minimum": [],
  "criteria": {
   "scan_sigmas": [
