@@ -2100,7 +2100,15 @@ qlfix-run-1216 (option (a): nu_nonres fixed at 1 in the toys).
   → at 0 in all 50 (pull −1.28). All 100 valid. The synthetic sample has no sensitivity to the nu_nonres coupling
   (r_bg, k_dds, s_gap return exactly to the generating values), so the effect on r_bg shows only in the real toys.
 - With prior draws, 13 of 40 new and 4 of 35 old synthetic toys hit the 240 s limit: see lognormal-tilt.
-- Suites: SUITES_RESULT.
+- Review (workflow 2026-12-16): no error in the derivatives or the draw. Two gaps, fixed: (1) 10b skips jobs whose
+  CSV exists, so the old toys would have been merged and labelled nu-bound: each toy row now records
+  `bound_priors` and its prior draws `prior_u_<p>`, and 10's `load_parts` stops on files without `bound_priors`
+  (new `test_merge_refuses_old_toys`); (2) a test that `toys_at` passes the setting on, and the lower bound
+  (nu_nonres at 0: curvature 1, tilt 0, prior minimum at max(u, 0)).
+- Suites (pytest): test_bbbar_tuning 23 passed (1 h 58 min; test_v1_toys slow, lognormal-tilt), test_bbbar_fit 11,
+  test_bbbar_toys 8 passed; test_bbbar_b2luigi NOT COMPLETED: stopped after 3 h 50 min (its synthetic toy jobs hit the r_bg runaway, lognormal-tilt; one job ran 29 min for 2 toys); to rerun after lognormal-tilt is decided.
+- The synthetic toy tests are slower now: adding nu_nonres to the draw changed the draws, and 4 of the first 5 toys
+  of the test seed get an unbounded r_bg prior (2 of 5 before), see lognormal-tilt.
 **lognormal-tilt (FOUND).** The toys randomize a prior by adding −(g + 2u)(x − x₀) to its penalty (exact for a
 Gaussian). r_bg's prior is log-normal, (ln x / σ)², which grows more slowly than any line, so when g + 2u > 0 the
 toy objective falls without limit as r_bg → ∞. Real tuning: g = −9.6, u sd 4.9, so 16.5 % of the toys. In the real
