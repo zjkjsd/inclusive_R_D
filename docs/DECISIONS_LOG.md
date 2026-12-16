@@ -386,6 +386,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | bb-bias | the tuning's deviance gives biased fits: the Barlow-Beeston-lite extra variance depends on the parameters and nothing pays for raising it; the data fit carries the same bias as the toys | FOUND 2026-12-15; fixed 2026-12-16 (bb-bias-fix) | user | 8 Tuning fit |
 | bb-bias-fix | the tuning fits with a quasi-likelihood: Σ (n − ν)²/V with the bin variance V held at the previous result, iterated; on synthetic toys all pull means ≈ 0 (old deviance: N1 −12, r_SL −2.5); the goodness of fit stays the Barlow-Beeston-lite deviance; `--estimator` | IMPLEMENTED 2026-12-16 (analyst reruns 5, 5b, 7, 8, 9, toys, scans) | user 2026-12-16 | 8 Tuning fit |
 | mc-template-bias | review of bb-bias-fix: ν and its derivatives come from the same weighted MC, so the MC statistics of the templates can still bias the fit (about −0.3 σ in a one-parameter model with ~10 MC events per bin); the V1 toys cannot see it (they fluctuate the data, not the templates) | FOUND 2026-12-16; to study | — | 8 Tuning fit |
+| qlfix-run-1216 | checked the reruns after the quasi-likelihood fix (5a2ecd6): tuning converged and usable, values moved by about minus the old bias; V1 now fails 8 of 25 (was 22), the rest mostly through nu_nonres at its bound in the toys; scans all pass; V2 deviance fails WC-comb sb e / μ and CC-comb win μ | checked 2026-12-16 | analyst 2026-12-16 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2075,6 +2076,43 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### qlfix-run-1216: the reruns after the quasi-likelihood fix (checked 2026-12-16; analyst commit 5a2ecd6)
+**Checked** (independent recomputation, workflow, verified): every merged number reproduces from the job files and
+point tables. The commit message omits 5b, but its outputs are new and match the new tuning (7 used them).
+**Tuning (mx; bins the same pattern).**
+- Estimator quasi; 4 rounds (shift 2.6 × 10⁻⁴); valid, usable, closure passed, one MIGRAD attempt.
+- Goodness of fit (BB-lite deviance + prior) 2076.0 (old 2058.1); data part +36.3, prior −18.3. Expected: the old
+  fit minimized this deviance.
+- The values moved by about minus the old toy bias: N1 +1.31, a +2.24, r_SL +2.09, r_bg +1.24, theta_qq_CC-comb_e
+  −2.08 (old σ); theta_qq_CC-comb_e 4.93 → 3.83 (predicted ≈ −1.3). χ² of the shift minus the prediction 1.7 for 23
+  parameters (3.8 when the new toy biases are added).
+- Errors 0.93-1.08 × old, except s_gap 0.87, k_etapipi 0.82, nu_nonres 1.13. Now near a limit: k_dds, k_etapipi,
+  s_gap; nu_nonres still at its bound 1.
+**Downstream.** 5b validation passes (SR miss ≤ 0.97 %); 5b σ / HESSE 0.93-1.15. SR nominal yields −0.28 % (e
+window), −0.37 % (μ window); the p\*_D form NP shrank 7-21 % and is still the largest. Cut scan: same conclusion
+(lgb_comb, no sig_prob cut; the analyst's grid had 20 cuts instead of 40). WC-tight: comb after / before 0.631 (e)
+and 0.649 (μ) window. 5b, 7, 8, 9 do not record the tuning's estimator (only the file name).
+**V1 toys.** 200 valid, all quasi (3-6 rounds, mean 3.3). 17 of 25 pass (old: 3). Failing:
+- nu_nonres −0.85 (toy mean 0.36; 69 toys at 0, 18 at 1). Cause: the toys are generated at its hard bound 1, where
+  `recentre_prior` gives no tilt and no draw, so its half-Gaussian prior (centre 0) pulls every toy down (expected
+  ≈ 0.375 from the toy information).
+- Through correlations (toy corr(r_bg, nu) = +0.40; the tuning's covariance has ≈ 0 because nu_nonres is at its
+  limit): r_bg −0.81 (bias at nu = 1 from a fit against nu: −0.01 ± 0.13), r_SL +0.27 (−0.19 ± 0.16),
+  norm_fakeD_WC-comb_mu −0.29 (−0.01 ± 0.16), norm_fakeD_CC-comb_mu −0.21 (−0.05 ± 0.15). r_bg's lognormal prior
+  adds only ≈ −0.01 (simulated).
+- Not from nu: theta_fakeTracks_mu +0.21 ± 0.07 (prior-dominated; possibly a fluctuation, the toys do not store the
+  prior draws); k_etapipi +0.50 and s_gap +0.28 (58 and 27 toys at their lower limits; more than truncation gives).
+- Correction to bb-bias: "same bias with nu_nonres at its bound or not" does not hold for r_bg (old toys at nu = 1:
+  −0.83 against −1.31 overall).
+**V2 deviance.** Fails WC-comb_sb_e (328.0 vs 221.0 ± 21.8, z 4.9), WC-comb_sb_mu (286.3 vs 191.6 ± 18.4, z 5.1)
+and CC-comb_win_mu (p = 0.005, z 2.2 as before; old p = 0.010). The sideband tensions remain with the unbiased fit:
+a model question, not the estimator. Summed toy data deviance 1656.6 (old 1635.7); the BB-lite deviance + prior per
+toy is unchanged (1706.9 vs 1708.7): deviance moved from the prior to the data part, as in the data.
+**V2 scans.** 557 points, all valid, reference = the tuning's 2077.4859; all 25 pass (σ 0.971-1.081 × HESSE);
+k_etapipi now passes (σ_hi 0.995, old 0.54). nu_nonres one-sided and linear.
+**Open (to decide):** the nu_nonres toy setup (tilt at the bound, or fix it in the toys); the nu_nonres coupling
+missing from the tuning covariance (5b, SR templates); the V2 sideband terms; mc-template-bias.
 
 ### bb-bias-fix: the tuning fits with a quasi-likelihood (IMPLEMENTED 2026-12-16, user)
 **Decision (user 2026-12-16: "yes, implement the quasi-likelihood fix and test it with toys").** Candidate (a) of
