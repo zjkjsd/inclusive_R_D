@@ -2111,7 +2111,10 @@ bb-bias.
   - mean data score at the truth over 150 fluctuated toys, in units of its error: quasi 0.2, 1.3, 0.8, 1.1; old
     deviance 22, −4.3, −2.8, 8.7 (N1, norm_fakeD_CC-comb_e, theta_qq_CC-comb_e, a);
   - the 'deviance' estimator still runs one fit; no held V → error.
-- Suites: see the test results below.
+- Suites (2026-12-16, pytest): test_bbbar_tuning 22 passed (test_pd_shapes_one_run first failed: `run` passed the
+  estimator as the last positional argument of `_run_form`, which the test's planted failure reads as the form
+  name; now passed by keyword; rerun alone: passed); test_bbbar_fit 10, test_bbbar_model 20, test_bbbar_toys 8,
+  test_bbbar_diagnostics 28 passed; test_bbbar_b2luigi 3 passed (1 h 20 min). Warnings: library deprecations only.
 **Toy study (synthetic tuning, 2026-12-16).** The same 55 toys (fluctuated templates, prior draws) fitted with both
 estimators. 9 toys hit the 240 s time limit in both (the same toys; slow Minuit restarts on this small synthetic
 sample; the 200 real toys were all valid). 46 valid quasi toys, 45 valid in both:
