@@ -1,5 +1,6 @@
 """Overview of the soft-D data/MC issue from committed script-6 tables (run1 + run2, D_M window).
-Run from the repo root: python3 scripts/plot_soft_D_issue.py Notebooks/Plotting/plots/bbbar_diagnostics/soft_D_issue_overview.pdf"""
+Run from the repo root: python3 scripts/plot_soft_D_issue.py Notebooks/Plotting/plots/bbbar_diagnostics/soft_D_issue_overview.pdf
+Pages: 1-2 p*_D stacks (lgb_comb, no cut); 3 checks (WC); 4 where the slow D come from in the CC lgb_comb region."""
 import sys, importlib, numpy as np, pandas as pd
 sys.path.insert(0, 'scripts'); sys.path.insert(0, 'scripts/tools')
 D = importlib.import_module('6_BBbkg_diagnostics')
@@ -120,4 +121,49 @@ with PdfPages(sys.argv[1]) as pdf:
     ax.axhline(1, color='#9c9c9c', lw=0.6); ax.set_ylim(0.95, 1.05); ax.set_xlabel(LAB['D_CMS_p'])
     ax.set_ylabel('mean candidates per event: data / MC')
     ax.set_title('(e) candidates per event agree to < 1 %', loc='left', fontsize=8); ax.legend(fontsize=5.5, frameon=False, ncol=2)
+    pdf.savefig(fig); plt.close(fig)
+
+    # page 4: where the slow D come from in the CC lgb_comb region (MC truth), e and mu
+    fig = plt.figure(figsize=(8.5, 11))
+    fig.suptitle('Where the slow D come from in the correct-charge region (lgb_comb, CC, run1 + run2, MC truth)', fontsize=10, x=0.06, ha='left', y=0.985)
+    fig.text(0.06, 0.945, 'D mass window, MC before tuning. Bins merged until data/MC is known to 20 % (MERGE-20). '
+             '(f) all MC by group; (g) comb + hadB by the decay of the B ancestor of the D,\nas page 3 (b); (h) data/MC, '
+             'CC next to WC.', fontsize=7, color='#666666')
+    gs = fig.add_gridspec(3, 2, hspace=0.45, wspace=0.28, top=0.9, bottom=0.06, left=0.08, right=0.97)
+    sel = lambda t, ch, chg: t[(t.run == 'all') & (t.channel == ch) & (t.charge == chg) & (t.level == 'comb') & (t.interval == 'win')]
+    for j, ch in enumerate(('e', 'mu')):
+        ch_l = {'e': 'e', 'mu': 'μ'}[ch]
+        r, u, w = sel(shm, ch, 'CC'), sel(shu, ch, 'CC'), sel(shm, ch, 'WC')
+        x = 0.5 * (r.lo + r.hi)
+        # (f) share of each MC group in all MC, on the bins of r
+        q = D._sel(tt, **dict(zip(D.KEY, ('all', ch, 'CC', 'comb', 'win')))); q = q[q['variable'] == 'D_CMS_p']
+        fine = D.table_edges(q)
+        e = np.append(r.lo.to_numpy(), r.hi.to_numpy()[-1])
+        g = [(int(np.searchsorted(fine, a - 1e-9)), int(np.searchsorted(fine, b - 1e-9))) for a, b in zip(e[:-1], e[1:])]
+        ys = {}
+        for s_, lab, col in GROUPS:
+            y = np.zeros(len(fine) - 1); h = q[q['sample'] == s_].groupby('bin')['sumw'].sum()
+            y[h.index.to_numpy(int)] = h.to_numpy(); ys[s_] = D.apply_groups(y, g)
+        tot = sum(ys.values())
+        ax = fig.add_subplot(gs[0, j])
+        for s_, lab, col in GROUPS:
+            ax.plot(x, np.divide(ys[s_], tot, out=np.full(len(tot), np.nan), where=tot > 0), 'o-', ms=2.5, lw=0.9, color=col, label=lab)
+        ax.set_ylim(0, 1.05); ax.set_xlabel(LAB['D_CMS_p']); ax.set_ylabel('share of all MC')
+        ax.set_title(f'(f) {ch_l} CC: which background the slow D are', loc='left', fontsize=8); ax.legend(fontsize=5.5, frameon=False, loc='upper center')
+        # (g) composition of comb+hadB (as page 3 (b))
+        ax = fig.add_subplot(gs[1, j])
+        ax.plot(x, r['cb_N1 PYTHIA'] + r['cb_N2 PYTHIA'], 'o-', ms=2.5, lw=0.9, color='#257de0', label='PYTHIA-generated B decays')
+        ax.plot(x, r['cb_N2 PYTHIA'], 'o--', ms=2.0, lw=0.8, color='#257de0', mfc='none', label='  of which N2 PYTHIA')
+        ax.plot(x, r['cb_meas. hadronic'], 'o-', ms=2.5, lw=0.9, color='#f47230', label='measured exclusive decays')
+        ax.plot(x, u['cb_had 5-body'] + u['cb_had 6-body'] + u['cb_had 7+ (list full)'], 'o-', ms=2.5, lw=0.9, color='#6a4ce2', label='B decays with >= 5 daughters')
+        ax.plot(x, u['cb_SL'], 'o-', ms=2.5, lw=0.9, color='#9c9c9c', label='semileptonic B decays')
+        ax.plot(x, r.cb_frac, 'k:', lw=1.0, label='comb + hadB share of all MC')
+        ax.set_ylim(0, 1.05); ax.set_xlabel(LAB['D_CMS_p']); ax.set_ylabel('share of comb + hadB (MC)')
+        ax.set_title(f'(g) {ch_l} CC: where the slow D come from (MC truth)', loc='left', fontsize=8); ax.legend(fontsize=5.5, frameon=False)
+        # (h) data/MC CC vs WC
+        ax = fig.add_subplot(gs[2, j])
+        ax.errorbar(x, r.ratio, yerr=r.ratio_err, fmt='o', ms=2.5, lw=0.8, color='#191919', label=f'{ch_l} CC: data / MC (all MC)')
+        ax.errorbar(0.5 * (w.lo + w.hi) + 0.015, w.ratio, yerr=w.ratio_err, fmt='s', ms=2.2, lw=0.8, color='#9c9c9c', mfc='none', label=f'{ch_l} WC (page 3 (c))')
+        ax.axhline(1, color='#9c9c9c', lw=0.6); ax.set_ylim(0, 2); ax.set_xlabel(LAB['D_CMS_p']); ax.set_ylabel('data / MC')
+        ax.set_title(f'(h) {ch_l}: data/MC in CC and WC', loc='left', fontsize=8); ax.legend(fontsize=5.5, frameon=False)
     pdf.savefig(fig); plt.close(fig)
