@@ -554,3 +554,33 @@ def test_bound_prior_inside():
     assert True in calls and getattr(o, '_prior_tilt', None) is None
     old = bf.toys_at(o, [0], at=at, fluctuate_templates=False, bound_priors=False)
     assert not old.bound_priors.any() and 'prior_u_nu_nonres' not in old
+    assert tab.log_priors.all()
+
+
+def test_log_prior_toys():
+    """lognormal-tilt (user 2026-12-16): with log_priors the toys tilt and draw r_bg's log-normal prior in ln x: the
+    half-Hessian in ln x is 1/sigma^2, the other entries are unchanged, and for any draw the toy prior has its
+    minimum at r_bg = at exp(u sigma^2) and grows as r_bg -> infinity. The linear tilt (log_priors=False, as 5b uses
+    it) falls without limit there when its slope is positive (the defect found 2026-12-16)."""
+    o = objective(['CC-comb', 'WC-comb'], fitted=FITTED, samples={r: synthetic(r, seed=3) for r in ('CC-comb', 'WC-comb')})
+    assert o.log_prior_names() == {'r_bg'}
+    sig = bm.PARAMETERS['r_bg']['prior'][2]
+    at = dict(o.theta0, r_bg=0.44)                    # as the data tuning (prior gradient in x: -9.6)
+    i = FITTED.index('r_bg')
+    keep = [j for j in range(len(FITTED)) if j != i]
+    H0, H1 = o.prior_half_hessian(at), o.prior_half_hessian(at, log_priors=True)
+    assert abs(H1[i, i] - 1 / sig ** 2) < 1e-4 / sig ** 2
+    assert np.allclose(H1[np.ix_(keep, keep)], H0[np.ix_(keep, keep)], rtol=0, atol=1e-12)
+    xs = at['r_bg'] * np.exp(np.linspace(-3, 3, 6001))
+    for u in (-1.5, 0.0, 0.8, 2.5):
+        o.recentre_prior(at, shift={'r_bg': u}, log_priors=True)
+        f = np.array([o.prior(dict(at, r_bg=x)) for x in xs])
+        assert abs(np.log(xs[int(np.argmin(f))] / (at['r_bg'] * np.exp(u * sig ** 2)))) < 2e-3, u
+        big = [o.prior(dict(at, r_bg=at['r_bg'] * k)) for k in (1e2, 1e4, 1e8)]
+        assert big[0] < big[1] < big[2], (u, big)
+    o.recentre_prior(at, shift={'r_bg': 6.0})       # linear tilt with slope -9.6 + 12 > 0: unbounded
+    assert o.prior(dict(at, r_bg=1e6)) < o.prior(at) - 1e5
+    o.recentre_prior(False)
+    tab = bf.toys_at(o, [0], at=at, fluctuate_templates=False)
+    assert tab.log_priors.all() and tab.bound_priors.all() and 'prior_u_r_bg' in tab
+    assert getattr(o, '_prior_tilt', None) is None

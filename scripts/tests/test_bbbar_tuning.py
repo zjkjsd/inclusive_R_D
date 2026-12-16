@@ -1426,7 +1426,7 @@ def test_merge_refuses_old_toys():
     s10 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(s10)
     with tempfile.TemporaryDirectory() as d:
-        pd.DataFrame(dict(toy=[0, 1], valid=True, bound_priors=True)).to_csv(os.path.join(d, 'bbbar_toys_t_0000-0001.csv'), index=False)
+        pd.DataFrame(dict(toy=[0, 1], valid=True, bound_priors=True, log_priors=True)).to_csv(os.path.join(d, 'bbbar_toys_t_0000-0001.csv'), index=False)
         tab, files = s10.load_parts('t', out_dir=d)
         assert len(tab) == 2 and len(files) == 1
         pd.DataFrame(dict(toy=[2], valid=True)).to_csv(os.path.join(d, 'bbbar_toys_t_0002-0002.csv'), index=False)
@@ -1435,3 +1435,10 @@ def test_merge_refuses_old_toys():
             raise AssertionError('merged a toy file made before nu-bound')
         except ValueError as err:
             assert 'nu-bound' in str(err) and 'bbbar_toys_t_0002-0002.csv' in str(err)
+        pd.DataFrame(dict(toy=[2], valid=True, bound_priors=True)).to_csv(os.path.join(d, 'bbbar_toys_t_0002-0002.csv'),
+                                                                          index=False)
+        try:
+            s10.load_parts('t', out_dir=d)
+            raise AssertionError('merged a toy file made before lognormal-tilt')
+        except ValueError as err:
+            assert 'lognormal-tilt' in str(err)

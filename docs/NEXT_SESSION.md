@@ -78,6 +78,13 @@ prompts are in the git history of this file).
 >   arXiv/INSPIRE, the basf2 source on GitHub: belle2/basf2, tag light-2609-luna or release-08) rather
 >   than from memory, and say so when you could not check something.
 > - Dates: write the actual date of the day the work is done; check it.
+> - Commands for me run with `python3`, never `python` (user, 2026-12-14). Give exact commands, and say which can run
+>   in parallel and which must run in order.
+> - Long work (user, 2026-12-16): run long jobs (test suites, toy studies) as tracked background tasks, so the
+>   result is picked up when they end, never with sleep-and-poll. Split big tasks into small independent pieces
+>   (one test file or test group per task, toys in batches) and run them at the same time, with agents where the
+>   work allows (reviews, checks, independent analyses); run in order only what depends on an earlier result. Do
+>   not wait hours for a result that parallel pieces would give sooner.
 > - If a web site you need is blocked, tell me the host and I will allow it (gitlab.cern.ch was not
 >   reachable). New directories with files to commit may need a whitelist line in `.gitignore` (it
 >   ignores everything by default).

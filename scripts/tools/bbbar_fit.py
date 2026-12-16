@@ -379,7 +379,20 @@ class Objective:
             return 1
         return None
 
-    def recentre_prior(self, at=None, step=1e-4, shift=None, inside=False):
+    def log_prior_names(self):
+        """The fitted parameters with a log-normal prior (r_bg): the toys tilt and draw their prior in ln x
+        (lognormal-tilt, user 2026-12-16)."""
+        return {n for n in self.fitted if bm.PARAMETERS.get(n, {}).get('prior', ('free',))[0] == 'lognormal'
+                and n not in self.no_prior}
+
+    @staticmethod
+    def _move(q, n, d, logs):
+        """q with parameter n moved by d: x + d, or x exp(d) for n in logs (a step in ln x)."""
+        q = dict(q)
+        q[n] = q[n] * np.exp(d) if n in logs else q[n] + d
+        return q
+
+    def recentre_prior(self, at=None, step=1e-4, shift=None, inside=False, log_priors=False):
         """Tilt the prior so that its gradient over the fitted parameters vanishes at `at` (default theta0): the
         penalty minus its tangent plane there. For a Gaussian prior this moves the centre to `at`; the Hessian is
         unchanged for every prior kind. Used by the M5 validation refits at the tuned point (5b-relin-run,
@@ -389,16 +402,19 @@ class Objective:
         difference is infinite, e.g. nu_nonres at its limit) get no tilt, unless inside: then the derivative from
         the inside of the bound (one-sided, second order) is used, so the toys' prior of nu_nonres at its bound 1 is
         centred on the truth like every other prior (nu-bound, user 2026-12-16; without it the half-Gaussian centred
-        at 0 pulled every toy down, qlfix-run-1216). Call with at=False to undo."""
+        at 0 pulled every toy down, qlfix-run-1216). log_priors (the toys; lognormal-tilt, user 2026-12-16): a
+        log-normal prior (r_bg) is tilted and shifted in ln x, -(g + 2 u)(ln p - ln at) with g its gradient in ln x,
+        so the toy prior stays a log-normal (its measurement drawn in log space) and is bounded; a line in x is
+        not: (ln x)^2 grows more slowly than any line, and the toy fit could run r_bg to infinity. The default
+        (linear in x) is unchanged for 5b. Call with at=False to undo."""
         self._prior_tilt = None
         if at is False:
             return
         at = dict(self.theta0 if at is None else at)
+        logs = self.log_prior_names() if log_priors else set()
         g = {}
         for n in self.fitted:
-            up, dn = dict(at), dict(at)
-            up[n] += step
-            dn[n] -= step
+            up, dn = self._move(at, n, step, logs), self._move(at, n, -step, logs)
             fu, fd = self.prior(up), self.prior(dn)
             if np.isfinite(fu) and np.isfinite(fd):
                 g[n] = (fu - fd) / (2 * step)
@@ -411,20 +427,21 @@ class Objective:
             else:
                 continue
             g[n] += 2.0 * float((shift or {}).get(n, 0.0))
-        self._prior_tilt = (at, g)
+        self._prior_tilt = (at, g, logs)
 
-    def toy_prior_shift(self, rng, at=None, H=None, inside=False):
+    def toy_prior_shift(self, rng, at=None, H=None, inside=False, log_priors=False):
         """{name: u} with u ~ N(0, A), A = prior_half_hessian at `at` over the fitted parameters with a finite,
         non-zero prior curvature (free parameters and those on a hard bound get 0): for recentre_prior(shift=...).
         u = L z with L the Cholesky factor of A (unique, so a toy's draw does not depend on rounding in A; an eigen
         basis is not unique where priors share a curvature). H: a precomputed prior_half_hessian(at) (toys_at
         computes it once, without a tilt). inside: a parameter on a hard prior bound is drawn too, with the
-        curvature from the inside (prior_half_hessian(inside=True); nu-bound, 2026-12-16)."""
+        curvature from the inside (prior_half_hessian(inside=True); nu-bound, 2026-12-16). log_priors: u of a
+        log-normal prior is in ln x (prior_half_hessian(log_priors=True); lognormal-tilt, 2026-12-16)."""
         at = dict(self.theta0 if at is None else at)
         if H is None:
             tilt, self._prior_tilt = getattr(self, '_prior_tilt', None), None
             try:
-                H = self.prior_half_hessian(at, inside=inside)
+                H = self.prior_half_hessian(at, inside=inside, log_priors=log_priors)
             finally:
                 self._prior_tilt = tilt
         d = np.diag(H)
@@ -452,8 +469,9 @@ class Objective:
         with np.errstate(all='ignore'):                  # non-finite results are caught below
             val = self._prior_raw(p)
             if tilt is not None:
-                at, g = tilt
-                val = val - sum(gn * (p[n] - at[n]) for n, gn in g.items() if gn != 0)
+                at, g, logs = tilt
+                val = val - sum(gn * ((np.log(p[n]) - np.log(at[n])) if n in logs else (p[n] - at[n]))
+                                for n, gn in g.items() if gn != 0)
         return val if np.isfinite(val) else np.inf
 
     def _prior_raw(self, p):
@@ -595,12 +613,13 @@ class Objective:
         tot = nu[m].sum()
         return J - np.outer(nu, J[m].sum(axis=0)) / tot
 
-    def prior_half_hessian(self, p=None, step=1e-3, inside=False):
+    def prior_half_hessian(self, p=None, step=1e-3, inside=False, log_priors=False):
         """1/2 of the Hessian of the prior penalty over the fitted parameters (central differences). A parameter on
         a hard bound of its prior (e.g. nu_nonres = 0, half-Gauss) gets a non-finite row on purpose (inf - inf, no
         warning): toy_prior_shift leaves it out of the draw. inside (the toys only; nu-bound, 2026-12-16): such a
         parameter gets one-sided differences from the inside of its bound instead, so it is drawn like the others.
-        The default stays as it was (5b, fisher)."""
+        log_priors (the toys; lognormal-tilt, 2026-12-16): the rows of a log-normal prior are in ln x. The
+        default stays as it was (5b, fisher)."""
         p = self.theta0 if p is None else p
         k = len(self.fitted)
         H = np.zeros((k, k))
@@ -609,10 +628,12 @@ class Objective:
         if inside:
             side = {a: sd for a in self.fitted if (sd := self._bound_side(p, a, step)) in (-1, 1)}
 
+        logs = self.log_prior_names() if log_priors else set()
+
         def at(**d):
             q = dict(p)
             for a, v in d.items():
-                q[a] = q.get(a, 0.0) + v
+                q = self._move(q, a, v, logs)
             return self.prior(q)
         with np.errstate(invalid='ignore', over='ignore'):
             for i, a in enumerate(self.fitted):
@@ -1031,7 +1052,7 @@ def toy_data(nu0, rng, extra_sigma=None):
 
 
 def toys_at(obj, indices, seed=20261213, randomize_priors=True, at=None, fluctuate_templates=True, bound_priors=True,
-            **kw):
+            log_priors=True, **kw):
     """V1 toys (ladder, 2026-12-13) at the point `at` (default obj.theta0, the tuned values): per toy index k (rng
     seeded with (seed, k), so jobs can split the indices freely) the data and, with randomize_priors, the prior
     measurements drawn around `at` (Objective.toy_prior_shift / recentre_prior); each toy fitted with minuit_fit.
@@ -1044,25 +1065,27 @@ def toys_at(obj, indices, seed=20261213, randomize_priors=True, at=None, fluctua
     objective's prior tilt is undone afterwards. bound_priors
     (default; nu-bound, user 2026-12-16): a parameter whose prior has a hard bound at `at` (nu_nonres at 1) gets its
     prior tilt and draw from the inside of the bound, like every other prior; False: no tilt and no draw for it
-    (the toys before 2026-12-16, which pulled nu_nonres down, qlfix-run-1216)."""
+    (the toys before 2026-12-16, which pulled nu_nonres down, qlfix-run-1216). log_priors (default;
+    lognormal-tilt, user 2026-12-16): a log-normal prior (r_bg) is tilted and drawn in ln x (its prior_u_ is then in
+    ln x); False: linear in x as before (unbounded below for r_bg in some toys). Both are recorded per toy."""
     at = dict(obj.theta0 if at is None else at)
     nu0 = obj.nu(at)
     extra = toy_extra_sigma(obj, at) if fluctuate_templates else None
     obj.recentre_prior(False)
-    H = obj.prior_half_hessian(at, inside=bound_priors) if randomize_priors else None
+    H = obj.prior_half_hessian(at, inside=bound_priors, log_priors=log_priors) if randomize_priors else None
     rows = []
     try:
         for k in indices:
             rng = np.random.default_rng([int(seed), int(k)])
             data = toy_data(nu0, rng, extra)
-            u = obj.toy_prior_shift(rng, at, H=H, inside=bound_priors) if randomize_priors else {}
-            obj.recentre_prior(at, shift=u or None, inside=bound_priors)
+            u = obj.toy_prior_shift(rng, at, H=H, inside=bound_priors, log_priors=log_priors) if randomize_priors else {}
+            obj.recentre_prior(at, shift=u or None, inside=bound_priors, log_priors=log_priors)
             r = minuit_fit(obj, data, start=at, **kw)
             p_fit = obj.params(np.array([r['values'][n] for n in obj.fitted]))
             dev = obj.deviance_terms(p_fit, data)
             row = dict(toy=int(k), valid=bool(r['valid']), deviance=float(r['deviance']),
                        gof_deviance=float(r['gof_deviance']), ql_iterations=int(r['ql_iterations']),
-                       bound_priors=bool(bound_priors),
+                       bound_priors=bool(bound_priors), log_priors=bool(log_priors),
                        **{f'dev_{t}': float(v) for t, v in dev.items()})
             for n in obj.fitted:
                 v, e = r['values'][n], r['errors'][n]

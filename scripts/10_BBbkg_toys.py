@@ -152,11 +152,12 @@ def load_parts(tag, out_dir=OUT_DIR, files=None):
     parts = [pd.read_csv(f) for f in files]
     # toys made before nu-bound (2026-12-16) gave a prior at a hard bound (nu_nonres at 1) no tilt and no draw;
     # their files carry no bound_priors column and must not be merged with, or relabelled as, the new toys (review)
+    # and before lognormal-tilt (2026-12-16): r_bg's prior tilted linearly (no log_priors column)
     old = [os.path.basename(f) for f, t in zip(files, parts)
-           if 'bound_priors' not in t or not t['bound_priors'].astype(bool).all()]
+           if any(c not in t or not t[c].astype(bool).all() for c in ('bound_priors', 'log_priors'))]
     if old:
-        raise ValueError(f'{len(old)} toy job files were made before nu-bound (2026-12-16; no bound_priors column), '
-                         f'e.g. {old[:3]}: delete them (git rm) and rerun the toys')
+        raise ValueError(f'{len(old)} toy job files were made before nu-bound / lognormal-tilt (2026-12-16; no '
+                         f'bound_priors or log_priors column), e.g. {old[:3]}: delete them (git rm) and rerun the toys')
     tab = pd.concat(parts, ignore_index=True)
     dup = tab.toy[tab.toy.duplicated()].tolist()
     if dup:
@@ -267,14 +268,15 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
     _atomic(paths['deviance'], lambda t: dev.to_csv(t, index=False))
     missing = sorted(set(range(int(tab.toy.max()) + 1)) - set(tab.toy.astype(int)))
     meta = dict(written_by=written_by, date=datetime.date.today().isoformat(),
-                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound',
+                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt',
                 fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'), seed=SEED,
                 job_files=[os.path.basename(f) for f in files], missing_indices=missing[:50],
                 point='tuned values',
                 templates='fluctuated: Gaussian of the fit extra variance (MC sum w^2 + continuum shape) per bin, '
                           'then Poisson (toy-fluct, 2026-12-14)',
                 priors='measurements drawn around the tuned values, a parameter on a hard prior bound (nu_nonres at 1) from '
-                       'the inside of the bound (nu-bound, 2026-12-16)' if randomize_priors
+                       'the inside of the bound (nu-bound), a log-normal prior (r_bg) in ln x (lognormal-tilt, '
+                       '2026-12-16)' if randomize_priors
                 else 'measurements fixed at the tuned values, bound priors centred from the inside (--no-prior-draw)', **verdict)
     if plots:
         os.makedirs(plot_dir, exist_ok=True)

@@ -389,6 +389,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | qlfix-run-1216 | checked the reruns after the quasi-likelihood fix (5a2ecd6): tuning converged and usable, values moved by about minus the old bias; V1 now fails 8 of 25 (was 22), the rest mostly through nu_nonres at its bound in the toys; scans all pass; V2 deviance fails WC-comb sb e / μ and CC-comb win μ | checked 2026-12-16 | analyst 2026-12-16 | 8 Tuning fit |
 | nu-bound | V1 toys: a prior with a hard bound at the generating point (nu_nonres at 1) gets its tilt and draw from the inside of the bound, like the other priors; before, its half-Gaussian centred at 0 pulled every toy down (and r_bg, r_SL, norm_fakeD μ with it) | IMPLEMENTED 2026-12-16 (analyst reruns the toys) | user 2026-12-16 | 8 Tuning fit |
 | lognormal-tilt | the toys shift each prior by a linear term, exact only for Gaussians; with r_bg's log-normal prior the toy objective is unbounded as r_bg → ∞ in ~17 % of the toys; harmless in the real toys (data pin r_bg), runaway fits on the small synthetic sample | FOUND 2026-12-16; fix to decide | — | 8 Tuning fit |
+| work-parallel | working rule: long jobs as tracked background tasks (no sleep-and-poll); big tasks split into small independent pieces run at the same time, with agents where possible; in order only what depends on an earlier result | AGREED 2026-12-16 | user 2026-12-16 | 9 Docs/layout |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2078,6 +2079,17 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### work-parallel: how long work is run (AGREED 2026-12-16, user)
+**Context.** On 2026-12-16 test suites and toy studies ran for up to 4 hours; they were started with `nohup` and
+checked with `sleep` + `tail`, which added up to 10 minutes per check and ran one long suite per process.
+**Decision (user 2026-12-16).** "The long jobs should be tracked as background tasks and it would be nice to split
+big tasks to multiple small tasks and spawn agents to run multiple tasks at the same time for best efficiency (if it
+is possible and the work doesn't require to run tasks in order), we should not wait for hours to get results."
+**Rule.** Long jobs run as tracked background tasks (the result is picked up when they end). Big tasks are split into
+small independent pieces (one test file or test group per task, toys in batches) run at the same time, with agents
+where the work allows; only what depends on an earlier result runs in order. The container has 4 CPU cores, so CPU
+jobs beyond 4 at once queue rather than speed up. **Now in:** NEXT_SESSION.md (working rules; also the python3 rule).
 
 ### nu-bound: the toys' prior of a parameter at a hard bound (IMPLEMENTED 2026-12-16, user)
 **Decision (user 2026-12-16: "yes, implement the proper nu_nonres prior at the limit").** Option (b) of
