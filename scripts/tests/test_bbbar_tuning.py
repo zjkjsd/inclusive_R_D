@@ -1417,3 +1417,21 @@ def test_quasi_likelihood():
         except ValueError:
             continue
         raise AssertionError('expected ValueError without freeze_variance')
+
+
+def test_merge_refuses_old_toys():
+    """nu-bound review (2026-12-16): toy job files made before nu-bound (no bound_priors column) stop the merge, so
+    old toys are not merged with or relabelled as the new ones."""
+    spec = importlib.util.spec_from_file_location('s10', os.path.join(ROOT, 'scripts', '10_BBbkg_toys.py'))
+    s10 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s10)
+    with tempfile.TemporaryDirectory() as d:
+        pd.DataFrame(dict(toy=[0, 1], valid=True, bound_priors=True)).to_csv(os.path.join(d, 'bbbar_toys_t_0000-0001.csv'), index=False)
+        tab, files = s10.load_parts('t', out_dir=d)
+        assert len(tab) == 2 and len(files) == 1
+        pd.DataFrame(dict(toy=[2], valid=True)).to_csv(os.path.join(d, 'bbbar_toys_t_0002-0002.csv'), index=False)
+        try:
+            s10.load_parts('t', out_dir=d)
+            raise AssertionError('merged a toy file made before nu-bound')
+        except ValueError as err:
+            assert 'nu-bound' in str(err) and 'bbbar_toys_t_0002-0002.csv' in str(err)

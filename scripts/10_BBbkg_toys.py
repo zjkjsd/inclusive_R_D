@@ -149,7 +149,15 @@ def load_parts(tag, out_dir=OUT_DIR, files=None):
         files = sorted(files)
     if not files:
         raise FileNotFoundError(f'no toy job files bbbar_toys_{tag}_<first>-<last>.csv in {out_dir}')
-    tab = pd.concat([pd.read_csv(f) for f in files], ignore_index=True)
+    parts = [pd.read_csv(f) for f in files]
+    # toys made before nu-bound (2026-12-16) gave a prior at a hard bound (nu_nonres at 1) no tilt and no draw;
+    # their files carry no bound_priors column and must not be merged with, or relabelled as, the new toys (review)
+    old = [os.path.basename(f) for f, t in zip(files, parts)
+           if 'bound_priors' not in t or not t['bound_priors'].astype(bool).all()]
+    if old:
+        raise ValueError(f'{len(old)} toy job files were made before nu-bound (2026-12-16; no bound_priors column), '
+                         f'e.g. {old[:3]}: delete them (git rm) and rerun the toys')
+    tab = pd.concat(parts, ignore_index=True)
     dup = tab.toy[tab.toy.duplicated()].tolist()
     if dup:
         raise ValueError(f'toy indices appear twice (overlapping jobs): {dup[:10]}')

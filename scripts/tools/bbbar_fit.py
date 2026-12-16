@@ -1040,7 +1040,8 @@ def toys_at(obj, indices, seed=20261213, randomize_priors=True, at=None, fluctua
     terms), then Poisson; so the toys scatter as the fit's likelihood assumes the data do (V1 pull widths, V2
     deviance reference). Without it Poisson(obj.nu(at)) (the toys before 2026-12-14). Returns a DataFrame per toy:
     toy, valid, deviance (total, data part per term 'dev_<term>' at the fit, without the prior), value_<p>,
-    error_<p>, pull_<p> = (value - at) / error. The objective's prior tilt is undone afterwards. bound_priors
+    error_<p>, pull_<p> = (value - at) / error, prior_u_<p> (the prior draw, where non-zero), bound_priors. The
+    objective's prior tilt is undone afterwards. bound_priors
     (default; nu-bound, user 2026-12-16): a parameter whose prior has a hard bound at `at` (nu_nonres at 1) gets its
     prior tilt and draw from the inside of the bound, like every other prior; False: no tilt and no draw for it
     (the toys before 2026-12-16, which pulled nu_nonres down, qlfix-run-1216)."""
@@ -1054,19 +1055,22 @@ def toys_at(obj, indices, seed=20261213, randomize_priors=True, at=None, fluctua
         for k in indices:
             rng = np.random.default_rng([int(seed), int(k)])
             data = toy_data(nu0, rng, extra)
-            obj.recentre_prior(at, shift=obj.toy_prior_shift(rng, at, H=H, inside=bound_priors)
-                               if randomize_priors else None, inside=bound_priors)
+            u = obj.toy_prior_shift(rng, at, H=H, inside=bound_priors) if randomize_priors else {}
+            obj.recentre_prior(at, shift=u or None, inside=bound_priors)
             r = minuit_fit(obj, data, start=at, **kw)
             p_fit = obj.params(np.array([r['values'][n] for n in obj.fitted]))
             dev = obj.deviance_terms(p_fit, data)
             row = dict(toy=int(k), valid=bool(r['valid']), deviance=float(r['deviance']),
                        gof_deviance=float(r['gof_deviance']), ql_iterations=int(r['ql_iterations']),
+                       bound_priors=bool(bound_priors),
                        **{f'dev_{t}': float(v) for t, v in dev.items()})
             for n in obj.fitted:
                 v, e = r['values'][n], r['errors'][n]
                 row[f'value_{n}'] = float(v)
                 row[f'error_{n}'] = float(e)
                 row[f'pull_{n}'] = float((v - at[n]) / e) if n in r['free'] and e > 0 else np.nan
+                if u.get(n):
+                    row[f'prior_u_{n}'] = float(u[n])      # the prior draw (review 2026-12-16: to trace a pull)
             rows.append(row)
     finally:
         obj.recentre_prior(False)

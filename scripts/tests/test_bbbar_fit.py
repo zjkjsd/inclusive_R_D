@@ -532,3 +532,25 @@ def test_bound_prior_inside():
         assert abs(xs[int(np.argmin(f))] - expect) < 2e-3, (shift, xs[int(np.argmin(f))])
     o.recentre_prior(False)
     assert getattr(o, '_prior_tilt', None) is None
+    # the lower bound (nu_nonres at 0, as in the synthetic tuning): curvature 1, tilt 0, prior minimum at max(u, 0)
+    lo = dict(at, nu_nonres=0.0)
+    H2 = o.prior_half_hessian(lo, inside=True)
+    assert abs(H2[i, i] - 1.0) < 1e-6
+    for shift, expect in ((0.0, 0.0), (0.4, 0.4), (-0.3, 0.0)):
+        o.recentre_prior(lo, shift={'nu_nonres': shift}, inside=True)
+        f = [o.prior(dict(lo, nu_nonres=x)) for x in xs]
+        assert abs(xs[int(np.argmin(f))] - expect) < 2e-3, (shift, xs[int(np.argmin(f))])
+    o.recentre_prior(False)
+    # toys_at passes it on (review 2026-12-16): tilt and draw from the inside, recorded per toy
+    calls = []
+    orig = o.recentre_prior
+
+    def spy(*args, **kw):
+        calls.append(kw.get('inside'))
+        return orig(*args, **kw)
+    o.recentre_prior = spy
+    tab = bf.toys_at(o, [0, 1], at=at, fluctuate_templates=False)
+    assert tab.bound_priors.all() and 'prior_u_nu_nonres' in tab and tab.prior_u_nu_nonres.abs().gt(0).all()
+    assert True in calls and getattr(o, '_prior_tilt', None) is None
+    old = bf.toys_at(o, [0], at=at, fluctuate_templates=False, bound_priors=False)
+    assert not old.bound_priors.any() and 'prior_u_nu_nonres' not in old
