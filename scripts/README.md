@@ -131,13 +131,20 @@ All run here; no ntuples are read. Status of 2026-12-05: all pass.
 python3 scripts/tests/test_bdt_cut_optimization.py   # synthetic events against a direct pandas implementation
 python3 scripts/tests/test_decay_table.py            # 15 tests; committed Samples/dec/ (no network)
 python3 scripts/tests/test_pdg_match.py              # 38 tests; committed Samples/dec/ (no network)
-python3 scripts/tests/test_bbbar_model.py            # 19 tests; also reads csv_output/ (PDG table, 16 sample tables), ~1 min
+python3 scripts/tests/test_bbbar_model.py            # 20 tests; also reads csv_output/ (PDG table, 16 sample tables), ~1 min
 python3 scripts/tests/test_bbbar_toys.py             # 8 tests
-python3 scripts/tests/test_bbbar_fit.py              # 11 tests, ~5 min
-python3 -m pytest scripts/tests/test_bbbar_tuning.py # 22 tests (the script alone runs the first 7), ~1 h (test_v1_toys ~30 min); 5_BBbkg_tuning.py end to end on synthetic samples
+python3 scripts/tests/test_bbbar_fit.py              # 12 tests, ~5 min
+python3 -m pytest scripts/tests/test_bbbar_tuning.py # 23 tests (the script alone runs the first 7), ~1 h (test_v1_toys ~8 min); 5_BBbkg_tuning.py end to end on synthetic samples
 python3 scripts/tests/test_bbbar_b2luigi.py          # 3 tests, need b2luigi >= 1.3.0 (skipped without); 10b and 11 on stand-in LSF commands, the samples cache
 python3 scripts/tests/test_bbbar_diagnostics.py      # 28 tests, seconds; 6_BBbkg_diagnostics.py (selection, blinding, --inputs, --grid, --truth, --modes, --cands, --cutflow, --tracks, MERGE-20, --from-csv, PDF)
 ```
 
 What each test file covers: `docs/DECAY_TABLE_AND_PDG.md`, section 11; `docs/BBBAR_MODEL.md`, section 8;
 `docs/BBBAR_FIT.md`, section 14; `docs/PART_A_SR_CUT.md`, section 10.
+
+The six BBbar files at once on 4 cores (work-parallel; needs `pip install pytest-xdist`): 94 tests, 24 min on
+2026-12-16 (one at a time: hours).
+
+```bash
+OMP_NUM_THREADS=1 python3 -m pytest -n 4 -q scripts/tests/test_bbbar_{fit,toys,tuning,model,diagnostics,b2luigi}.py
+```
