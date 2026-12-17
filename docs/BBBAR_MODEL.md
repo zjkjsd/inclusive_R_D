@@ -67,7 +67,8 @@ fluctuations) on the joint e + μ setup (point M6.3; `BBbkg_weights/bbbar_tuning
 
 Values in code: `PARAMETERS` and `MVN_PRIOR` in `scripts/tools/bbbar_model.py`; fit ranges:
 `physical_limits` in `scripts/tools/bbbar_fit.py`. Fit normalizations of the other components (fakeD,
-continuum, fakeTracks) are not model parameters: `BBBAR_FIT.md`.
+continuum, fakeTracks) are not model parameters: `BBBAR_FIT.md`. Which parameters the nominal tuning fits freely or with a prior, with
+their fitted values and prior pulls: `BBBAR_FIT.md`, section 2.8.
 
 ### Model classes at a glance
 

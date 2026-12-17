@@ -53,7 +53,7 @@ B7 cut, validation ladder → `PART_B_PLAN.md`; physics and MC categories → `A
 | qq̄ (continuum, qq̄ fake D, qq̄ fakeTracks) | normsys, one per region and channel (4), width from off-resonance data (5a) | 2.5 |
 | fakeTracks (BB̄) | normsys, one per channel (2), width 20 % | 2.5 |
 | Signal and normalization modes, hadB, fakeL | weighted by the model, no separate prior | 2.5 |
-| Fitted in total | 23 (13 + 10); 22 in M5 (ν_nonres held) | 2.5, 9.2 |
+| Fitted in total | nominal (kinematic-3d, mx, 2026-12-16): 25 = 8 free + 17 with a prior; 12 p\*_D parameters of the other forms fixed; 24 in M5 (ν_nonres held, own NP since nu-np) | 2.8, 9.2 |
 | Likelihood | Poisson deviance + Barlow-Beeston-lite (closed form) + priors | 3 |
 | Minimizer | iminuit MIGRAD → restarts (strategy 2, safe Gauss-Newton, SIMPLEX), best attempt kept, HESSE; MINOS optional | 5 |
 | Fit ranges | physical limits (every event weight ≥ 0) in the data fit; none in the Asimov closure | 5.2 |
@@ -308,6 +308,56 @@ Part histograms (base × model weight per bin) are cached over the last `MODEL_C
 a step in a Norm (16 of the ~40 free parameters) only rescales them. Same operations as before: the event weights are
 bit-identical, the predictions equal to 1e-12 (`test_s1_speedup_exact`). Synthetic timing: one evaluation 0.067 s →
 0.0036 s per 124 k candidates; closure 31 s → 1 s, data fit 69 s → 5 s (same number of evaluations).
+
+### 2.8 Parameters of the nominal tuning: free and constrained (recorded 2026-12-17)
+
+Source: `BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_mx.json` (written 2026-12-16; quasi
+estimator, qlfix-run-1216). Meanings: `BBBAR_MODEL.md`, "Parameters at a glance". **25 fitted: 8 free, 17 with a
+prior.** Fixed (12): the parameters of the other p\*_D forms, `pd_A`, `pd_p0`, `pd_f1`-`pd_f8`, `pd_k`, `pd_lam`
+(the mx form uses `pd_kt`, `pd_beta`). In 5b ν_nonres is held at its bound (24 refitted) and enters as its own NP
+(nu-np, 2026-12-17).
+
+**Free (8), no prior:**
+
+| Parameter | Meaning | Fitted value ± HESSE |
+|---|---|---|
+| N1 | scale of unmeasured single-charm hadronic B decays | 0.746 ± 0.023 |
+| a | multiplicity slope of PYTHIA decays | −0.210 ± 0.070 |
+| pd_kt | p\*_D form mx: power of p\*_D | 0.876 ± 0.085 |
+| pd_beta | p\*_D form mx: exp(−β m_X²) slope | 0.179 ± 0.013 |
+| norm_fakeD_CC-comb_e | fake-D yield, CC-comb, e | 1.015 ± 0.014 |
+| norm_fakeD_WC-comb_e | fake-D yield, WC-comb, e | 1.026 ± 0.016 |
+| norm_fakeD_CC-comb_mu | fake-D yield, CC-comb, μ | 1.000 ± 0.014 |
+| norm_fakeD_WC-comb_mu | fake-D yield, WC-comb, μ | 0.999 ± 0.016 |
+
+**Constrained (17), with a prior.** "σ_post / σ_prior": HESSE error over the prior width (small: the data decide;
+near 1: the prior decides). "Prior pull": (value − prior centre) / prior width (r_bg: in ln x).
+
+| Parameter | Meaning | Prior | Fitted ± HESSE | σ_post / σ_prior | Prior pull |
+|---|---|---|---|---|---|
+| N2 | scale of unmeasured b → cc̄s(d) decays | 0.93 ± 0.13, bivariate with r_s, ρ = −0.6 | 0.558 ± 0.041 | 0.31 | −2.86 |
+| r_s | extra scale of the D_s subset of N2 | 1.00 ± 0.25 (bivariate with N2) | 1.401 ± 0.193 | 0.77 | +1.61 |
+| eps | isospin split of PYTHIA single charm | 0.20 ± 0.20 | 0.145 ± 0.031 | 0.15 | −0.27 |
+| theta | direct-D± share in D(\*)D̄(\*)K\* | −0.35 ± 0.35 | −0.306 ± 0.235 | 0.67 | +0.13 |
+| r_SL | scale of B → D, D\*, D₁, D₂\* ℓν | 1.00 ± 0.05 | 1.135 ± 0.014 | 0.29 | +2.70 |
+| r_bg | scale of broad D\*\* and gap SL decays | log-normal, median 1, σ_ln = ln 1.86 | 0.442 ± 0.039 | 0.06 | −1.32 |
+| k_dds | D vs D\* split in the gap | 0 ± 1 | −1.741 ± 0.262 | 0.26 | −1.74 |
+| nu_nonres | non-resonant D(\*)πℓν share of the gap | half-Gaussian, centre 0, σ 1, on [0, 1] | 1.000 ± 0.153 (at its bound; real spread ≈ 0.90, toys-1217) | 0.15 (not reliable at the bound) | +1.00 |
+| k_etapipi | D(\*)η vs D(\*)ππ split in the gap | 0 ± 1 | 0.047 ± 0.211 | 0.21 | +0.05 |
+| k_d1 | D₁(2420) → D\*π vs Dππ split | 0 ± 1 | 0.217 ± 0.976 | 0.98 | +0.22 |
+| s_gap | gap shape: phase space (0) to resonant (1) | 0 ± 1 | 0.069 ± 0.157 | 0.16 | +0.07 |
+| theta_qq_CC-comb_e | continuum yield, CC-comb, e (normsys; width 8.5 %) | 0 ± 1 | 3.83 ± 0.50 | 0.50 | +3.83 |
+| theta_qq_WC-comb_e | continuum yield, WC-comb, e (width 9.5 %) | 0 ± 1 | 4.05 ± 0.50 | 0.50 | +4.05 |
+| theta_qq_CC-comb_mu | continuum yield, CC-comb, μ (width 9.1 %) | 0 ± 1 | −0.47 ± 0.48 | 0.48 | −0.47 |
+| theta_qq_WC-comb_mu | continuum yield, WC-comb, μ (width 8.7 %) | 0 ± 1 | 1.60 ± 0.69 | 0.69 | +1.60 |
+| theta_fakeTracks_e | BB̄ fakeTracks yield, e (normsys; width 20 %) | 0 ± 1 | 0.35 ± 0.93 | 0.93 | +0.35 |
+| theta_fakeTracks_mu | BB̄ fakeTracks yield, μ (width 20 %) | 0 ± 1 | −1.18 ± 0.93 | 0.93 | −1.18 |
+
+Data-dominated (σ_post / σ_prior < 0.5), model parameters: r_bg, eps, s_gap, k_etapipi, k_dds, r_SL, N2 (nu_nonres
+only by HESSE); the four continuum NPs sit at about 0.5 (0.48-0.69).
+Prior-dominated (≥ 0.7): k_d1, theta_fakeTracks e and μ, r_s. Large prior pulls: theta_qq e in CC-comb and WC-comb
+(+3.8, +4.1 σ of the off-resonance width), N2 (−2.9), r_SL (+2.7). Limits: nu_nonres at its bound; k_dds,
+k_etapipi, s_gap near a limit (`status.near_limit`).
 
 ## 3. Likelihood (code: `bbbar_fit.Objective`)
 
