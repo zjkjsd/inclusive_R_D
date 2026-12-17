@@ -15,6 +15,7 @@ def strs(t, cols=('run', 'channel', 'charge', 'level', 'interval', 'sample')):
     for c in cols: t[c] = t[c].astype(str)
     return t
 tt = strs(D.add_run_sum(rd(B + '_truth.csv')))
+ttf = tt[tt['sample'].str.startswith('fakeD|')]  # fake D kept split by origin (fakeD|BB, fakeD|qq) for page 4
 tt['sample'] = tt['sample'].map(lambda s: s if s == 'data' else s.split('|')[0] if not s.startswith('fakeD') else 'fakeD')
 tt = tt.groupby(['run', 'channel', 'charge', 'level', 'interval', 'variable', 'sample', 'bin', 'lo', 'hi'], as_index=False)[['sumw', 'sumw2']].sum()
 GROUPS = [('comb+hadB', 'combinatorial + hadronic-B (true D)', '#257de0'), ('fakeD', 'fake D', '#f47230'),
@@ -127,7 +128,7 @@ with PdfPages(sys.argv[1]) as pdf:
     fig = plt.figure(figsize=(8.5, 11))
     fig.suptitle('Where the slow D come from in the correct-charge region (lgb_comb, CC, run1 + run2, MC truth)', fontsize=10, x=0.06, ha='left', y=0.985)
     fig.text(0.06, 0.945, 'D mass window, MC before tuning. Bins merged until data/MC is known to 20 % (MERGE-20). '
-             '(f) all MC by group; (g) comb + hadB by the decay of the B ancestor of the D,\nas page 3 (b); (h) data/MC, '
+             '(f) all MC by group, fake D split into BB and qq events;\n(g) comb + hadB by the decay of the B ancestor of the D, as page 3 (b); (h) data/MC, '
              'CC next to WC.', fontsize=7, color='#666666')
     gs = fig.add_gridspec(3, 2, hspace=0.45, wspace=0.28, top=0.9, bottom=0.06, left=0.08, right=0.97)
     sel = lambda t, ch, chg: t[(t.run == 'all') & (t.channel == ch) & (t.charge == chg) & (t.level == 'comb') & (t.interval == 'win')]
@@ -145,9 +146,18 @@ with PdfPages(sys.argv[1]) as pdf:
             y = np.zeros(len(fine) - 1); h = q[q['sample'] == s_].groupby('bin')['sumw'].sum()
             y[h.index.to_numpy(int)] = h.to_numpy(); ys[s_] = D.apply_groups(y, g)
         tot = sum(ys.values())
+        qf = D._sel(ttf, **dict(zip(D.KEY, ('all', ch, 'CC', 'comb', 'win')))); qf = qf[qf['variable'] == 'D_CMS_p']
+        for s_ in ('fakeD|BB', 'fakeD|qq'):
+            y = np.zeros(len(fine) - 1); h = qf[qf['sample'] == s_].groupby('bin')['sumw'].sum()
+            y[h.index.to_numpy(int)] = h.to_numpy(); ys[s_] = D.apply_groups(y, g)
+        assert np.allclose(ys['fakeD|BB'] + ys['fakeD|qq'], ys['fakeD'])
         ax = fig.add_subplot(gs[0, j])
         for s_, lab, col in GROUPS:
             ax.plot(x, np.divide(ys[s_], tot, out=np.full(len(tot), np.nan), where=tot > 0), 'o-', ms=2.5, lw=0.9, color=col, label=lab)
+            if s_ == 'fakeD':
+                for sub, lab2, mk in (('fakeD|BB', '  fake D from BB events', 's--'), ('fakeD|qq', '  fake D from continuum (qq)', '^:')):
+                    ax.plot(x, np.divide(ys[sub], tot, out=np.full(len(tot), np.nan), where=tot > 0), mk, ms=2.2, lw=0.8,
+                            color=col, mfc='none', label=lab2)
         ax.set_ylim(0, 1.05); ax.set_xlabel(LAB['D_CMS_p']); ax.set_ylabel('share of all MC')
         ax.set_title(f'(f) {ch_l} CC: which background the slow D are', loc='left', fontsize=8); ax.legend(fontsize=5.5, frameon=False, loc='upper center')
         # (g) composition of comb+hadB (as page 3 (b))
