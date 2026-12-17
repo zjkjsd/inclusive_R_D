@@ -398,6 +398,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | nu-run-1218 | checked the 5b rerun with the nu_nonres NP (3a16605) and the V1 merge under v1-limit-rule (run here): nu_nonres linear sigma 0.83 (toys 0.90), its NP moves the SR yields by <= 0.06 % (r_bg refit absorbs it); SR yield pulls pass in all 4 SR terms (means 0.01-0.05, widths 0.98-1.02); V1 still fails r_bg (via nu_nonres) and norm_fakeD_WC-comb_mu | checked 2026-12-18 | analyst 2026-12-18 | 8 Tuning fit |
 | v1-leftovers | V1 rule extended: a parameter biased only through a parameter at a limit is reported, not judged (pull width passes, and pull mean passes in the toys with the at-limit parameters fitted at their limit); r_bg reported on that basis; norm_fakeD_WC-comb_mu accepted as a documented leftover of the nominal tuning (mc-template-bias); V1 of toys-1217 now PASSED | AGREED and IMPLEMENTED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | v1-limit-err | v1-leftovers tightened: the pull mean in the at-limit toys must also be within 2 × its error of 0 (`LIMIT_MEAN_NSIGMA`); r_bg +0.03 ± 0.11 still reported; V1 of toys-1217 still PASSED | AGREED and IMPLEMENTED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
+| v1-limit-diff | v1-leftovers tightened again: the at-limit and the other toys' pull means must differ by ≥ 2 combined errors, ≥ 20 toys each (`LIMIT_DIFF_NSIGMA`); r_bg 5.7σ, still reported; norm_fakeD_WC-comb_mu 0.05σ (bias unrelated to nu_nonres, stays an accepted leftover); V1 of toys-1217 still PASSED | AGREED and IMPLEMENTED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
+| v3-run-1218 | checked the first V3 run (12) and the SR templates with the nu_nonres NP (7), analyst commit 393c97a: V3 31 of 40 pass; MissM2 and D_M all pass; fails: nROE 6 of 8 (known B3 mismatch), WC-comb sidebands in p_D_l (μ) and 2D (e, μ) as in V2; 7: only the nu_nonres NP rows added (≤ 0.06 % yield, ≤ 0.75 % shape per bin) | checked 2026-12-18 | analyst 2026-12-18 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2139,7 +2141,30 @@ Limit of this check (found while implementing it, told to the user): it rejects 
 bias, but it does not stop a bias unrelated to the limit from being excused by chance when the at-limit toys are
 few (the error is then large and 0.2 is the tighter cut): for a bias of −0.38 in all toys, width 1.07, the chance
 to be excused is 22 % with 20 at-limit toys, 12 % with 50, 5 % with 99 (simulated). A test that the at-limit and
-other toys differ was proposed to the user (open).
+other toys differ was proposed to the user (answered: v1-limit-diff below).
+
+### v1-limit-diff: the at-limit and other toys must differ (AGREED and IMPLEMENTED 2026-12-18, user)
+User 2026-12-18: "yes, add the 2σ difference check to the rule!". A parameter is excused as biased only through a
+parameter at a limit only if, in addition, its pull mean in the at-limit toys and in the other toys differ by at
+least 2 combined errors, |m_at − m_other| ≥ 2 √(e_at² + e_other²), with at least 20 toys in each group
+(`LIMIT_DIFF_NSIGMA = 2`; JSON `criteria.limit_diff_nsigma`; `_pulls.csv` columns `n_other`, `mean_other`,
+`mean_other_err`, `diff_sigma`). A bias unrelated to the limit is the same in both groups and is no longer excused
+by chance: for −0.38 in all 200 toys (width 1.07) the chance falls from 22 / 12 / 5 % to 1.5 / 2.1 / 1.1 % with
+20 / 50 / 99 at-limit toys (simulated). toys-1217: r_bg +0.03 ± 0.11 at the limit vs −0.78 ± 0.09 in the other
+101 toys, 5.7σ → still reported; norm_fakeD_WC-comb_mu −0.23 ± 0.11 vs −0.22 ± 0.10, 0.05σ: its bias does not come
+through nu_nonres, which is why it is an accepted leftover (v1-leftovers), not excused. V1 still PASSED.
+`test_v1_limit_rule`: the same bias in both groups is not excused, a bias only in the other toys is.
+
+### v3-run-1218: first V3 run and SR templates with the nu_nonres NP (checked 2026-12-18; analyst commit 393c97a)
+**12** (ν_nonres σ 0.90, tolerance √(2 ndf)): 31 of 40 terms pass. Before the tuning every term fails (data/MC
+0.83-0.98 per term); after, 0.98-1.01. MissM2 (SR fit variable) 8 of 8 (p 0.04-0.81); D_M 8 of 8; p_D_l 7 of 8
+(WC-comb_sb_mu χ² 157.6 → 37.2 / 16, p 0.002); MissM2 × p_D_l 6 of 8 (WC-comb_sb_e 285.0 / 156, WC-comb_sb_mu
+194.4 / 148, p 0.006): the WC-comb sideband problem of V2. nROE 2 of 8: χ² 69-1438 → 13-108 per 15 bins; the
+remaining shape (MC above data at 1-5 and 12-14 tracks, below at 7-9: the data are narrower) is the known nROE
+mismatch of B3 (B3-inputs-run1, 2026-12-06, item 6), origin open (design review I11); nROE is not an SR fit variable. Proposal:
+report nROE, keep it open with I11; no change to the tuning. **7**: the summary gained only the 8 rows of
+`bbbar_par_nu_nonres_e+mu` (4 SR terms × comb, hadB): yield change ≤ 0.06 %, shape ≤ 0.75 % per bin (SR_sb_mu
+comb); every other row unchanged, as expected.
 
 ### nu-np, v1-limit-rule, v3-monitor: next steps after toys-1217 (2026-12-17, user)
 **Context.** toys-1217: V1 20 of 25. Only nu_nonres is at a limit (k_dds, k_etapipi, s_gap near one); the V1

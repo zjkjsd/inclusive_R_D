@@ -1450,7 +1450,7 @@ def test_v1_limit_rule():
     near a limit, which are reported only; every other parameter keeps its pull criteria; an NP JSON without SR
     yield gradients, or linearized elsewhere, stops. v1-leftovers (user 2026-12-18): a parameter biased only in
     the toys with nu_nonres below its limit is reported, not judged; accepted leftovers per tag; the at-limit mean within 2 x its error
-    of 0 (v1-limit-err)."""
+    of 0 (v1-limit-err) and 2 combined errors away from the other toys' mean (v1-limit-diff)."""
     spec = importlib.util.spec_from_file_location('s10', os.path.join(ROOT, 'scripts', '10_BBbkg_toys.py'))
     s10 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(s10)
@@ -1522,10 +1522,21 @@ def test_v1_limit_rule():
         p2 = pd.DataFrame(dict(parameter=['q'], at_limit=[False], near_limit=[False], passed=[False], width=[1.0]))
         z = rng.standard_normal(m)
         z = (z - z.mean()) / z.std(ddof=1)
-        for sd, via in ((0.5, False), (1.5, True)):      # at-limit mean 0.15: error 0.05 (3 sigma) or 0.15 (1 sigma)
-            t2['pull_q'] = 0.15 + sd * (z - z[:100].mean()) / z[:100].std(ddof=1)
+        zs = np.concatenate([(z[:100] - z[:100].mean()) / z[:100].std(ddof=1),
+                             (z[100:] - z[100:].mean()) / z[100:].std(ddof=1)])
+        at = np.arange(m) < 100
+        # at-limit mean 0.15 with error 0.05 (3 sigma: not excused) or 0.15 (1 sigma), the other toys at -0.8 (excused)
+        for sd, via in ((0.5, False), (1.5, True)):
+            t2['pull_q'] = np.where(at, 0.15 + sd * zs, -0.8 + zs)
             c2 = s10.limit_conditioned(t2, p2, doc).iloc[0]
             assert c2.n_at_limit == 100 and np.isclose(c2.mean_at_limit, 0.15) and c2.via_limit == via, c2
+        # v1-limit-diff (user 2026-12-18): a bias unrelated to the limit (the same -0.15 in both groups, at-limit
+        # mean within 0.2 and 2 errors) is not excused; with the other toys at -0.8 it is
+        for other, via in ((-0.15, False), (-0.8, True)):
+            t2['pull_q'] = np.where(at, -0.15 + 1.5 * zs, other + zs)
+            c2 = s10.limit_conditioned(t2, p2, doc).iloc[0]
+            assert np.isclose(c2.mean_other, other) and c2.n_other == 100 and c2.via_limit == via, c2
+            assert np.isclose(c2.diff_sigma, abs(-0.15 - other) / np.hypot(0.15, 0.1)), c2
         saved = dict(s10.V1_ACCEPTED)
         try:
             s10.V1_ACCEPTED[('t', 'r_bg')] = 'test'

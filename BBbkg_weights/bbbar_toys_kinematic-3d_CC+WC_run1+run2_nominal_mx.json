@@ -2,7 +2,7 @@
  "written_by": "scripts/10_BBbkg_toys.py",
  "date": "2026-12-17",
  "tuning": "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_mx.json",
- "decisions": "docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule, v1-leftovers",
+ "decisions": "docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule, v1-leftovers, v1-limit-err, v1-limit-diff",
  "fit_model": "kinematic-3d",
  "pd_form": "mx",
  "seed": 20261213,
@@ -75,9 +75,10 @@
   "deviance_p_min": 0.01,
   "limit_tol_hesse": 0.01,
   "limit_min_toys": 20,
-  "limit_mean_nsigma": 2.0
+  "limit_mean_nsigma": 2.0,
+  "limit_diff_nsigma": 2.0
  },
- "v1_rule": "v1-limit-rule (user 2026-12-17): a parameter at or near a limit of the tuning is reported, not judged, by its pull (truncated at the limit by construction); instead the SR comb + hadB yield of every SR term (linear, from the 5b NP JSON: gradient and the parameter covariance with the nu_nonres NP) must pass the same pull criteria in the toys; every other parameter is judged by its pull as before. v1-leftovers (user 2026-12-18): a parameter biased only through a parameter at a limit is reported, not judged: its pull width passes and, in the toys whose at-limit parameters were fitted at the same limit, its pull mean passes and is consistent with 0 within 2 x its error (v1-limit-err, user 2026-12-18); leftovers the user accepted for a tuning (V1_ACCEPTED) are reported, not judged",
+ "v1_rule": "v1-limit-rule (user 2026-12-17): a parameter at or near a limit of the tuning is reported, not judged, by its pull (truncated at the limit by construction); instead the SR comb + hadB yield of every SR term (linear, from the 5b NP JSON: gradient and the parameter covariance with the nu_nonres NP) must pass the same pull criteria in the toys; every other parameter is judged by its pull as before. v1-leftovers (user 2026-12-18): a parameter biased only through a parameter at a limit is reported, not judged: its pull width passes and, in the toys whose at-limit parameters were fitted at the same limit, its pull mean passes and is consistent with 0 within 2 x its error (v1-limit-err, user 2026-12-18), and it differs from the pull mean of the other toys by at least 2 combined errors (v1-limit-diff, user 2026-12-18); leftovers the user accepted for a tuning (V1_ACCEPTED) are reported, not judged",
  "v1_limit_reported": [
   "nu_nonres",
   "k_dds",

@@ -526,6 +526,17 @@ with `scripts/12_BBbkg_v3_projections.py --tuning <JSON>`; code `scripts/tools/b
   after, passed), `_v3.json` (v3_passed, failed terms, criteria, covariance source, binning), PDF
   `bbbar_tuning_<tag>_v3.pdf` (summary page, then per projection, channel and region the window and sidebands
   with data, MC before and after with its band, pulls).
+- **First run on the nominal tuning** (`12`, analyst 2026-12-18, commit 393c97a; ν_nonres σ 0.90): 31 of 40 terms
+  pass. Before the tuning every term fails (data/MC 0.83-0.98 per term); after, data/MC 0.98-1.01.
+  - MissM2 (the SR fit variable): 8 of 8 pass (p 0.04-0.81). D_M: 8 of 8 (p 0.03-0.98).
+  - p_D_l: 7 of 8; WC-comb_sb_mu fails (χ² 157.6 → 37.2 for 16 bins, p 0.002).
+  - MissM2 × p_D_l (kinematic-2d): 6 of 8; WC-comb_sb_e (χ² 285.0 / 156, p < 10⁻³) and WC-comb_sb_mu (194.4 / 148,
+    p 0.006) fail: the same terms as V2 (WC-comb sidebands).
+  - nROE: 2 of 8 (only the WC-comb sidebands pass); χ² falls from 69-1438 to 13-108 per 15 bins, but a shape
+    remains: after the tuning MC is above the data at the low (1-5 tracks) and high (12-14) ends and below at 7-9,
+    i.e. the data distribution is narrower. This is the known nROE mismatch of the B3 diagnostics (too many
+    high-multiplicity BB events in MC; `DECISIONS_LOG.md`, B3-inputs-run1 2026-12-06, item 6; origin open, design review I11),
+    not a new effect of the tuning.
 
 ## 7. Outputs and use of the result
 
