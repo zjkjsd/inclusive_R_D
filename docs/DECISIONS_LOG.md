@@ -2149,18 +2149,19 @@ parameter at a limit only if, in addition, its pull mean in the at-limit toys an
 least 2 combined errors, |m_at − m_other| ≥ 2 √(e_at² + e_other²), with at least 20 toys in each group
 (`LIMIT_DIFF_NSIGMA = 2`; JSON `criteria.limit_diff_nsigma`; `_pulls.csv` columns `n_other`, `mean_other`,
 `mean_other_err`, `diff_sigma`). A bias unrelated to the limit is the same in both groups and is no longer excused
-by chance: for −0.38 in all 200 toys (width 1.07) the chance falls from 22 / 12 / 5 % to 1.5 / 2.1 / 1.1 % with
-20 / 50 / 99 at-limit toys (simulated). toys-1217: r_bg +0.03 ± 0.11 at the limit vs −0.78 ± 0.09 in the other
+by chance: for −0.38 in all 200 toys (width 1.07) the chance falls from 22 / 12 / 5 % to 2.1 / 2.1 / 1.1 % with
+20 / 50 / 99 at-limit toys (simulated with sample errors as in the code; corrected after review, first written 1.5 % for 20). toys-1217: r_bg +0.03 ± 0.11 at the limit vs −0.78 ± 0.09 in the other
 101 toys, 5.7σ → still reported; norm_fakeD_WC-comb_mu −0.23 ± 0.11 vs −0.22 ± 0.10, 0.05σ: its bias does not come
 through nu_nonres, which is why it is an accepted leftover (v1-leftovers), not excused. V1 still PASSED.
 `test_v1_limit_rule`: the same bias in both groups is not excused, a bias only in the other toys is.
 
 ### v3-run-1218: first V3 run and SR templates with the nu_nonres NP (checked 2026-12-18; analyst commit 393c97a)
-**12** (ν_nonres σ 0.90, tolerance √(2 ndf)): 31 of 40 terms pass. Before the tuning every term fails (data/MC
+**12** (ν_nonres σ 0.90, tolerance √(2 ndf)): 31 of 40 terms pass. Before the tuning 38 of 40 fail (D_M WC-comb sidebands p 0.40 / 0.045 pass; data/MC
 0.83-0.98 per term); after, 0.98-1.01. MissM2 (SR fit variable) 8 of 8 (p 0.04-0.81); D_M 8 of 8; p_D_l 7 of 8
 (WC-comb_sb_mu χ² 157.6 → 37.2 / 16, p 0.002); MissM2 × p_D_l 6 of 8 (WC-comb_sb_e 285.0 / 156, WC-comb_sb_mu
 194.4 / 148, p 0.006): the WC-comb sideband problem of V2. nROE 2 of 8: χ² 69-1438 → 13-108 per 15 bins; the
-remaining shape (MC above data at 1-5 and 12-14 tracks, below at 7-9: the data are narrower) is the known nROE
+remaining shape (in the window terms and CC-comb_sb_e: MC above data at 1-5 and 12-14 tracks, below at 7-9, the data
+are narrower; CC-comb_sb_mu: MC above data mainly at 11-14) is the known nROE
 mismatch of B3 (B3-inputs-run1, 2026-12-06, item 6), origin open (design review I11); nROE is not an SR fit variable. Proposal:
 report nROE, keep it open with I11; no change to the tuning. **7**: the summary gained only the 8 rows of
 `bbbar_par_nu_nonres_e+mu` (4 SR terms × comb, hadB): yield change ≤ 0.06 %, shape ≤ 0.75 % per bin (SR_sb_mu
