@@ -1449,7 +1449,8 @@ def test_v1_limit_rule():
     (linear: g . (value - tuned) over sqrt(g C g), C with the nu_nonres NP) instead of the pulls of parameters at or
     near a limit, which are reported only; every other parameter keeps its pull criteria; an NP JSON without SR
     yield gradients, or linearized elsewhere, stops. v1-leftovers (user 2026-12-18): a parameter biased only in
-    the toys with nu_nonres below its limit is reported, not judged; accepted leftovers per tag."""
+    the toys with nu_nonres below its limit is reported, not judged; accepted leftovers per tag; the at-limit mean within 2 x its error
+    of 0 (v1-limit-err)."""
     spec = importlib.util.spec_from_file_location('s10', os.path.join(ROOT, 'scripts', '10_BBbkg_toys.py'))
     s10 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(s10)
@@ -1515,6 +1516,16 @@ def test_v1_limit_rule():
         lim.to_csv(os.path.join(d, 'bbbar_toys_t_0000-0399.csv'), index=False)
         _, _, vl = s10.merge(doc, 't', out_dir=d, plot_dir=d, plots=False, nps=nps)
         assert vl['v1_via_limit'] == [] and vl['v1_judged_failed'] == ['r_bg'] and vl['v1_passed'] is False
+        # v1-limit-err (user 2026-12-18): the at-limit mean must also be within 2 x its error of 0
+        m = 200
+        t2 = pd.DataFrame(dict(valid=True, value_nu_nonres=np.where(np.arange(m) < 100, 1.0, 0.5)))
+        p2 = pd.DataFrame(dict(parameter=['q'], at_limit=[False], near_limit=[False], passed=[False], width=[1.0]))
+        z = rng.standard_normal(m)
+        z = (z - z.mean()) / z.std(ddof=1)
+        for sd, via in ((0.5, False), (1.5, True)):      # at-limit mean 0.15: error 0.05 (3 sigma) or 0.15 (1 sigma)
+            t2['pull_q'] = 0.15 + sd * (z - z[:100].mean()) / z[:100].std(ddof=1)
+            c2 = s10.limit_conditioned(t2, p2, doc).iloc[0]
+            assert c2.n_at_limit == 100 and np.isclose(c2.mean_at_limit, 0.15) and c2.via_limit == via, c2
         saved = dict(s10.V1_ACCEPTED)
         try:
             s10.V1_ACCEPTED[('t', 'r_bg')] = 'test'

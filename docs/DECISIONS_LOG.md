@@ -397,6 +397,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v3-tolerance | V3 "no worse": chi2_after <= chi2_before + sqrt(2 ndf); nu_nonres enters the monitor's covariance with sigma 0.90 (its V1 toy spread) by default (12 --nu-sigma S, --nu-hesse) | AGREED and IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
 | nu-run-1218 | checked the 5b rerun with the nu_nonres NP (3a16605) and the V1 merge under v1-limit-rule (run here): nu_nonres linear sigma 0.83 (toys 0.90), its NP moves the SR yields by <= 0.06 % (r_bg refit absorbs it); SR yield pulls pass in all 4 SR terms (means 0.01-0.05, widths 0.98-1.02); V1 still fails r_bg (via nu_nonres) and norm_fakeD_WC-comb_mu | checked 2026-12-18 | analyst 2026-12-18 | 8 Tuning fit |
 | v1-leftovers | V1 rule extended: a parameter biased only through a parameter at a limit is reported, not judged (pull width passes, and pull mean passes in the toys with the at-limit parameters fitted at their limit); r_bg reported on that basis; norm_fakeD_WC-comb_mu accepted as a documented leftover of the nominal tuning (mc-template-bias); V1 of toys-1217 now PASSED | AGREED and IMPLEMENTED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
+| v1-limit-err | v1-leftovers tightened: the pull mean in the at-limit toys must also be within 2 × its error of 0 (`LIMIT_MEAN_NSIGMA`); r_bg +0.03 ± 0.11 still reported; V1 of toys-1217 still PASSED | AGREED and IMPLEMENTED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2128,6 +2129,17 @@ r_bg (biased only through nu_nonres, the one at a limit; near-limit parameters s
 `v1_judged_failed`; `_pulls.csv` columns `n_at_limit`, `mean_at_limit`, `mean_at_limit_err`, `via_limit`,
 `accepted`. `test_v1_limit_rule` extended. Like v1-limit-rule, decided after seeing the toys. V2 still fails on
 the WC-comb sidebands (next: the WC-comb sideband study).
+
+### v1-limit-err: at-limit pull mean within 2 × its error of 0 (AGREED and IMPLEMENTED 2026-12-18, user)
+Review of v1-leftovers (workflow, 2026-12-18): the at-limit mean was compared with the fixed 0.2 only. User
+2026-12-18: "yes, add the 2× error check to the rule". Now also |mean_at_limit| ≤ 2 × mean_at_limit_err
+(`LIMIT_MEAN_NSIGMA = 2`; JSON `criteria.limit_mean_nsigma`; test case: at-limit mean 0.15 with error 0.05 is not
+excused, with error 0.15 it is). toys-1217: r_bg +0.027 ± 0.109 (|m| ≤ 0.22) → still reported; V1 still PASSED.
+Limit of this check (found while implementing it, told to the user): it rejects a small but significant at-limit
+bias, but it does not stop a bias unrelated to the limit from being excused by chance when the at-limit toys are
+few (the error is then large and 0.2 is the tighter cut): for a bias of −0.38 in all toys, width 1.07, the chance
+to be excused is 22 % with 20 at-limit toys, 12 % with 50, 5 % with 99 (simulated). A test that the at-limit and
+other toys differ was proposed to the user (open).
 
 ### nu-np, v1-limit-rule, v3-monitor: next steps after toys-1217 (2026-12-17, user)
 **Context.** toys-1217: V1 20 of 25. Only nu_nonres is at a limit (k_dds, k_etapipi, s_gap near one); the V1

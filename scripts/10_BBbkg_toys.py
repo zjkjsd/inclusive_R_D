@@ -66,11 +66,13 @@ V1_RULE = ('v1-limit-rule (user 2026-12-17): a parameter at or near a limit of t
            'same pull criteria in the toys; every other parameter is judged by its pull as before. '
            'v1-leftovers (user 2026-12-18): a parameter biased only through a parameter at a limit is reported, not '
            'judged: its pull width passes and, in the toys whose at-limit parameters were fitted at the same limit, its '
-           'pull mean passes; leftovers the user accepted for a tuning (V1_ACCEPTED) are reported, not judged')
+           'pull mean passes and is consistent with 0 within 2 x its error (v1-limit-err, user 2026-12-18); leftovers the user accepted for a tuning (V1_ACCEPTED) are reported, not judged')
 # v1-leftovers: a toy counts as fitted at the limit when the at-limit parameter is within this fraction of its HESSE
 # error of the tuned (limit) value; at least LIMIT_MIN_TOYS such toys are needed to excuse a parameter
 LIMIT_TOL = 0.01
 LIMIT_MIN_TOYS = 20
+# v1-limit-err (user 2026-12-18): the at-limit pull mean must also be within this many of its errors of 0
+LIMIT_MEAN_NSIGMA = 2.0
 # leftovers the user accepted, per tuning tag and parameter (reason); reported, not judged
 V1_ACCEPTED = {
     ('kinematic-3d_CC+WC_run1+run2_nominal_mx', 'norm_fakeD_WC-comb_mu'):
@@ -84,7 +86,7 @@ def limit_conditioned(tab, pulls, doc):
     toys whose at-limit parameters (at_limit in the tuning) were fitted at the tuned (limit) value, within LIMIT_TOL x
     HESSE. Returns (DataFrame parameter, n_at_limit, mean_at_limit, mean_at_limit_err, via_limit), via_limit = the
     parameter fails, its pull width passes, and its at-limit mean passes (|mean| <= PULL_MEAN_MAX, >= LIMIT_MIN_TOYS
-    toys)."""
+    toys, and |mean| <= LIMIT_MEAN_NSIGMA x its error, v1-limit-err 2026-12-18)."""
     par = doc['parameters']
     lim_names = [n for n, p in par.items() if p.get('at_limit') and f'value_{n}' in tab]
     ok = tab[tab.valid.astype(bool)]
@@ -103,7 +105,8 @@ def limit_conditioned(tab, pulls, doc):
         width_ok = bool(PULL_WIDTH[0] <= r['width'] <= PULL_WIDTH[1])
         rows.append(dict(parameter=r['parameter'], n_at_limit=n, mean_at_limit=mean, mean_at_limit_err=err,
                          via_limit=bool(not r['passed'] and width_ok and n >= LIMIT_MIN_TOYS
-                                        and abs(mean) <= PULL_MEAN_MAX)))
+                                        and abs(mean) <= PULL_MEAN_MAX
+                                        and abs(mean) <= LIMIT_MEAN_NSIGMA * err)))
     return pd.DataFrame(rows, columns=['parameter', 'n_at_limit', 'mean_at_limit', 'mean_at_limit_err', 'via_limit'])
 
 
@@ -366,7 +369,8 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
                    v1_accepted={n: V1_ACCEPTED[(tag, n)] for n in pulls.loc[pulls.accepted, 'parameter']}
                    if len(pulls) else {},
                    v1_judged_failed=pulls.loc[judged_fail, 'parameter'].tolist() if len(pulls) else [],
-                   criteria=dict(verdict['criteria'], limit_tol_hesse=LIMIT_TOL, limit_min_toys=LIMIT_MIN_TOYS),
+                   criteria=dict(verdict['criteria'], limit_tol_hesse=LIMIT_TOL, limit_min_toys=LIMIT_MIN_TOYS,
+                                 limit_mean_nsigma=LIMIT_MEAN_NSIGMA),
                    v1_passed=None, v1_sr_failed=None, nps=None)
     sry = None
     if nps is not None:
@@ -382,7 +386,7 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
         _atomic(paths['sr_yield'], lambda t: sry.to_csv(t, index=False))
     missing = sorted(set(range(int(tab.toy.max()) + 1)) - set(tab.toy.astype(int)))
     meta = dict(written_by=written_by, date=datetime.date.today().isoformat(),
-                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule, v1-leftovers',
+                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule, v1-leftovers, v1-limit-err',
                 fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'), seed=SEED,
                 job_files=[os.path.basename(f) for f in files], missing_indices=missing[:50],
                 point='tuned values',
