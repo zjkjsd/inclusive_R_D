@@ -687,6 +687,14 @@ enters them as histosys + normsys with one name per NP in every channel, and has
 - **c block** `bbbar_c_eig_k`: the D_SR of all sources, refit included. **Parameter block**
   `bbbar_par_eig_<setup>_k`: eigenvectors of C, dθ = Q √λ (λ > 10⁻¹² λ_max), kept whole. Independent by
   construction (c fixed in the tuning), so the covariances add.
+- **ν_nonres NP** `bbbar_par_nu_nonres_<setup>` (nu-np, 2026-12-17): ν_nonres is held at its bound 1 in the
+  refits, so the parameter block C is conditional on it. The V1 toys (toys-1217) showed that the data barely
+  constrain it (spread 0.90, not the at-limit HESSE 0.153) and that r_bg moves with it. `bound_block`: Fisher over
+  the fitted parameters plus ν_nonres (the prior's curvature from the inside of the bound), C_full = its inverse;
+  the NP moves ν_nonres by σ = √C_full[ν,ν] towards the inside (down) and the others by
+  C_full[:,ν] / C_full[ν,ν] × shift, so C + v vᵀ = C_full (no double counting). `--nu-sigma S` replaces σ
+  (direction kept). Its template is linear and symmetric like every NP; in truth ν_nonres can only go down.
+  `--validate` adds a full nonlinear refit with ν_nonres moved (`validate_bound`; `_validation_nu_<setup>.csv`).
 - **r_s-LHCb:** the D_s X constraint on r_s (`BBBAR_MODEL.md`, section 6.5, "Equations", for the symbols M_s,
   U_s, P, f_s and their values) used the LHCb externals; a source that moves the measured upper-vertex D_s rate
   M_s shifts the r_s prior center by

@@ -275,6 +275,92 @@ def test_eigen_nps_and_event_factors(tmp=None):
     assert set(y['component']) == set(bf.COMPONENT_SIDES) and np.isfinite(y['rel']).all()
 
 
+def _with_gap(sample, frac=0.25, seed=1):
+    """The synthetic sample with a fraction of the combinatorial lepton sides moved to D** gap rows (nu_nonres,
+    r_bg, k_dds act there; the default synthetic samples have none) and a separate p_D_l shape."""
+    rng = np.random.default_rng(seed)
+    t = ctx()['mt'].table
+    W = ctx()['W']
+    cls = t['m_class'].astype(str).to_numpy()
+    rows = np.flatnonzero(np.isin(cls, bm.GAP_CLASSES) & (W.gap_add_nonres != 0) & (t['mother_pdg'].to_numpy() > 0))
+    out = dict(sample)
+    df = sample['bkg_combinatorial'].copy()
+    sel = np.flatnonzero(rng.uniform(size=len(df)) < frac)
+    r = rng.choice(rows, len(sel))
+    for col, val in (('ell_m_class', cls[r]), ('ell_m_row', r), ('ell_m_c', t['c'].to_numpy()[r]),
+                     ('ell_n_body', t['n_daughters'].to_numpy()[r]),
+                     ('ell_b_abs', np.abs(t['mother_pdg'].to_numpy()[r]))):
+        df.loc[df.index[sel], col] = val
+    df.loc[df.index[sel], 'p_D_l'] = rng.normal(1.4, 0.4, len(sel))
+    out['bkg_combinatorial'] = df
+    return out
+
+
+def test_nu_nonres_np():
+    """nu-np (user 2026-12-17): nu_nonres, held at its bound 1 in M5, gets one parameter NP: its linear sigma from the
+    Fisher with nu_nonres included (prior curvature from the inside), the shift towards the inside (down), the other
+    parameters refitted; C (nu held) + v v^T = the marginal covariance; the per-event factors reproduce its SR
+    change; the JSON keeps it; --nu-sigma rescales it; the full nonlinear refit agrees with the linear one."""
+    m = ctx()['model']
+    s_tune = {r: _with_gap(synthetic(r, seed=5), seed=11) for r in ('CC-comb', 'WC-comb')}
+    s_sr = {'SR': _with_gap(synthetic('SR', seed=6), seed=12)}
+    tune = objective(['CC-comb', 'WC-comb'], fitted=FITTED, samples=s_tune)
+    sr = objective(['SR'], fitted=FITTED, samples=s_sr)
+    tune.theta0['nu_nonres'] = sr.theta0['nu_nonres'] = 1.0 - 1e-7          # as the data tuning
+    setups = [dict(channel='x', tune=tune, sr=sr)]
+    prop = bt.propagate(setups, m)
+    st = prop['setups'][0]
+    b = st['bound']
+    assert b['names'] == ['nu_nonres'] and b['side']['nu_nonres'] == -1
+    v = b['dtheta']['nu_nonres']
+    s_lin = b['sigma_linear']['nu_nonres']
+    assert 0 < s_lin and abs(v['nu_nonres'] + s_lin) < 1e-12               # down from the bound by its sigma
+    assert s_lin < 0.999 and abs(v['r_bg']) > 1e-3 * np.sqrt(st['C'][FITTED.index('r_bg'), FITTED.index('r_bg')])
+    k = len(FITTED)
+    vf = np.array([v[n] for n in b['full']])
+    assert np.allclose(b['C_full'][:k, :k], st['C'] + np.outer(vf[:k], vf[:k]), rtol=1e-6, atol=1e-12)
+    assert np.allclose(b['C_full'][:, k] / b['C_full'][k, k] * (-s_lin), vf, rtol=1e-9, atol=1e-15)
+    nps = bt.eigen_nps(prop, m)
+    nu_np = [d for d in nps['par_nps'] if d.get('held') == 'nu_nonres']
+    assert len(nu_np) == 1 and nu_np[0]['name'] == 'bbbar_par_nu_nonres_x'
+    assert len(nps['par_nps']) == len(FITTED) + 1
+    path = os.path.join(ROOT, 'csv_output', '_test_nu_np.json')
+    try:
+        bt.write_np_outputs(prop, nps, m, path, path.replace('.json', '.csv'), config={'test': True})
+        doc = bt.load_np_outputs(path, m)
+        y = pd.read_csv(path.replace('.json', '.csv'))
+    finally:
+        for f in (path, path.replace('.json', '.csv')):
+            if os.path.exists(f):
+                os.remove(f)
+    assert doc['setups'][0]['held']['sigma']['nu_nonres'] == s_lin
+    assert 'bbbar_par_nu_nonres_x' in set(y.np)
+    t = sr.terms[0]
+    npd = next(d for d in doc['par_nps'] if d['name'] == 'bbbar_par_nu_nonres_x')
+    for comp in bf.COMPONENT_SIDES:
+        part = [p_ for p_ in sr.parts['SR'] if p_.component == comp][0]
+        f = bt.event_factors(part.df, comp, 'x', doc, m, ctx()['W'])
+        h = np.zeros(t.n_bins)
+        np.add.at(h, part.bins, part.base * f['dw_bbbar_par_nu_nonres_x'].to_numpy())
+        ref = bt.par_delta(st['terms'][('SR', comp)], st, npd)
+        assert np.abs(ref).max() > 0, comp
+        assert np.allclose(h, ref, rtol=1e-3, atol=1e-6 * np.abs(ref).max()), comp
+    # a given sigma rescales the NP, direction kept
+    b2 = bt.propagate(setups, m, bound_sigma={'nu_nonres': 0.5})['setups'][0]['bound']
+    assert b2['sigma']['nu_nonres'] == 0.5 and np.isclose(b2['sigma_linear']['nu_nonres'], s_lin)
+    assert all(np.isclose(b2['dtheta']['nu_nonres'][n], v[n] * 0.5 / s_lin) for n in v)
+    # full nonlinear refit with nu_nonres moved (Asimov at theta0)
+    vb = bt.validate_bound(prop, setups)
+    assert len(vb) == 1 and vb.held.iloc[0] == 'nu_nonres', vb
+    assert vb.fraction.iloc[0] == 1.0 and vb.max_dtheta_lin_over_sigma.iloc[0] > 0.05, vb
+    assert vb.max_dtheta_diff_over_sigma.iloc[0] < 0.2 * vb.max_dtheta_lin_over_sigma.iloc[0], vb
+    assert abs(vb.sr_yield_full.iloc[0] / vb.sr_yield_lin.iloc[0] - 1) < 0.2, vb
+    assert getattr(tune, '_prior_tilt', None) is None and tune.theta0['nu_nonres'] == 1.0 - 1e-7
+    # nothing held: no bound block, no extra NP (as before)
+    p0 = bt.propagate(setups, m, bound=())
+    assert 'bound' not in p0['setups'][0] and len(bt.eigen_nps(p0, m)['par_nps']) == len(FITTED)
+
+
 def test_rs_beta():
     """M5.3: the r_s - LHCb term: negative for the LHCb normalization (more measured D_s -> lower r_s), zero for
     sources without D_s lines."""

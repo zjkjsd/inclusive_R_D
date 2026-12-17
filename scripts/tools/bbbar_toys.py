@@ -643,7 +643,10 @@ def _masked(t, obj, arr):
     return arr[obj.mask[t.name]]
 
 
-def propagate(setups, model, use_rs_beta=True, f_s=RS_FS):
+BOUND_PARAMS = ('nu_nonres',)   # held in the M5 refits; their own parameter NP (nu-np, user 2026-12-17)
+
+
+def propagate(setups, model, use_rs_beta=True, f_s=RS_FS, bound=BOUND_PARAMS, bound_sigma=None):
     """M5.1 + M5.3: the linearized tuning per fit channel and the SR miss per M4 source.
 
     setups : list of dicts, one per independent tuning fit (today: per lepton channel), with keys
@@ -654,6 +657,9 @@ def propagate(setups, model, use_rs_beta=True, f_s=RS_FS):
     Returns a dict with, per setup: F (Fisher), C (= F^-1, the parameter block), Delta (refit per source),
     B (truth shift of the parameters per source: the r_s - LHCb term), and per SR term and component the
     nominal histogram, D (truth - prediction per source, bins x sources) and Jp (d nu / d theta).
+    bound (nu-np, user 2026-12-17): parameters of theta0 held out of the fit (nu_nonres, at its bound 1): each gets
+    'bound' (see bound_block) and, per SR term and component, Jb (d nu / d bound parameter), so that its real
+    uncertainty enters as one parameter NP; bound_sigma {name: sigma} replaces the linear sigma (e.g. from toys).
     """
     beta = rs_beta(model, f_s=f_s)[0] if use_rs_beta else np.zeros(len(model.names))
     res = dict(setups=[])
@@ -680,6 +686,9 @@ def propagate(setups, model, use_rs_beta=True, f_s=RS_FS):
         C = np.linalg.inv(F)
         out = dict(channel=st['channel'], fitted=list(tune.fitted), theta0=dict(p0), F=F, C=C, Delta=Delta, B=B,
                    terms={})
+        extra = [n for n in (bound or ()) if n in p0 and n not in tune.fitted]
+        if extra:
+            out['bound'] = bound_block(tune, p0, nus, extra, bound_sigma)
         if list(sr.fitted) != list(tune.fitted):
             raise ValueError('the SR objective must list the same fitted parameters as the tuning')
         for t in sr.terms:
@@ -691,12 +700,54 @@ def propagate(setups, model, use_rs_beta=True, f_s=RS_FS):
                 Jz = sub.jac_rows(p0)[t.name] @ model.A
                 D = Jz - Jp @ (Delta - B)                      # truth - prediction, per source sigma
                 out['terms'][(t.name, comp)] = dict(nominal=nu_c, D=D, Jp=Jp)
+                if extra:
+                    out['terms'][(t.name, comp)]['Jb'] = sub.jac_theta(p0, names=extra)[t.name]
             tot = sr.nu_term(t, p0)
             out.setdefault('stat', {})[t.name] = tot
             out.setdefault('mask', {})[t.name] = (tot > 0) if mask is None else (np.asarray(mask) & (tot > 0))
         res['setups'].append(out)
     res['beta'] = beta
     return res
+
+
+def bound_block(tune, p0, nus, names, sigma=None, step=1e-3):
+    """nu-np (user 2026-12-17): the real uncertainty of parameters held at a hard prior bound in M5 (nu_nonres at
+    1). The Fisher of the tuning over fitted + names (data part as in propagate; the prior's curvature from the
+    inside of the bound, as the toys take it, nu-bound), C_full its inverse. The held parameter's linear sigma is
+    sqrt(C_full[n, n]); moving it by its sigma towards the inside of its bound refits the others by
+    C_full[:, n] / C_full[n, n] x shift. That vector is the parameter NP: with the fit's own parameter block (C,
+    the parameters conditional on n held) it gives C_full = C + v v^T, the marginal covariance. sigma {name: s}
+    replaces the linear sigma (direction kept). The V1 toys of 2026-12-17 (toys-1217) gave a spread of 0.90 for
+    nu_nonres where the at-limit HESSE error was 0.153.
+    Returns dict(names, full (parameter order), F_full, C_full, sigma_linear, sigma, side (-1: held at an upper
+    bound, the shift goes down; +1 up; 0 inside: down by convention), dtheta {name: {parameter: shift}})."""
+    if len(names) != 1:
+        raise ValueError(f'one held parameter supported (the decomposition C + v v^T), not {names}')
+    sigma = dict(sigma or {})
+    full = list(tune.fitted) + list(names)
+    saved = tune.fitted
+    try:
+        tune.fitted = full
+        Jf = tune.jac_theta(p0)
+        Ff = tune.fisher_parts(p0, Jf, nus) + tune.prior_half_hessian(p0, inside=True)
+    finally:
+        tune.fitted = saved
+    if not np.isfinite(Ff).all():
+        raise ValueError(f'the Fisher over {names} is not finite (prior curvature at the bound?)')
+    Cf = np.linalg.inv(Ff)
+    out = dict(names=list(names), full=full, F_full=Ff, C_full=Cf, sigma_linear={}, sigma={}, side={}, dtheta={})
+    for n in names:
+        i = full.index(n)
+        if not Cf[i, i] > 0:
+            raise ValueError(f'the linear variance of {n} is not positive ({Cf[i, i]})')
+        s_lin = float(np.sqrt(Cf[i, i]))
+        s = float(sigma.get(n, s_lin))
+        side = tune._bound_side(p0, n, step)
+        sign = 1.0 if side == 1 else -1.0
+        v = Cf[:, i] / Cf[i, i] * sign * s
+        out['sigma_linear'][n], out['sigma'][n], out['side'][n] = s_lin, s, int(side or 0)
+        out['dtheta'][n] = {m: float(x) for m, x in zip(full, v)}
+    return out
 
 
 class Objective_view:
@@ -712,11 +763,12 @@ class Objective_view:
             np.add.at(h, part.bins, self.o.group_scale(part.group, p) * part.base * self.o.event_weights(part, p))
         return h
 
-    def jac_theta(self, p, step=None):
+    def jac_theta(self, p, step=None, names=None):
         import bbbar_fit as bf
         step = bf.FD_STEP if step is None else step
-        J = np.zeros((self.t.n_bins, len(self.o.fitted)))
-        for j, n in enumerate(self.o.fitted):
+        names = list(self.o.fitted) if names is None else list(names)
+        J = np.zeros((self.t.n_bins, len(names)))
+        for j, n in enumerate(names):
             up, dn = dict(p), dict(p)
             up[n] = up.get(n, 0.0) + step
             dn[n] = dn.get(n, 0.0) - step
@@ -788,6 +840,14 @@ def eigen_nps(prop, model, keep=KEEP_FRACTION, max_nps=MAX_NPS):
             par_nps.append(dict(name=f'bbbar_par_eig_{st["channel"]}_{k_ch - 1}', channel=st['channel'],
                                 dtheta=dict(zip(st['fitted'], (Q[:, j] * np.sqrt(lam[j])).tolist())),
                                 variance=float(lam[j])))
+        b = st.get('bound')
+        for n in (b['names'] if b else ()):
+            par_nps.append(dict(name=f'bbbar_par_{_safe(n)}_{st["channel"]}', channel=st['channel'],
+                                dtheta=dict(b['dtheta'][n]), variance=float(b['sigma'][n] ** 2), held=n,
+                                sigma=float(b['sigma'][n]), sigma_linear=float(b['sigma_linear'][n]),
+                                side=int(b['side'][n]),
+                                note='one-sided in truth (towards the inside of the bound); the template is '
+                                     'linear and symmetric like every NP'))
     return dict(c_nps=c_nps, named_nps=named_nps, par_nps=par_nps, remainder=remainder,
                 kept_fraction=float(frac[k - 1]) if len(frac) else 1.0, total_variance_rest=float(var.sum()),
                 n_bins=int(Mw.shape[0]))
@@ -812,11 +872,25 @@ def np_yields(prop, nps):
             for npd in nps['par_nps']:
                 if npd['channel'] != st['channel']:
                     continue
-                v = np.array([npd['dtheta'][n] for n in st['fitted']])
-                dy = float(d['Jp'][m].sum(axis=0) @ v)
+                dy = float(par_delta(d, st, npd)[m].sum())
                 rows.append(dict(np=npd['name'], channel=st['channel'], term=tname, component=comp,
                                  nominal=nom, delta=dy, rel=dy / nom if nom else np.nan))
     return pd.DataFrame(rows)
+
+
+def par_delta(d, st, npd):
+    """Bins change of one SR term-component entry `d` of propagate for a parameter NP: Jp over the fitted
+    parameters, plus Jb over the held ones (nu-np) when the NP moves them."""
+    v = np.array([npd['dtheta'].get(n, 0.0) for n in st['fitted']])
+    out = d['Jp'] @ v
+    held = st.get('bound', {}).get('names', []) if st.get('bound') else []
+    for k, n in enumerate(held):
+        if npd['dtheta'].get(n, 0.0):
+            out = out + d['Jb'][:, k] * npd['dtheta'][n]
+    unknown = set(npd['dtheta']) - set(st['fitted']) - set(held)
+    if unknown:
+        raise ValueError(f'parameter NP {npd["name"]} moves parameters without a Jacobian: {sorted(unknown)}')
+    return out
 
 
 def fingerprint(model):
@@ -842,7 +916,13 @@ def write_np_outputs(prop, nps, model, path_json, path_csv, config=None, date=No
                             fisher=st['F'].tolist(), covariance=st['C'].tolist(),
                             sigma=dict(zip(st['fitted'], np.sqrt(np.diag(st['C'])).tolist())),
                             delta={n: sparse(row) for n, row in zip(st['fitted'], st['Delta'])},
-                            truth_shift={n: sparse(row) for n, row in zip(st['fitted'], st['B']) if np.any(row)})
+                            truth_shift={n: sparse(row) for n, row in zip(st['fitted'], st['B']) if np.any(row)},
+                            **({'held': dict(names=st['bound']['names'], parameters=st['bound']['full'],
+                                             sigma_linear=st['bound']['sigma_linear'], sigma=st['bound']['sigma'],
+                                             side=st['bound']['side'], dtheta=st['bound']['dtheta'],
+                                             covariance_full=st['bound']['C_full'].tolist(),
+                                             decision='nu-np (DECISIONS_LOG, 2026-12-17)')}
+                               if st.get('bound') else {}))
                        for st in prop['setups']],
                c_nps=[dict(name=d['name'], variance=d['variance'], fraction=d['fraction'], u=sparse(d['u']))
                       for d in nps['c_nps']],
@@ -906,8 +986,11 @@ def event_factors(df, component, channel, doc, model, weights, step=1e-3):
             if s2 != s_:
                 other = other * sw[s2]
         dwdc[s_] = other * sw1[s_]
-    dwdt = np.zeros((len(df), len(st['fitted'])))
-    for j, n in enumerate(st['fitted']):
+    held = sorted({n for npd in doc['par_nps'] if npd['channel'] == channel for n in npd['dtheta']}
+                  - set(st['fitted']))
+    names = list(st['fitted']) + held                          # + nu_nonres for its NP (nu-np, 2026-12-17)
+    dwdt = np.zeros((len(df), len(names)))
+    for j, n in enumerate(names):
         up, dn = dict(p0), dict(p0)
         up[n] += step
         dn[n] -= step
@@ -920,10 +1003,10 @@ def event_factors(df, component, channel, doc, model, weights, step=1e-3):
         for s_ in sides:
             ok = rows[s_] >= 0
             direct[ok] += dwdc[s_][ok] * dc[rows[s_][ok]]
-        refit = dwdt @ ((st['Delta'] - st['B']) @ npd['u'])
+        refit = dwdt[:, :len(st['fitted'])] @ ((st['Delta'] - st['B']) @ npd['u'])
         out[f'dw_{npd["name"]}'] = direct - refit
     for npd in doc['par_nps']:
-        v = np.array([npd['dtheta'][n] for n in st['fitted']]) if npd['channel'] == channel else np.zeros(len(st['fitted']))
+        v = np.array([npd['dtheta'].get(n, 0.0) for n in names]) if npd['channel'] == channel else np.zeros(len(names))
         out[f'dw_{npd["name"]}'] = dwdt @ v
     return pd.DataFrame(out, index=df.index)
 
@@ -963,6 +1046,60 @@ def validate_refits(prop, setups, model, n_sources=3, setup_index=0, sources=Non
         return _validate_refits(prop, st, tune, sr, model, ks, bf)
     finally:
         tune.recentre_prior(False)
+
+
+def validate_bound(prop, setups, setup_index=0):
+    """nu-np check (2026-12-17): a full nonlinear refit of the tuning on its Asimov data at theta0 (prior recentred
+    there, as validate_refits) with the held parameter moved by its NP shift, against the linear NP: the refitted
+    parameters and the SR comb + hadB change (shift shortened by `fraction` where the full one leaves the prior's
+    support). Returns a DataFrame (empty without held parameters)."""
+    st, su = prop['setups'][setup_index], setups[setup_index]
+    b = st.get('bound')
+    if not b:
+        return pd.DataFrame()
+    tune, sr = su['tune'], su['sr']
+    theta0 = dict(tune.theta0)
+    rows = []
+    tune.recentre_prior()
+    try:
+        data = tune.nu(theta0)
+        ref = tune.fit(data)
+        for k, n in enumerate(b['names']):
+            # the NP shift, shortened until the prior is finite (e.g. a linear sigma >= 1 for nu_nonres would cross
+            # its other bound 0): the check is of the linearity, at the shift actually used
+            frac = 1.0
+            while not np.isfinite(tune.prior(dict(theta0, **{n: theta0[n] + frac * b['dtheta'][n][n]}))):
+                frac *= 0.5
+                if frac < 1e-3:
+                    raise ValueError(f'no finite prior along the NP of {n}')
+            v = {q: frac * x for q, x in b['dtheta'][n].items()}
+            tune.theta0 = dict(theta0, **{n: theta0[n] + v[n]})   # held there by fit (params from theta0)
+            try:
+                fit = tune.fit(data)
+            finally:
+                tune.theta0 = dict(theta0)
+            lin = np.array([v[m] for m in tune.fitted])
+            full = np.array([fit[m] - ref[m] for m in tune.fitted])
+            err = np.sqrt(np.diag(st['C']))
+            pt = dict(fit)
+            pt[n] = theta0[n] + v[n]
+            dev, d_full, d_lin = [], 0.0, 0.0
+            for t in sr.terms:
+                m = st['mask'][t.name]
+                full_sr = (sr.nu_term(t, pt) - sr.nu_term(t, dict(theta0, **{q: ref[q] for q in tune.fitted})))[m]
+                lin_sr = sum(par_delta(d, st, dict(name=n, dtheta=v)) for (tn, _), d in st['terms'].items()
+                             if tn == t.name)[m]
+                d_full += float(full_sr.sum())
+                d_lin += float(lin_sr.sum())
+                dev.append(np.abs(full_sr - lin_sr).sum() / max(np.abs(lin_sr).sum(), 1e-12))
+            i = int(np.argmax(np.abs(full - lin) / err))
+            rows.append(dict(held=n, shift=float(v[n]), fraction=frac, sigma_linear=float(b['sigma_linear'][n]),
+                             max_dtheta_lin_over_sigma=float(np.max(np.abs(lin) / err)),
+                             max_dtheta_diff_over_sigma=float(np.abs(full - lin)[i] / err[i]), at=tune.fitted[i],
+                             sr_yield_full=d_full, sr_yield_lin=d_lin, sr_bins_rel_diff=float(max(dev))))
+    finally:
+        tune.recentre_prior(False)
+    return pd.DataFrame(rows)
 
 
 def _validate_refits(prop, st, tune, sr, model, ks, bf):

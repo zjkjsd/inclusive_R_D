@@ -23,7 +23,13 @@ Steps (loading and objectives in scripts/tools/bbbar_io.py, shared with the tuni
   4. linearizes at the tuning's fitted values (Asimov there; 5b-relin, 2026-12-12; --linearize-at start: the start
      values, as before), propagates every M4 source, decomposes, writes
      BBbkg_weights/bbbar_c_nps_<tag>.json and <tag>_yields.csv (aggregated numbers only; may be committed);
-  5. with --validate N: N full nonlinear refits with shifted c per setup.
+  5. with --validate N: N full nonlinear refits with shifted c per setup, and one with nu_nonres moved by its NP.
+
+nu_nonres (nu-np, user 2026-12-17): held at its bound 1 in the refits above, it gets its own parameter NP
+bbbar_par_nu_nonres_<setup>: its linear uncertainty from the tuning's Fisher with nu_nonres included (its prior's
+curvature from the inside of the bound), and the refit of the other parameters when it moves (r_bg most). The V1
+toys of 2026-12-17 found a spread of 0.90 where the tuning's at-limit HESSE error is 0.153 (toys-1217).
+--nu-sigma S replaces the linear sigma.
 
 The setup label of the joint fit is 'e+mu' (bbbar_toys.event_factors takes it as `channel`).
 
@@ -50,7 +56,8 @@ def joint_label(channels):
 
 
 def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra_config=None, edges=None,
-                 priors=None, open_samples=None, separate_channels=False, tuning=None, linearize_at='tuned'):
+                 priors=None, open_samples=None, separate_channels=False, tuning=None, linearize_at='tuned',
+                 nu_sigma=None):
     """Steps 2-5 on classified samples {channel: {region: {component: DataFrame}}} (with BASE_COL, D_M and the fit
     variables). edges: {channel: {(region, 'win'|'sb', ''): edges}}; default: Part A's rule on open_samples
     {channel: {region: DataFrame}} or, without them, on the samples themselves. priors: {(region, channel):
@@ -62,7 +69,8 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
     binning, DEFAULT_FITTED) stay (tests).
     linearize_at (with a tuning; 5b-relin, 2026-12-12): 'tuned' (default) linearizes and builds the Asimov data at
     the tuning's fitted values (every parameter of its JSON, nu_nonres at its tuned value, held); 'start' at the
-    start values (the skeleton runs before 5b-relin). The priors keep their centres either way."""
+    start values (the skeleton runs before 5b-relin). The priors keep their centres either way.
+    nu_sigma (nu-np, 2026-12-17): replaces the linear sigma of the nu_nonres parameter NP (None: linear)."""
     bio.check_other_tdtl(samples)
     model_table = model_table or bm.ModelTable()
     W = bm.ModelWeights(model_table)
@@ -112,7 +120,7 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
         print(f'  {joint_label(chs)}: tuning bins in the fit {[int(m.sum()) for m in tune.mask.values()]}; SR bins '
               f'{[int(m.sum()) for m in masks.values()]}')
     print('propagating')
-    prop = bt.propagate(setups, model)
+    prop = bt.propagate(setups, model, bound_sigma=None if nu_sigma is None else {'nu_nonres': float(nu_sigma)})
     nps = bt.eigen_nps(prop, model)
     out_dir = out_dir or os.path.join(ROOT, 'BBbkg_weights')
     out_json = os.path.join(out_dir, f'bbbar_c_nps_{tag}.json')
@@ -133,6 +141,8 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
                   fitted=list(setups[0]['tune'].fitted) if setups else [], mc_scale=bio.MC_SCALE,
                   mc_statistics='Barlow-Beeston-lite', fake_tracks_width=bio.FAKE_TRACKS_WIDTH,
                   continuum_priors={f'{r}|{c}': v for (r, c), v in pr.items()},
+                  nu_nonres_np=dict(decision='nu-np (2026-12-17)',
+                                    sigma_from='--nu-sigma' if nu_sigma is not None else 'linear Fisher'),
                   **(extra_config or {}))
     bt.write_np_outputs(prop, nps, model, out_json, out_csv, config=config, date=datetime.date.today().isoformat())
     print(f'wrote {out_json} and {out_csv}')
@@ -145,6 +155,18 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
         for st in prop['setups']:
             print(f'tuned-parameter sigma ({st["channel"]}):',
                   {n: round(float(np.sqrt(st['C'][i, i])), 4) for i, n in enumerate(st['fitted'])})
+            b = st.get('bound')
+            for n in (b['names'] if b else ()):
+                big = sorted(((m, x / np.sqrt(st['C'][st['fitted'].index(m), st['fitted'].index(m)]))
+                              for m, x in b['dtheta'][n].items() if m in st['fitted']), key=lambda q: -abs(q[1]))[:4]
+                print(f'{n} NP ({st["channel"]}): linear sigma {b["sigma_linear"][n]:.3f}, used {b["sigma"][n]:.3f} '
+                      f'(shift {b["dtheta"][n][n]:+.3f}); largest refits in units of their sigma: '
+                      + ', '.join(f'{m} {x:+.2f}' for m, x in big))
+            if b and validate:
+                vb = bt.validate_bound(prop, setups, setup_index=prop['setups'].index(st))
+                print(f'{", ".join(b["names"])} NP validation (full refit vs linear), setup {st["channel"]}:')
+                print(vb.to_string(index=False))
+                vb.to_csv(out_json.replace('.json', f'_validation_nu_{st["channel"]}.csv'), index=False)
         for i in range(len(setups)) if validate else ():
             v = bt.validate_refits(prop, setups, model, n_sources=validate, setup_index=i)
             print(f'validation, setup {setups[i]["channel"]}:')
@@ -163,13 +185,18 @@ def summary(prop, nps):
             nom = sum(d['nominal'] for (tn, _), d in st['terms'].items() if tn == tname)[m].sum()
             if not m.any() or nom <= 0:
                 out.append(dict(channel=st['channel'], term=tname, comb_hadB_yield=0.0, c_block_pct=np.nan,
-                                parameter_block_pct=np.nan, n_bins=0))
+                                parameter_block_pct=np.nan, nu_nonres_np_pct=np.nan, n_bins=0))
                 continue
             c_block = np.sqrt((D.sum(axis=0) ** 2).sum()) / nom
             g = Jp.sum(axis=0)
             par_block = np.sqrt(g @ st['C'] @ g) / nom
+            nu_np = 0.0
+            for npd in nps['par_nps']:
+                if npd['channel'] == st['channel'] and npd.get('held'):
+                    nu_np = np.hypot(nu_np, sum(bt.par_delta(d, st, npd)[m].sum()
+                                                for (tn, _), d in st['terms'].items() if tn == tname) / nom)
             out.append(dict(channel=st['channel'], term=tname, comb_hadB_yield=nom, c_block_pct=100 * c_block,
-                            parameter_block_pct=100 * par_block, n_bins=int(m.sum())))
+                            parameter_block_pct=100 * par_block, nu_nonres_np_pct=100 * nu_np, n_bins=int(m.sum())))
     return pd.DataFrame(out)
 
 
@@ -202,6 +229,9 @@ def main(argv=None):
     ap.add_argument('--validate', type=int, default=3, help='full nonlinear refits per setup (0: none)')
     ap.add_argument('--linearize-at', default='tuned', choices=('tuned', 'start'),
                     help="linearization point: the tuning's fitted values (default, 5b-relin) or the start values")
+    ap.add_argument('--nu-sigma', type=float, default=None,
+                    help='sigma of the nu_nonres parameter NP (default: linear, from the Fisher with nu_nonres; '
+                         'nu-np): e.g. 0.90, the spread in the V1 toys of 2026-12-17')
     args = ap.parse_args(argv)
     ts = bio.tuning_settings(args.tuning)
     args.channels, args.runs, args.regions = ts['channels'], ts['runs'], ts['regions']
@@ -210,14 +240,14 @@ def main(argv=None):
     tag = args.tag or (base[len('bbbar_tuning_'):-len('.json')] if base.startswith('bbbar_tuning_') else
                        os.path.splitext(base)[0]) + ('_start' if args.linearize_at == 'start' and not args.tag else '')
     print(f'tuning {args.tuning}: fit model {ts["fit_model"]}, p*_D form {ts["pd_form"]}, regions {ts["regions"]}, '
-          f'channels {ts["channels"]}, runs {ts["runs"]}, {len(ts["fitted"])} fitted (nu_nonres held)')
+          f'channels {ts["channels"]}, runs {ts["runs"]}, {len(ts["fitted"])} fitted (nu_nonres held, own NP)')
     import utilities as util
     bio.check_comb_cut(ts, util)                    # the CRs are loaded at the current cut (b5-settings)
     model_table = bm.ModelTable()
     samples, opens, _, util = load_all(args, model_table)
     run_pipeline(samples, tag, args.validate, model_table, extra_config=dict(runs=args.runs),
                  open_samples=opens, separate_channels=args.separate_channels, tuning=args.tuning,
-                 linearize_at=args.linearize_at)
+                 linearize_at=args.linearize_at, nu_sigma=args.nu_sigma)
 
 
 if __name__ == '__main__':

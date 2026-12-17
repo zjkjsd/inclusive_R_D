@@ -44,9 +44,10 @@ def run(sr_samples, tuning, alternative, nps_path, util, tag, out_dir=OUT_DIR, m
     base = btp.write_templates(arrays, info, summ, tag, out_dir, inputs)
     print(f'wrote {base}.npz, .json, _summary.csv')
     if len(summ):
-        blk = np.where(summ.np.str.startswith('bbbar_par'), 'parameter',
+        blk = np.where(summ.np.str.startswith('bbbar_par_nu_nonres'), 'nu_nonres',
+                       np.where(summ.np.str.startswith('bbbar_par'), 'parameter',
                        np.where(summ.np.str.startswith('bbbar_c_src'), 'named c',
-                                np.where(summ.np == bm.PD_FORM_NP, 'p*_D form', 'c eigen')))
+                                np.where(summ.np == bm.PD_FORM_NP, 'p*_D form', 'c eigen'))))
         tab = summ.assign(block=blk).groupby(['term', 'component', 'block']).agg(
             nominal=('nominal', 'first'), rel=('rel', lambda r: float(np.sqrt((r ** 2).sum()))))
         with pd.option_context('display.width', 200, 'display.float_format', '{:.4g}'.format):
