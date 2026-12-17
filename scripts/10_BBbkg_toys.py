@@ -63,7 +63,48 @@ DEV_P_MIN = 0.01
 V1_RULE = ('v1-limit-rule (user 2026-12-17): a parameter at or near a limit of the tuning is reported, not judged, '
            'by its pull (truncated at the limit by construction); instead the SR comb + hadB yield of every SR term '
            '(linear, from the 5b NP JSON: gradient and the parameter covariance with the nu_nonres NP) must pass the '
-           'same pull criteria in the toys; every other parameter is judged by its pull as before')
+           'same pull criteria in the toys; every other parameter is judged by its pull as before. '
+           'v1-leftovers (user 2026-12-18): a parameter biased only through a parameter at a limit is reported, not '
+           'judged: its pull width passes and, in the toys whose at-limit parameters were fitted at the same limit, its '
+           'pull mean passes; leftovers the user accepted for a tuning (V1_ACCEPTED) are reported, not judged')
+# v1-leftovers: a toy counts as fitted at the limit when the at-limit parameter is within this fraction of its HESSE
+# error of the tuned (limit) value; at least LIMIT_MIN_TOYS such toys are needed to excuse a parameter
+LIMIT_TOL = 0.01
+LIMIT_MIN_TOYS = 20
+# leftovers the user accepted, per tuning tag and parameter (reason); reported, not judged
+V1_ACCEPTED = {
+    ('kinematic-3d_CC+WC_run1+run2_nominal_mx', 'norm_fakeD_WC-comb_mu'):
+        'v1-leftovers (user 2026-12-18): pull mean -0.22 +- 0.07 in toys-1217, also with nu_nonres at its limit; '
+        'the SR yield pulls pass; tracked under mc-template-bias',
+}
+
+
+def limit_conditioned(tab, pulls, doc):
+    """v1-leftovers (2026-12-18): per parameter not at or near a limit, the pull mean and its error over the valid
+    toys whose at-limit parameters (at_limit in the tuning) were fitted at the tuned (limit) value, within LIMIT_TOL x
+    HESSE. Returns (DataFrame parameter, n_at_limit, mean_at_limit, mean_at_limit_err, via_limit), via_limit = the
+    parameter fails, its pull width passes, and its at-limit mean passes (|mean| <= PULL_MEAN_MAX, >= LIMIT_MIN_TOYS
+    toys)."""
+    par = doc['parameters']
+    lim_names = [n for n, p in par.items() if p.get('at_limit') and f'value_{n}' in tab]
+    ok = tab[tab.valid.astype(bool)]
+    m = np.ones(len(ok), dtype=bool)
+    for n in lim_names:
+        tol = LIMIT_TOL * max(float(par[n].get('error') or 0.0), 1e-6)
+        m &= np.abs(ok[f'value_{n}'].to_numpy(float) - float(par[n]['value'])) <= tol
+    rows = []
+    for r in pulls.to_dict('records'):
+        if r['at_limit'] or r['near_limit']:
+            continue
+        x = ok.loc[m, f"pull_{r['parameter']}"].dropna().to_numpy(float) if lim_names else np.array([])
+        n = len(x)
+        mean = float(x.mean()) if n else np.nan
+        err = float(x.std(ddof=1) / np.sqrt(n)) if n > 1 else np.nan
+        width_ok = bool(PULL_WIDTH[0] <= r['width'] <= PULL_WIDTH[1])
+        rows.append(dict(parameter=r['parameter'], n_at_limit=n, mean_at_limit=mean, mean_at_limit_err=err,
+                         via_limit=bool(not r['passed'] and width_ok and n >= LIMIT_MIN_TOYS
+                                        and abs(mean) <= PULL_MEAN_MAX)))
+    return pd.DataFrame(rows, columns=['parameter', 'n_at_limit', 'mean_at_limit', 'mean_at_limit_err', 'via_limit'])
 
 
 def sr_yield_pulls(tab, doc, nps):
@@ -272,7 +313,8 @@ def plot(tab, pulls, dev, path, title):
                 if len(x):
                     ax.plot(xs, len(x) * (8 / 24) * np.exp(-0.5 * xs ** 2) / np.sqrt(2 * np.pi), color='k', lw=1)
                 flag = 'pass' if r['passed'] else 'FAIL'
-                lim = ' (at/near limit)' if r['at_limit'] or r['near_limit'] else ''
+                lim = (' (at/near limit)' if r['at_limit'] or r['near_limit'] else
+                       ' (biased via a limit)' if r.get('via_limit') else ' (accepted)' if r.get('accepted') else '')
                 ax.set_title(f"{r['parameter']}{lim}\nmean {r['mean']:.2f}, width {r['width']:.2f}: {flag}",
                              fontsize=7, color='k' if r['passed'] else 'C3')
                 ax.tick_params(labelsize=6)
@@ -311,14 +353,27 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
     tab, files = load_parts(tag, out_dir, files)
     pulls, dev, verdict = summarize(tab, doc)
     lim = (pulls.at_limit | pulls.near_limit) if len(pulls) else pd.Series(dtype=bool)
+    # v1-leftovers (2026-12-18): parameters biased only through an at-limit parameter, and accepted leftovers
+    if len(pulls):
+        pulls = pulls.merge(limit_conditioned(tab, pulls, doc), on='parameter', how='left')
+        pulls['via_limit'] = pulls['via_limit'].fillna(False).astype(bool)
+        pulls['accepted'] = [bool(not ok and (tag, n) in V1_ACCEPTED) for n, ok in zip(pulls.parameter, pulls.passed)]
+        judged_fail = ~lim & ~pulls.passed & ~pulls.via_limit & ~pulls.accepted
+    else:
+        judged_fail = pd.Series(dtype=bool)
     verdict.update(v1_rule=V1_RULE, v1_limit_reported=pulls.loc[lim, 'parameter'].tolist() if len(pulls) else [],
+                   v1_via_limit=pulls.loc[~lim & pulls.via_limit, 'parameter'].tolist() if len(pulls) else [],
+                   v1_accepted={n: V1_ACCEPTED[(tag, n)] for n in pulls.loc[pulls.accepted, 'parameter']}
+                   if len(pulls) else {},
+                   v1_judged_failed=pulls.loc[judged_fail, 'parameter'].tolist() if len(pulls) else [],
+                   criteria=dict(verdict['criteria'], limit_tol_hesse=LIMIT_TOL, limit_min_toys=LIMIT_MIN_TOYS),
                    v1_passed=None, v1_sr_failed=None, nps=None)
     sry = None
     if nps is not None:
         sry = sr_yield_pulls(tab, doc, nps)
         verdict.update(nps=nps if isinstance(nps, str) else '(dict)',
                        v1_sr_failed=sry.loc[~sry.passed, 'term'].tolist(),
-                       v1_passed=bool(len(sry) and sry.passed.all() and pulls.loc[~lim, 'passed'].all()))
+                       v1_passed=bool(len(sry) and sry.passed.all() and not judged_fail.any()))
     paths = merge_paths(tag, out_dir, plot_dir)
     base = os.path.join(out_dir, f'bbbar_toys_{tag}')
     _atomic(paths['pulls'], lambda t: pulls.to_csv(t, index=False))
@@ -327,7 +382,7 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
         _atomic(paths['sr_yield'], lambda t: sry.to_csv(t, index=False))
     missing = sorted(set(range(int(tab.toy.max()) + 1)) - set(tab.toy.astype(int)))
     meta = dict(written_by=written_by, date=datetime.date.today().isoformat(),
-                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule',
+                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule, v1-leftovers',
                 fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'), seed=SEED,
                 job_files=[os.path.basename(f) for f in files], missing_indices=missing[:50],
                 point='tuned values',
@@ -355,9 +410,16 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
           f"V2 deviance: {'PASSED' if verdict['v2_deviance_passed'] else 'FAILED ' + str(verdict['v2_failed'])}; "
           f"{verdict['n_valid']} of {verdict['n_toys']} toys valid" + (f'; missing toys {missing[:10]}' if missing else ''))
     v1 = verdict['v1_passed']
-    print('V1 (v1-limit-rule; at/near a limit reported only: ' + ', '.join(verdict['v1_limit_reported']) + '): '
+    if len(pulls):
+        with pd.option_context('display.width', 200, 'display.float_format', '{:.3g}'.format):
+            print(f'pulls in the toys with the at-limit parameters fitted at their limit (v1-leftovers):')
+            print(pulls.loc[~lim, ['parameter', 'mean', 'n_at_limit', 'mean_at_limit', 'mean_at_limit_err',
+                                   'via_limit', 'accepted', 'passed']].to_string(index=False))
+    print('V1 (v1-limit-rule, v1-leftovers; reported only: at/near a limit ' + ', '.join(verdict['v1_limit_reported'])
+          + '; biased only through them ' + (', '.join(verdict['v1_via_limit']) or 'none')
+          + '; accepted ' + (', '.join(verdict['v1_accepted']) or 'none') + '): '
           + ('not evaluated (no --nps)' if v1 is None else 'PASSED' if v1 else
-             'FAILED ' + str(pulls.loc[~lim & ~pulls.passed, 'parameter'].tolist() + verdict['v1_sr_failed'])))
+             'FAILED ' + str(verdict['v1_judged_failed'] + verdict['v1_sr_failed'])))
     print(f'wrote {base}_pulls.csv, _deviance.csv' + (', _sr_yield.csv' if sry is not None else '') + ', .json')
     return pulls, dev, verdict
 

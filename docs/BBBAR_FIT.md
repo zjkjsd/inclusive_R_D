@@ -495,7 +495,9 @@ the result is not usable.
   finite', 'bins with a prediction <= 0', 'Asimov closure failed'). `config.covariance_valid` = fit model allows
   it AND usable.
 - `at_limit`: distance to a bound < 10⁻³ of the range (of max(1, |bound|) for a one-sided limit); `near_limit`:
-  distance < 1 HESSE σ. Per parameter and in `status`. A parameter on a limit does not make the fit unusable.
+  distance < 1 HESSE σ. Per parameter and in `status`. A parameter on a limit does not make the fit unusable. In the
+  V1 toys such a parameter, and one biased only through it, is reported, not judged (v1-limit-rule, v1-leftovers;
+  `DECISIONS_LOG.md`).
 - Strict JSON (c1): NaN and ∞ written as `null` (`allow_nan=False`); the first run had 570 NaN and 2 Infinity
   tokens.
 - Plots (d1): the page title says "fit usable" or "fit NOT USABLE (reasons)"; the curve of an unusable fit is red,

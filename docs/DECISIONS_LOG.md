@@ -396,6 +396,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v3-monitor | V3 as a standing monitor of every tuning: data / MC of MissM2, p_D_l (the SR fit variables, also in 2D), nROE and D_M in the control regions, before and after, chi2 with stat + MC + parameter uncertainty, p >= 0.01 and no worse than before; in 5 and standalone (12) | AGREED and IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
 | v3-tolerance | V3 "no worse": chi2_after <= chi2_before + sqrt(2 ndf); nu_nonres enters the monitor's covariance with sigma 0.90 (its V1 toy spread) by default (12 --nu-sigma S, --nu-hesse) | AGREED and IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
 | nu-run-1218 | checked the 5b rerun with the nu_nonres NP (3a16605) and the V1 merge under v1-limit-rule (run here): nu_nonres linear sigma 0.83 (toys 0.90), its NP moves the SR yields by <= 0.06 % (r_bg refit absorbs it); SR yield pulls pass in all 4 SR terms (means 0.01-0.05, widths 0.98-1.02); V1 still fails r_bg (via nu_nonres) and norm_fakeD_WC-comb_mu | checked 2026-12-18 | analyst 2026-12-18 | 8 Tuning fit |
+| v1-leftovers | V1 rule extended: a parameter biased only through a parameter at a limit is reported, not judged (pull width passes, and pull mean passes in the toys with the at-limit parameters fitted at their limit); r_bg reported on that basis; norm_fakeD_WC-comb_mu accepted as a documented leftover of the nominal tuning (mc-template-bias); V1 of toys-1217 now PASSED | AGREED and IMPLEMENTED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2108,7 +2109,25 @@ propagated parameter uncertainty with the nu_nonres NP, 1.05-1.38 % of the yield
 The SR prediction is unbiased and its propagated uncertainty matches the toys' spread. At or near a limit, reported
 only: nu_nonres, k_dds, k_etapipi, s_gap. V1 under the rule: FAILED on r_bg (−0.38 ± 0.08; only through nu_nonres,
 toys-1217: +0.03 ± 0.11 with nu_nonres at 1) and norm_fakeD_WC-comb_mu (−0.22 ± 0.07). V2 unchanged (WC-comb
-sidebands). Open: how to treat r_bg and norm_fakeD_WC-comb_mu (asked 2026-12-18).
+sidebands). Open: how to treat r_bg and norm_fakeD_WC-comb_mu (asked 2026-12-18; answered: v1-leftovers below).
+
+### v1-leftovers: V1 leftovers accepted, rule extended (AGREED and IMPLEMENTED 2026-12-18, user)
+User 2026-12-18: "yes, accept the leftovers and add the sentence to the V1 rule". Added to v1-limit-rule: a
+parameter biased only through a parameter at a limit is reported, not judged. Made testable in
+`10_BBbkg_toys.py` (`limit_conditioned`): such a parameter (not at or near a limit, failing its pulls) is reported
+when its pull width passes and its pull mean passes (|mean| ≤ 0.2) in the toys whose at-limit parameters
+(`at_limit` in the tuning) were fitted at the tuned limit value, within 0.01 HESSE (`LIMIT_TOL`), with at least 20
+such toys (`LIMIT_MIN_TOYS`). Accepted leftovers are listed per tuning tag in `V1_ACCEPTED` with their reason and
+are reported, not judged; a new tuning starts with none. Caveat: the at-limit toys are a selection; a parameter
+correlated with the at-limit one can shift in them (the synthetic test draws the selection independently).
+Result on toys-1217 (merge rerun here 2026-12-18, `--nps`): r_bg mean −0.38 in all 200 toys, +0.03 ± 0.11 in the
+99 with nu_nonres at 1 → reported (biased only through nu_nonres); norm_fakeD_WC-comb_mu −0.22 ± 0.07, also
+−0.23 ± 0.11 at the limit → accepted leftover (tracked under mc-template-bias); the SR yield pulls pass. **V1
+PASSED** (v1-limit-rule, v1-leftovers); reported only: nu_nonres, k_dds, k_etapipi, s_gap (at/near a limit),
+r_bg (through them), norm_fakeD_WC-comb_mu (accepted). JSON fields `v1_via_limit`, `v1_accepted`,
+`v1_judged_failed`; `_pulls.csv` columns `n_at_limit`, `mean_at_limit`, `mean_at_limit_err`, `via_limit`,
+`accepted`. `test_v1_limit_rule` extended. Like v1-limit-rule, decided after seeing the toys. V2 still fails on
+the WC-comb sidebands (next: the WC-comb sideband study).
 
 ### nu-np, v1-limit-rule, v3-monitor: next steps after toys-1217 (2026-12-17, user)
 **Context.** toys-1217: V1 20 of 25. Only nu_nonres is at a limit (k_dds, k_etapipi, s_gap near one); the V1

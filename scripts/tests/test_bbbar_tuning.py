@@ -1448,7 +1448,8 @@ def test_v1_limit_rule():
     """v1-limit-rule (user 2026-12-17): with the 5b NP JSON the merge judges the SR comb + hadB yield of each SR term
     (linear: g . (value - tuned) over sqrt(g C g), C with the nu_nonres NP) instead of the pulls of parameters at or
     near a limit, which are reported only; every other parameter keeps its pull criteria; an NP JSON without SR
-    yield gradients, or linearized elsewhere, stops."""
+    yield gradients, or linearized elsewhere, stops. v1-leftovers (user 2026-12-18): a parameter biased only in
+    the toys with nu_nonres below its limit is reported, not judged; accepted leftovers per tag."""
     spec = importlib.util.spec_from_file_location('s10', os.path.join(ROOT, 'scripts', '10_BBbkg_toys.py'))
     s10 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(s10)
@@ -1493,7 +1494,39 @@ def test_v1_limit_rule():
         bad['pull_a'] = bad['pull_a'] + 0.5
         bad.to_csv(os.path.join(d, 'bbbar_toys_t_0000-0399.csv'), index=False)
         _, _, va = s10.merge(doc, 't', out_dir=d, plot_dir=d, plots=False, nps=nps)
-        assert va['v1_passed'] is False
+        assert va['v1_passed'] is False and va['v1_judged_failed'] == ['a'] and va['v1_via_limit'] == []
+        # v1-leftovers (user 2026-12-18): nu_nonres fitted at its limit in half the toys; r_bg biased only in the
+        # toys below the limit is reported, not judged; biased in all toys it is judged; an accepted leftover of
+        # this tag is reported, not judged
+        lim = tab.copy()
+        below = rng.random(n) < 0.5                 # independent of the toys' r_bg (no selection bias here)
+        lim['value_nu_nonres'] = np.where(below, tuned['nu_nonres'] - np.abs(x[:, 2]) - 0.1, tuned['nu_nonres'])
+        lim['pull_r_bg'] = lim['pull_r_bg'] + np.where(below, -0.5, 0.0)
+        lim.to_csv(os.path.join(d, 'bbbar_toys_t_0000-0399.csv'), index=False)
+        # the SR yields here without the nu_nonres gradient (its toy values are truncated, not Gaussian)
+        nps = dict(setups=[dict(nps['setups'][0], sr_yield={t: dict(nominal=1000.0, gradient={k: v for k, v in g.items()
+                                                                                             if k != 'nu_nonres'})
+                                                            for t, g in grad.items()})])
+        pl, _, vl = s10.merge(doc, 't', out_dir=d, plot_dir=d, plots=False, nps=nps)
+        r = pl.set_index('parameter').loc['r_bg']
+        assert not r.passed and r.via_limit and r.n_at_limit == int((~below).sum()) and abs(r.mean_at_limit) < 0.2
+        assert vl['v1_via_limit'] == ['r_bg'] and vl['v1_judged_failed'] == [] and vl['v1_passed'] is True, vl
+        lim['pull_r_bg'] = lim['pull_r_bg'] + np.where(below, 0.0, -0.5)
+        lim.to_csv(os.path.join(d, 'bbbar_toys_t_0000-0399.csv'), index=False)
+        _, _, vl = s10.merge(doc, 't', out_dir=d, plot_dir=d, plots=False, nps=nps)
+        assert vl['v1_via_limit'] == [] and vl['v1_judged_failed'] == ['r_bg'] and vl['v1_passed'] is False
+        saved = dict(s10.V1_ACCEPTED)
+        try:
+            s10.V1_ACCEPTED[('t', 'r_bg')] = 'test'
+            _, _, vl = s10.merge(doc, 't', out_dir=d, plot_dir=d, plots=False, nps=nps)
+            assert vl['v1_accepted'] == {'r_bg': 'test'} and vl['v1_judged_failed'] == [] and vl['v1_passed'] is True
+            _, _, vo = s10.merge(doc, 'other', out_dir=d, plot_dir=d, plots=False, nps=nps,
+                                 files=[os.path.join(d, 'bbbar_toys_t_0000-0399.csv')])
+            assert vo['v1_accepted'] == {} and vo['v1_passed'] is False      # accepted for its tag only
+        finally:
+            s10.V1_ACCEPTED.clear()
+            s10.V1_ACCEPTED.update(saved)
+        tab.to_csv(os.path.join(d, 'bbbar_toys_t_0000-0399.csv'), index=False)
         for broken, msg in ((dict(setups=[dict(nps['setups'][0], sr_yield=None)]), 'rerun 5b'),
                             (dict(setups=[dict(nps['setups'][0], theta0=dict(tuned, r_bg=0.5))]), 'another point')):
             if broken['setups'][0]['sr_yield'] is None:

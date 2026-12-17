@@ -2,7 +2,7 @@
  "written_by": "scripts/10_BBbkg_toys.py",
  "date": "2026-12-17",
  "tuning": "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_mx.json",
- "decisions": "docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule",
+ "decisions": "docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule, v1-leftovers",
  "fit_model": "kinematic-3d",
  "pd_form": "mx",
  "seed": 20261213,
@@ -72,16 +72,25 @@
    0.85,
    1.15
   ],
-  "deviance_p_min": 0.01
+  "deviance_p_min": 0.01,
+  "limit_tol_hesse": 0.01,
+  "limit_min_toys": 20
  },
- "v1_rule": "v1-limit-rule (user 2026-12-17): a parameter at or near a limit of the tuning is reported, not judged, by its pull (truncated at the limit by construction); instead the SR comb + hadB yield of every SR term (linear, from the 5b NP JSON: gradient and the parameter covariance with the nu_nonres NP) must pass the same pull criteria in the toys; every other parameter is judged by its pull as before",
+ "v1_rule": "v1-limit-rule (user 2026-12-17): a parameter at or near a limit of the tuning is reported, not judged, by its pull (truncated at the limit by construction); instead the SR comb + hadB yield of every SR term (linear, from the 5b NP JSON: gradient and the parameter covariance with the nu_nonres NP) must pass the same pull criteria in the toys; every other parameter is judged by its pull as before. v1-leftovers (user 2026-12-18): a parameter biased only through a parameter at a limit is reported, not judged: its pull width passes and, in the toys whose at-limit parameters were fitted at the same limit, its pull mean passes; leftovers the user accepted for a tuning (V1_ACCEPTED) are reported, not judged",
  "v1_limit_reported": [
   "nu_nonres",
   "k_dds",
   "k_etapipi",
   "s_gap"
  ],
- "v1_passed": false,
+ "v1_via_limit": [
+  "r_bg"
+ ],
+ "v1_accepted": {
+  "norm_fakeD_WC-comb_mu": "v1-leftovers (user 2026-12-18): pull mean -0.22 +- 0.07 in toys-1217, also with nu_nonres at its limit; the SR yield pulls pass; tracked under mc-template-bias"
+ },
+ "v1_judged_failed": [],
+ "v1_passed": true,
  "v1_sr_failed": [],
  "nps": "BBbkg_weights/bbbar_c_nps_kinematic-3d_CC+WC_run1+run2_nominal_mx.json"
 }
