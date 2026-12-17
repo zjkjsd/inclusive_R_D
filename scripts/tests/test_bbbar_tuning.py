@@ -1503,3 +1503,86 @@ def test_v1_limit_rule():
                 raise AssertionError(msg)
             except ValueError as err:
                 assert msg in str(err), err
+
+
+def test_v3_monitor():
+    """v3-monitor (user 2026-12-17): the V3 monitor at the end of a tuning (scripts/tools/bbbar_v3.py) writes the
+    table, the verdict and the US Letter PDF; one row per projection (MissM2, p_D_l, nROE, D_M, MissM2 x p_D_l) x region
+    x D_M interval x channel with finite chi2 and p, passed = p_after >= 0.01 and chi2_after <= chi2_before; the 1D
+    MissM2 edges are the kinematic-2d ones; the prediction at the tuned point passes (Asimov: chi2 0; Poisson data:
+    p >= 0.01), data with a distorted MissM2 shape fail in the MissM2 terms; the low-rank chi2 and the covariance of
+    the tuning JSON (with a replaced nu_nonres sigma)."""
+    import bbbar_v3 as bv3
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    for ch in s:                                      # D_M spread over the window and the lower sideband
+        for r in s[ch]:
+            for df in s[ch][r].values():
+                rng = np.random.default_rng(len(df) + 7)
+                win = df['D_M'].to_numpy() > 1.855
+                df['D_M'] = np.where(win, rng.uniform(1.856, 1.884, len(df)), rng.uniform(1.76, 1.849, len(df)))
+    data = _data(s)
+    mt = tf.ctx()['mt']
+    with tempfile.TemporaryDirectory() as d:
+        doc = tun.run(s, data, PRIORS, 'v3', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d, plot_dir=d,
+                      model_table=mt)[0]
+        tab = pd.read_csv(os.path.join(d, 'bbbar_tuning_v3_v3.csv'))
+        ver = json.load(open(os.path.join(d, 'bbbar_tuning_v3_v3.json')))
+        pdf = open(os.path.join(d, 'bbbar_tuning_v3_v3.pdf'), 'rb').read()
+    import re
+    boxes = re.findall(rb'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]', pdf)
+    assert boxes and all(abs(float(w) - 612) < 1 and abs(float(h) - 792) < 1 for w, h in boxes), boxes   # US Letter
+    assert 'error' not in doc['v3'] and doc['v3']['n_terms'] == 40, doc['v3']
+    cols = ['model', 'variable', 'term', 'region', 'channel', 'interval', 'n_bins', 'chi2_before', 'p_before',
+            'chi2_after', 'p_after', 'passed']
+    assert all(c in tab for c in cols), list(tab)
+    assert len(tab) == 40 and set(tab.model) == set(bv3.V3_MODELS)
+    assert len(tab.groupby(['model', 'region', 'interval', 'channel'])) == 40
+    assert set(tab.interval) == {'win', 'sb'} and set(tab.channel) == {'e', 'mu'}
+    assert set(tab.variable) == {bio.MISSM2, bio.PDL, bio.ROE, bio.DM, f'{bio.MISSM2} x {bio.PDL}'}
+    assert (tab.n_bins > 0).all()
+    assert np.isfinite(tab[['chi2_before', 'p_before', 'chi2_after', 'p_after']].to_numpy()).all()
+    assert (tab.passed == ((tab.p_after >= bv3.P_MIN) & (tab.chi2_after <= tab.chi2_before))).all()
+    assert ver['v3_passed'] == bool(tab.passed.all()) and ver['n_failed'] == int((~tab.passed).sum())
+    assert ver['meta']['decision'] == 'v3-monitor (user 2026-12-17)' and ver['criteria']['p_min'] == 0.01
+    assert set(ver['per_model_not_judged']) == set(bv3.V3_MODELS)
+    for t in ver['binning']['v3-missm2']:
+        assert ver['binning']['v3-missm2'][t][0] == ver['binning']['kinematic-2d'][t][0]
+        e_dm = ver['binning']['v3-dm'][t][0]
+        if '_win_' in t:
+            assert 1.85 <= e_dm[0] and e_dm[-1] <= 1.89, e_dm
+    # the prediction at the tuned point passes: Asimov (chi2 = 0) and Poisson data
+    W = bm.ModelWeights(mt)
+    objs = bv3.build_v3_objectives(s, doc, W)
+    asimov = {m: o.nu(bv3.points(o, doc)[1]) for m, o in objs.items()}
+    ta = bv3.v3_evaluate(objs, asimov, doc)[0]
+    assert ta.passed.all() and (ta.chi2_after.abs() < 1e-6).all() and (ta.chi2_before > 0).all(), ta
+    rng = np.random.default_rng(17)
+    poisson = {m: {k: rng.poisson(np.clip(v, 0, None)).astype(float) for k, v in h.items()} for m, h in asimov.items()}
+    tp = bv3.v3_evaluate(objs, poisson, doc)[0]
+    assert (tp.p_after >= bv3.P_MIN).all(), tp[tp.p_after < bv3.P_MIN]
+    # a distorted MissM2 shape (candidates kept with a probability rising from 0.4 to 1 over MissM2): those fail
+    dist = {}
+    for ch, by_r in data.items():
+        dist[ch] = {}
+        for r, df in by_r.items():
+            x = df[bio.MISSM2].to_numpy(dtype=float)
+            keep = np.clip(0.4 + 0.6 * (x - np.quantile(x, 0.05)) / np.ptp(np.quantile(x, [0.05, 0.95])), 0.4, 1.0)
+            dist[ch][r] = df[rng.random(len(df)) < keep].reset_index(drop=True)
+    hd = {m: bio.data_histograms(o, dist) for m, o in objs.items()}
+    td, _, per_model, _ = bv3.v3_evaluate(objs, hd, doc)
+    mm = td[td.model == 'v3-missm2']
+    assert len(mm) == 8 and (~mm.passed).all() and (mm.p_after < bv3.P_MIN).all(), mm
+    assert per_model['v3-missm2']['p_after'] < 1e-6
+    # the low-rank chi2 against the direct solve; the covariance with a replaced sigma
+    r_, d_, U_ = rng.normal(size=12), rng.uniform(1, 3, 12), rng.normal(size=(12, 3))
+    direct = r_ @ np.linalg.solve(np.diag(d_) + U_ @ U_.T, r_)
+    assert abs(bv3.chi2_lowrank(r_, d_, U_) - direct) < 1e-9 * direct
+    names, C, _ = bv3.tuning_covariance(doc)
+    assert names == doc['correlation']['names'] and 'nu_nonres' in names
+    i = names.index('nu_nonres')
+    assert abs(np.sqrt(C[i, i]) - doc['parameters']['nu_nonres']['error']) < 1e-12
+    _, C2, src = bv3.tuning_covariance(doc, {'nu_nonres': 0.9})
+    assert abs(C2[i, i] - 0.81) < 1e-12 and 'nu_nonres' in src
+    j = names.index('N1')
+    assert abs(C2[i, j] - C[i, j] * 0.9 / doc['parameters']['nu_nonres']['error']) < 1e-12

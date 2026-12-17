@@ -501,6 +501,29 @@ the result is not usable.
 - Plots (d1): the page title says "fit usable" or "fit NOT USABLE (reasons)"; the curve of an unusable fit is red,
   labeled "MC at the last fit point (fit not usable)"; parameters on or near a limit are listed on page 1.
 
+### 6.3 V3 monitor: variables not in the fit (v3-monitor, IMPLEMENTED 2026-12-17)
+
+Ladder rung V3 (`PART_B_PLAN.md`, section 13), run at the end of every tuning (`--no-v3` skips it) and standalone
+with `scripts/12_BBbkg_v3_projections.py --tuning <JSON>`; code `scripts/tools/bbbar_v3.py`. The user asked
+(2026-12-17) to watch the SR fit variables MissM2 and p_D_l on every tuning, not only the tuning variables.
+
+- Projections (`bbbar_io.MONITOR_MODELS`, never fitted): MissM2, p_D_l, nROE, D_M (1D), and kinematic-2d
+  (MissM2 × p_D_l); one term per region × D_M interval × channel (40 terms for CC + WC, e + μ). Binning: Part A's
+  automatic rule per region and interval on the tuning's reference candidates (D_M step 0.005 GeV, 20 bins; the
+  1D MissM2 and p_D_l edges equal the kinematic-2d axes), nROE the fixed bins; the edges are in the verdict JSON.
+- Objective built with the tuning's settings (regions, channels, continuum priors, no_prior, start values; MC Σw²
+  frozen at the start values as in the tuning). Before: ν at the start values, V = diag(`Objective.variance`)
+  (Poisson + MC Σw² + continuum shape). After: ν at the tuned values (every parameter of the JSON, ν_nonres
+  included), V = diag(`variance`) + J C Jᵀ, J = ∂ν/∂θ over the tuning's free parameters, C from the JSON's HESSE
+  errors and correlation matrix (`--nu-sigma S` of script 12 replaces ν_nonres' error, keeping its correlations).
+- χ² = rᵀ V⁻¹ r over the term's mask (raw MC ≥ 1), ndf = its bins; **passed** = p_after ≥ 0.01 AND χ²_after ≤
+  χ²_before, every term by itself. The combined χ² per projection (all terms, block covariance) is reported, not
+  judged. The data were fitted (in other variables), and J C Jᵀ is added in full: the after-χ² is conservative.
+- Outputs: `BBbkg_weights/bbbar_tuning_<tag>_v3.csv` (per term: n_bins, data, predictions, χ² and p before and
+  after, passed), `_v3.json` (v3_passed, failed terms, criteria, covariance source, binning), PDF
+  `bbbar_tuning_<tag>_v3.pdf` (summary page, then per projection, channel and region the window and sidebands
+  with data, MC before and after with its band, pulls).
+
 ## 7. Outputs and use of the result
 
 *Context.* What the tuning writes and how an analysis notebook applies the tuned weights.
@@ -985,6 +1008,7 @@ The analyst runs these scripts (they read the ntuples); commit only the listed a
 | `python3 scripts/5a_continuum_priors.py` (`--regions`, `--channels`; `--regions R --cut "..."` for a new cut) | once per region cut; again after B7 | `BBbkg_weights/continuum_priors.json` |
 | `python3 scripts/5_BBbkg_tuning.py` | after 5a; now: the rerun | `bbbar_tuning_<tag>.json`, `_terms.csv`, the PDF |
 | `python3 scripts/5b_BBbkg_c_propagation.py --channels e mu --runs run1 run2 --validate 3` | when the configuration or source model changes | `bbbar_c_nps_<tag>.json`, `_yields.csv`, `_validation_<setup>.csv` |
+| `python3 scripts/12_BBbkg_v3_projections.py --tuning BBbkg_weights/bbbar_tuning_<tag>.json` | for a tuning run before the V3 monitor existed, or with `--nu-sigma S` (5 runs it itself) | `bbbar_tuning_<tag>_v3.csv`, `_v3.json`, the `_v3.pdf` |
 | `python3 scripts/tools/bbbar_toys.py` (no ntuples) | when the c or components change | `Samples/dec/c_common_sources.json`; prints source count and toy checks |
 
 - Options of the tuning: `--channels`, `--runs`, `--regions`, `--fit-model`, `--alpha`, `--separate-channels`,
@@ -1000,6 +1024,7 @@ The analyst runs these scripts (they read the ntuples); commit only the listed a
 |---|---|
 | `scripts/tools/bbbar_fit.py` | `Term`, `Part`, `Norm`, `Objective` (ν, deviance, variance, priors, Jacobians, Fisher, Gauss-Newton), `auto_edges`, `physical_limits`, `default_limits`, `minuit_fit`, `safe_gauss_newton`, `poisson_toys` |
 | `scripts/tools/bbbar_io.py` | loaders, `FIT_MODELS`, `all_edges`, `build_cr_objective`, `build_sr_objective`, `read_continuum_priors`, `check_other_tdtl` |
+| `scripts/tools/bbbar_v3.py` | the V3 monitor (section 6.3): `build_v3_objectives`, `v3_evaluate`, `tuning_covariance`, `run_v3` |
 | `scripts/tools/bbbar_toys.py` | M4 components and `SourceModel`; M5 propagation, eigen-NPs, outputs, `event_factors`, validation |
 | `scripts/5_BBbkg_tuning.py`, `5a_continuum_priors.py`, `5b_BBbkg_c_propagation.py` | drivers (section 13) |
 | `bbbar_model.py` (`cr_sides`, `sr_sides`, `group_name`, `tuned_weights`) | `BBBAR_MODEL.md`, section 8 |

@@ -39,8 +39,10 @@ D_WINDOW = '1.855 < D_M < 1.885'
 D_SIDEBANDS = '(D_M < 1.85) or (1.9 < D_M)'
 D_INTERVALS = (('win', D_WINDOW), ('sb', D_SIDEBANDS))
 MISSM2, PDL, ROE = 'B0_recMissM2', 'p_D_l', 'B0_nROE_Tracks_my_mask'
+DM = 'D_M'
 VARIABLES = (MISSM2, PDL)
-AUTO_STEP = {MISSM2: 0.5, PDL: 0.1}          # Part A's rounding steps
+# Part A's rounding steps; D_M (0.005 GeV) only for the V3 monitor's v3-dm projection (v3-monitor, 2026-12-17)
+AUTO_STEP = {MISSM2: 0.5, PDL: 0.1, DM: 0.005}
 ROE_TAIL_START = 14                          # nROE bins 0, 1, ..., 13 and >= 14 (the old script)
 ROE_EDGES = np.arange(-0.5, ROE_TAIL_START + 1.0, 1.0)     # with fold_overflow the last bin is >= 14
 # 3D tuning target (B4-target, B4-binning, user 2026-12-08): p*_D, p*_l, cos theta*_Dl in the CMS, fixed edges shared by
@@ -66,7 +68,17 @@ FIT_MODELS = {
 }
 # the target that is shown as a check (prediction before / after, not fitted) next to a fit model (B4-target)
 CHECK_MODELS = {'kinematic-3d': 'kinematic-2d'}
-LOAD_COLUMNS = (MISSM2, PDL, ROE, 'D_M') + KIN3D_AXES
+# the projections of the V3 monitor (variables not in the fit; v3-monitor, user 2026-12-17; scripts/tools/bbbar_v3.py):
+# never fitted (not a --fit-model choice), each one poisson term per region, D_M interval and channel; Part A's
+# automatic binning per interval (MissM2, p_D_l, and D_M with a 0.005 GeV step), the fixed nROE bins. The monitor also
+# shows 'kinematic-2d' (MissM2 x p_D_l, the SR fit variables in 2D).
+MONITOR_MODELS = {
+    'v3-missm2': (('', (MISSM2,), 'poisson', 1.0),),
+    'v3-pdl': (('', (PDL,), 'poisson', 1.0),),
+    'v3-roe': (('', (ROE,), 'poisson', 1.0),),
+    'v3-dm': (('', (DM,), 'poisson', 1.0),),
+}
+LOAD_COLUMNS = (MISSM2, PDL, ROE, DM) + KIN3D_AXES
 
 
 # ------------------------------------------------------------------------------------------------
@@ -237,6 +249,9 @@ def check_other_tdtl(samples):
 # binning and objectives (testable without the ntuples)
 # ------------------------------------------------------------------------------------------------
 def fit_model_axes(fit_model):
+    """The histograms of a fit model (FIT_MODELS) or of a V3 monitor projection (MONITOR_MODELS)."""
+    if fit_model in MONITOR_MODELS:
+        return MONITOR_MODELS[fit_model]
     if fit_model not in FIT_MODELS:
         raise ValueError(f'unknown fit model {fit_model}; choices {list(FIT_MODELS)}')
     return FIT_MODELS[fit_model]
@@ -256,7 +271,7 @@ def pl3_edges(lower):
 
 
 def axis_edges(frames, var, pl_lower=None):
-    """One axis: Part A's automatic rule (MissM2, p_D_l), the fixed nROE bins or the fixed 3D-target edges (p*_l
+    """One axis: Part A's automatic rule (MissM2, p_D_l; D_M of the V3 monitor), the fixed nROE bins or the fixed 3D-target edges (p*_l
     with the channel's lower edge pl_lower, computed from `frames` if None)."""
     if var == ROE:
         return ROE_EDGES.copy()

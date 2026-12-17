@@ -22,7 +22,12 @@ What it does:
   5. writes BBbkg_weights/bbbar_tuning_<tag>.json (configuration, binning, status, parameters with errors, prior
      pulls, sigma_post / sigma_prior, the expected sigma, correlations, deviance per term, the norms for
      bbbar_model.tuned_weights) and <tag>_terms.csv (per term and bin: data, prediction before and after, pull),
-     and the data / MC plots (PDF, US Letter) to Notebooks/Plotting/plots/bbbar_tuning/ (committed, M6.4 P2).
+     and the data / MC plots (PDF, US Letter) to Notebooks/Plotting/plots/bbbar_tuning/ (committed, M6.4 P2);
+  6. the V3 monitor (v3-monitor, user 2026-12-17; scripts/tools/bbbar_v3.py): the MissM2, p_D_l, nROE, D_M and
+     MissM2 x p_D_l projections of every term before / after the tuning against the data (chi2 with stat + MC
+     statistics + continuum shape, after also the tuning covariance; passed = p_after >= 0.01 and no worse than
+     before): <tag>_v3.csv, <tag>_v3.json (verdict) and <tag>_v3.pdf; --no-v3 skips it (standalone:
+     scripts/12_BBbkg_v3_projections.py).
 
 Options (M6.3): --fit-model missm2-roe-2d | kinematic-2d-plus-roe (study only: every event enters twice, the HESSE
 errors are not a covariance), --regions CC-comb, --separate-channels (one fit per channel, a cross-check), --fix
@@ -46,6 +51,7 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
 import bbbar_fit as bf            # noqa: E402
 import bbbar_io as bio            # noqa: E402
 import bbbar_model as bm          # noqa: E402
+import bbbar_v3 as bv3            # noqa: E402
 
 OUT_DIR = os.path.join(ROOT, 'BBbkg_weights')
 PLOT_DIR = os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'bbbar_tuning')
@@ -392,11 +398,13 @@ def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, f
 def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.CR_REGIONS, fit_model='kinematic-2d',
         alpha=1.0, separate_channels=False, fix=(), no_prior=(), minos=False, toys=0, model_table=None,
         out_dir=OUT_DIR, plot_dir=PLOT_DIR, extra_config=None, plots=True, free_pd_p0=False, pd_a_start=None,
-        pd_form=None, estimator='quasi'):
+        pd_form=None, estimator='quasi', v3=True):
     """Everything after the loading: samples / data {channel: {region: ...}}; writes the outputs, returns the
     result dicts per fit. pd_form: one p*_D form or a list of them (B4-pD-shapes, 2026-12-09): the forms are fitted
     one after the other on the same samples and binning, each with its outputs under <tag>_<form>, plus a comparison
-    table <tag>_shapes.csv and the overlay plot <tag>_shapes.pdf; a form whose fit fails is recorded and skipped."""
+    table <tag>_shapes.csv and the overlay plot <tag>_shapes.pdf; a form whose fit fails is recorded and skipped.
+    v3: run the V3 monitor after every fit (v3-monitor, user 2026-12-17; its result is in doc['v3'], not in the
+    tuning JSON)."""
     forms = [pd_form] if pd_form is None or isinstance(pd_form, str) else list(pd_form)
     forms = list(dict.fromkeys(pd_form_name(f, free_pd_p0) for f in forms))
     multi = len(forms) > 1
@@ -418,7 +426,7 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
             try:
                 doc = _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regions, fit_model,
                                 alpha, fix, no_prior, minos, toys, W, out_dir, plot_dir, extra_config, plots,
-                                pd_a_start, form, estimator=estimator)
+                                pd_a_start, form, estimator=estimator, v3=v3)
             except Exception as err:                 # noqa: BLE001  (one failing form must not stop the others)
                 if not multi:
                     raise
@@ -469,7 +477,7 @@ def write_pd_syst(tag, out_dir, nominal=PD_SYST_NOMINAL, alt=PD_SYST_ALT):
 
 
 def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regions, fit_model, alpha, fix, no_prior,
-              minos, toys, W, out_dir, plot_dir, extra_config, plots, pd_a_start, form, estimator='quasi'):
+              minos, toys, W, out_dir, plot_dir, extra_config, plots, pd_a_start, form, estimator='quasi', v3=True):
     """One tuning of the channels chs with the p*_D form `form`: fit, outputs, plots; returns the result dict."""
     free_pd_p0 = form == 'exp-free'
     fix = pd_fixed(fix, free_pd_p0, form)
@@ -522,7 +530,21 @@ def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regi
                        status=res['status'])
             print(f'wrote {pdf}')
     summary(doc)
+    if v3:
+        run_v3(sub, data, doc, W, ftag, out_dir, plot_dir, priors, open_samples, plots, label)
     return doc
+
+
+def run_v3(samples, data, doc, W, tag, out_dir, plot_dir, priors, open_samples, plots, label=''):
+    """The V3 monitor after a tuning (v3-monitor, user 2026-12-17): the tuning outputs are written before, so a
+    failure of the monitor is reported (doc['v3'] = {'error': ...}) and does not stop the run."""
+    try:
+        _, ver = bv3.run_v3(samples, data, doc, W, tag, out_dir, plot_dir, priors=priors, open_samples=open_samples,
+                            plots=plots, tuning=os.path.join(out_dir, f'bbbar_tuning_{tag}.json'))
+        doc['v3'] = dict(passed=ver['v3_passed'], failed_terms=ver['failed_terms'], n_terms=ver['n_terms'])
+    except Exception as err:                 # noqa: BLE001  (the tuning itself is already written)
+        print(f'[{label}] WARNING: the V3 monitor FAILED: {type(err).__name__}: {err}')
+        doc['v3'] = dict(error=f'{type(err).__name__}: {err}')
 
 
 SHAPE_REF_CELL = (511, 'n1_py_same')     # the overlay is normalized on this cell (the largest D-side PYTHIA cell)
@@ -708,6 +730,8 @@ def main(argv=None):
     ap.add_argument('--continuum-placeholder', type=float, default=None)
     ap.add_argument('--no-data-binning', action='store_true', help='automatic binning from MC only')
     ap.add_argument('--no-plots', action='store_true')
+    ap.add_argument('--no-v3', action='store_true', help='skip the V3 monitor after the fit (v3-monitor; standalone: '
+                                                          'scripts/12_BBbkg_v3_projections.py)')
     ap.add_argument('--tag', default=None, help='default: the settings tag when fit model, regions, channels and '
                                                 'runs are the settings ones, else <fit-model>_<regions>_<runs>[_sep]')
     args = ap.parse_args(argv)
@@ -741,7 +765,7 @@ def main(argv=None):
         extra_config=dict(runs=args.runs, comb_cut=bio.normalize_cut(bio.comb_cut(util)),
                           settings=os.path.relpath(bio.SETTINGS_JSON, bio.ROOT)),
         plots=not args.no_plots, free_pd_p0=args.free_pd_p0, pd_a_start=args.pd_a_start,
-        pd_form=args.pd_form, estimator=args.estimator)
+        pd_form=args.pd_form, estimator=args.estimator, v3=not args.no_v3)
 
 
 if __name__ == '__main__':
