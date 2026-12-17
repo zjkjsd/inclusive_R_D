@@ -530,6 +530,12 @@ def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regi
                        status=res['status'])
             print(f'wrote {pdf}')
     summary(doc)
+    # a V3 verdict of an earlier tuning with this tag must not survive a skipped or failed monitor (review 2026-12-17)
+    for old in (os.path.join(out_dir, f'bbbar_tuning_{ftag}_v3.csv'), os.path.join(out_dir, f'bbbar_tuning_{ftag}_v3.json'),
+                os.path.join(plot_dir, f'bbbar_tuning_{ftag}_v3.pdf')):
+        if os.path.exists(old):
+            os.remove(old)
+            print(f'removed the V3 output of an earlier tuning: {old}')
     if v3:
         run_v3(sub, data, doc, W, ftag, out_dir, plot_dir, priors, open_samples, plots, label)
     return doc

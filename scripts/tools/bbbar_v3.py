@@ -341,14 +341,14 @@ def run_v3(samples, data, doc, W, tag, out_dir, plot_dir, priors=None, open_samp
     csv = os.path.join(out_dir, f'bbbar_tuning_{tag}_v3.csv')
     js = os.path.join(out_dir, f'bbbar_tuning_{tag}_v3.json')
     table.to_csv(csv, index=False)
-    with open(js, 'w') as f:
-        json.dump(_plain(ver), f, indent=1, allow_nan=False)
     print(f'V3 monitor ({DECISION}), tuning {tag}:')
     print_table(table, per_model)
     print(f"V3: {'PASSED' if ver['v3_passed'] else 'FAILED ' + str(ver['failed_terms'])}")
-    print(f'wrote {csv} and {js}')
     if plots:
         pdf = os.path.join(plot_dir, f'bbbar_tuning_{tag}_v3.pdf')
         plot_v3(objs, table, details, pdf, title=f'BBbar tuning {tag} ({ver["meta"]["date"]})')
         print(f'wrote {pdf}')
+    with open(js, 'w') as f:                      # the verdict last: it exists only when the monitor completed
+        json.dump(_plain(ver), f, indent=1, allow_nan=False)
+    print(f'wrote {csv} and {js}')
     return table, ver
