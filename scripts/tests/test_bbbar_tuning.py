@@ -1442,3 +1442,64 @@ def test_merge_refuses_old_toys():
             raise AssertionError('merged a toy file made before lognormal-tilt')
         except ValueError as err:
             assert 'lognormal-tilt' in str(err)
+
+
+def test_v1_limit_rule():
+    """v1-limit-rule (user 2026-12-17): with the 5b NP JSON the merge judges the SR comb + hadB yield of each SR term
+    (linear: g . (value - tuned) over sqrt(g C g), C with the nu_nonres NP) instead of the pulls of parameters at or
+    near a limit, which are reported only; every other parameter keeps its pull criteria; an NP JSON without SR
+    yield gradients, or linearized elsewhere, stops."""
+    spec = importlib.util.spec_from_file_location('s10', os.path.join(ROOT, 'scripts', '10_BBbkg_toys.py'))
+    s10 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s10)
+    rng = np.random.default_rng(3)
+    names = ['a', 'r_bg', 'nu_nonres']
+    tuned = dict(a=0.2, r_bg=0.44, nu_nonres=1.0)
+    C = np.array([[0.04, 0.0, 0.0], [0.0, 0.0016, 0.012], [0.0, 0.012, 0.81]])
+    n = 400
+    x = rng.multivariate_normal(np.zeros(3), C, n)
+    tab = pd.DataFrame(dict(toy=np.arange(n), valid=True, bound_priors=True, log_priors=True))
+    for j, nm in enumerate(names):
+        tab[f'value_{nm}'] = tuned[nm] + x[:, j]
+        err = np.sqrt(C[j, j])
+        # nu_nonres: pulls truncated as at its bound (fails the pull rule); the others pass
+        tab[f'pull_{nm}'] = np.minimum(x[:, j] / err, 0) if nm == 'nu_nonres' else x[:, j] / err
+    doc = dict(config=dict(fit_model='kinematic-3d', pd_form='mx'), parameters={nm: dict(value=tuned[nm], error=float(np.sqrt(C[j, j])), at_limit=nm == 'nu_nonres',
+                                    near_limit=False) for j, nm in enumerate(names)}, terms={})
+    grad = {'SR_win_e': dict(a=10.0, r_bg=300.0, nu_nonres=20.0), 'SR_sb_e': dict(a=-5.0, r_bg=100.0)}
+    nps = dict(setups=[dict(fitted=['a', 'r_bg'], theta0=dict(tuned),
+                            held=dict(parameters=names, covariance_full=C.tolist()),
+                            sr_yield={t: dict(nominal=1000.0, gradient=g) for t, g in grad.items()})])
+    with tempfile.TemporaryDirectory() as d:
+        tab.to_csv(os.path.join(d, 'bbbar_toys_t_0000-0399.csv'), index=False)
+        pulls, dev, v0 = s10.merge(doc, 't', out_dir=d, plot_dir=d, plots=False)
+        assert v0['v1_passed'] is None and not v0['v1_pulls_passed'] and v0['v1_limit_reported'] == ['nu_nonres']
+        pulls, dev, v = s10.merge(doc, 't', out_dir=d, plot_dir=d, plots=False, nps=nps)
+        sry = pd.read_csv(os.path.join(d, 'bbbar_toys_t_sr_yield.csv'))
+        assert v['v1_passed'] is True and v['v1_sr_failed'] == [] and not v['v1_pulls_passed'], v
+        g = np.array([10.0, 300.0, 20.0])
+        assert np.isclose(sry.set_index('term').sigma['SR_win_e'], np.sqrt(g @ C @ g))
+        assert (sry['mean'].abs() < 0.2).all() and ((sry.width > 0.85) & (sry.width < 1.15)).all(), sry
+        meta = json.load(open(os.path.join(d, 'bbbar_toys_t.json')))
+        assert meta['v1_passed'] is True and 'v1-limit-rule' in meta['decisions']
+        # toys whose SR yield scatters more than the propagated uncertainty (nu_nonres spread x 2) fail
+        bad = tab.copy()
+        bad['value_nu_nonres'] = tuned['nu_nonres'] + 2 * x[:, 2]
+        bad.to_csv(os.path.join(d, 'bbbar_toys_t_0000-0399.csv'), index=False)
+        _, _, vb = s10.merge(doc, 't', out_dir=d, plot_dir=d, plots=False, nps=nps)
+        assert vb['v1_passed'] is False and 'SR_win_e' in vb['v1_sr_failed'] and 'SR_sb_e' not in vb['v1_sr_failed']
+        # a parameter not at a limit failing its pulls still fails V1
+        bad = tab.copy()
+        bad['pull_a'] = bad['pull_a'] + 0.5
+        bad.to_csv(os.path.join(d, 'bbbar_toys_t_0000-0399.csv'), index=False)
+        _, _, va = s10.merge(doc, 't', out_dir=d, plot_dir=d, plots=False, nps=nps)
+        assert va['v1_passed'] is False
+        for broken, msg in ((dict(setups=[dict(nps['setups'][0], sr_yield=None)]), 'rerun 5b'),
+                            (dict(setups=[dict(nps['setups'][0], theta0=dict(tuned, r_bg=0.5))]), 'another point')):
+            if broken['setups'][0]['sr_yield'] is None:
+                del broken['setups'][0]['sr_yield']
+            try:
+                s10.merge(doc, 't', out_dir=d, plot_dir=d, plots=False, nps=broken)
+                raise AssertionError(msg)
+            except ValueError as err:
+                assert msg in str(err), err

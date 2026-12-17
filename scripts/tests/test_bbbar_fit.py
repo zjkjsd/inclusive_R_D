@@ -334,6 +334,11 @@ def test_nu_nonres_np():
             if os.path.exists(f):
                 os.remove(f)
     assert doc['setups'][0]['held']['sigma']['nu_nonres'] == s_lin
+    sy = doc['setups'][0]['sr_yield']['SR']                                  # v1-limit-rule input
+    msk = st['mask']['SR']
+    assert np.isclose(sy['nominal'], sum(d['nominal'][msk].sum() for d in st['terms'].values()))
+    assert np.isclose(sy['gradient']['nu_nonres'], sum(d['Jb'][msk, 0].sum() for d in st['terms'].values()))
+    assert set(sy['gradient']) == set(FITTED) | {'nu_nonres'}
     assert 'bbbar_par_nu_nonres_x' in set(y.np)
     t = sr.terms[0]
     npd = next(d for d in doc['par_nps'] if d['name'] == 'bbbar_par_nu_nonres_x')

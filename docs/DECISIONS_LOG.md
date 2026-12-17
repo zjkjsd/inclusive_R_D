@@ -391,6 +391,9 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | lognormal-tilt | the toys tilt and draw a log-normal prior (r_bg) in ln x, not linearly in x: the linear tilt was unbounded as r_bg → ∞ in ~17 % of the real toys (runaway fits on the synthetic sample); toy rows record `log_priors`, 10's merge refuses older files | IMPLEMENTED 2026-12-16 | user 2026-12-16 | 8 Tuning fit |
 | work-parallel | working rule: long jobs as tracked background tasks (no sleep-and-poll); big tasks split into small independent pieces run at the same time, with agents where possible; in order only what depends on an earlier result | AGREED 2026-12-16 | user 2026-12-16 | 9 Docs/layout |
 | toys-1217 | checked the V1 toys after nu-bound and lognormal-tilt (9c8c0ac): merge reproduces; V1 20 of 25 pass (was 17); nu_nonres barely constrained by the data (toy spread 0.90, not the at-limit HESSE 0.153), and r_bg's bias comes only from toys with nu_nonres below 1; small left-overs: norm_fakeD −0.15 ± 0.06 (common), k_etapipi / s_gap above their limits; V2 sideband terms unchanged | checked 2026-12-17 | analyst 2026-12-17 | 8 Tuning fit |
+| nu-np | nu_nonres (held at its bound 1 in 5b) gets its own parameter NP: linear sigma from the Fisher with nu_nonres (prior curvature from the inside), shift down by sigma with the other parameters refitted (C + v v^T = C_full); 5b --nu-sigma overrides; --validate adds a nonlinear check; the SR templates carry it | IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
+| v1-limit-rule | V1: a parameter at or near a limit is reported, not judged, by its pull; instead the SR comb + hadB yield of each SR term (linear, from the 5b NP JSON with the nu_nonres NP) must pass the pull criteria in the toys; the other parameters as before; 10 --merge --nps | AGREED and IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
+| v3-monitor | V3 as a standing monitor of every tuning: data / MC of MissM2, p_D_l (the SR fit variables, also in 2D), nROE and D_M in the control regions, before and after, chi2 with stat + MC + parameter uncertainty, p >= 0.01 and no worse than before; in 5 and standalone (12) | AGREED 2026-12-17; in progress | user 2026-12-17 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2080,6 +2083,47 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### nu-np, v1-limit-rule, v3-monitor: next steps after toys-1217 (2026-12-17, user)
+**Context.** toys-1217: V1 20 of 25. Only nu_nonres is at a limit (k_dds, k_etapipi, s_gap near one); the V1
+failures nu_nonres, r_bg, k_etapipi, s_gap come from the limits (pulls truncated by construction; r_bg only through
+nu_nonres), norm_fakeD_WC-comb_mu is a small left-over. The main open physics problem is V2 (WC-comb sidebands, z ~ 5).
+**Order (user 2026-12-17: "yes, agree with the order and the V1 rule change").** (1) nu_nonres's real uncertainty in
+5b and the SR templates (nu-np); (2) V1 rule for parameters at a limit (v1-limit-rule); (3) the WC-comb sideband
+study (V2); (4) V3 in parallel.
+**nu-np (user 2026-12-17: "yes, give nu_nonres its real uncertainty in 5b and SR templates").**
+- `bbbar_toys.bound_block`: Fisher over the fitted parameters plus nu_nonres (data part as in `propagate`; the
+  prior's curvature one-sided from the inside, as the toys), C_full its inverse. NP `bbbar_par_nu_nonres_<setup>`:
+  nu_nonres moved by σ = √C_full[ν,ν] towards the inside (down), the others by C_full[:,ν]/C_full[ν,ν] × shift;
+  with the fit's block C (nu_nonres held) C + v vᵀ = C_full, so nothing is counted twice. The c-source refits keep
+  nu_nonres held (unchanged).
+- `propagate(bound=('nu_nonres',), bound_sigma=None)`; per SR term the Jacobian Jb; `par_delta`, `np_yields`,
+  `event_factors` (d w / d nu_nonres for this NP), JSON `setups[].held` (σ linear and used, direction, C_full) and
+  `setups[].sr_yield` (SR comb + hadB yield gradient, for v1-limit-rule). 5b: `--nu-sigma S` replaces σ (e.g. 0.90
+  from toys-1217); summary column `nu_nonres_np_pct`; `--validate` adds `validate_bound` (full nonlinear refit
+  with nu_nonres moved, against the linear NP; shortened if the shift leaves the prior's support). 7: own block
+  'nu_nonres' in the yield summary. The template is linear and symmetric like every NP; in truth nu_nonres only
+  goes down.
+- Tests: new `test_nu_nonres_np` on synthetic samples with D** gap rows (the default synthetic samples have none):
+  σ_lin 0.32, r_bg refit +1.77 σ; decomposition exact; event factors reproduce the SR change; JSON round trip;
+  --nu-sigma rescales; nonlinear refit within 0.16 σ of the linear one, SR yield change 30.6 vs 28.1 (9 %). Review
+  (workflow, math and plumbing): no findings.
+- For the analyst: rerun 5b (`--validate 3`) and 7. Compare the printed linear σ of nu_nonres with the toys' 0.90;
+  if far apart, rerun 5b with `--nu-sigma 0.90`.
+**v1-limit-rule (user 2026-12-17).** V1 judges a parameter flagged at or near a limit by the tuning (at_limit,
+near_limit) no longer by its pull (reported only); instead, per SR term, the toys' SR comb + hadB yield shift
+g·(θ̂ − θ_tuned) / √(gᵀ C_full g) (linear; g and C_full from the 5b NP JSON, nu_nonres included) must have
+|mean| ≤ 0.2 and width 0.85-1.15; all other parameters keep the pull criteria. It also tests that the propagated
+SR uncertainty matches the toys' spread. `10_BBbkg_toys.py --merge --nps <5b JSON>` (reads committed files only:
+the merge can run here); output `_sr_yield.csv`, JSON `v1_passed`, `v1_limit_reported`, `v1_sr_failed`, `v1_rule`.
+New `test_v1_limit_rule`. This changes a criterion fixed before looking (ladder, 2026-12-13): decided by the user
+after seeing toys-1217, recorded here for that reason.
+**v3-monitor (user 2026-12-17).** "Not only checking/monitoring the tuning variables, i.e. p_D, p_ell and
+cosTheta(D,ell), but also the 2 SR fitting variables, i.e. missing mass squared M_miss^2, p_D + p_ell, making sure
+their data/mc agreements are good." Taken as V3 made a standing monitor: on every tuning (5) and standalone (12),
+the control-region projections of MissM2, p_D_l (also 2D), nROE and D_M, before and after, χ² with stat + MC
+statistics + continuum shape (+ the tuned parameters' covariance after), pass if p ≥ 0.01 and no worse than before.
+Implementation in progress (2026-12-17).
 
 ### toys-1217: the V1 toys after nu-bound and lognormal-tilt (checked 2026-12-17; analyst commit 9c8c0ac)
 **Run.** 10b, `--per-job 6`: 34 jobs, 200 toys, all valid; every row `bound_priors` and `log_priors`.

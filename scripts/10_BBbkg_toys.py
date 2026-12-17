@@ -60,6 +60,52 @@ PULL_MEAN_MAX = 0.2
 PULL_WIDTH = (0.85, 1.15)
 # V2: a term passes if the fraction of toys with a deviance at or above the data's is at least this
 DEV_P_MIN = 0.01
+V1_RULE = ('v1-limit-rule (user 2026-12-17): a parameter at or near a limit of the tuning is reported, not judged, '
+           'by its pull (truncated at the limit by construction); instead the SR comb + hadB yield of every SR term '
+           '(linear, from the 5b NP JSON: gradient and the parameter covariance with the nu_nonres NP) must pass the '
+           'same pull criteria in the toys; every other parameter is judged by its pull as before')
+
+
+def sr_yield_pulls(tab, doc, nps):
+    """V1 rule for parameters at a limit (v1-limit-rule, 2026-12-17): per SR term of the 5b NP JSON `nps` (path or
+    dict), the toy's linear SR comb + hadB yield shift g . (value - tuned) over its propagated uncertainty
+    sqrt(g C g), C = the 5b parameter covariance with nu_nonres (held block + its NP: covariance_full; without a
+    held parameter: the fit covariance). Returns a DataFrame (one row per term)."""
+    nps = json.load(open(nps)) if isinstance(nps, str) else nps
+    if len(nps['setups']) != 1:
+        raise ValueError('one joint tuning setup expected in the NP JSON')
+    st = nps['setups'][0]
+    if 'sr_yield' not in st:
+        raise ValueError('the NP JSON has no SR yield gradients: rerun 5b_BBbkg_c_propagation.py (nu-np, 2026-12-17)')
+    if st.get('held'):
+        names, C = st['held']['parameters'], np.asarray(st['held']['covariance_full'], dtype=float)
+    else:
+        names, C = st['fitted'], np.asarray(st['covariance'], dtype=float)
+    par = doc['parameters']
+    miss = [n for n in names if f'value_{n}' not in tab or n not in par]
+    if miss:
+        raise ValueError(f'the toys or the tuning lack parameters of the NP JSON: {miss}')
+    tuned = {n: float(par[n]['value']) for n in names}
+    th0 = st.get('theta0', {})
+    off = [n for n in names if n in th0 and abs(th0[n] - tuned[n]) > 1e-6 * max(1.0, abs(tuned[n]))]
+    if off:
+        raise ValueError(f'the NP JSON was linearized at another point than this tuning ({off[:5]}): rerun 5b')
+    ok = tab[tab.valid.astype(bool)]
+    dx = np.column_stack([ok[f'value_{n}'].to_numpy(float) - tuned[n] for n in names])
+    rows = []
+    for term, e in st['sr_yield'].items():
+        g = np.array([e['gradient'].get(n, 0.0) for n in names])
+        sig = float(np.sqrt(g @ C @ g))
+        x = dx @ g / sig if sig > 0 else np.full(len(dx), np.nan)
+        x = x[np.isfinite(x)]
+        n = len(x)
+        mean = float(x.mean()) if n else np.nan
+        width = float(x.std(ddof=1)) if n > 1 else np.nan
+        rows.append(dict(term=term, nominal=e['nominal'], sigma=sig, sigma_rel=sig / e['nominal'] if e['nominal'] else np.nan,
+                         n=n, mean=mean, mean_err=width / np.sqrt(n) if n > 1 else np.nan, width=width,
+                         width_err=width / np.sqrt(2 * (n - 1)) if n > 1 else np.nan,
+                         passed=bool(n > 1 and abs(mean) <= PULL_MEAN_MAX and PULL_WIDTH[0] <= width <= PULL_WIDTH[1])))
+    return pd.DataFrame(rows)
 
 
 def tag_of(tuning):
@@ -80,7 +126,8 @@ def part_path(tag, first, n, out_dir=OUT_DIR):
 def merge_paths(tag, out_dir=OUT_DIR, plot_dir=PLOT_DIR):
     """The merge outputs: pulls and deviance tables, the meta JSON (written last) and the PDF."""
     base = os.path.join(out_dir, f'bbbar_toys_{tag}')
-    return dict(pulls=base + '_pulls.csv', deviance=base + '_deviance.csv', json=base + '.json',
+    return dict(pulls=base + '_pulls.csv', deviance=base + '_deviance.csv', sr_yield=base + '_sr_yield.csv',
+                json=base + '.json',
                 pdf=os.path.join(plot_dir, f'bbbar_toys_{tag}.pdf'))
 
 
@@ -255,20 +302,32 @@ def plot(tab, pulls, dev, path, title):
 
 
 def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, files=None,
-          written_by='scripts/10_BBbkg_toys.py', randomize_priors=True):
+          written_by='scripts/10_BBbkg_toys.py', randomize_priors=True, nps=None):
     """Merge the job tables (all of the tag in out_dir, or the given files) and evaluate V1 / V2. The meta JSON is
-    written last: when it exists, the merge finished."""
+    written last: when it exists, the merge finished. nps: the 5b NP JSON of this tuning (v1-limit-rule): the SR
+    yield pulls (_sr_yield.csv) and the V1 verdict of the rule; without it v1_passed is None."""
     doc = json.load(open(tuning)) if isinstance(tuning, str) else tuning
     tag = tag or (tag_of(tuning) if isinstance(tuning, str) else 'toys')
     tab, files = load_parts(tag, out_dir, files)
     pulls, dev, verdict = summarize(tab, doc)
+    lim = (pulls.at_limit | pulls.near_limit) if len(pulls) else pd.Series(dtype=bool)
+    verdict.update(v1_rule=V1_RULE, v1_limit_reported=pulls.loc[lim, 'parameter'].tolist() if len(pulls) else [],
+                   v1_passed=None, v1_sr_failed=None, nps=None)
+    sry = None
+    if nps is not None:
+        sry = sr_yield_pulls(tab, doc, nps)
+        verdict.update(nps=nps if isinstance(nps, str) else '(dict)',
+                       v1_sr_failed=sry.loc[~sry.passed, 'term'].tolist(),
+                       v1_passed=bool(len(sry) and sry.passed.all() and pulls.loc[~lim, 'passed'].all()))
     paths = merge_paths(tag, out_dir, plot_dir)
     base = os.path.join(out_dir, f'bbbar_toys_{tag}')
     _atomic(paths['pulls'], lambda t: pulls.to_csv(t, index=False))
     _atomic(paths['deviance'], lambda t: dev.to_csv(t, index=False))
+    if sry is not None:
+        _atomic(paths['sr_yield'], lambda t: sry.to_csv(t, index=False))
     missing = sorted(set(range(int(tab.toy.max()) + 1)) - set(tab.toy.astype(int)))
     meta = dict(written_by=written_by, date=datetime.date.today().isoformat(),
-                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt',
+                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule',
                 fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'), seed=SEED,
                 job_files=[os.path.basename(f) for f in files], missing_indices=missing[:50],
                 point='tuned values',
@@ -289,10 +348,17 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
     with pd.option_context('display.width', 200, 'display.float_format', '{:.3g}'.format):
         print(pulls.to_string(index=False))
         print(dev.to_string(index=False))
+        if sry is not None:
+            print('SR comb + hadB yield pulls (v1-limit-rule):')
+            print(sry.to_string(index=False))
     print(f"V1 pulls: {'PASSED' if verdict['v1_pulls_passed'] else 'FAILED ' + str(verdict['v1_failed'])}; "
           f"V2 deviance: {'PASSED' if verdict['v2_deviance_passed'] else 'FAILED ' + str(verdict['v2_failed'])}; "
           f"{verdict['n_valid']} of {verdict['n_toys']} toys valid" + (f'; missing toys {missing[:10]}' if missing else ''))
-    print(f'wrote {base}_pulls.csv, _deviance.csv, .json')
+    v1 = verdict['v1_passed']
+    print('V1 (v1-limit-rule; at/near a limit reported only: ' + ', '.join(verdict['v1_limit_reported']) + '): '
+          + ('not evaluated (no --nps)' if v1 is None else 'PASSED' if v1 else
+             'FAILED ' + str(pulls.loc[~lim & ~pulls.passed, 'parameter'].tolist() + verdict['v1_sr_failed'])))
+    print(f'wrote {base}_pulls.csv, _deviance.csv' + (', _sr_yield.csv' if sry is not None else '') + ', .json')
     return pulls, dev, verdict
 
 
@@ -302,6 +368,8 @@ def main(argv=None):
     ap.add_argument('--first', type=int, default=0, help='first toy index of this job')
     ap.add_argument('--n', type=int, default=25, help='toys in this job')
     ap.add_argument('--merge', action='store_true', help='merge the job files and evaluate V1 / V2 (no loading)')
+    ap.add_argument('--nps', default=None, help='with --merge: the 5b NP JSON of this tuning, for the V1 rule of '
+                                                'parameters at a limit (SR yield pulls; v1-limit-rule)')
     ap.add_argument('--no-prior-draw', action='store_true', help='keep the prior measurements at the tuned values')
     ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
     ap.add_argument('--wc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_{run}_deimos_1')
@@ -309,7 +377,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     tag = args.tag or default_tag(args.tuning, not args.no_prior_draw)
     if args.merge:
-        merge(args.tuning, tag, randomize_priors=not args.no_prior_draw)
+        merge(args.tuning, tag, randomize_priors=not args.no_prior_draw, nps=args.nps)
         return
     samples, model_table = load_samples(args.tuning, args.samples_dir, args.wc_dir)
     run_job(samples, args.tuning, args.first, args.n, tag=tag, model_table=model_table,

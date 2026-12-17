@@ -902,6 +902,27 @@ def fingerprint(model):
     return h.hexdigest()[:16]
 
 
+def sr_gradients(st):
+    """{SR term: (nominal comb + hadB yield, {parameter: d yield / d parameter})} of one propagate setup, over the
+    masked bins, the held parameters (nu-np) included: the V1 rule for parameters at a limit (v1-limit-rule,
+    2026-12-17) compares the toys' SR yield shifts with the propagated uncertainty."""
+    held = st['bound']['names'] if st.get('bound') else []
+    out = {}
+    for tname in st['stat']:
+        m = st['mask'][tname]
+        g = np.zeros(len(st['fitted']))
+        gh = np.zeros(len(held))
+        nom = 0.0
+        for (tn, _), d in st['terms'].items():
+            if tn == tname:
+                g += d['Jp'][m].sum(axis=0)
+                if held:
+                    gh += d['Jb'][m].sum(axis=0)
+                nom += float(d['nominal'][m].sum())
+        out[tname] = (nom, {**dict(zip(st['fitted'], g.tolist())), **dict(zip(held, gh.tolist()))})
+    return out
+
+
 def write_np_outputs(prop, nps, model, path_json, path_csv, config=None, date=None):
     """M5.5 O1: the JSON (linearization, eigen-NPs, named NPs, remainder, parameter block) and the yield CSV.
     Source-space vectors are stored by source name (entries above 1e-9 only)."""
@@ -922,7 +943,8 @@ def write_np_outputs(prop, nps, model, path_json, path_csv, config=None, date=No
                                              side=st['bound']['side'], dtheta=st['bound']['dtheta'],
                                              covariance_full=st['bound']['C_full'].tolist(),
                                              decision='nu-np (DECISIONS_LOG, 2026-12-17)')}
-                               if st.get('bound') else {}))
+                               if st.get('bound') else {}),
+                            sr_yield={t: dict(nominal=nom, gradient=g) for t, (nom, g) in sr_gradients(st).items()})
                        for st in prop['setups']],
                c_nps=[dict(name=d['name'], variance=d['variance'], fraction=d['fraction'], u=sparse(d['u']))
                       for d in nps['c_nps']],
