@@ -393,7 +393,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | toys-1217 | checked the V1 toys after nu-bound and lognormal-tilt (9c8c0ac): merge reproduces; V1 20 of 25 pass (was 17); nu_nonres barely constrained by the data (toy spread 0.90, not the at-limit HESSE 0.153), and r_bg's bias comes only from toys with nu_nonres below 1; small left-overs: norm_fakeD −0.15 ± 0.06 (common), k_etapipi / s_gap above their limits; V2 sideband terms unchanged | checked 2026-12-17 | analyst 2026-12-17 | 8 Tuning fit |
 | nu-np | nu_nonres (held at its bound 1 in 5b) gets its own parameter NP: linear sigma from the Fisher with nu_nonres (prior curvature from the inside), shift down by sigma with the other parameters refitted (C + v v^T = C_full); 5b --nu-sigma overrides; --validate adds a nonlinear check; the SR templates carry it | IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
 | v1-limit-rule | V1: a parameter at or near a limit is reported, not judged, by its pull; instead the SR comb + hadB yield of each SR term (linear, from the 5b NP JSON with the nu_nonres NP) must pass the pull criteria in the toys; the other parameters as before; 10 --merge --nps | AGREED and IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
-| v3-monitor | V3 as a standing monitor of every tuning: data / MC of MissM2, p_D_l (the SR fit variables, also in 2D), nROE and D_M in the control regions, before and after, chi2 with stat + MC + parameter uncertainty, p >= 0.01 and no worse than before; in 5 and standalone (12) | AGREED 2026-12-17; in progress | user 2026-12-17 | 8 Tuning fit |
+| v3-monitor | V3 as a standing monitor of every tuning: data / MC of MissM2, p_D_l (the SR fit variables, also in 2D), nROE and D_M in the control regions, before and after, chi2 with stat + MC + parameter uncertainty, p >= 0.01 and no worse than before; in 5 and standalone (12) | AGREED and IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2123,7 +2123,26 @@ cosTheta(D,ell), but also the 2 SR fitting variables, i.e. missing mass squared 
 their data/mc agreements are good." Taken as V3 made a standing monitor: on every tuning (5) and standalone (12),
 the control-region projections of MissM2, p_D_l (also 2D), nROE and D_M, before and after, χ² with stat + MC
 statistics + continuum shape (+ the tuned parameters' covariance after), pass if p ≥ 0.01 and no worse than before.
-Implementation in progress (2026-12-17).
+**Implemented (2026-12-17; written by a parallel agent, work-parallel, reviewed here).**
+- `scripts/tools/bbbar_v3.py`; 1D monitor models `v3-missm2`, `v3-pdl`, `v3-roe`, `v3-dm` in `bbbar_io.MONITOR_MODELS`
+  (not fit-model choices) and `kinematic-2d` (MissM2 × p_D_l): 5 × 2 regions × 2 D_M intervals × 2 channels = 40
+  terms. Binning: Part A's rule per region and interval (D_M: 20 bins, step 0.005 GeV; nROE: the fixed 0-13 / ≥ 14
+  bins); MissM2 and p_D_l edges equal those of kinematic-2d.
+- Before: Poisson + MC Σw² + continuum shape at the start values (diagonal). After: the same at the tuned values plus
+  J C Jᵀ, C = HESSE errors × correlations of the tuning's free parameters (25, nu_nonres included); χ² by the
+  Woodbury identity; ndf = masked bins. Pass: p_after ≥ 0.01 and χ²_after ≤ χ²_before (strict, as specified; a
+  tolerance is proposed, see below). The combined χ² per model is reported, not judged.
+- Runs at the end of every `5_BBbkg_tuning.py` fit (`--no-v3` skips; an earlier tuning's `_v3` outputs of the same
+  tag are removed first; a failure warns and does not stop the tuning) and standalone:
+  `scripts/12_BBbkg_v3_projections.py --tuning <JSON> [--nu-sigma S]`. Outputs `bbbar_tuning_<tag>_v3.csv`,
+  `_v3.json` (verdict, written last) and a US Letter PDF in Notebooks/Plotting/plots/bbbar_tuning/.
+- Test `test_v3_monitor`: Asimov at the tuned point passes (χ² ≈ 0); Poisson data pass; data thinned along MissM2
+  fail in all 8 MissM2 terms. Review (workflow, statistics and integration): no statistics error; one finding
+  (a stale verdict could survive a skipped or failed monitor), fixed. Suites: 97 passed in 16.8 min (4 workers).
+- Side effect: `bbbar_io.py` changed, so the samples caches of 10b / 11 are rebuilt once.
+- Open (proposed to the user 2026-12-17): the strict "no worse" rule fails terms the tuning does not change on noise
+  (synthetic: χ² 12.5 → 12.7 at p ≈ 0.9); proposal χ²_after ≤ χ²_before + √(2 ndf). nu_nonres in C: HESSE 0.153 by
+  default; proposal `--nu-sigma 0.90` (toys-1217) for the nominal run.
 
 ### toys-1217: the V1 toys after nu-bound and lognormal-tilt (checked 2026-12-17; analyst commit 9c8c0ac)
 **Run.** 10b, `--per-job 6`: 34 jobs, 200 toys, all valid; every row `bound_priors` and `log_priors`.
