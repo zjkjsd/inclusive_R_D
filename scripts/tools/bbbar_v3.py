@@ -16,7 +16,10 @@ with raw MC >= 1 and a positive variance):
   * after: nu at the tuned values (every parameter of the tuning JSON, nu_nonres included; the others at their start
     values), V = diag(Objective.variance) + J C J^T, J = d nu / d theta at the tuned values over the tuning's free
     parameters (doc['correlation']['names']), C_ij = error_i error_j rho_ij from the tuning JSON (HESSE);
-  * ndf = the number of bins, p = chi2 survival function; passed = p_after >= P_MIN and chi2_after <= chi2_before.
+  * ndf = the number of bins, p = chi2 survival function; passed = p_after >= P_MIN and chi2_after <= chi2_before +
+    sqrt(2 ndf) (no worse within one standard deviation of chi2; v3-tolerance, user 2026-12-17).
+nu_nonres (at its bound) enters C with sigma NU_SIGMA_DEFAULT = 0.90, its spread in the V1 toys (toys-1217; user
+2026-12-17), not its at-limit HESSE error; sigma_override replaces it, {} keeps HESSE.
 The terms are not independent (they share the candidates and, after, the parameters); each is judged by itself. The
 combined chi2 per model (block covariance over all its terms, after) is reported, not judged.
 """
@@ -35,8 +38,9 @@ import bbbar_model as bm          # noqa: E402
 
 V3_MODELS = ('v3-missm2', 'v3-pdl', 'v3-roe', 'v3-dm', 'kinematic-2d')
 P_MIN = 0.01
-DECISION = 'v3-monitor (user 2026-12-17)'
-CRITERIA = dict(p_min=P_MIN, no_worse='chi2_after <= chi2_before',
+NU_SIGMA_DEFAULT = 0.90          # nu_nonres spread in the V1 toys of 2026-12-17 (toys-1217; user 2026-12-17)
+DECISION = 'v3-monitor, v3-tolerance (user 2026-12-17)'
+CRITERIA = dict(p_min=P_MIN, no_worse='chi2_after <= chi2_before + sqrt(2 ndf)',
                 uncertainty_before='diag(Poisson + MC sum w^2 + continuum shape) at the start values',
                 uncertainty_after='diag(Poisson + MC sum w^2 + continuum shape) at the tuned values + J C J^T '
                                   '(tuning HESSE covariance over its free parameters, nu_nonres included)',
@@ -178,7 +182,7 @@ def v3_evaluate(objs, hists, doc, sigma_override=None):
             c_a = chi2_lowrank(ra, va[ok], U[ok]) if k else np.nan
             p_b = float(stats.chi2.sf(c_b, k)) if k else np.nan
             p_a = float(stats.chi2.sf(c_a, k)) if k else np.nan
-            passed = bool(k == 0 or (p_a >= P_MIN and c_a <= c_b))
+            passed = bool(k == 0 or (p_a >= P_MIN and c_a <= c_b + np.sqrt(2.0 * k)))
             rows.append(dict(model=m, variable=' x '.join(t.variables), term=t.name, region=t.region,
                              channel=bio.term_channel(t), interval=interval_of(t), n_bins=k,
                              data=float(n[ok].sum()), pred_before=float(nb[t.name][ok].sum()),
@@ -199,9 +203,17 @@ def v3_evaluate(objs, hists, doc, sigma_override=None):
     return pd.DataFrame(rows), details, per_model, source
 
 
+def default_sigma(doc):
+    """{'nu_nonres': NU_SIGMA_DEFAULT} when nu_nonres is a free parameter of the tuning (its at-limit HESSE error
+    understates it, toys-1217), else {}."""
+    return {'nu_nonres': NU_SIGMA_DEFAULT} if 'nu_nonres' in (doc.get('correlation') or {}).get('names', []) else {}
+
+
 def v3_projections(samples, data, doc, W, priors=None, open_samples=None, models=V3_MODELS, sigma_override=None):
     """The V3 monitor of a tuning (doc: its JSON as a dict) on samples and the selected data candidates {channel:
     {region: DataFrame}}: (table, objectives, data histograms, details, per_model, covariance source)."""
+    if sigma_override is None:
+        sigma_override = default_sigma(doc)
     objs = build_v3_objectives(samples, doc, W, priors=priors, open_samples=open_samples, models=models)
     hists = {m: bio.data_histograms(o, data) for m, o in objs.items()}
     table, details, per_model, source = v3_evaluate(objs, hists, doc, sigma_override=sigma_override)
@@ -275,7 +287,7 @@ def plot_v3(objs, table, details, path, title=''):
         fig = plt.figure(figsize=(8.5, 11))
         n_f = int((~table['passed']).sum())
         head = (f'{title}\nV3 monitor ({DECISION}): {"PASSED" if n_f == 0 else f"FAILED ({n_f} of {len(table)} terms)"}'
-                f'\npassed = p_after >= {P_MIN} and chi2_after <= chi2_before')
+                f'\npassed = p_after >= {P_MIN} and chi2_after <= chi2_before + sqrt(2 ndf)')
         fig.text(0.05, 0.97, head, fontsize=9, va='top', color='k' if n_f == 0 else 'C3')
         lines = [f'{"model":<13}{"term":<20}{"bins":>5}{"chi2 bef":>10}{"p bef":>9}{"chi2 aft":>10}{"p aft":>9}  ok']
         for r in table.itertuples():
@@ -334,6 +346,8 @@ def run_v3(samples, data, doc, W, tag, out_dir, plot_dir, priors=None, open_samp
            tuning=None, sigma_override=None, models=V3_MODELS):
     """The monitor with its outputs: <out_dir>/bbbar_tuning_<tag>_v3.csv (the table) and _v3.json (the verdict),
     <plot_dir>/bbbar_tuning_<tag>_v3.pdf (with plots); prints the table. Returns (table, verdict dict)."""
+    if sigma_override is None:
+        sigma_override = default_sigma(doc)
     table, objs, hists, details, per_model, source = v3_projections(
         samples, data, doc, W, priors=priors, open_samples=open_samples, models=models, sigma_override=sigma_override)
     ver = verdict(table, per_model, source, tuning=tuning, sigma_override=sigma_override, objs=objs)

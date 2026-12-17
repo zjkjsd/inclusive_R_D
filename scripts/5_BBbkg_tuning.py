@@ -25,8 +25,8 @@ What it does:
      and the data / MC plots (PDF, US Letter) to Notebooks/Plotting/plots/bbbar_tuning/ (committed, M6.4 P2);
   6. the V3 monitor (v3-monitor, user 2026-12-17; scripts/tools/bbbar_v3.py): the MissM2, p_D_l, nROE, D_M and
      MissM2 x p_D_l projections of every term before / after the tuning against the data (chi2 with stat + MC
-     statistics + continuum shape, after also the tuning covariance; passed = p_after >= 0.01 and no worse than
-     before): <tag>_v3.csv, <tag>_v3.json (verdict) and <tag>_v3.pdf; --no-v3 skips it (standalone:
+     statistics + continuum shape, after also the tuning covariance; passed = p_after >= 0.01 and chi2_after <=
+     chi2_before + sqrt(2 ndf), v3-tolerance; nu_nonres with sigma 0.90): <tag>_v3.csv, <tag>_v3.json (verdict) and <tag>_v3.pdf; --no-v3 skips it (standalone:
      scripts/12_BBbkg_v3_projections.py).
 
 Options (M6.3): --fit-model missm2-roe-2d | kinematic-2d-plus-roe (study only: every event enters twice, the HESSE

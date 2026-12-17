@@ -6,15 +6,16 @@ Run by the analyst (control-region data and MC; Belle II rule: data and MC are n
 read). From the repository top directory:
 
     python3 scripts/12_BBbkg_v3_projections.py --tuning BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_mx.json
-    # nu_nonres on its bound: its toy spread instead of the at-limit HESSE error (V1 toys of 2026-12-17)
-    python3 scripts/12_BBbkg_v3_projections.py --tuning BBbkg_weights/bbbar_tuning_<tag>.json --nu-sigma 0.90 --tag <tag>_nu090
+
+nu_nonres (on its bound) enters with sigma 0.90, its V1 toy spread (toys-1217; user 2026-12-17); --nu-sigma S
+replaces it, --nu-hesse keeps its at-limit HESSE error.
 
 What it does: loads the tuning's channels, regions and runs (MC and data, as 5_BBbkg_tuning.py: the open-cut
 reference candidates give Part A's automatic binning); checks that the control-region cut is still the tuning's; per
 monitor projection (MissM2, p_D_l, nROE, D_M, MissM2 x p_D_l) and term (region x D_M interval x channel) compares the
 data with the prediction before (start values) and after the tuning (tuned values): chi2 with V = Poisson + MC sum w^2
 + continuum shape, after plus J C J^T (the tuning's HESSE covariance); passed = p_after >= 0.01 and chi2_after <=
-chi2_before.
+chi2_before + sqrt(2 ndf) (v3-tolerance, user 2026-12-17).
 
 Outputs (commit these): BBbkg_weights/bbbar_tuning_<tag>_v3.csv (the table), _v3.json (verdict: v3_passed, the
 failed terms, the criteria, the binning) and Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_<tag>_v3.pdf (US
@@ -59,8 +60,9 @@ def main(argv=None):
     ap.add_argument('--no-data-binning', action='store_true',
                     help='automatic binning from MC only (use it if the tuning was run with it)')
     ap.add_argument('--nu-sigma', type=float, default=None,
-                    help='sigma of nu_nonres in the tuning covariance (default: its HESSE error; e.g. 0.90, the V1 toy '
-                         'spread of 2026-12-17, nu-np)')
+                    help=f'sigma of nu_nonres in the tuning covariance (default {bv3.NU_SIGMA_DEFAULT}: its V1 toy '
+                         'spread of 2026-12-17)')
+    ap.add_argument('--nu-hesse', action='store_true', help="keep nu_nonres' at-limit HESSE error instead")
     ap.add_argument('--tag', default=None, help='default: the tuning tag')
     ap.add_argument('--out-dir', default=OUT_DIR)
     ap.add_argument('--plot-dir', default=PLOT_DIR)
@@ -70,7 +72,7 @@ def main(argv=None):
         bio.SETTINGS_JSON = os.path.abspath(args.settings)          # region_cut follows the same file
     doc = json.load(open(args.tuning))
     ts = bio.tuning_settings(doc)
-    sigma = None
+    sigma = {} if args.nu_hesse else None
     if args.nu_sigma is not None:
         if 'nu_nonres' not in (doc.get('correlation') or {}).get('names', []):
             raise SystemExit('--nu-sigma: nu_nonres is not a free parameter of this tuning')

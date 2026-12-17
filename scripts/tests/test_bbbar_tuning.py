@@ -1508,7 +1508,7 @@ def test_v1_limit_rule():
 def test_v3_monitor():
     """v3-monitor (user 2026-12-17): the V3 monitor at the end of a tuning (scripts/tools/bbbar_v3.py) writes the
     table, the verdict and the US Letter PDF; one row per projection (MissM2, p_D_l, nROE, D_M, MissM2 x p_D_l) x region
-    x D_M interval x channel with finite chi2 and p, passed = p_after >= 0.01 and chi2_after <= chi2_before; the 1D
+    x D_M interval x channel with finite chi2 and p, passed = p_after >= 0.01 and chi2_after <= chi2_before + sqrt(2 ndf); the 1D
     MissM2 edges are the kinematic-2d ones; the prediction at the tuned point passes (Asimov: chi2 0; Poisson data:
     p >= 0.01), data with a distorted MissM2 shape fail in the MissM2 terms; the low-rank chi2 and the covariance of
     the tuning JSON (with a replaced nu_nonres sigma)."""
@@ -1533,6 +1533,9 @@ def test_v3_monitor():
     boxes = re.findall(rb'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]', pdf)
     assert boxes and all(abs(float(w) - 612) < 1 and abs(float(h) - 792) < 1 for w, h in boxes), boxes   # US Letter
     assert 'error' not in doc['v3'] and doc['v3']['n_terms'] == 40, doc['v3']
+    # nu_nonres enters with its toy spread 0.90 by default (user 2026-12-17)
+    assert ver['sigma_override'] == bv3.default_sigma(doc) == {'nu_nonres': bv3.NU_SIGMA_DEFAULT}, ver['sigma_override']
+    assert 'sqrt(2 ndf)' in ver['criteria']['no_worse']
     cols = ['model', 'variable', 'term', 'region', 'channel', 'interval', 'n_bins', 'chi2_before', 'p_before',
             'chi2_after', 'p_after', 'passed']
     assert all(c in tab for c in cols), list(tab)
@@ -1542,9 +1545,9 @@ def test_v3_monitor():
     assert set(tab.variable) == {bio.MISSM2, bio.PDL, bio.ROE, bio.DM, f'{bio.MISSM2} x {bio.PDL}'}
     assert (tab.n_bins > 0).all()
     assert np.isfinite(tab[['chi2_before', 'p_before', 'chi2_after', 'p_after']].to_numpy()).all()
-    assert (tab.passed == ((tab.p_after >= bv3.P_MIN) & (tab.chi2_after <= tab.chi2_before))).all()
+    assert (tab.passed == ((tab.p_after >= bv3.P_MIN) & (tab.chi2_after <= tab.chi2_before + np.sqrt(2 * tab.n_bins)))).all()
     assert ver['v3_passed'] == bool(tab.passed.all()) and ver['n_failed'] == int((~tab.passed).sum())
-    assert ver['meta']['decision'] == 'v3-monitor (user 2026-12-17)' and ver['criteria']['p_min'] == 0.01
+    assert ver['meta']['decision'] == bv3.DECISION and ver['criteria']['p_min'] == 0.01
     assert set(ver['per_model_not_judged']) == set(bv3.V3_MODELS)
     for t in ver['binning']['v3-missm2']:
         assert ver['binning']['v3-missm2'][t][0] == ver['binning']['kinematic-2d'][t][0]

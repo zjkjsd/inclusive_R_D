@@ -394,6 +394,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | nu-np | nu_nonres (held at its bound 1 in 5b) gets its own parameter NP: linear sigma from the Fisher with nu_nonres (prior curvature from the inside), shift down by sigma with the other parameters refitted (C + v v^T = C_full); 5b --nu-sigma overrides; --validate adds a nonlinear check; the SR templates carry it | IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
 | v1-limit-rule | V1: a parameter at or near a limit is reported, not judged, by its pull; instead the SR comb + hadB yield of each SR term (linear, from the 5b NP JSON with the nu_nonres NP) must pass the pull criteria in the toys; the other parameters as before; 10 --merge --nps | AGREED and IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
 | v3-monitor | V3 as a standing monitor of every tuning: data / MC of MissM2, p_D_l (the SR fit variables, also in 2D), nROE and D_M in the control regions, before and after, chi2 with stat + MC + parameter uncertainty, p >= 0.01 and no worse than before; in 5 and standalone (12) | AGREED and IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
+| v3-tolerance | V3 "no worse": chi2_after <= chi2_before + sqrt(2 ndf); nu_nonres enters the monitor's covariance with sigma 0.90 (its V1 toy spread) by default (12 --nu-sigma S, --nu-hesse) | AGREED and IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
+| nu-run-1218 | checked the 5b rerun with the nu_nonres NP (3a16605) and the V1 merge under v1-limit-rule (run here): nu_nonres linear sigma 0.83 (toys 0.90), its NP moves the SR yields by <= 0.06 % (r_bg refit absorbs it); SR yield pulls pass in all 4 SR terms (means 0.01-0.05, widths 0.98-1.02); V1 still fails r_bg (via nu_nonres) and norm_fakeD_WC-comb_mu | checked 2026-12-18 | analyst 2026-12-18 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2084,6 +2086,30 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
 
+### nu-run-1218: 5b with the nu_nonres NP, and V1 under v1-limit-rule (checked 2026-12-18; analyst commit 3a16605)
+**5b** (`--validate 3`, run 2026-12-18). nu_nonres NP `bbbar_par_nu_nonres_e+mu`: linear σ 0.828 (from the Fisher;
+the V1 toys gave 0.90, toys-1217, so `--nu-sigma` is not needed); shift −0.83, refit of the others in units of their
+σ: r_bg −1.11, k_etapipi +0.28, k_dds +0.26, r_SL +0.20 (toys: r_bg −0.8 σ). Effect on the SR comb + hadB yields
+0.005-0.060 % per term and component (the c block 0.6-4.2 %, the parameter block 1.1-2.3 %): the control regions fix
+the gap + broad total, so the r_bg refit absorbs the nu_nonres move; the at-limit HESSE error did not hide a
+sizable SR uncertainty. Nonlinear check (`_validation_nu_e+mu.csv`): parameters within 0.15 σ of the linear refit;
+the summed SR yield change is a near cancellation (linear −6.3, full −2.8 events of ~21 000, 0.02 %). c-source
+validation unchanged (SR miss ≤ 0.97 %).
+**V1 merge with `--nps` (run here 2026-12-18; reads committed files only).** SR comb + hadB yield pulls (σ = the
+propagated parameter uncertainty with the nu_nonres NP, 1.05-1.38 % of the yield):
+
+| SR term | mean | width |
+|---|---|---|
+| SR_win_e | +0.010 ± 0.069 | 0.977 ± 0.049 |
+| SR_sb_e | +0.006 ± 0.071 | 1.01 ± 0.05 |
+| SR_win_mu | +0.019 ± 0.072 | 1.02 ± 0.05 |
+| SR_sb_mu | +0.046 ± 0.072 | 1.01 ± 0.05 |
+
+The SR prediction is unbiased and its propagated uncertainty matches the toys' spread. At or near a limit, reported
+only: nu_nonres, k_dds, k_etapipi, s_gap. V1 under the rule: FAILED on r_bg (−0.38 ± 0.08; only through nu_nonres,
+toys-1217: +0.03 ± 0.11 with nu_nonres at 1) and norm_fakeD_WC-comb_mu (−0.22 ± 0.07). V2 unchanged (WC-comb
+sidebands). Open: how to treat r_bg and norm_fakeD_WC-comb_mu (asked 2026-12-18).
+
 ### nu-np, v1-limit-rule, v3-monitor: next steps after toys-1217 (2026-12-17, user)
 **Context.** toys-1217: V1 20 of 25. Only nu_nonres is at a limit (k_dds, k_etapipi, s_gap near one); the V1
 failures nu_nonres, r_bg, k_etapipi, s_gap come from the limits (pulls truncated by construction; r_bg only through
@@ -2140,9 +2166,10 @@ statistics + continuum shape (+ the tuned parameters' covariance after), pass if
   fail in all 8 MissM2 terms. Review (workflow, statistics and integration): no statistics error; one finding
   (a stale verdict could survive a skipped or failed monitor), fixed. Suites: 97 passed in 16.8 min (4 workers).
 - Side effect: `bbbar_io.py` changed, so the samples caches of 10b / 11 are rebuilt once.
-- Open (proposed to the user 2026-12-17): the strict "no worse" rule fails terms the tuning does not change on noise
-  (synthetic: χ² 12.5 → 12.7 at p ≈ 0.9); proposal χ²_after ≤ χ²_before + √(2 ndf). nu_nonres in C: HESSE 0.153 by
-  default; proposal `--nu-sigma 0.90` (toys-1217) for the nominal run.
+- v3-tolerance (user 2026-12-17: "yes, agree with the tolerance and 0.90 for nu_nonres!"): the strict "no worse"
+  rule failed terms the tuning does not change on noise (synthetic: χ² 12.5 → 12.7 at p ≈ 0.9); now
+  χ²_after ≤ χ²_before + √(2 ndf). nu_nonres enters C with σ 0.90 (`bbbar_v3.NU_SIGMA_DEFAULT`, toys-1217) in 5's
+  monitor and in 12 (`--nu-sigma S` replaces it, `--nu-hesse` keeps HESSE 0.153).
 
 ### toys-1217: the V1 toys after nu-bound and lognormal-tilt (checked 2026-12-17; analyst commit 9c8c0ac)
 **Run.** 10b, `--per-job 6`: 34 jobs, 200 toys, all valid; every row `bound_priors` and `log_priors`.

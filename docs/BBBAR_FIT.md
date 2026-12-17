@@ -515,9 +515,10 @@ with `scripts/12_BBbkg_v3_projections.py --tuning <JSON>`; code `scripts/tools/b
   frozen at the start values as in the tuning). Before: ν at the start values, V = diag(`Objective.variance`)
   (Poisson + MC Σw² + continuum shape). After: ν at the tuned values (every parameter of the JSON, ν_nonres
   included), V = diag(`variance`) + J C Jᵀ, J = ∂ν/∂θ over the tuning's free parameters, C from the JSON's HESSE
-  errors and correlation matrix (`--nu-sigma S` of script 12 replaces ν_nonres' error, keeping its correlations).
+  errors and correlation matrix (ν_nonres' error is 0.90, its V1 toy spread, by default, keeping its correlations; script 12's `--nu-sigma S` replaces it, `--nu-hesse` keeps HESSE 0.153; v3-tolerance 2026-12-17).
 - χ² = rᵀ V⁻¹ r over the term's mask (raw MC ≥ 1), ndf = its bins; **passed** = p_after ≥ 0.01 AND χ²_after ≤
-  χ²_before, every term by itself. The combined χ² per projection (all terms, block covariance) is reported, not
+  χ²_before + √(2 ndf), every term by itself (v3-tolerance, user 2026-12-17: one standard deviation of a χ²
+  with ndf degrees of freedom, so a term the tuning does not change cannot fail on noise). The combined χ² per projection (all terms, block covariance) is reported, not
   judged. The data were fitted (in other variables), and J C Jᵀ is added in full: the after-χ² is conservative.
 - Outputs: `BBbkg_weights/bbbar_tuning_<tag>_v3.csv` (per term: n_bins, data, predictions, χ² and p before and
   after, passed), `_v3.json` (v3_passed, failed terms, criteria, covariance source, binning), PDF
@@ -1008,7 +1009,7 @@ The analyst runs these scripts (they read the ntuples); commit only the listed a
 | `python3 scripts/5a_continuum_priors.py` (`--regions`, `--channels`; `--regions R --cut "..."` for a new cut) | once per region cut; again after B7 | `BBbkg_weights/continuum_priors.json` |
 | `python3 scripts/5_BBbkg_tuning.py` | after 5a; now: the rerun | `bbbar_tuning_<tag>.json`, `_terms.csv`, the PDF |
 | `python3 scripts/5b_BBbkg_c_propagation.py --channels e mu --runs run1 run2 --validate 3` | when the configuration or source model changes | `bbbar_c_nps_<tag>.json`, `_yields.csv`, `_validation_<setup>.csv` |
-| `python3 scripts/12_BBbkg_v3_projections.py --tuning BBbkg_weights/bbbar_tuning_<tag>.json` | for a tuning run before the V3 monitor existed, or with `--nu-sigma S` (5 runs it itself) | `bbbar_tuning_<tag>_v3.csv`, `_v3.json`, the `_v3.pdf` |
+| `python3 scripts/12_BBbkg_v3_projections.py --tuning BBbkg_weights/bbbar_tuning_<tag>.json` | for a tuning run before the V3 monitor existed, or with `--nu-sigma S` / `--nu-hesse` (5 runs it itself; default ν_nonres σ 0.90) | `bbbar_tuning_<tag>_v3.csv`, `_v3.json`, the `_v3.pdf` |
 | `python3 scripts/tools/bbbar_toys.py` (no ntuples) | when the c or components change | `Samples/dec/c_common_sources.json`; prints source count and toy checks |
 
 - Options of the tuning: `--channels`, `--runs`, `--regions`, `--fit-model`, `--alpha`, `--separate-channels`,
