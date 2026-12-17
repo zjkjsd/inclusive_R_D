@@ -53,6 +53,7 @@ bbbar_par_eig_e+mu_20,e+mu,SR_win_e,bkg_combinatorial,8737.35,30.0677,0.00344128
 bbbar_par_eig_e+mu_21,e+mu,SR_win_e,bkg_combinatorial,8737.35,2.37387,0.000271692
 bbbar_par_eig_e+mu_22,e+mu,SR_win_e,bkg_combinatorial,8737.35,3.13244,0.000358511
 bbbar_par_eig_e+mu_23,e+mu,SR_win_e,bkg_combinatorial,8737.35,23.6482,0.00270657
+bbbar_par_nu_nonres_e+mu,e+mu,SR_win_e,bkg_combinatorial,8737.35,-5.26115,-0.000602145
 bbbar_c_src_ovr_521_421_11_12,e+mu,SR_win_e,bkg_hadronicB_secondaryL,6074.46,0.778031,0.000128082
 bbbar_c_src_ovr_521_423_11_12,e+mu,SR_win_e,bkg_hadronicB_secondaryL,6074.46,-4.88407,-0.000804034
 bbbar_c_src_D_Kpipi,e+mu,SR_win_e,bkg_hadronicB_secondaryL,6074.46,15.4538,0.00254406
@@ -107,6 +108,7 @@ bbbar_par_eig_e+mu_20,e+mu,SR_win_e,bkg_hadronicB_secondaryL,6074.46,7.32406,0.0
 bbbar_par_eig_e+mu_21,e+mu,SR_win_e,bkg_hadronicB_secondaryL,6074.46,2.92931,0.000482235
 bbbar_par_eig_e+mu_22,e+mu,SR_win_e,bkg_hadronicB_secondaryL,6074.46,-1.06516,-0.000175351
 bbbar_par_eig_e+mu_23,e+mu,SR_win_e,bkg_hadronicB_secondaryL,6074.46,3.15025,0.000518605
+bbbar_par_nu_nonres_e+mu,e+mu,SR_win_e,bkg_hadronicB_secondaryL,6074.46,-0.333325,-5.48732e-05
 bbbar_c_src_ovr_521_421_11_12,e+mu,SR_sb_e,bkg_combinatorial,80.9173,0.0110058,0.000136013
 bbbar_c_src_ovr_521_423_11_12,e+mu,SR_sb_e,bkg_combinatorial,80.9173,-0.0155435,-0.000192091
 bbbar_c_src_D_Kpipi,e+mu,SR_sb_e,bkg_combinatorial,80.9173,-0.0261248,-0.000322859
@@ -161,6 +163,7 @@ bbbar_par_eig_e+mu_20,e+mu,SR_sb_e,bkg_combinatorial,80.9173,0.232805,0.00287708
 bbbar_par_eig_e+mu_21,e+mu,SR_sb_e,bkg_combinatorial,80.9173,0.0157282,0.000194374
 bbbar_par_eig_e+mu_22,e+mu,SR_sb_e,bkg_combinatorial,80.9173,0.0163873,0.00020252
 bbbar_par_eig_e+mu_23,e+mu,SR_sb_e,bkg_combinatorial,80.9173,0.21155,0.00261439
+bbbar_par_nu_nonres_e+mu,e+mu,SR_sb_e,bkg_combinatorial,80.9173,-4.08052e-05,-5.04283e-07
 bbbar_c_src_ovr_521_421_11_12,e+mu,SR_sb_e,bkg_hadronicB_secondaryL,54.7858,0.00697253,0.000127269
 bbbar_c_src_ovr_521_423_11_12,e+mu,SR_sb_e,bkg_hadronicB_secondaryL,54.7858,-0.0569773,-0.00104
 bbbar_c_src_D_Kpipi,e+mu,SR_sb_e,bkg_hadronicB_secondaryL,54.7858,0.0918767,0.00167702
@@ -215,6 +218,7 @@ bbbar_par_eig_e+mu_20,e+mu,SR_sb_e,bkg_hadronicB_secondaryL,54.7858,0.0752877,0.
 bbbar_par_eig_e+mu_21,e+mu,SR_sb_e,bkg_hadronicB_secondaryL,54.7858,0.0289927,0.000529201
 bbbar_par_eig_e+mu_22,e+mu,SR_sb_e,bkg_hadronicB_secondaryL,54.7858,-0.000305906,-5.58367e-06
 bbbar_par_eig_e+mu_23,e+mu,SR_sb_e,bkg_hadronicB_secondaryL,54.7858,0.0309885,0.000565631
+bbbar_par_nu_nonres_e+mu,e+mu,SR_sb_e,bkg_hadronicB_secondaryL,54.7858,-0.0264553,-0.000482887
 bbbar_c_src_ovr_521_421_11_12,e+mu,SR_win_mu,bkg_combinatorial,3641.32,1.46842,0.000403266
 bbbar_c_src_ovr_521_423_11_12,e+mu,SR_win_mu,bkg_combinatorial,3641.32,-0.384851,-0.00010569
 bbbar_c_src_D_Kpipi,e+mu,SR_win_mu,bkg_combinatorial,3641.32,-0.306619,-8.42055e-05
@@ -269,6 +273,7 @@ bbbar_par_eig_e+mu_20,e+mu,SR_win_mu,bkg_combinatorial,3641.32,8.45442,0.0023218
 bbbar_par_eig_e+mu_21,e+mu,SR_win_mu,bkg_combinatorial,3641.32,-0.20877,-5.73335e-05
 bbbar_par_eig_e+mu_22,e+mu,SR_win_mu,bkg_combinatorial,3641.32,3.04034,0.000834956
 bbbar_par_eig_e+mu_23,e+mu,SR_win_mu,bkg_combinatorial,3641.32,9.86839,0.00271011
+bbbar_par_nu_nonres_e+mu,e+mu,SR_win_mu,bkg_combinatorial,3641.32,-0.18987,-5.21433e-05
 bbbar_c_src_ovr_521_421_11_12,e+mu,SR_win_mu,bkg_hadronicB_secondaryL,2478.01,0.296489,0.000119648
 bbbar_c_src_ovr_521_423_11_12,e+mu,SR_win_mu,bkg_hadronicB_secondaryL,2478.01,-1.32898,-0.00053631
 bbbar_c_src_D_Kpipi,e+mu,SR_win_mu,bkg_hadronicB_secondaryL,2478.01,10.807,0.00436115
@@ -323,6 +328,7 @@ bbbar_par_eig_e+mu_20,e+mu,SR_win_mu,bkg_hadronicB_secondaryL,2478.01,2.16895,0.
 bbbar_par_eig_e+mu_21,e+mu,SR_win_mu,bkg_hadronicB_secondaryL,2478.01,0.91447,0.000369034
 bbbar_par_eig_e+mu_22,e+mu,SR_win_mu,bkg_hadronicB_secondaryL,2478.01,-0.647337,-0.000261233
 bbbar_par_eig_e+mu_23,e+mu,SR_win_mu,bkg_hadronicB_secondaryL,2478.01,0.947943,0.000382542
+bbbar_par_nu_nonres_e+mu,e+mu,SR_win_mu,bkg_hadronicB_secondaryL,2478.01,-0.464702,-0.00018753
 bbbar_c_src_ovr_521_421_11_12,e+mu,SR_sb_mu,bkg_combinatorial,35.1753,0.00930949,0.00026466
 bbbar_c_src_ovr_521_423_11_12,e+mu,SR_sb_mu,bkg_combinatorial,35.1753,-0.0302221,-0.000859184
 bbbar_c_src_D_Kpipi,e+mu,SR_sb_mu,bkg_combinatorial,35.1753,-0.000302414,-8.59733e-06
@@ -377,6 +383,7 @@ bbbar_par_eig_e+mu_20,e+mu,SR_sb_mu,bkg_combinatorial,35.1753,0.0827538,0.002352
 bbbar_par_eig_e+mu_21,e+mu,SR_sb_mu,bkg_combinatorial,35.1753,-0.00305273,-8.6786e-05
 bbbar_par_eig_e+mu_22,e+mu,SR_sb_mu,bkg_combinatorial,35.1753,0.044871,0.00127564
 bbbar_par_eig_e+mu_23,e+mu,SR_sb_mu,bkg_combinatorial,35.1753,0.095499,0.00271494
+bbbar_par_nu_nonres_e+mu,e+mu,SR_sb_mu,bkg_combinatorial,35.1753,-0.0103366,-0.000293858
 bbbar_c_src_ovr_521_421_11_12,e+mu,SR_sb_mu,bkg_hadronicB_secondaryL,24.8335,0.0020452,8.23567e-05
 bbbar_c_src_ovr_521_423_11_12,e+mu,SR_sb_mu,bkg_hadronicB_secondaryL,24.8335,-0.00965986,-0.000388985
 bbbar_c_src_D_Kpipi,e+mu,SR_sb_mu,bkg_hadronicB_secondaryL,24.8335,0.12698,0.00511327
@@ -431,3 +438,4 @@ bbbar_par_eig_e+mu_20,e+mu,SR_sb_mu,bkg_hadronicB_secondaryL,24.8335,0.0172536,0
 bbbar_par_eig_e+mu_21,e+mu,SR_sb_mu,bkg_hadronicB_secondaryL,24.8335,0.00744566,0.000299823
 bbbar_par_eig_e+mu_22,e+mu,SR_sb_mu,bkg_hadronicB_secondaryL,24.8335,-0.00392001,-0.000157852
 bbbar_par_eig_e+mu_23,e+mu,SR_sb_mu,bkg_hadronicB_secondaryL,24.8335,0.00736944,0.000296754
+bbbar_par_nu_nonres_e+mu,e+mu,SR_sb_mu,bkg_hadronicB_secondaryL,24.8335,-0.0086028,-0.000346419
