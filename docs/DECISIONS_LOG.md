@@ -390,6 +390,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | nu-bound | V1 toys: a prior with a hard bound at the generating point (nu_nonres at 1) gets its tilt and draw from the inside of the bound, like the other priors; before, its half-Gaussian centred at 0 pulled every toy down (and r_bg, r_SL, norm_fakeD μ with it) | IMPLEMENTED 2026-12-16 (analyst reruns the toys) | user 2026-12-16 | 8 Tuning fit |
 | lognormal-tilt | the toys tilt and draw a log-normal prior (r_bg) in ln x, not linearly in x: the linear tilt was unbounded as r_bg → ∞ in ~17 % of the real toys (runaway fits on the synthetic sample); toy rows record `log_priors`, 10's merge refuses older files | IMPLEMENTED 2026-12-16 | user 2026-12-16 | 8 Tuning fit |
 | work-parallel | working rule: long jobs as tracked background tasks (no sleep-and-poll); big tasks split into small independent pieces run at the same time, with agents where possible; in order only what depends on an earlier result | AGREED 2026-12-16 | user 2026-12-16 | 9 Docs/layout |
+| toys-1217 | checked the V1 toys after nu-bound and lognormal-tilt (9c8c0ac): merge reproduces; V1 20 of 25 pass (was 17); nu_nonres barely constrained by the data (toy spread 0.90, not the at-limit HESSE 0.153), and r_bg's bias comes only from toys with nu_nonres below 1; small left-overs: norm_fakeD −0.15 ± 0.06 (common), k_etapipi / s_gap above their limits; V2 sideband terms unchanged | checked 2026-12-17 | analyst 2026-12-17 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2079,6 +2080,35 @@ mother / grandmother table of comb + hadB in the window in p\*_D ranges 0-0.3, 0
 (`_truth_parents.csv`); grid p\*_D × nROE with R_cb / R_trueD (merged along nROE within each p\*_D row, MERGE-20).
 Outputs `_truth.csv`, `_truth_summary.csv`, `_truth_grid.csv`, `_truth_grid_summary.csv`, `_truth_parents.csv`, `.json`,
 US Letter PDF. The analyst runs it. **Now in:** PART_B_PLAN.md, 5.
+
+### toys-1217: the V1 toys after nu-bound and lognormal-tilt (checked 2026-12-17; analyst commit 9c8c0ac)
+**Run.** 10b, `--per-job 6`: 34 jobs, 200 toys, all valid; every row `bound_priors` and `log_priors`.
+**Checked** (workflow 2026-12-17, two agents: independent recomputation, and a check that tried to refute the
+interpretation). Every number of the pulls and deviance tables reproduces from the job files (to 10⁻⁹); toy indices
+0-199 once each; the pulls use the committed tuning's values.
+**V1: 20 of 25 pass (was 17).** r_SL, norm_fakeD_CC-comb_mu and theta_fakeTracks_mu now pass. Failing:
+- nu_nonres: mean −0.44, width 0.58 (at its bound 1; 98 toys at 1, 25 at 0, 77 between). The toys show that the
+  data barely constrain it: spread of the fitted values 0.90 (censored-Gaussian fit), close to its prior width 1, not
+  the tuning's HESSE error 0.153 taken at the limit (that error would put no toy at 0). Where it ends is set mostly
+  by the prior draw (corr 0.66). A pull criterion is not meaningful for it.
+- r_bg: −0.38 ± 0.08. Toys with nu_nonres fitted at 1: +0.03 ± 0.11 (unchanged after correcting for the prior
+  draws); toys below 1: −0.77 ± 0.09 (at 0: −1.46). Corr with the nu_nonres pull +0.44. So r_bg is unbiased when
+  nu_nonres is at its bound, as in the data fit, but the tuning's r_bg error (0.039, with nu_nonres at its bound)
+  does not contain the r_bg shift of about −0.8 σ when nu_nonres moves off 1: the open item "nu_nonres coupling
+  missing from the tuning covariance" now measured.
+- norm_fakeD_WC-comb_mu: −0.22 ± 0.07, not from nu_nonres (corr −0.03). All four norm_fakeD are negative (−0.15,
+  −0.09, −0.16, −0.22), correlated in the toys (0.56-0.67): common mean −0.15 ± 0.06 (2.5 σ; χ² 10.4 / 4, p 0.035).
+  Candidate: mc-template-bias.
+- k_etapipi +0.45, s_gap +0.26 (near their lower limits; 60 and 35 toys at the limit). Truncation at the limit gives
+  +0.29 and +0.12 (per-toy errors; HESSE errors the same); excess +0.17 ± 0.06 (3.0 σ) and +0.13 ± 0.07 (1.9 σ),
+  not from the prior draws. Fewer toys at the limit than truncation predicts (79 and 42). The values above the limit
+  are skewed, so an asymmetric likelihood is possible; telling it from a real bias needs scans or refits.
+**V2 deviance.** The data deviances are the same as before in all 8 terms (same tuning). Fails WC-comb_sb_e (328.0
+vs 221.1 ± 21.7; no toy above 301) and WC-comb_sb_mu (286.3 vs 191.6 ± 18.5; toy max 252). CC-comb_win_mu
+p = 0.010 now passes exactly at the threshold (0.005 before): a statistical change, not from the fixes.
+**Timing.** 6 toys per job as planned.
+**Open (to decide):** how the real nu_nonres uncertainty enters 5b and the SR templates (the at-limit HESSE error
+understates it); the norm_fakeD and k_etapipi / s_gap left-overs (mc-template-bias study); the V2 sideband terms.
 
 ### work-parallel: how long work is run (AGREED 2026-12-16, user)
 **Context.** On 2026-12-16 test suites and toy studies ran for up to 4 hours; they were started with `nohup` and
