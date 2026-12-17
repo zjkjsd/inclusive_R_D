@@ -416,7 +416,9 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
             print(pulls.loc[~lim, ['parameter', 'mean', 'n_at_limit', 'mean_at_limit', 'mean_at_limit_err',
                                    'via_limit', 'accepted', 'passed']].to_string(index=False))
     print('V1 (v1-limit-rule, v1-leftovers; reported only: at/near a limit ' + ', '.join(verdict['v1_limit_reported'])
-          + '; biased only through them ' + (', '.join(verdict['v1_via_limit']) or 'none')
+          + '; biased only through ' + (', '.join(n for n, q in doc['parameters'].items() if q.get('at_limit'))
+                                         or 'no parameter at a limit') + ': '
+          + (', '.join(verdict['v1_via_limit']) or 'none')
           + '; accepted ' + (', '.join(verdict['v1_accepted']) or 'none') + '): '
           + ('not evaluated (no --nps)' if v1 is None else 'PASSED' if v1 else
              'FAILED ' + str(verdict['v1_judged_failed'] + verdict['v1_sr_failed'])))

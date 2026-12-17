@@ -2124,7 +2124,7 @@ Result on toys-1217 (merge rerun here 2026-12-18, `--nps`): r_bg mean −0.38 in
 99 with nu_nonres at 1 → reported (biased only through nu_nonres); norm_fakeD_WC-comb_mu −0.22 ± 0.07, also
 −0.23 ± 0.11 at the limit → accepted leftover (tracked under mc-template-bias); the SR yield pulls pass. **V1
 PASSED** (v1-limit-rule, v1-leftovers); reported only: nu_nonres, k_dds, k_etapipi, s_gap (at/near a limit),
-r_bg (through them), norm_fakeD_WC-comb_mu (accepted). JSON fields `v1_via_limit`, `v1_accepted`,
+r_bg (biased only through nu_nonres, the one at a limit; near-limit parameters select no toys), norm_fakeD_WC-comb_mu (accepted). JSON fields `v1_via_limit`, `v1_accepted`,
 `v1_judged_failed`; `_pulls.csv` columns `n_at_limit`, `mean_at_limit`, `mean_at_limit_err`, `via_limit`,
 `accepted`. `test_v1_limit_rule` extended. Like v1-limit-rule, decided after seeing the toys. V2 still fails on
 the WC-comb sidebands (next: the WC-comb sideband study).
