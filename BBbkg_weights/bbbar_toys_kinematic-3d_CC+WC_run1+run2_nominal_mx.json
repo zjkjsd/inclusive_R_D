@@ -1,0 +1,77 @@
+{
+ "written_by": "scripts/10b_BBbkg_toys_b2luigi.py (10_BBbkg_toys.merge)",
+ "date": "2026-12-17",
+ "tuning": "/gpfs/home/belle/zhangboy/inclusive_R_D/BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_mx.json",
+ "decisions": "docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt",
+ "fit_model": "kinematic-3d",
+ "pd_form": "mx",
+ "seed": 20261213,
+ "job_files": [
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0000-0005.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0006-0011.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0012-0017.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0018-0023.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0024-0029.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0030-0035.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0036-0041.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0042-0047.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0048-0053.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0054-0059.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0060-0065.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0066-0071.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0072-0077.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0078-0083.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0084-0089.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0090-0095.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0096-0101.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0102-0107.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0108-0113.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0114-0119.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0120-0125.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0126-0131.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0132-0137.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0138-0143.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0144-0149.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0150-0155.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0156-0161.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0162-0167.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0168-0173.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0174-0179.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0180-0185.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0186-0191.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0192-0197.csv",
+  "bbbar_toys_kinematic-3d_CC+WC_run1+run2_nominal_mx_0198-0199.csv"
+ ],
+ "missing_indices": [],
+ "point": "tuned values",
+ "templates": "fluctuated: Gaussian of the fit extra variance (MC sum w^2 + continuum shape) per bin, then Poisson (toy-fluct, 2026-12-14)",
+ "priors": "measurements drawn around the tuned values, a parameter on a hard prior bound (nu_nonres at 1) from the inside of the bound (nu-bound), a log-normal prior (r_bg) in ln x (lognormal-tilt, 2026-12-16)",
+ "n_toys": 200,
+ "n_valid": 200,
+ "v1_pulls_passed": false,
+ "v1_failed": [
+  "nu_nonres",
+  "r_bg",
+  "k_etapipi",
+  "s_gap",
+  "norm_fakeD_WC-comb_mu"
+ ],
+ "v1_failed_at_limit": [
+  "nu_nonres",
+  "k_etapipi",
+  "s_gap"
+ ],
+ "v2_deviance_passed": false,
+ "v2_failed": [
+  "WC-comb_sb_e",
+  "WC-comb_sb_mu"
+ ],
+ "criteria": {
+  "pull_mean_max": 0.2,
+  "pull_width": [
+   0.85,
+   1.15
+  ],
+  "deviance_p_min": 0.01
+ }
+}
