@@ -400,6 +400,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v1-limit-err | v1-leftovers tightened: the pull mean in the at-limit toys must also be within 2 × its error of 0 (`LIMIT_MEAN_NSIGMA`); r_bg +0.03 ± 0.11 still reported; V1 of toys-1217 still PASSED | AGREED and IMPLEMENTED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | v1-limit-diff | v1-leftovers tightened again: the at-limit and the other toys' pull means must differ by ≥ 2 combined errors, ≥ 20 toys each (`LIMIT_DIFF_NSIGMA`); r_bg 5.7σ, still reported; norm_fakeD_WC-comb_mu 0.05σ (bias unrelated to nu_nonres, stays an accepted leftover); V1 of toys-1217 still PASSED | AGREED and IMPLEMENTED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | v3-run-1218 | checked the first V3 run (12) and the SR templates with the nu_nonres NP (7), analyst commit 393c97a: V3 31 of 40 pass; MissM2 and D_M all pass; fails: nROE 6 of 8 (known B3 mismatch), WC-comb sidebands in p_D_l (μ) and 2D (e, μ) as in V2; 7: only the nu_nonres NP rows added (≤ 0.06 % yield, ≤ 0.75 % shape per bin) | checked 2026-12-18 | analyst 2026-12-18 | 8 Tuning fit |
+| wcsb-start | nROE mismatch in V3 reported and kept open under I11 (no change to the tuning); the WC-comb sideband study (V2, V3 2D) started, first step a diagnosis from the committed outputs | AGREED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2166,6 +2167,14 @@ mismatch of B3 (B3-inputs-run1, 2026-12-06, item 6), origin open (design review 
 report nROE, keep it open with I11; no change to the tuning. **7**: the summary gained only the 8 rows of
 `bbbar_par_nu_nonres_e+mu` (4 SR terms × comb, hadB): yield change ≤ 0.06 %, shape ≤ 0.75 % per bin (SR_sb_mu
 comb); every other row unchanged, as expected.
+
+### wcsb-start: nROE kept open; WC-comb sideband study started (AGREED 2026-12-18, user)
+User 2026-12-18: "yes, keep nROE open and start the WC-comb sideband study". nROE: the V3 failures are reported, the
+mismatch stays open under I11, no change to the tuning. WC-comb sidebands: V2 fails in both channels (z ≈ 5) and V3
+2D in both, p_D_l in μ; MissM2 and D_M 1D pass. First step (here, no new runs): a diagnosis from the committed
+tuning, toy and V3 outputs (where the misfit sits, which components and parameters act on the sidebands, what is
+already known), with ranked hypotheses and the tests for each; results and options go to the user before any
+change.
 
 ### nu-np, v1-limit-rule, v3-monitor: next steps after toys-1217 (2026-12-17, user)
 **Context.** toys-1217: V1 20 of 25. Only nu_nonres is at a limit (k_dds, k_etapipi, s_gap near one); the V1
