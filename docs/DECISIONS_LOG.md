@@ -405,6 +405,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | fixqq-run-1218 | option A checked (analyst commit d531cb4: theta_qq e fixed at the MC scale): fit worse by 182 (all four e terms), the p*_D tilt in the e sidebands grows (WC +0.117 → +0.167 /GeV, CC +0.052 → +0.088), V3 26 of 40: the theta_qq e pulls absorb a fake-D p*_D tilt; option B (fake-D p*_D tilt) AGREED | checked 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | wcsb-tilt | fake-D p\*_D tilt (option B): per-event factor 1 + t·(clip(p\*_D, 0, 2.6) − 1.0 GeV) on BB fake D, one free `tilt_fakeD_<region>_<ch>` per region and channel (4 parameters, bounds ±0.6, no prior); opt-in `--fakeD-tilt` in 5 (tag `_fdtilt`), followed by 5b, 7, 10, 11, 12 and `tuned_weights` through the tuning JSON | IMPLEMENTED 2026-12-18 (run by the analyst next) | user 2026-12-18 | 8 Tuning fit |
 | tilt-run-1218 | first tilt run checked (analyst commit 8c1cede, `--fakeD-tilt --pd-form mx`): deviance 2077.5 → 1872.5 for 4 more parameters; tilts CC 0.068 / 0.082, WC 0.204 / 0.251 per GeV (e / μ), all > 4σ; both WC sidebands now within the nominal toys (z 4.9 → 1.4, 5.1 → 0.8); theta_qq WC e 4.05 → 2.07 (CC e still 3.07); pd_beta +2.7σ, pd_kt −1.6σ, a +1.3σ; V3 still 31 of 40 (WC sb μ fixed, WC win e MissM2 and 2D now fail); CC and WC tilts differ (no shared tilt); adopt-or-not to the user | checked 2026-12-18 (decision open) | analysis here 2026-12-18 | 8 Tuning fit |
+| tilt-nominal | the fake-D p\*_D tilt is nominal: settings `fakeD_tilt: true`, tag `kinematic-3d_CC+WC_run1+run2_nominal_fdtilt`; `5_BBbkg_tuning.py --no-fakeD-tilt` gives the untilted fit (tag without `_fdtilt`) as a cross-check; full chain (5 with both forms, 5b, 7, toys, scans) to rerun | AGREED and IMPLEMENTED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2306,6 +2307,19 @@ parameters. Numbers re-derived by an independent agent (workflow, 2026-12-18).
 Options to the user (2026-12-18): (1) adopt the tilt as nominal and run the full chain on it (5 with both forms,
 5b, 7, toys, scans); (2) keep it as a systematic variant only; (3) first look at the WC e window (separate window /
 sideband tilts, or the continuum shape) before deciding.
+
+### tilt-nominal: the fake-D p*_D tilt becomes nominal (AGREED and IMPLEMENTED 2026-12-18)
+User 2026-12-18: "yes, adopt the tilt as nominal and give me the commands" (option 1 of tilt-run-1218; recommended:
+the untilted fit fails V2 at z ≈ 5 and needs a +4σ continuum pull; the tilt is measured to ≥ 4σ and removes both).
+**Implemented.** `scripts/tools/bbbar_settings.json`: `fakeD_tilt: true` (optional key, default false; must be a
+bool) and tag `kinematic-3d_CC+WC_run1+run2_nominal_fdtilt`. `5_BBbkg_tuning.py`: `--fakeD-tilt` /
+`--no-fakeD-tilt`, default from the settings; the tag ends in `_fdtilt` with the tilt and never without it (so
+`--no-fakeD-tilt` writes the old `..._nominal_mx/_bins` names). 5b, 7, 8, 9, 10, 11 and 12 take `--tuning` and follow
+the JSON. The old nominal outputs (`..._nominal_mx`, toys-1217, 5b and templates of nu-run-1218) stay as the
+untilted reference. V1_ACCEPTED (v1-leftovers) is keyed by the old tag; the new toys are judged without accepted
+leftovers until a decision. Test `test_b5_settings` covers the defaults, the flag in both directions and the tag.
+**To watch** (from tilt-run-1218): the WC e window (MissM2 and MissM2 × p_D_l fail in V3), theta_qq CC e still
++3σ, the shifts of pd_beta, pd_kt and a in the SR templates, and k_etapipi at its limit.
  The
 Asimov recovery tolerance was first 10⁻³ absolute and failed at 2·10⁻³ (minimizer tolerance on a correlated
 direction with norm_fakeD and theta_qq); changed to 5 % of the HESSE error.

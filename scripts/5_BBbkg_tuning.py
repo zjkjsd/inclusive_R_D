@@ -744,9 +744,10 @@ def main(argv=None):
     ap.add_argument('--continuum-placeholder', type=float, default=None)
     ap.add_argument('--no-data-binning', action='store_true', help='automatic binning from MC only')
     ap.add_argument('--no-plots', action='store_true')
-    ap.add_argument('--fakeD-tilt', action='store_true',
+    ap.add_argument('--fakeD-tilt', action=argparse.BooleanOptionalAction, default=None,
                     help='fit a linear p*_D tilt of the BB fake D per region and channel (wcsb-tilt, user 2026-12-18); '
-                         'the tag gets _fdtilt')
+                         'default: the settings (fakeD_tilt, nominal since tilt-nominal 2026-12-18); the tag ends in '
+                         '_fdtilt with the tilt and never without it')
     ap.add_argument('--no-v3', action='store_true', help='skip the V3 monitor after the fit (v3-monitor; standalone: '
                                                           'scripts/12_BBbkg_v3_projections.py)')
     ap.add_argument('--tag', default=None, help='default: the settings tag when fit model, regions, channels and '
@@ -769,8 +770,13 @@ def main(argv=None):
     reg = '+'.join(r.split('-')[0] for r in args.regions)
     tag = args.tag or (st['tag'] if from_settings and not args.separate_channels else
                        f'{args.fit_model}_{reg}_{"+".join(args.runs)}{"_sep" if args.separate_channels else ""}')
-    if args.fakeD_tilt:
+    if args.fakeD_tilt is None:
+        args.fakeD_tilt = bool(st['fakeD_tilt'])
+    if args.fakeD_tilt and not tag.endswith('_fdtilt'):
         tag += '_fdtilt'
+    elif not args.fakeD_tilt and tag.endswith('_fdtilt'):
+        tag = tag[:-len('_fdtilt')]
+    args.tag = tag                                  # the tag used (recorded in args for the loaders and tests)
     args.regions = tuple(args.regions)
     args.with_sr = False
     args.slim_columns = True                        # only the columns the tuning reads (memory; S1, 2026-12-08)

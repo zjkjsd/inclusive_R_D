@@ -50,10 +50,11 @@ B7 cut, validation ladder → `PART_B_PLAN.md`; physics and MC categories → `A
 | Event weight | PID weight × 0.25 (MC = 4 × data) × model weight × group scale | 2.3 |
 | Model parameters | all 13 M2/M3 parameters with their priors (`BBBAR_MODEL.md`, "Parameters at a glance"); ν_nonres in [0, 1] in two stages | 3.4, 5.3 |
 | fakeD | free, one per region and channel (4), fixed by the D_M sideband terms | 2.5 |
+| fakeD p\*_D tilt | free, one per region and channel (4), factor 1 + t·(p\*_D − 1 GeV); nominal since tilt-nominal (2026-12-18; settings `fakeD_tilt`, tag `..._nominal_fdtilt`) | 2.5 |
 | qq̄ (continuum, qq̄ fake D, qq̄ fakeTracks) | normsys, one per region and channel (4), width from off-resonance data (5a) | 2.5 |
 | fakeTracks (BB̄) | normsys, one per channel (2), width 20 % | 2.5 |
 | Signal and normalization modes, hadB, fakeL | weighted by the model, no separate prior | 2.5 |
-| Fitted in total | nominal (kinematic-3d, mx, 2026-12-16): 25 = 8 free + 17 with a prior; 12 p\*_D parameters of the other forms fixed; 24 in M5 (ν_nonres held, own NP since nu-np) | 2.8, 9.2 |
+| Fitted in total | with the tilt (nominal since 2026-12-18): 29 = 12 free + 17 with a prior; before (kinematic-3d, mx, 2026-12-16): 25 = 8 free + 17 with a prior; 12 p\*_D parameters of the other forms fixed; 24 in M5 (ν_nonres held, own NP since nu-np) | 2.8, 9.2 |
 | Likelihood | Poisson deviance + Barlow-Beeston-lite (closed form) + priors | 3 |
 | Minimizer | iminuit MIGRAD → restarts (strategy 2, safe Gauss-Newton, SIMPLEX), best attempt kept, HESSE; MINOS optional | 5 |
 | Fit ranges | physical limits (every event weight ≥ 0) in the data fit; none in the Asimov closure | 5.2 |
@@ -256,7 +257,7 @@ Which B decays the model weights per component: `BBBAR_MODEL.md`, section 1.3.
 | signal and normalization modes (Dτν, D(\*)ℓν, D\*\*ℓν, gap) | none | – |
 | fakeL | none; a misID systematic from the Belle II PID fake-rate uncertainty is a to-do | – |
 | fakeD from BB̄ | **free**, one per region and channel, start 1, > 10⁻³; fixed by the sideband terms | `norm_fakeD_<region>_<ch>` |
-| fakeD p\*_D tilt (opt-in `--fakeD-tilt`, wcsb-tilt 2026-12-18) | **free** 'coef', one per region and channel, start 0, ±0.6, no prior; factor 1 + t·(clip(p\*_D, 0, 2.6) − 1.0 GeV) on BB fake D | `tilt_fakeD_<region>_<ch>` |
+| fakeD p\*_D tilt (wcsb-tilt 2026-12-18; nominal since tilt-nominal 2026-12-18, settings `fakeD_tilt`; `--no-fakeD-tilt` turns it off) | **free** 'coef', one per region and channel, start 0, ±0.6, no prior; factor 1 + t·(clip(p\*_D, 0, 2.6) − 1.0 GeV) on BB fake D | `tilt_fakeD_<region>_<ch>` |
 | every qq̄ event (continuum, qq̄ fake D, qq̄ fakeTracks) | normsys, width n and shape δ from off-resonance (5a) | `theta_qq_<region>_<ch>` |
 | fakeTracks from BB̄ | normsys, width 20 % (`FAKE_TRACKS_WIDTH`, user 2026-12-03) | `theta_fakeTracks_<ch>` |
 

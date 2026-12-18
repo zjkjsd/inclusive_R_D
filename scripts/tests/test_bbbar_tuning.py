@@ -1042,6 +1042,17 @@ def test_b5_settings():
     st = bio.read_settings()
     assert st['fit_model'] == 'kinematic-3d' and st['pd_forms'] == ['mx', 'bins'] and st['comb_cut'] is None
     assert tuple(st['regions']) == bio.CR_REGIONS and st['channels'] == ['e', 'mu'] and st['runs'] == ['run1', 'run2']
+    assert st['fakeD_tilt'] is True and st['tag'].endswith('_fdtilt')      # tilt-nominal (user 2026-12-18)
+    with tempfile.TemporaryDirectory() as d:                                  # optional key: absent = off; bool only
+        path = os.path.join(d, 'settings.json')
+        json.dump({k: x for k, x in st.items() if k != 'fakeD_tilt'}, open(path, 'w'))
+        assert bio.read_settings(path)['fakeD_tilt'] is False
+        json.dump(dict(st, fakeD_tilt='yes'), open(path, 'w'))
+        try:
+            bio.read_settings(path)
+            raise AssertionError('read_settings accepted fakeD_tilt "yes"')
+        except ValueError:
+            pass
     util = types.SimpleNamespace(lgb_comb='fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5',
                                  lgb_tight='sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11')
     assert bio.region_cut('CC-comb', util) == util.lgb_comb and bio.region_cut('SR', util) == util.lgb_tight
@@ -1100,7 +1111,10 @@ def test_b5_settings():
         raise Stop
     drv = types.SimpleNamespace(load_all=fake_load_all)
     tun._driver_5b = lambda: drv
-    for argv, tag in (([], st['tag']), (['--fit-model', 'kinematic-2d'], 'kinematic-2d_CC+WC_run1+run2')):
+    base = st['tag'][:-len('_fdtilt')]
+    for argv, tag, tilt in (([], st['tag'], True), (['--fit-model', 'kinematic-2d'], 'kinematic-2d_CC+WC_run1+run2_fdtilt', True),
+                            (['--no-fakeD-tilt'], base, False), (['--fakeD-tilt'], st['tag'], True),
+                            (['--no-fakeD-tilt', '--fit-model', 'kinematic-2d'], 'kinematic-2d_CC+WC_run1+run2', False)):
         got.clear()
         try:
             tun.main(argv + ['--no-plots'])
@@ -1108,7 +1122,8 @@ def test_b5_settings():
             pass
         assert got['channels'] == st['channels'] and list(got['regions']) == st['regions']
         assert got['pd_form'] == st['pd_forms'] and got['runs'] == st['runs']
-        assert got['fit_model'] == (st['fit_model'] if not argv else 'kinematic-2d')
+        assert got['fit_model'] == ('kinematic-2d' if 'kinematic-2d' in argv else st['fit_model'])
+        assert got['fakeD_tilt'] is tilt and got['tag'] == tag, (argv, got['fakeD_tilt'], got['tag'])
     got.clear()
     try:
         tun.main(['--free-pd-p0'])

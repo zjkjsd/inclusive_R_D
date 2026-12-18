@@ -107,6 +107,9 @@ def read_settings(path=None):
     out['estimator'] = doc.get('estimator') or 'quasi'      # bb-bias (user 2026-12-16): 'quasi' or 'deviance'
     if out['estimator'] not in ESTIMATORS:
         raise ValueError(f'read_settings: estimator {out["estimator"]!r} not in {ESTIMATORS}')
+    out['fakeD_tilt'] = doc.get('fakeD_tilt', False)        # wcsb-tilt nominal (tilt-nominal, user 2026-12-18)
+    if not isinstance(out['fakeD_tilt'], bool):
+        raise ValueError(f'read_settings: fakeD_tilt must be true or false, not {out["fakeD_tilt"]!r}')
     return out
 
 
