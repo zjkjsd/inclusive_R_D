@@ -410,6 +410,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | scan-limit-rule | V2 scans: a parameter at a limit in the tuning whose profile fails only the width criterion is reported (`v2_limit_reported`), not judged; a lower minimum, a non-monotone side or an invalid fit still fail it; tilt-chain scans re-judged here from the committed points: V2 profiles PASSED, k_etapipi reported | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | toy-jobs | 10b defaults: `--per-job 5` (about 1 h per job, 40 jobs for 200 toys; was 25, > 4 h) and `--queue s` (more jobs at once, higher priority, 150 min CPU limit; warning above 10 toys per job); the timing hint aims at 1 h; 11 stays on l | AGREED and IMPLEMENTED 2026-12-19; per-job default superseded by batch-jobs (same day) | user 2026-12-19 | 8 Tuning fit |
 | batch-jobs | general rule for every b2luigi script: at least 100 jobs on queue s (800 jobs per user), each under 1 hour; work per job set automatically (`bbbar_b2luigi.per_job_for`): 10b 2 toys per job (100 jobs, about 27 min), 11 split into chunks of points per side (5 per job, 166 jobs for the tilt nominal); a rerun keeps the first submission's split, later chunks start from the HESSE prediction of the profile; legacy `Fit_toys/FitToys_b2luigi.py` on s; supersedes the toy-jobs defaults | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
+| toys-tilt-1219 | checked the 200 V1 toys of the tilt nominal (analyst commit 00c0340; merge rerun here with `--nps`): 200 of 200 valid; V2 deviance passes in all 8 terms (lowest CC win μ p = 0.01); SR yield pulls pass in all 4 SR terms; V1 FAILED on r_bg only (−0.40 ± 0.07): the at-limit set is now nu_nonres and k_etapipi, only 43 toys have both at their limit (r_bg +0.22 ± 0.16 > 0.2); with nu_nonres alone 94 toys, +0.08 ± 0.10 vs −0.83 ± 0.09 in the others; k_etapipi does not split r_bg (−0.31 vs −0.49) | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2274,7 +2275,12 @@ tuning could be combined with a tilted nominal. Both now refuse a mismatch (abse
 Asimov recovery within 5 % of HESSE, config round trip, tuning objective, `tuned_weights`, V3 objectives, the two
 mismatch guards). Suites 2026-12-18: all files with `-n 4`, 151 passed, 1 failed (`test_v1_toys_b2luigi`; it
 passes alone, 7.8 min, so likely a clash between parallel workers; cause not found, to watch); after the review
-fixes the four template / 5b / p\*_D form tests and `test_fakeD_tilt` pass.
+fixes the four template / 5b / p\*_D form tests and `test_fakeD_tilt` pass. The
+Asimov recovery tolerance was first 10⁻³ absolute and failed at 2·10⁻³ (minimizer tolerance on a correlated
+direction with norm_fakeD and theta_qq); changed to 5 % of the HESSE error.
+**Next (to the user).** Run 5 with the flag (mx only), then compare deviance and V2 per term, V3, theta_qq e,
+the shared parameters (r_SL, a, r_bg, pd_kt) and the SR templates against the nominal; open: one tilt shared by
+CC and WC (2 parameters) and whether the tilt becomes nominal.
 
 ### tilt-run-1218: first tuning with the fake-D p*_D tilt (checked 2026-12-18; analyst commit 8c1cede)
 Run: `python3 scripts/5_BBbkg_tuning.py --fakeD-tilt --pd-form mx` → `bbbar_tuning_kinematic-3d_CC+WC_run1+run2_
@@ -2375,6 +2381,28 @@ jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are n
 already started keeps its own `--per-job`. Tests 2026-12-19: `test_profile_scans` passes; test_bbbar_b2luigi.py 3 of 3
 (including `test_v1_toys_b2luigi`, which failed once under `-n 4` on 2026-12-18).
 
+### toys-tilt-1219: the V1 toys of the tilt nominal (checked 2026-12-19; analyst commit 00c0340)
+**Run.** 8 jobs of 25 toys (started 2026-12-18 with the old defaults), tag
+`kinematic-3d_CC+WC_run1+run2_nominal_fdtilt_mx`; the KEKCC merge ran without `--nps`, so the SR yield pulls were not
+judged; merge rerun here 2026-12-19 with `bbbar_c_nps_..._nominal_fdtilt_mx.json` (outputs committed: pulls, deviance,
+`_sr_yield.csv`, JSON, PDF). 200 of 200 toys valid.
+**V2 deviance: PASSED** in all 8 terms. p: CC win e 0.205, CC sb e 0.57, WC win e 0.04, WC sb e 0.09, CC win μ 0.01
+(at the threshold), CC sb μ 0.22, WC win μ 0.035, WC sb μ 0.215. The WC sidebands, which failed before the tilt, pass.
+**SR yield pulls (v1-limit-rule): PASSED** in all 4 SR terms: means +0.04 / +0.00 / +0.03 / +0.10 (errors 0.07), widths
+0.98-1.01 (win e, sb e, win μ, sb μ).
+**V1 pulls: FAILED on r_bg only.** Reported (at or near a limit): nu_nonres, k_dds, k_etapipi, s_gap. All other pulls
+pass (largest: a +0.13, tilt_fakeD_WC-comb_mu +0.17, norm_fakeD_WC-comb_e −0.16). r_bg: mean −0.404 ± 0.072, width
+1.02. v1-leftovers does not excuse it: the tuning now has two parameters at a limit (nu_nonres and k_etapipi, was
+nu_nonres alone), and the rule selects the toys with all of them at their limit: 43 toys, r_bg +0.215 ± 0.164, just above
+the 0.2 mean limit (other 157 toys −0.573 ± 0.075, 4.4σ apart).
+**Split by each at-limit parameter (here, same 1 % × HESSE tolerance):** nu_nonres at its limit 94 toys, r_bg
++0.08 ± 0.10; others 106 toys, −0.83 ± 0.09 (about 7σ apart). k_etapipi at its limit 95 toys, −0.31 ± 0.10; others 105,
+−0.49 ± 0.10 (1.3σ). Correlation of r_bg's pull with the fitted nu_nonres +0.50, with k_etapipi −0.22. So r_bg is biased
+only through nu_nonres, as in toys-1217 (+0.03 ± 0.11 vs −0.78 ± 0.09); requiring k_etapipi at its limit too only
+halves the toys. pd_beta: at-limit −0.38 vs other +0.14 (2.9σ), passes overall (+0.03).
+**Open (to the user).** Whether the at-limit selection should be per parameter (r_bg excused when the toys with one
+at-limit parameter at its limit pass all three checks), or r_bg accepted as a leftover of this tag.
+
 ### batch-jobs: at least 100 short jobs on queue s for every b2luigi script (AGREED and IMPLEMENTED 2026-12-19)
 User 2026-12-19: "please take advantage of the batch submission, if the s query allows 800 jobs running at the same
 time, each b2luigi script should spawn at least 100 jobs and adjust --per-job accordingly, can possibly increase the
@@ -2410,12 +2438,7 @@ recorded value, so if they must be resubmitted, pass `--per-job 25` to keep thei
 Tests 2026-12-19: `test_profile_scans` (split scan, HESSE start, plan arithmetic, remembered split) and
 test_bbbar_b2luigi.py 3 of 3 pass (the scan run: 4 jobs of one point, the second chunk within 2·10⁻³ of the unsplit
 scan).
- The
-Asimov recovery tolerance was first 10⁻³ absolute and failed at 2·10⁻³ (minimizer tolerance on a correlated
-direction with norm_fakeD and theta_qq); changed to 5 % of the HESSE error.
-**Next (to the user).** Run 5 with the flag (mx only), then compare deviance and V2 per term, V3, theta_qq e,
-the shared parameters (r_SL, a, r_bg, pd_kt) and the SR templates against the nominal; open: one tilt shared by
-CC and WC (2 parameters) and whether the tilt becomes nominal.
+
 
 ### nu-np, v1-limit-rule, v3-monitor: next steps after toys-1217 (2026-12-17, user)
 **Context.** toys-1217: V1 20 of 25. Only nu_nonres is at a limit (k_dds, k_etapipi, s_gap near one); the V1
