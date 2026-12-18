@@ -141,7 +141,7 @@ def merge(tuning, tag, files, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, si
         os.makedirs(plot_dir, exist_ok=True)
         _atomic(paths['pdf'], lambda t: bsc.plot(pts, summary, t, f'BBbar tuning {tag}'))
     meta = dict(written_by='scripts/11_BBbkg_profile_scans.py', date=datetime.date.today().isoformat(),
-                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, scans',
+                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, scans, scan-limit-rule',
                 fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'),
                 job_files=[os.path.basename(f) for f in sorted(files)], n_points=int(len(pts)),
                 parameters=list(dict.fromkeys(params or [])),
@@ -157,6 +157,8 @@ def merge(tuning, tag, files, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, si
         print(f'WARNING: the scan objective at the tuned point gives deviance {ref}, the tuning {tun_dev}: '
               'the scan does not reproduce the tuning (inputs or code changed)')
     print(f"V2 profiles: {'PASSED' if v['v2_profiles_passed'] else 'FAILED ' + str(v['v2_failed'])}")
+    if v['v2_limit_reported']:
+        print(f"  reported, not judged (at a limit, scan-limit-rule): {v['v2_limit_reported']}")
     print(f"wrote {paths['points']}, _summary.csv, .json")
     return pts, summary, meta
 

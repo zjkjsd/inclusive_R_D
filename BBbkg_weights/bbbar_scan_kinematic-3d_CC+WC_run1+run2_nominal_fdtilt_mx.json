@@ -2,7 +2,7 @@
  "written_by": "scripts/11_BBbkg_profile_scans.py",
  "date": "2026-12-19",
  "tuning": "/gpfs/home/belle/zhangboy/inclusive_R_D/BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_fdtilt_mx.json",
- "decisions": "docs/DECISIONS_LOG.md, ladder, scans",
+ "decisions": "docs/DECISIONS_LOG.md, ladder, scans, scan-limit-rule",
  "fit_model": "kinematic-3d",
  "pd_form": "mx",
  "job_files": [
@@ -102,13 +102,9 @@
  ],
  "tuning_deviance": 1872.5295198795595,
  "reference_matches_tuning": true,
- "v2_profiles_passed": false,
- "v2_failed": [
-  "k_etapipi"
- ],
- "v2_failed_at_limit": [
-  "k_etapipi"
- ],
+ "v2_profiles_passed": true,
+ "v2_failed": [],
+ "v2_failed_at_limit": [],
  "lower_minimum": [],
  "criteria": {
   "scan_sigmas": [
@@ -128,5 +124,10 @@
   "profile_sigma_tol": 0.2,
   "monotone_tol": 0.01,
   "lower_min_tol": 0.01
- }
+ },
+ "v2_limit_reported": [
+  "k_etapipi"
+ ],
+ "scan_rule": "scan-limit-rule (user 2026-12-19): a parameter at a limit in the tuning whose profile fails only the width criterion is reported (v2_limit_reported), not judged; a lower minimum, a non-monotone side or an invalid fit still fail it",
+ "remerged": "2026-12-19 here: verdict recomputed from the committed _points.csv under scan-limit-rule (bbbar_scans.evaluate / verdict)"
 }

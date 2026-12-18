@@ -15,7 +15,10 @@ Per parameter (evaluate):
     before |k| = 1 + PROFILE_SIGMA_TOL is reported (limit_lo / limit_hi) and not judged (a side that got further
     with Delta < 1 is already too wide and fails);
   - passed: no lower minimum, monotone, near-parabolic on the judged sides, every point's fit valid.
-Parameters at or near a limit in the tuning are flagged, not exempted (as in the toys).
+Parameters near a limit in the tuning are flagged, not exempted. scan-limit-rule (user 2026-12-19, as v1-limit-rule
+for the toys): a parameter AT a limit in the tuning (status at_limit) whose profile fails only the width criterion
+(near_parabolic) is reported (limit_reported), not judged: at a bound HESSE is not the profile width and the open
+side is one-sided. A lower minimum, a non-monotone side or an invalid fit still fail it.
 
 The thresholds PROFILE_SIGMA_TOL, MONOTONE_TOL and LOWER_MIN_TOL were proposed with the tool and AGREED by the user
 2026-12-13 (scans); the ladder fixed only the wording.
@@ -133,16 +136,29 @@ def evaluate(points, doc, sigmas=SCAN_SIGMAS):
         row['near_parabolic'] = bool(judged_ok)
         row['passed'] = bool(not row['lower_minimum'] and row['monotone'] and row['near_parabolic']
                              and row['n_invalid'] == 0)
+        # scan-limit-rule: at a limit and failing only the width criterion -> reported, not judged
+        row['limit_reported'] = bool(not row['passed'] and row['at_limit'] and not row['lower_minimum']
+                                     and row['monotone'] and row['n_invalid'] == 0)
         rows.append(row)
     return pd.DataFrame(rows)
 
 
+SCAN_LIMIT_RULE = ('scan-limit-rule (user 2026-12-19): a parameter at a limit in the tuning whose profile fails '
+                   'only the width criterion is reported (v2_limit_reported), not judged; a lower minimum, a '
+                   'non-monotone side or an invalid fit still fail it')
+
+
 def verdict(summary, sigmas=SCAN_SIGMAS):
-    ok = bool(len(summary) and summary.passed.all())
-    bad = summary.loc[~summary.passed, 'parameter'].tolist() if len(summary) else []
-    lim = summary.loc[~summary.passed & (summary.at_limit | summary.near_limit), 'parameter'].tolist() \
+    if len(summary) and 'limit_reported' not in summary:
+        summary = summary.assign(limit_reported=False)
+    judged_bad = (~summary.passed & ~summary.limit_reported) if len(summary) else None
+    ok = bool(len(summary) and not judged_bad.any())
+    bad = summary.loc[judged_bad, 'parameter'].tolist() if len(summary) else []
+    rep = summary.loc[summary.limit_reported, 'parameter'].tolist() if len(summary) else []
+    lim = summary.loc[judged_bad & (summary.at_limit | summary.near_limit), 'parameter'].tolist() \
         if len(summary) else []
-    return dict(v2_profiles_passed=ok, v2_failed=bad, v2_failed_at_limit=lim,
+    return dict(v2_profiles_passed=ok, v2_failed=bad, v2_failed_at_limit=lim, v2_limit_reported=rep,
+                scan_rule=SCAN_LIMIT_RULE,
                 lower_minimum=summary.loc[summary.lower_minimum, 'parameter'].tolist() if len(summary) else [],
                 criteria=dict(scan_sigmas=[float(k) for k in sigmas], profile_sigma_tol=PROFILE_SIGMA_TOL,
                               monotone_tol=MONOTONE_TOL, lower_min_tol=LOWER_MIN_TOL))
@@ -175,7 +191,8 @@ def plot(points, summary, path, title):
                 ax.set_ylim(min(-0.5, float(g.delta.min()) if len(g) else 0), 10)
                 lim = ' (at/near limit)' if r['at_limit'] or r['near_limit'] else ''
                 ax.set_title(f"{r['parameter']}{lim}\nsigma lo {r['sigma_lo']:.2f}, hi {r['sigma_hi']:.2f}: "
-                             f"{'pass' if r['passed'] else 'FAIL'}", fontsize=7, color='k' if r['passed'] else 'C3')
+                             f"{'pass' if r['passed'] else 'reported (at limit)' if r.get('limit_reported') else 'FAIL'}",
+                             fontsize=7, color='k' if r['passed'] or r.get('limit_reported') else 'C3')
                 ax.tick_params(labelsize=6)
             for ax in list(axes.flat)[len(recs[i0:i0 + 12]):]:
                 ax.axis('off')

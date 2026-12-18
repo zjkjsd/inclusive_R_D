@@ -13,9 +13,12 @@ Run by the analyst (Belle II rule: MC is not passed to agents). From the reposit
     python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json --dry-run
     python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json --batch
 
-Toys per job (--per-job, default 25): a job lasts reading + n x fit. With the samples cache the reading takes about
-a second (probe 2026-12-14: 0.6 s; 663 s per toy), so the old rule n = loading / fit no longer applies; the probe
-prints the n that gives jobs of about 2 hours (TARGET_JOB_HOURS; per-job-hint, 2026-12-14). Smaller n finishes sooner
+Toys per job (--per-job, default 5; toy-jobs, user 2026-12-19): a job lasts reading + n x fit. With the samples
+cache the reading takes about a second (probe 2026-12-14: 0.6 s; 663 s per toy), so 5 toys are about 1 hour and the
+200 toys of V1 run as 40 jobs at once; 25 per job took more than 4 hours (tilt-chain-1219). The probe prints the n
+that gives jobs of about 1 hour (TARGET_JOB_HOURS; per-job-hint, 2026-12-14). Queue (--queue, default s since
+toy-jobs): KEKCC s runs more jobs at once with a higher priority, but has a CPU limit of 150 min per job (l: 1200 min);
+keep n x (time per toy) well below it (n <= 10 at about 11 min per toy), else use --queue l. Smaller n finishes sooner
 when enough slots are free; larger n gives fewer, longer jobs (keep them well inside the queue's run limit,
 bqueues -l <queue>). The toys do not depend on n.
 
@@ -140,7 +143,8 @@ class ToyMergeTask(b2luigi.Task):
                   written_by='scripts/10b_BBbkg_toys_b2luigi.py (10_BBbkg_toys.merge)')
 
 
-TARGET_JOB_HOURS = 2.0
+S_QUEUE_MAX_PER_JOB = 10        # KEKCC s: 150 min CPU per job; about 11 min per toy (probe 2026-12-14)
+TARGET_JOB_HOURS = 1.0          # toy-jobs (user 2026-12-19): about 1 hour per job (was 2)
 
 
 def timing_advice(load_s, fit_s, toys=None):
@@ -156,7 +160,7 @@ def parse(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--tuning', required=True, help='nominal tuning JSON')
     ap.add_argument('--toys', type=int, default=200, help='number of toys (default 200, the V1 criterion)')
-    ap.add_argument('--per-job', type=int, default=25, help='toys per batch job (default 25)')
+    ap.add_argument('--per-job', type=int, default=5, help='toys per batch job (default 5: about 1 hour; toy-jobs)')
     ap.add_argument('--no-prior-draw', action='store_true', help='keep the prior measurements at the tuned values')
     ap.add_argument('--tag', default=None, help='default: the tuning tag (+ _nopriordraw with --no-prior-draw)')
     ap.add_argument('--samples-dir', default=SAMPLES_DIR)
@@ -165,7 +169,8 @@ def parse(argv=None):
     ap.add_argument('--plot-dir', default=s10.PLOT_DIR, help=argparse.SUPPRESS)
     ap.add_argument('--samples-pickle', default='', help=argparse.SUPPRESS)    # tests only
     ap.add_argument('--work-dir', default=WORK_DIR, help="b2luigi's logs and task files (default b2luigi_work/)")
-    ap.add_argument('--queue', default='l', help='LSF queue (default l)')
+    ap.add_argument('--queue', default='s', help='LSF queue (default s: more jobs at once, 150 min CPU limit; l for '
+                                                  'long jobs; toy-jobs 2026-12-19)')
     ap.add_argument('--job-slots', type=int, default=1, help='LSF slots per toy job, i.e. memory on KEKCC (default 1)')
     ap.add_argument('--prepare-slots', type=int, default=bbl.DEFAULT_PREPARE_SLOTS,
                     help=f'LSF slots of the one job that prepares the samples cache (default {bbl.DEFAULT_PREPARE_SLOTS})')
@@ -179,6 +184,9 @@ def parse(argv=None):
     args, rest = ap.parse_known_args(argv)
     if args.toys < 1 or args.per_job < 1:
         ap.error('--toys and --per-job must be positive')
+    if args.queue == 's' and args.per_job > S_QUEUE_MAX_PER_JOB:
+        print(f'WARNING: --per-job {args.per_job} on queue s: at about 11 min per toy a job may pass the queue\'s '
+              f'150 min CPU limit (keep <= {S_QUEUE_MAX_PER_JOB}, or use --queue l)')
     for k in ('tuning', 'out_dir', 'plot_dir', 'work_dir', 'samples_pickle', 'samples_dir', 'wc_dir'):   # jobs start in scripts/
         if getattr(args, k):
             setattr(args, k, os.path.abspath(getattr(args, k)))

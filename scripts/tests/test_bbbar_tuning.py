@@ -1332,6 +1332,21 @@ def test_profile_scans():
     # a limit side that got past 1 + tol with Delta < 1 is already too wide: judged, fails
     assert not s.loc['farlimit', 'limit_lo'] and not s.loc['farlimit', 'passed']
     assert set(v['v2_failed']) == {'wide', 'twomin', 'farlimit'} and v['lower_minimum'] == ['twomin']
+    assert v['v2_limit_reported'] == [] and not s.loc['wide', 'limit_reported']
+    # scan-limit-rule (user 2026-12-19): at a limit in the tuning, failing only the width -> reported, not judged;
+    # a lower minimum at a limit still fails; near a limit is not enough
+    doc2 = dict(doc, parameters=dict(doc['parameters'], wide=dict(value=0.0, error=1.0, at_limit=True),
+                                     twomin=dict(value=0.0, error=1.0, at_limit=True),
+                                     farlimit=dict(value=0.0, error=1.0, near_limit=True)))
+    s2 = bsc.evaluate(pts, doc2).set_index('parameter')
+    assert s2.loc['wide', 'limit_reported'] and not s2.loc['wide', 'passed']
+    assert not s2.loc['twomin', 'limit_reported'] and not s2.loc['farlimit', 'limit_reported']
+    v2 = bsc.verdict(s2.reset_index())
+    assert v2['v2_limit_reported'] == ['wide'] and set(v2['v2_failed']) == {'twomin', 'farlimit'}
+    assert not v2['v2_profiles_passed'] and v2['v2_failed_at_limit'] == ['twomin', 'farlimit']
+    s3 = bsc.evaluate(pts[pts.parameter.isin(['par', 'wide', 'limit'])], doc2)
+    v3 = bsc.verdict(s3)
+    assert v3['v2_profiles_passed'] and v3['v2_failed'] == [] and v3['v2_limit_reported'] == ['wide']
     assert bsc.scan_points(1.0, 0.5, 'lo', (0.2, None)) == [(-0.25, 0.875), (-0.5, 0.75), (-0.75, 0.625),
                                                           (-1.0, 0.5), (-1.25, 0.375), (-1.5, 0.25)]
     # a real side scan on the synthetic tuning

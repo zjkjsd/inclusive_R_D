@@ -407,6 +407,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | tilt-run-1218 | first tilt run checked (analyst commit 8c1cede, `--fakeD-tilt --pd-form mx`): deviance 2077.5 → 1872.5 for 4 more parameters; tilts CC 0.068 / 0.082, WC 0.204 / 0.251 per GeV (e / μ), all > 4σ; both WC sidebands now within the nominal toys (z 4.9 → 1.4, 5.1 → 0.8); theta_qq WC e 4.05 → 2.07 (CC e still 3.07); pd_beta +2.7σ, pd_kt −1.6σ, a +1.3σ; V3 still 31 of 40 (WC sb μ fixed, WC win e MissM2 and 2D now fail); CC and WC tilts differ (no shared tilt); adopt-or-not to the user | checked 2026-12-18 (decision open) | analysis here 2026-12-18 | 8 Tuning fit |
 | tilt-nominal | the fake-D p\*_D tilt is nominal: settings `fakeD_tilt: true`, tag `kinematic-3d_CC+WC_run1+run2_nominal_fdtilt`; `5_BBbkg_tuning.py --no-fakeD-tilt` gives the untilted fit (tag without `_fdtilt`) as a cross-check; full chain (5 with both forms, 5b, 7, toys, scans) to rerun | AGREED and IMPLEMENTED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | tilt-chain-1219 | tilt-nominal chain checked (analyst commit f4d3b9c: 5 both forms, 5b, 11, 7; toys running): mx tuning identical to tilt-run-1218, bins valid and usable with the same tilts; 5b validation passes (SR miss ≤ 1.04 %), SR prior unchanged (total 1.57-2.48 %); SR yields +0.2 to +0.8 %, every systematic block same size or smaller (p\*_D form −10 to −30 %); scans 28 of 29 pass, k_etapipi fails at its limit 0 (σ_hi 0.68); V3 31 of 40 | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
+| scan-limit-rule | V2 scans: a parameter at a limit in the tuning whose profile fails only the width criterion is reported (`v2_limit_reported`), not judged; a lower minimum, a non-monotone side or an invalid fit still fail it; tilt-chain scans re-judged here from the committed points: V2 profiles PASSED, k_etapipi reported | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
+| toy-jobs | 10b defaults: `--per-job 5` (about 1 h per job, 40 jobs for 200 toys; was 25, > 4 h) and `--queue s` (more jobs at once, higher priority, 150 min CPU limit; warning above 10 toys per job); the timing hint aims at 1 h; 11 stays on l | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2347,6 +2349,29 @@ workflow (4 checkers, each verified by an independent agent; one rounding slip c
   (sb μ). The nominal shape change bin by bin is not checkable here (npz not committed, sr-templates-run).
 **Open (to the user, 2026-12-19):** k_etapipi at its limit fails the V2 scan rule (no at-limit rule for the
 scans yet; proposed: report, not judge, as v1-limit-rule); toy speed: `--per-job` smaller (see the reply).
+
+### scan-limit-rule: the at-limit rule for the V2 scans (AGREED and IMPLEMENTED 2026-12-19)
+User 2026-12-19: "yes, add the at-limit rule to the scans!". **Rule.** A parameter AT a limit in the tuning (status
+`at_limit`) whose profile fails only the width criterion (Δ = 1 crossing outside 1 ± 0.2 of HESSE) is reported
+(`limit_reported` per parameter, `v2_limit_reported` in the verdict), not judged: at a bound HESSE is not the profile
+width and only one side is open (as v1-limit-rule for the toys). A lower minimum, a non-monotone side or an invalid
+fit still fail it; near a limit is not enough. Code: `bbbar_scans.evaluate` / `verdict` (`SCAN_LIMIT_RULE`), script
+11 prints the reported parameters, the PDF labels them "reported (at limit)". Test: `test_profile_scans` (reported
+when only too wide at a limit; a lower minimum at a limit and a too-wide profile near a limit still fail).
+**Re-judged here** from the committed `_points.csv` (the summary recomputed identically apart from the new column):
+tilt nominal (`..._nominal_fdtilt_mx`): V2 profiles PASSED, `v2_failed` [], k_etapipi reported (tuned at its lower
+limit 0, σ_hi 0.68); JSON (`remerged` note), summary and PDF rewritten. The untilted scans are unchanged (PASSED,
+nothing reported).
+
+### toy-jobs: shorter toy jobs on the s queue (AGREED and IMPLEMENTED 2026-12-19)
+User 2026-12-19: 25 toys per job took more than 4 hours (8 jobs); "set the per-job default to 5 toys per job" and use
+the s queue, which runs more jobs at once. KEKCC limits (analyst, `bqueues -l`): s priority 120, CPU limit 150 min,
+run limit 300 min, 800 jobs per user; l priority 100, CPU 1200 min, run 2400 min, 1200 jobs per user; both 4 GB.
+**Changed** in `10b_BBbkg_toys_b2luigi.py`: `--per-job` default 5 (5 × about 11 min ≈ 1 h; 200 toys = 40 jobs),
+`--queue` default s, a warning when `--per-job` > 10 on s (`S_QUEUE_MAX_PER_JOB`), the timing hint aims at 1 h
+(`TARGET_JOB_HOURS`, was 2). The samples-cache job (loading 808 s in probe-1214) fits s too. Script 11 keeps l: its
+jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are named by first-last toy, so a run
+already started keeps its own `--per-job`.
  The
 Asimov recovery tolerance was first 10⁻³ absolute and failed at 2·10⁻³ (minimizer tolerance on a correlated
 direction with norm_fakeD and theta_qq); changed to 5 % of the HESSE error.
