@@ -2407,6 +2407,9 @@ recorded limits lost the default-limit cut of the scan points: run_side cuts wit
 scan_side did. (4) `ScanMergeTask(per_job=0)` divided by zero: 0 now means one job per side.
 **Note for the running toys** (25 per job, started 2026-12-18 with the old code): their work folder has no
 recorded value, so if they must be resubmitted, pass `--per-job 25` to keep their job files.
+Tests 2026-12-19: `test_profile_scans` (split scan, HESSE start, plan arithmetic, remembered split) and
+test_bbbar_b2luigi.py 3 of 3 pass (the scan run: 4 jobs of one point, the second chunk within 2·10⁻³ of the unsplit
+scan).
  The
 Asimov recovery tolerance was first 10⁻³ absolute and failed at 2·10⁻³ (minimizer tolerance on a correlated
 direction with norm_fakeD and theta_qq); changed to 5 % of the HESSE error.
