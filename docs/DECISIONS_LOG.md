@@ -401,6 +401,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v1-limit-diff | v1-leftovers tightened again: the at-limit and the other toys' pull means must differ by ≥ 2 combined errors, ≥ 20 toys each (`LIMIT_DIFF_NSIGMA`); r_bg 5.7σ, still reported; norm_fakeD_WC-comb_mu 0.05σ (bias unrelated to nu_nonres, stays an accepted leftover); V1 of toys-1217 still PASSED | AGREED and IMPLEMENTED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | v3-run-1218 | checked the first V3 run (12) and the SR templates with the nu_nonres NP (7), analyst commit 393c97a: V3 31 of 40 pass; MissM2 and D_M all pass; fails: nROE 6 of 8 (known B3 mismatch), WC-comb sidebands in p_D_l (μ) and 2D (e, μ) as in V2; 7: only the nu_nonres NP rows added (≤ 0.06 % yield, ≤ 0.75 % shape per bin) | checked 2026-12-18 | analyst 2026-12-18 | 8 Tuning fit |
 | wcsb-start | nROE mismatch in V3 reported and kept open under I11 (no change to the tuning); the WC-comb sideband study (V2, V3 2D) started, first step a diagnosis from the committed outputs | AGREED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
+| wcsb-diag | WC-comb sideband misfit diagnosed from committed outputs: a shape residual (data/MC rising with p*_D, strongest at p*_ℓ 0.9-2.1 GeV), not normalization, noise or MC statistics; most likely cause: BB fake D (85-89 % of the sidebands) has no p*_D shape freedom; theta_qq_WC-comb_e (+4.05σ) likely absorbs it; options to the user | FOUND 2026-12-18 (options open) | analysis here 2026-12-18 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2175,6 +2176,56 @@ mismatch stays open under I11, no change to the tuning. WC-comb sidebands: V2 fa
 tuning, toy and V3 outputs (where the misfit sits, which components and parameters act on the sidebands, what is
 already known), with ranked hypotheses and the tests for each; results and options go to the user before any
 change.
+
+### wcsb-diag: diagnosis of the WC-comb sideband misfit (FOUND 2026-12-18, here; options open)
+Committed outputs only (tuning `_terms.csv` and JSON, toys, V3, B3 diagnostics tables); a workflow of three readers,
+a synthesis and a verifier (29 of 33 claims confirmed; the 4 corrections are applied below), plus checks of my own.
+Scratch scripts in the session scratchpad (`wcsb/`), not committed.
+1. **Not normalization, noise or MC statistics.** After the tuning data/MC is 1.000 (e) and 1.014 (μ) per term.
+   The fit deviance is rebuilt exactly from `_terms.csv` (per-bin variance from the pull column): 328.0 / 223
+   bins (toys 221.1 ± 21.7) and 286.3 / 192 (191.6 ± 18.5). 87 % (e) and 64 % (μ) of the excess sit in bins with
+   prediction ≥ 100; bins below 5 give about 2 %. Only 3 bins per term have |pull| > 3; the pulls are coherent
+   across neighbouring cells. The excess is in every 3D tuning since B4-run1 (e 320-350, μ 264-286), whatever
+   the p*_D form or the estimator; the CC sidebands stay at 213-254.
+2. **Shape.** Data/MC rises with p*_D: e 0.96, 0.90, 0.94, 1.01, 1.00, 1.04, 1.06, 1.04; μ 0.81, 0.90, 0.92,
+   1.00, 1.04, 1.11, 1.10, 1.13 (p*_D bins 0-0.2 … ≥ 1.7 GeV). It concentrates at p*_ℓ 0.9-2.1 GeV: there the
+   cells at p*_D 0.2-0.6 are low and those at ≥ 1.0 high (about 102 of the 107 excess units in e, 75 of 95 in
+   μ). The e and μ residual maps correlate (0.68); the CC sidebands show the same pattern at about half the size,
+   the WC window weakly, the CC window not. In-sample estimate: a smooth correction (1 + c0 + c1 p*_D + c2 p*_ℓ +
+   c3 p*_D p*_ℓ) per term brings Σ pull² to 231 / 223 (e) and 196 / 192 (μ); a p*_D tilt alone removes 58 (e)
+   and 82 (μ), slopes +12 % and +19 % per GeV; in the four windows the same terms remove 3-10.
+3. **What fills the sidebands.** MC (B3, before the model's c weights): BB fake D 85-89 %, qq fake D 7-11 %,
+   fakeTracks / fakeL about 2 %, true-D comb + hadB 1.2-1.4 %. BB fake D is weighted only on the lepton side
+   (`bbbar_model.cr_sides`); the p*_D correction (mx) acts on true D only. Its only own handle is one flat
+   `norm_fakeD` per region and channel, shared by window and sideband; it has no shape variance (only the qq
+   group has one). The low and high sidebands are one term (composition and the p*_D slope agree across the four
+   sub-ranges within noise; D_M 1D passes).
+4. **The slope is old and comes from fake D.** B3 (B3-inputs-run1 (7)): the sideband p*_D slope comes from BB events;
+   off-resonance is flat. Checked here from `_grid.csv` (comb_x_pD, sidebands, before the tuning): the slope is
+   present at every combinatorial_prob level (no cut, prob 0-0.2: WC e 0.94 → 1.08 over p*_D) and steeper at high
+   combinatorial_prob, which lgb_comb keeps (> 0.5: WC e 0.83-0.87 → 1.06-1.17; WC μ 0.79 → 1.09-1.24); CC alike.
+5. **theta_qq.** theta_qq_WC-comb_e = 4.05 ± 0.50 (scale 1.385), against an off-resonance ratio of 1.095 ± 0.054
+   (window, 5a) and 1.106 (sidebands at lgb_comb, 575 events). The qq share of the WC sideband rises with p*_D
+   (e 7 % → 41 %, μ 4 % → 31 %), so scaling qq is the only way the model can tilt the sideband in p*_D. Reading:
+   the pull is more likely the fit absorbing the fake-D tilt than a real continuum excess (inference;
+   theta_qq_CC-comb_e +3.83, theta_qq_WC-comb_mu +1.60, theta_qq_CC-comb_mu −0.47).
+6. **Why WC and not CC** (open): before the tuning the CC and WC sideband slopes are similar; after it only WC
+   fails. The low-p*_D, high-p*_ℓ WC sideband cells got worse in the tuning (mean z −1.77 → −3.01 in e) while the
+   windows' deficit of the same kind (mean z ≈ −19) was removed: the shared parameters are set by the windows.
+   norm_fakeD_WC correlates with r_SL (−0.68 / −0.64), a (−0.58 / −0.52), r_bg (−0.41 / −0.37) and pd_kt
+   (−0.38 / −0.33). Possible reason: the WC lepton side (about 75 % SL); untested. Also not ruled out: WC-comb is
+   read from the raw wc trees with the BDT and the BCS evaluated on the fly, CC-comb from precomputed trees (I9).
+7. **Relevance for the SR.** The V1 SR yield pulls pass and MissM2 1D passes in V3. But BB fake D is also 24-27 % of
+   the WC window, and the shared parameters that shape the SR comb + hadB templates (r_SL +2.70σ, a, r_bg, pd_kt)
+   correlate with the fake-D norms: part of their tuned values may compensate the missing fake-D shape. The shift
+   of the SR p_D_l shape must be measured (refit, then 5b / 7), not assumed zero.
+Corrections from the verifier: `--no-prior theta_qq_*` is refused by `check_options` (only `--fix` is available
+for a normsys); the committed B3 tables have no lepton-origin split for fake D (a rerun of 6 would be needed);
+PART_B_PLAN line 324 (B7 cut optimization) says nothing about Part A's fake-D template.
+Not yet used: run1 / run2 split of the slope, the `_cutflow.csv` (roeMbc cut changes the high-p*_D ratio by about
+8 %), the fakeD_x_nROE grid (WC sideband data/MC 0.55 at nROE ≥ 13.5: link to I11 possible).
+Options proposed to the user (2026-12-18): (A) a diagnostic refit with theta_qq e fixed at the MC scale (existing
+option), (B) a fake-D p*_D shape nuisance (new code), (C) more checks from committed tables first.
 
 ### nu-np, v1-limit-rule, v3-monitor: next steps after toys-1217 (2026-12-17, user)
 **Context.** toys-1217: V1 20 of 25. Only nu_nonres is at a limit (k_dds, k_etapipi, s_gap near one); the V1
