@@ -103,7 +103,8 @@ def evaluate(cr_samples, sr_samples, settings, tuned, W, source_model, priors=No
     pr = priors or settings['priors']
     tune = bio.build_cr_objective(cr_samples, e_all, pr, W, regions=settings['regions'],
                                   fit_model=settings['fit_model'], alpha=settings['alpha'],
-                                  no_prior=settings['no_prior'], start_over=settings.get('start_over'))
+                                  no_prior=settings['no_prior'], start_over=settings.get('start_over'),
+                                  fakeD_tilt=settings.get('fakeD_tilt', False))
     bio.move_to(tune, tuned)            # BB-lite sum w^2 at the start values, as a tuning at this cut (tuning-objective)
     names = set(bm.PARAMETERS) | {nm.name for nm in tune.norms}
     tune.fitted = [n for n in settings['fitted'] if n in names]

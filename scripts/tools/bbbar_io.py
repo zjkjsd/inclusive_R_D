@@ -324,12 +324,15 @@ def term_name(region, kind, ch, suffix=''):
 
 
 def build_cr_objective(samples, edges, priors, W, regions=CR_REGIONS, fit_model='kinematic-2d', alpha=1.0,
-                       fitted=None, no_prior=(), fake_tracks_width=FAKE_TRACKS_WIDTH, start_over=None):
+                       fitted=None, no_prior=(), fake_tracks_width=FAKE_TRACKS_WIDTH, start_over=None,
+                       fakeD_tilt=False):
     """The tuning objective of the channels in `samples` ({channel: {region: {component: DataFrame}}}, BASE_COL on
     every frame): per channel, region, D_M interval (and histogram of the fit model) one term; the BBbar model on
     every BB event (bbbar_model.cr_sides); per channel the free fakeD normalization of each region, the continuum
     prior of each region and the fakeTracks prior. Physics parameters are shared by all channels (M6.3).
-    fitted : the fitted parameters (default: every M2 parameter but nu_nonres, and every Norm)."""
+    fitted : the fitted parameters (default: every M2 parameter but nu_nonres, and every Norm).
+    fakeD_tilt : add the fake-D p*_D tilt (wcsb-tilt, user 2026-12-18): per region and channel a free coefficient
+    tilt_fakeD_<region>_<ch> (bbbar_fit 'coef' Norm) of a twin of every BB fake-D Part (bbbar_fit.tilt_part)."""
     terms, parts, fixed, fixed_w2, raw, norms = [], {}, {}, {}, {}, []
     for ch, by_region in samples.items():
         for region in regions:
@@ -357,11 +360,17 @@ def build_cr_objective(samples, edges, priors, W, regions=CR_REGIONS, fit_model=
                                                      f'{missing}: run bbbar_model.classify_samples with both sides')
                                 p = bf.make_part(t, sub, BASE_COL, comp, sides, g)
                                 parts[t.name].append(p)
+                                if fakeD_tilt and group == 'fakeD':
+                                    parts[t.name].append(bf.tilt_part(p))
                                 rr = np.bincount(p.bins, minlength=t.n_bins).astype(float)
                             raw[t.name] += rr
                     terms.append(t)
             pr = priors[(region, ch)]
-            norms.append(bf.Norm(f'norm_fakeD_{region}_{ch}', (bm.group_name('fakeD', region, ch),), 'free'))
+            gfd = bm.group_name('fakeD', region, ch)
+            norms.append(bf.Norm(f'norm_fakeD_{region}_{ch}', (gfd, gfd + bf.TILT_SUFFIX) if fakeD_tilt else (gfd,),
+                                 'free'))
+            if fakeD_tilt:
+                norms.append(bf.Norm(f'tilt_fakeD_{region}_{ch}', (gfd + bf.TILT_SUFFIX,), 'coef'))
             norms.append(bf.Norm(f'theta_qq_{region}_{ch}', (bm.group_name('qq', region, ch),), 'normsys',
                                  width=float(pr['n']), shape=float(pr.get('delta', 0.0) or 0.0)))
         norms.append(bf.Norm(f'theta_fakeTracks_{ch}', (bm.group_name('fakeTracks', None, ch),), 'normsys',
@@ -409,7 +418,8 @@ def tuning_settings(tuning):
                 fitted=physics + norms, pd_form=cfg.get('pd_form'), fixed=list(cfg.get('fixed') or []),
                 comb_cut=cfg.get('comb_cut'), tuned={k: float(v['value']) for k, v in par.items()},
                 start_over={'pd_A': float(cfg.get('pd_a_start') or 0.0)},
-                estimator=cfg.get('estimator') or 'deviance')   # tunings before 2026-12-16: the deviance (bb-bias)
+                estimator=cfg.get('estimator') or 'deviance',   # tunings before 2026-12-16: the deviance (bb-bias)
+                fakeD_tilt=bool(cfg.get('fakeD_tilt', False)))  # wcsb-tilt (2026-12-18); older tunings: none
 
 
 def check_comb_cut(settings, util):
@@ -497,7 +507,7 @@ def tuning_objective(samples, doc, W):
     obj = build_cr_objective({ch: samples[ch] for ch in ts['channels']}, edges, ts['priors'], W,
                              regions=ts['regions'], fit_model=ts['fit_model'], alpha=ts['alpha'],
                              no_prior=ts['no_prior'],
-                             start_over=ts['start_over'])
+                             start_over=ts['start_over'], fakeD_tilt=ts['fakeD_tilt'])
     move_to(obj, ts['tuned'])
     names = set(bm.PARAMETERS) | {nm.name for nm in obj.norms}
     fitted = tuning_free_parameters(doc)

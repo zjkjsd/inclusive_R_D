@@ -1314,6 +1314,8 @@ def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weigh
                     w[rows] = W.event_weight(sub, params, sides=sides)
                 if norms:
                     w[rows] *= _norm_scale(norm_spec, params, group, region, channel)
+                    if group == 'fakeD':                 # wcsb-tilt: per-candidate p*_D factor (1 without a tilt)
+                        w[rows] *= _tilt_factor(norm_spec, params, group, region, channel, df[rows])
         df[column] = w
     return samples
 
@@ -1341,6 +1343,9 @@ def pd_form_shift(samples, nominal, alternative, region, channel, model=None, co
     for k in PD_FORM_SAME_CONFIG:
         if cn.get(k) != ca.get(k):
             raise ValueError(f'pd_form_shift: the two tunings differ in config.{k} ({cn.get(k)} vs {ca.get(k)})')
+    if bool(cn.get('fakeD_tilt', False)) != bool(ca.get('fakeD_tilt', False)):   # wcsb-tilt (absent = off)
+        raise ValueError(f"pd_form_shift: the two tunings differ in config.fakeD_tilt ({cn.get('fakeD_tilt')} vs "
+                         f"{ca.get('fakeD_tilt')})")
     if nom.get('binning') != alt.get('binning'):
         raise ValueError('pd_form_shift: the two tunings have different binnings (not the same run)')
     if cn.get('pd_form') == ca.get('pd_form'):
@@ -1368,12 +1373,32 @@ def group_name(group, region, channel):
     return group
 
 
+# fake-D p*_D tilt (wcsb-tilt, user 2026-12-18; bbbar_fit builds it): factor 1 + t (clip(D_CMS_p, 0, TILT_X_MAX) -
+# TILT_P0) on the BB fake D of a region and channel, t = the 'coef' norm of the group <fakeD group> + TILT_SUFFIX
+TILT_COL, TILT_P0, TILT_X_MAX, TILT_BOUND, TILT_SUFFIX = 'D_CMS_p', 1.0, 2.6, 0.6, '|pDtilt'
+
+
+def tilt_x(df):
+    """x - TILT_P0 of the fake-D p*_D tilt per candidate (x = D_CMS_p clipped to [0, TILT_X_MAX])."""
+    return np.clip(np.asarray(df[TILT_COL], dtype=float), 0.0, TILT_X_MAX) - TILT_P0
+
+
+def _tilt_factor(spec, params, group, region, channel, df):
+    """Per-candidate fake-D p*_D tilt factor of a group from the tuning JSON's 'norms' (1 without a 'coef' norm)."""
+    tag = group_name(group, region, channel) + TILT_SUFFIX
+    f = np.ones(len(df))
+    for name, nm in spec.items():
+        if nm.get('kind') == 'coef' and tag in nm.get('groups', ()):
+            f = f + float(params.get(name, 0.0)) * tilt_x(df)
+    return f
+
+
 def _norm_scale(spec, params, group, region, channel):
     """Scale of a normalization group from the tuning JSON's 'norms' ({name: {groups, kind, width}})."""
     tag = group_name(group, region, channel)
     s = 1.0
     for name, nm in spec.items():
-        if tag in nm.get('groups', ()):
+        if tag in nm.get('groups', ()) and nm.get('kind') != 'coef':
             x = params.get(name, 1.0 if nm['kind'] == 'free' else 0.0)
             s *= x if nm['kind'] == 'free' else max(1.0 + nm['width'] * x, 1e-6)
     return s

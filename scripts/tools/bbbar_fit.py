@@ -39,6 +39,12 @@ DEFAULT_FITTED = tuple(n for n in bm.PARAMETERS
                        if n not in ('nu_nonres', 'pd_p0') + bm.PD_BIN_PARAMS + bm.PD_POWER_PARAMS + bm.PD_MX_PARAMS)
 MODEL_CACHE = 4                    # model-parameter points whose Part histograms are kept (Objective.part_hists)
 FD_STEP = 1e-3                     # finite-difference step of the parameter derivatives (absolute)
+# fake-D p*_D tilt (wcsb-tilt, user 2026-12-18): an optional linear p*_D factor 1 + t (x - TILT_P0) on the BB fake D
+# of each region and channel, x = D_CMS_p clipped to [0, TILT_X_MAX]; t is a free 'coef' Norm bounded to
+# +-TILT_BOUND (the factor stays >= 0.04 over the clipped range). Built as a twin Part of each fake-D Part with
+# base x (x - TILT_P0) in the group <fakeD group> + TILT_SUFFIX: nu = s (H0 + t H1), exact per event in any binning.
+TILT_COL, TILT_P0, TILT_X_MAX, TILT_BOUND, TILT_SUFFIX = (bm.TILT_COL, bm.TILT_P0, bm.TILT_X_MAX, bm.TILT_BOUND,
+                                                         bm.TILT_SUFFIX)
 # Part A's automatic binning (bdt_cut_optimization.auto_cr_bins): quantiles, rounding steps, bins per axis,
 # minimum events beyond each edge
 AUTO_QUANTILES, AUTO_STEPS, AUTO_NBINS, AUTO_MIN_TAIL = (0.001, 0.999), (0.5, 0.1), (20, 20), 5
@@ -88,18 +94,31 @@ class Part:
     sides: tuple = field(default=('D', 'ell'))
     group: str = 'model'
     _prep: object = field(default=None, repr=False, compare=False)
+    twin: object = field(default=None, repr=False, compare=False)   # tilt Part: shares the base Part's arrays
 
     def prepared(self, weights):
         """The model-weight arrays of the candidates (ModelWeights.prepare), built once (S1 speed-up, 2026-12-08)."""
+        if self.twin is not None:
+            return self.twin.prepared(weights)
         if self._prep is None or self._prep[0] is not weights:
             self._prep = (weights, weights.prepare(self.df, self.sides))
         return self._prep[1]
 
 
+tilt_x = bm.tilt_x
+
+
+def tilt_part(part):
+    """The tilt twin of a fake-D Part: same candidates, base x (x - TILT_P0), group + TILT_SUFFIX (wcsb-tilt)."""
+    return Part(part.component, part.df, part.base * tilt_x(part.df), part.bins, part.sides,
+                part.group + TILT_SUFFIX, twin=part)
+
+
 @dataclass
 class Norm:
-    """A normalization parameter of the groups it names: 'free' (value = scale, start 1, no prior) or 'normsys'
-    (value theta, start 0, prior theta^2, scale 1 + width theta: linear, so 1 sigma is exactly the width);
+    """A normalization parameter of the groups it names: 'free' (value = scale, start 1, no prior), 'normsys'
+    (value theta, start 0, prior theta^2, scale 1 + width theta: linear, so 1 sigma is exactly the width) or 'coef'
+    (value t, start 0, no prior, scale t: the coefficient of a tilt group, wcsb-tilt 2026-12-18);
     shape = relative per-bin shape uncertainty delta of these groups (added to the bin variance)."""
     name: str
     groups: tuple
@@ -112,7 +131,9 @@ class Norm:
         return 1.0 if self.kind == 'free' else 0.0
 
     def scale(self, x):
-        return x if self.kind == 'free' else max(1.0 + self.width * x, 1e-6)
+        if self.kind in ('free', 'coef'):
+            return x
+        return max(1.0 + self.width * x, 1e-6)
 
 
 def auto_edges(frames, variables, quantiles=AUTO_QUANTILES, steps=AUTO_STEPS, n=AUTO_NBINS, min_tail=AUTO_MIN_TAIL):
@@ -304,8 +325,14 @@ class Objective:
         else:
             self._cache[key] = self._cache.pop(key)          # most recently used last
         if t.name not in hit:
-            hit[t.name] = [np.bincount(part.bins, weights=part.base * self.event_weights(part, p), minlength=t.n_bins)
-                           for part in self.parts.get(t.name, ())]
+            ew = {}                                   # a tilt twin reuses its base Part's event weights (wcsb-tilt)
+            out = []
+            for part in self.parts.get(t.name, ()):
+                key = id(part.twin if part.twin is not None else part)
+                if key not in ew:
+                    ew[key] = self.event_weights(part, p)
+                out.append(np.bincount(part.bins, weights=part.base * ew[key], minlength=t.n_bins))
+            hit[t.name] = out
         return hit[t.name]
 
     def nu_group(self, t, p, groups):
@@ -337,6 +364,8 @@ class Objective:
         (the model weights are frozen at the start values; the group's normalization scales it, see sumw2)."""
         s = {g: np.asarray(f, dtype=float).copy() for g, f in self.fixed_w2[t.name].items()}
         for part in self.parts.get(t.name, ()):
+            if part.twin is not None:                 # a tilt twin: MC statistics from its base Part only (wcsb-tilt)
+                continue
             w = part.base * self.event_weights(part, self.theta0)
             s.setdefault(part.group, np.zeros(t.n_bins))
             np.add.at(s[part.group], part.bins, w * w)
@@ -786,6 +815,8 @@ def default_limits(obj):
     for nm in obj.norms:
         if nm.kind == 'free' and nm.name in obj.fitted:
             lim[nm.name] = (LIMIT_MARGIN, None)
+        if nm.kind == 'coef' and nm.name in obj.fitted:
+            lim[nm.name] = (-TILT_BOUND, TILT_BOUND)
     return lim
 
 

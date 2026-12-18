@@ -1037,8 +1037,12 @@ def _shift_parts(parts, model, z):
     """Copies of Parts with every c moved by the source vector z (the truth of the M5 question)."""
     import bbbar_fit as bf
     dc = model.A @ z
-    out = []
+    out, new = [], {}
     for p in parts:
+        if p.twin is not None and id(p.twin) in new:   # a tilt twin follows its shifted base Part (wcsb-tilt)
+            nb = new[id(p.twin)]
+            out.append(bf.Part(p.component, nb.df, p.base, p.bins, p.sides, p.group, twin=nb))
+            continue
         df = p.df.copy()
         for s_ in p.sides:
             r = df[f'{s_}_m_row'].to_numpy()
@@ -1047,6 +1051,7 @@ def _shift_parts(parts, model, z):
             c[ok] = c[ok] + dc[r[ok]]
             df[f'{s_}_m_c'] = c
         out.append(bf.Part(p.component, df, p.base, p.bins, p.sides, p.group))
+        new[id(p)] = out[-1]
     return out
 
 

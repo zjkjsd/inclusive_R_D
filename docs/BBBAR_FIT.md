@@ -256,11 +256,17 @@ Which B decays the model weights per component: `BBBAR_MODEL.md`, section 1.3.
 | signal and normalization modes (Dτν, D(\*)ℓν, D\*\*ℓν, gap) | none | – |
 | fakeL | none; a misID systematic from the Belle II PID fake-rate uncertainty is a to-do | – |
 | fakeD from BB̄ | **free**, one per region and channel, start 1, > 10⁻³; fixed by the sideband terms | `norm_fakeD_<region>_<ch>` |
+| fakeD p\*_D tilt (opt-in `--fakeD-tilt`, wcsb-tilt 2026-12-18) | **free** 'coef', one per region and channel, start 0, ±0.6, no prior; factor 1 + t·(clip(p\*_D, 0, 2.6) − 1.0 GeV) on BB fake D | `tilt_fakeD_<region>_<ch>` |
 | every qq̄ event (continuum, qq̄ fake D, qq̄ fakeTracks) | normsys, width n and shape δ from off-resonance (5a) | `theta_qq_<region>_<ch>` |
 | fakeTracks from BB̄ | normsys, width 20 % (`FAKE_TRACKS_WIDTH`, user 2026-12-03) | `theta_fakeTracks_<ch>` |
 
 - Joint e + μ, two regions: 4 fakeD + 4 qq̄ + 2 fakeTracks = 10 normalizations; with the 13 model parameters 23
   fitted.
+- With `--fakeD-tilt` 4 more free parameters (29 fitted, 12 free; section 2.8); in the fit a twin Part with weight base·x (group
+  `<fakeD group>|pDtilt`), so ν = norm·(H₀ + t·H₁) exactly; the twin is not in the MC-statistics variance. The
+  JSON records `config.fakeD_tilt` and `fakeD_tilt_form`; `tuned_weights` applies it in the control regions (in the SR fake D is not
+  weighted by the tuning); 5b records it in its NP JSON, and `pd_form_shift` and script 7 refuse to pair tilted
+  and untilted inputs.
 - A Norm may carry a **shape term** δ: a relative per-bin variance (δ ν_group)² added to the bin variance (as in
   Part A's control regions); used for qq̄.
 - Replaced: the design-time contamination priors (5 % Dℓν/D\*ℓν, 15 % Dτν/D\*τν, 30 % D\*\*τν, 50 % D\*\*ℓν +

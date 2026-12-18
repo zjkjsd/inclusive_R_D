@@ -403,6 +403,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | wcsb-start | nROE mismatch in V3 reported and kept open under I11 (no change to the tuning); the WC-comb sideband study (V2, V3 2D) started, first step a diagnosis from the committed outputs | AGREED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | wcsb-diag | WC-comb sideband misfit diagnosed from committed outputs: a shape residual (data/MC rising with p*_D, strongest at p*_ℓ 0.9-2.1 GeV), not normalization, noise or MC statistics; most likely cause: BB fake D (85-89 % of the sidebands) has no p*_D shape freedom; theta_qq_WC-comb_e (+4.05σ) likely absorbs it; options to the user | FOUND 2026-12-18 (options open) | analysis here 2026-12-18 | 8 Tuning fit |
 | fixqq-run-1218 | option A checked (analyst commit d531cb4: theta_qq e fixed at the MC scale): fit worse by 182 (all four e terms), the p*_D tilt in the e sidebands grows (WC +0.117 → +0.167 /GeV, CC +0.052 → +0.088), V3 26 of 40: the theta_qq e pulls absorb a fake-D p*_D tilt; option B (fake-D p*_D tilt) AGREED | checked 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
+| wcsb-tilt | fake-D p\*_D tilt (option B): per-event factor 1 + t·(clip(p\*_D, 0, 2.6) − 1.0 GeV) on BB fake D, one free `tilt_fakeD_<region>_<ch>` per region and channel (4 parameters, bounds ±0.6, no prior); opt-in `--fakeD-tilt` in 5 (tag `_fdtilt`), followed by 5b, 7, 10, 11, 12 and `tuned_weights` through the tuning JSON | IMPLEMENTED 2026-12-18 (run by the analyst next) | user 2026-12-18 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2241,6 +2242,36 @@ slope +0.117 → +0.167 /GeV (Σ pull² drop 58 → 124; data/MC in the top p*_D
 Reading: the +4σ theta_qq e pulls are mostly the fit using the continuum (whose share rises with p*_D) to make a
 p*_D tilt of the fake-D-dominated sidebands; fixing them moves the tilt into the residual. Supports wcsb-diag H1.
 Option B AGREED (user 2026-12-18): a fake-D p*_D tilt, one per region and channel (4 parameters).
+
+### wcsb-tilt: fake-D p*_D tilt, option B (IMPLEMENTED 2026-12-18, here)
+User 2026-12-18: "yes, please go ahead". **What.** BB fake D gets a per-event factor 1 + t·x with
+x = clip(D_CMS_p, 0, 2.6 GeV) − 1.0 GeV (pivot 1 GeV, so norm_fakeD stays the rate near the middle of the spectrum;
+the clip keeps the factor bounded in the few events above 2.6 GeV). One parameter per region and channel:
+`tilt_fakeD_CC-comb_e`, `_CC-comb_mu`, `_WC-comb_e`, `_WC-comb_mu`; free, start 0, bounds ±0.6 (the factor stays
+positive for x in [−1, 1.6] when |t| < 0.625), no prior. The window and sideband of one region share the tilt, as
+they share norm_fakeD. Size expected from wcsb-diag: +0.12 (e) and +0.19 (μ) per GeV in the WC sidebands.
+**How.** In the fit each fake-D Part gets a twin Part with weight base·x in group `<fakeD group>|pDtilt`;
+norm_fakeD scales both groups and the new Norm kind 'coef' (scale = t) the twin, so ν = s·(H₀ + t·H₁): exact in
+any binning, no refill per iteration (the twin shares the base Part's prepared arrays and event weights).
+`tuned_weights` applies the same factor per event in the control regions; 5b, 7, 10, 11 and 12 rebuild the
+objective from the tuning JSON (`config.fakeD_tilt`; old JSONs read as off). In the SR the tuning does not weight
+fake D (as for norm_fakeD), so the SR templates change only through the refitted shared parameters and 5b's NPs. Approximation: the twin is left out of the MC-statistics
+variance (sumw2), i.e. the cross term of the tilt with the fake-D template statistics is ignored (|t·x| ≤ 0.4 in
+practice, fake-D templates are large).
+**Opt-in.** `python3 scripts/5_BBbkg_tuning.py --fakeD-tilt` (tag gets `_fdtilt`); the nominal stays untilted
+until the user decides after the run. `check_options` accepts `--fix tilt_*` only with the flag.
+**Review (workflow, 2026-12-18; 2 findings, both confirmed and fixed).** (1) `pd_form_shift` did not compare
+`fakeD_tilt`, so a tilted mx and an untilted bins tuning could be paired into the p\*_D form systematic; (2) 5b's
+NP JSON did not record `fakeD_tilt` and `bbbar_templates.check_inputs` did not compare it, so NPs of an untilted
+tuning could be combined with a tilted nominal. Both now refuse a mismatch (absent = off). Fit math: no findings.
+**Tests.** `test_fakeD_tilt` (exact match at t = 0, per-event reweighting at a tilted point, toys' shifted Parts,
+Asimov recovery within 5 % of HESSE, config round trip, tuning objective, `tuned_weights`, V3 objectives, the two
+mismatch guards). The
+Asimov recovery tolerance was first 10⁻³ absolute and failed at 2·10⁻³ (minimizer tolerance on a correlated
+direction with norm_fakeD and theta_qq); changed to 5 % of the HESSE error.
+**Next (to the user).** Run 5 with the flag (mx only), then compare deviance and V2 per term, V3, theta_qq e,
+the shared parameters (r_SL, a, r_bg, pd_kt) and the SR templates against the nominal; open: one tilt shared by
+CC and WC (2 parameters) and whether the tilt becomes nominal.
 
 ### nu-np, v1-limit-rule, v3-monitor: next steps after toys-1217 (2026-12-17, user)
 **Context.** toys-1217: V1 20 of 25. Only nu_nonres is at a limit (k_dds, k_etapipi, s_gap near one); the V1

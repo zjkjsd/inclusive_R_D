@@ -128,7 +128,8 @@ def build_v3_objectives(samples, doc, W, priors=None, open_samples=None, models=
     for m in models:
         e = bio.all_edges(sub, opens, regions=ts['regions'], fit_model=m)
         obj = bio.build_cr_objective(sub, e, pr, W, regions=ts['regions'], fit_model=m, alpha=ts['alpha'],
-                                     no_prior=ts['no_prior'], start_over=ts['start_over'])
+                                     no_prior=ts['no_prior'], start_over=ts['start_over'],
+                                     fakeD_tilt=ts['fakeD_tilt'])
         known = set(bm.PARAMETERS) | {nm.name for nm in obj.norms}
         unknown = [n for n in names + list(ts['tuned']) if n not in known]
         if unknown:

@@ -90,13 +90,16 @@ def _doc(x):
 
 def check_inputs(nominal, alternative, np_doc):
     """The three inputs belong together: the NP JSON was made from the nominal tuning (same fit model, p*_D form and
-    file name), the nominal is form mx and the alternative another form of the same run (pd_form_shift checks the
+    fake-D tilt), the nominal is form mx and the alternative another form of the same run (pd_form_shift checks the
     rest)."""
     cn = nominal['config']
     meta = np_doc['meta']['config']
     if meta.get('fit_model') != cn.get('fit_model') or meta.get('pd_form') != cn.get('pd_form'):
         raise ValueError(f"the NP JSON was made with fit model {meta.get('fit_model')}, form {meta.get('pd_form')}; "
                          f"the nominal tuning has {cn.get('fit_model')}, {cn.get('pd_form')} (rerun 5b --tuning)")
+    if bool(meta.get('fakeD_tilt', False)) != bool(cn.get('fakeD_tilt', False)):   # wcsb-tilt (absent = off)
+        raise ValueError(f"the NP JSON was made with fakeD_tilt {bool(meta.get('fakeD_tilt', False))}, the nominal "
+                         f"tuning has {bool(cn.get('fakeD_tilt', False))} (rerun 5b --tuning)")
     if cn.get('pd_form') != 'mx':
         raise ValueError(f"the nominal tuning has p*_D form {cn.get('pd_form')}, not mx (B4-mx-nominal)")
     if alternative['config'].get('pd_form') == cn.get('pd_form'):

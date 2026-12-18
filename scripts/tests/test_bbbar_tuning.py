@@ -789,6 +789,7 @@ def test_sr_templates():
     s7 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(s7)
     import bbbar_templates as btp
+    import pytest
     import bbbar_toys as bt
     mt = tf.ctx()['mt']
     old_min, bio.SR_MIN_MC = bio.SR_MIN_MC, 2
@@ -1644,3 +1645,119 @@ def test_v3_monitor():
     assert abs(C2[i, i] - 0.81) < 1e-12 and 'nu_nonres' in src
     j = names.index('N1')
     assert abs(C2[i, j] - C[i, j] * 0.9 / doc['parameters']['nu_nonres']['error']) < 1e-12
+
+
+def test_fakeD_tilt():
+    """wcsb-tilt (user 2026-12-18): the fake-D p*_D tilt. With fakeD_tilt the objective gets one 'coef' Norm
+    tilt_fakeD_<region>_<ch> per region and channel (start 0, bounded +-TILT_BOUND, no prior) and a twin of every BB
+    fake-D Part; at t = 0 it reproduces the objective without the tilt exactly (prediction, MC statistics, mask);
+    at t != 0 the prediction equals the fake-D candidates reweighted by 1 + t (clip(p*_D) - 1) one by one; a fit to
+    Asimov data with a true tilt finds it; c-shifted Parts keep the twins; the tuning script writes the tilt
+    (config, norms, tag) and the tuning's objective (tuning_settings / tuning_objective), bbbar_model.tuned_weights
+    and the V3 objectives follow it."""
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    W = tf.ctx()['W']
+    e = bio.all_edges(s, regions=bio.CR_REGIONS)
+    o0 = bio.build_cr_objective(s, e, PRIORS, W)
+    o1 = bio.build_cr_objective(s, e, PRIORS, W, fakeD_tilt=True)
+    tilts = [nm for nm in o1.norms if nm.kind == 'coef']
+    assert sorted(nm.name for nm in tilts) == sorted(f'tilt_fakeD_{r}_{c}' for r in bio.CR_REGIONS for c in ('e', 'mu'))
+    assert all(nm.name in o1.fitted and o1.theta0[nm.name] == 0.0 for nm in tilts)
+    lim = bf.default_limits(o1)
+    assert all(lim[nm.name] == (-bf.TILT_BOUND, bf.TILT_BOUND) for nm in tilts)
+    assert o1.prior(dict(o1.theta0, **{nm.name: 0.5 for nm in tilts})) == o1.prior(o1.theta0)   # no prior
+    n0, n1 = o0.nu(), o1.nu()
+    for t in o0.terms:
+        assert np.array_equal(n0[t.name], n1[t.name]), t.name
+        assert np.array_equal(o0.sumw2(t), o1.sumw2(t)) and np.array_equal(o0.mask[t.name], o1.mask[t.name])
+    # at a tilted point: the candidates reweighted one by one (independent of the twin construction)
+    p = dict(o1.theta0, **{'tilt_fakeD_WC-comb_e': 0.3, 'tilt_fakeD_CC-comb_mu': -0.25,
+                           'norm_fakeD_WC-comb_e': 1.1, 'r_SL': 1.05})
+    p0 = {k: v for k, v in p.items() if not k.startswith('tilt_')}
+    nu1 = o1.nu(p)
+    changed = 0
+    for t in o0.terms:
+        ref = np.zeros(t.n_bins)
+        for g, f in o0.fixed[t.name].items():
+            ref += o0.group_scale(g, p0) * f
+        for part in o0.parts[t.name]:
+            w = part.base * o0.event_weights(part, p0) * o0.group_scale(part.group, p0)
+            tn = 'tilt_' + part.group if part.group.startswith('fakeD_') else None
+            if tn in p:
+                w = w * (1.0 + p[tn] * (np.clip(part.df['D_CMS_p'].to_numpy(float), 0, bf.TILT_X_MAX) - bf.TILT_P0))
+            np.add.at(ref, part.bins, w)
+        assert np.allclose(nu1[t.name], ref, rtol=1e-12, atol=1e-10), t.name
+        changed += not np.allclose(nu1[t.name], n0[t.name])
+    assert changed >= 4                                # the WC-comb e and CC-comb mu terms
+    # c-shifted Parts (5b truth): the twins follow their base Part
+    import bbbar_toys as bt
+    class _M:                                          # noqa: N801  (a source model with no shift)
+        A = np.zeros((len(tf.ctx()['mt'].table), 1))
+    sh = bt._shift_parts(o1.parts[o1.terms[0].name], _M(), np.zeros(1))
+    assert [q.twin is not None for q in sh] == [q.twin is not None for q in o1.parts[o1.terms[0].name]]
+    assert all(q.twin is None or q.twin in sh for q in sh)
+    # a fit (tilt and normalizations only) to Asimov data with a true tilt finds it
+    o1.fitted = [nm.name for nm in o1.norms]
+    truth = dict(o1.theta0, **{'tilt_fakeD_WC-comb_e': 0.25, 'tilt_fakeD_WC-comb_mu': -0.15})
+    r = bf.minuit_fit(o1, o1.nu(truth))
+    assert r['valid'], r
+    for n, v in (('tilt_fakeD_WC-comb_e', 0.25), ('tilt_fakeD_WC-comb_mu', -0.15)):
+        # within 5 % of its HESSE error (Asimov: the minimum is the truth up to the minimizer's tolerance)
+        assert abs(r['values'][n] - v) < 0.05 * r['errors'][n], (n, r['values'][n], r['errors'][n])
+    # the tuning script: config, norms, tag-free run; the tuning's objective and the helpers follow
+    data = _data(s)
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            tun.check_options(['e'], bio.CR_REGIONS, ['tilt_fakeD_WC-comb_e'], ())
+            raise AssertionError('--fix tilt_* without --fakeD-tilt must be refused')
+        except SystemExit:
+            pass
+        tun.check_options(['e'], bio.CR_REGIONS, ['tilt_fakeD_WC-comb_e'], (), fakeD_tilt=True)
+        tun.run(s, data, PRIORS, 'tilt', out_dir=d, plot_dir=d, model_table=tf.ctx()['mt'], plots=False,
+                v3=False, fakeD_tilt=True)
+        doc = json.load(open(os.path.join(d, 'bbbar_tuning_tilt.json')))
+    assert doc['config']['fakeD_tilt'] is True and 'clip(D_CMS_p' in doc['config']['fakeD_tilt_form']
+    assert doc['norms']['tilt_fakeD_WC-comb_e'] == dict(groups=['fakeD_WC-comb_e|pDtilt'], kind='coef', width=0.0,
+                                                        shape=0.0)
+    assert 'fakeD_WC-comb_e|pDtilt' in doc['norms']['norm_fakeD_WC-comb_e']['groups']
+    v = doc['parameters']['tilt_fakeD_WC-comb_e']
+    assert v['prior_sigma'] is None and v['error'] > 0 and abs(v['value']) < bf.TILT_BOUND
+    ts = bio.tuning_settings(doc)
+    assert ts['fakeD_tilt'] is True and 'tilt_fakeD_WC-comb_e' in ts['fitted']
+    assert bio.tuning_settings(dict(doc, config={k: x for k, x in doc['config'].items() if k != 'fakeD_tilt'}))[
+        'fakeD_tilt'] is False                        # tunings before wcsb-tilt
+    ot = bio.tuning_objective(s, doc, W)
+    assert 'tilt_fakeD_WC-comb_e' in ot.fitted
+    dev = ot.deviance_terms(ot.theta0, bio.data_histograms(ot, data))
+    for tn, x in dev.items():
+        assert abs(x - doc['terms'][tn]['deviance_after']) < 1e-6 * max(1.0, x), (tn, x, doc['terms'][tn])
+    # tuned_weights (the notebooks' helper) reproduces the tuned prediction with the tilt
+    nu = ot.nu(ot.theta0)
+    for ch in ('e', 'mu'):
+        for region in bio.CR_REGIONS:
+            smp = {k: x.copy() for k, x in s[ch][region].items()}
+            bm.tuned_weights(smp, doc, region, ch, model=tf.ctx()['mt'])
+            for kind, cut in bio.D_INTERVALS:
+                t = next(x for x in ot.terms if x.name == bio.term_name(region, kind, ch))
+                h = np.zeros(t.n_bins)
+                for df in smp.values():
+                    sub = df.query(cut)
+                    b = t.bin_index(sub)
+                    np.add.at(h, b[b >= 0], (sub[bio.BASE_COL] * sub['BB_weight']).to_numpy()[b >= 0])
+                assert np.allclose(h, nu[t.name], rtol=1e-9, atol=1e-9), (t.name, np.abs(h - nu[t.name]).max())
+    # the V3 monitor objectives (other variables) carry the tilt as well
+    import bbbar_v3 as bv3
+    objs = bv3.build_v3_objectives(s, doc, W, priors=PRIORS)
+    assert all(any(nm.kind == 'coef' for nm in o.norms) for o in objs.values())
+    # review 2026-12-18: tilted and untilted tunings or NP files cannot be paired (pd_form_shift, check_inputs)
+    import bbbar_templates as btp
+    import pytest
+    alt = dict(doc, config=dict(doc['config'], pd_form='bins', fakeD_tilt=False))
+    with pytest.raises(ValueError, match='fakeD_tilt'):
+        bm.pd_form_shift({}, doc, alt, 'CC-comb', 'e')
+    nomx = dict(doc, config=dict(doc['config'], pd_form='mx'))
+    npd = dict(meta=dict(config=dict(fit_model=doc['config']['fit_model'], pd_form='mx')), setups=['e+mu'])
+    with pytest.raises(ValueError, match='fakeD_tilt'):
+        btp.check_inputs(nomx, alt, npd)                # NP file from an untilted tuning (key absent = off)
+    btp.check_inputs(nomx, alt, dict(npd, meta=dict(config=dict(npd['meta']['config'], fakeD_tilt=True))))

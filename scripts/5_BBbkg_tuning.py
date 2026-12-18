@@ -314,11 +314,12 @@ def plot_terms(obj, data, p_before, p_after, path, title='', status=None):
             plt.close(fig)
 
 
-def check_options(channels, regions, fix, no_prior):
+def check_options(channels, regions, fix, no_prior, fakeD_tilt=False):
     """--fix: an M2 parameter or a Norm of any of the channels; --no-prior: an M2 parameter with a prior (the
     normsys priors are the continuum and fakeTracks measurements and stay)."""
     norms = {f'{k}_{r}_{c}' for r in regions for c in channels for k in ('norm_fakeD', 'theta_qq')} | \
-            {f'theta_fakeTracks_{c}' for c in channels}
+            {f'theta_fakeTracks_{c}' for c in channels} | \
+            ({f'tilt_fakeD_{r}_{c}' for r in regions for c in channels} if fakeD_tilt else set())
     bad = set(fix) - set(bm.PARAMETERS) - norms
     if bad:
         raise SystemExit(f'--fix: unknown parameters {sorted(bad)}')
@@ -377,7 +378,7 @@ def pd_fixed(fix, free_pd_p0=False, pd_form=None):
 
 
 def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0=False, pd_a_start=None,
-          pd_form=None):
+          pd_form=None, fakeD_tilt=False):
     """The objective of one fit (options checked by check_options over all channels; names in `fix` that belong to
     another fit's channels are ignored); the p*_D parameters fixed by pd_fixed (form 'exp': pd_p0 fixed unless
     free_pd_p0, since it is not identifiable at pd_A = 0; form 'bins': the free bins); pd_A starts at
@@ -389,7 +390,7 @@ def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, f
     if free_pd_p0 and a0 == 0.0:
         raise SystemExit('--free-pd-p0 needs a non-zero pd_A start (at pd_A = 0 the fit cannot determine pd_p0)')
     obj = bio.build_cr_objective(samples, edges, priors, W, regions=regions, fit_model=fit_model, alpha=alpha,
-                                 no_prior=no_prior, start_over={'pd_A': a0})
+                                 no_prior=no_prior, start_over={'pd_A': a0}, fakeD_tilt=fakeD_tilt)
     names = list(bm.PARAMETERS) + [nm.name for nm in obj.norms]          # every M2 parameter, nu_nonres included
     obj.fitted = [n for n in names if n not in set(fix)]              # (pd_p0 is in fix unless --free-pd-p0)
     return obj
@@ -398,13 +399,14 @@ def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, f
 def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.CR_REGIONS, fit_model='kinematic-2d',
         alpha=1.0, separate_channels=False, fix=(), no_prior=(), minos=False, toys=0, model_table=None,
         out_dir=OUT_DIR, plot_dir=PLOT_DIR, extra_config=None, plots=True, free_pd_p0=False, pd_a_start=None,
-        pd_form=None, estimator='quasi', v3=True):
+        pd_form=None, estimator='quasi', v3=True, fakeD_tilt=False):
     """Everything after the loading: samples / data {channel: {region: ...}}; writes the outputs, returns the
     result dicts per fit. pd_form: one p*_D form or a list of them (B4-pD-shapes, 2026-12-09): the forms are fitted
     one after the other on the same samples and binning, each with its outputs under <tag>_<form>, plus a comparison
     table <tag>_shapes.csv and the overlay plot <tag>_shapes.pdf; a form whose fit fails is recorded and skipped.
     v3: run the V3 monitor after every fit (v3-monitor, user 2026-12-17; its result is in doc['v3'], not in the
-    tuning JSON)."""
+    tuning JSON). fakeD_tilt: the fake-D p*_D tilt per region and channel (wcsb-tilt, user 2026-12-18; config
+    'fakeD_tilt')."""
     forms = [pd_form] if pd_form is None or isinstance(pd_form, str) else list(pd_form)
     forms = list(dict.fromkeys(pd_form_name(f, free_pd_p0) for f in forms))
     multi = len(forms) > 1
@@ -414,7 +416,7 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
     regions = tuple(regions)
     e_all = edges or bio.all_edges(samples, open_samples, regions=regions, fit_model=fit_model)
     groups = [[ch] for ch in samples] if separate_channels else [list(samples)]
-    check_options(list(samples), regions, fix, no_prior)
+    check_options(list(samples), regions, fix, no_prior, fakeD_tilt)
     results = []
     os.makedirs(out_dir, exist_ok=True)
     for chs in groups:
@@ -426,7 +428,7 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
             try:
                 doc = _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regions, fit_model,
                                 alpha, fix, no_prior, minos, toys, W, out_dir, plot_dir, extra_config, plots,
-                                pd_a_start, form, estimator=estimator, v3=v3)
+                                pd_a_start, form, estimator=estimator, v3=v3, fakeD_tilt=fakeD_tilt)
             except Exception as err:                 # noqa: BLE001  (one failing form must not stop the others)
                 if not multi:
                     raise
@@ -477,12 +479,14 @@ def write_pd_syst(tag, out_dir, nominal=PD_SYST_NOMINAL, alt=PD_SYST_ALT):
 
 
 def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regions, fit_model, alpha, fix, no_prior,
-              minos, toys, W, out_dir, plot_dir, extra_config, plots, pd_a_start, form, estimator='quasi', v3=True):
+              minos, toys, W, out_dir, plot_dir, extra_config, plots, pd_a_start, form, estimator='quasi', v3=True,
+              fakeD_tilt=False):
     """One tuning of the channels chs with the p*_D form `form`: fit, outputs, plots; returns the result dict."""
     free_pd_p0 = form == 'exp-free'
     fix = pd_fixed(fix, free_pd_p0, form)
     sub = {ch: samples[ch] for ch in chs}
-    obj = build(sub, e_all, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0, pd_a_start, form)
+    obj = build(sub, e_all, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0, pd_a_start, form,
+                fakeD_tilt=fakeD_tilt)
     obj.estimator = estimator                        # bb-bias (user 2026-12-16): 'quasi' unless asked otherwise
     dat = bio.data_histograms(obj, data)
     print(f'[{label}] p*_D form {form}: fitted p*_D parameters {[n for n in obj.fitted if n in PD_ALL]}')
@@ -492,6 +496,10 @@ def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regi
                   covariance_valid=(fit_model != 'kinematic-2d-plus-roe') and bool(res['status']['usable']),
                   fixed=list(fix), no_prior=list(no_prior),
                   pd_a_start=obj.theta0['pd_A'], free_pd_p0=bool(free_pd_p0),
+                  fakeD_tilt=bool(fakeD_tilt),
+                  fakeD_tilt_form=(f'1 + t (clip({bf.TILT_COL}, 0, {bf.TILT_X_MAX}) - {bf.TILT_P0}) on BB fake D, '
+                                   f't = tilt_fakeD_<region>_<ch> in [-{bf.TILT_BOUND}, {bf.TILT_BOUND}]')
+                  if fakeD_tilt else None,
                   pd_form=form, pd_bin_edges=[float(x) for x in bm.PD_BIN_EDGES[:-1]] + ['inf'],
                   d_window=bio.D_WINDOW, d_sidebands=bio.D_SIDEBANDS, mc_scale=bio.MC_SCALE,
                   mc_statistics='Barlow-Beeston-lite', fake_tracks_width=bio.FAKE_TRACKS_WIDTH,
@@ -736,6 +744,9 @@ def main(argv=None):
     ap.add_argument('--continuum-placeholder', type=float, default=None)
     ap.add_argument('--no-data-binning', action='store_true', help='automatic binning from MC only')
     ap.add_argument('--no-plots', action='store_true')
+    ap.add_argument('--fakeD-tilt', action='store_true',
+                    help='fit a linear p*_D tilt of the BB fake D per region and channel (wcsb-tilt, user 2026-12-18); '
+                         'the tag gets _fdtilt')
     ap.add_argument('--no-v3', action='store_true', help='skip the V3 monitor after the fit (v3-monitor; standalone: '
                                                           'scripts/12_BBbkg_v3_projections.py)')
     ap.add_argument('--tag', default=None, help='default: the settings tag when fit model, regions, channels and '
@@ -758,6 +769,8 @@ def main(argv=None):
     reg = '+'.join(r.split('-')[0] for r in args.regions)
     tag = args.tag or (st['tag'] if from_settings and not args.separate_channels else
                        f'{args.fit_model}_{reg}_{"+".join(args.runs)}{"_sep" if args.separate_channels else ""}')
+    if args.fakeD_tilt:
+        tag += '_fdtilt'
     args.regions = tuple(args.regions)
     args.with_sr = False
     args.slim_columns = True                        # only the columns the tuning reads (memory; S1, 2026-12-08)
@@ -771,7 +784,7 @@ def main(argv=None):
         extra_config=dict(runs=args.runs, comb_cut=bio.normalize_cut(bio.comb_cut(util)),
                           settings=os.path.relpath(bio.SETTINGS_JSON, bio.ROOT)),
         plots=not args.no_plots, free_pd_p0=args.free_pd_p0, pd_a_start=args.pd_a_start,
-        pd_form=args.pd_form, estimator=args.estimator, v3=not args.no_v3)
+        pd_form=args.pd_form, estimator=args.estimator, v3=not args.no_v3, fakeD_tilt=args.fakeD_tilt)
 
 
 if __name__ == '__main__':
