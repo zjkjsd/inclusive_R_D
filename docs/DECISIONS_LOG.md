@@ -2317,7 +2317,7 @@ bool) and tag `kinematic-3d_CC+WC_run1+run2_nominal_fdtilt`. `5_BBbkg_tuning.py`
 `--no-fakeD-tilt` writes the old `..._nominal_mx/_bins` names). 5b, 7, 8, 9, 10, 11 and 12 take `--tuning` and follow
 the JSON. The old nominal outputs (`..._nominal_mx`, toys-1217, 5b and templates of nu-run-1218) stay as the
 untilted reference. V1_ACCEPTED (v1-leftovers) is keyed by the old tag; the new toys are judged without accepted
-leftovers until a decision. Test `test_b5_settings` covers the defaults, the flag in both directions and the tag.
+leftovers until a decision. Test `test_b5_settings` covers the defaults, the flag in both directions and the tag; test_bbbar_tuning.py 26 of 26 passed (-n 4, 13.9 min).
 **To watch** (from tilt-run-1218): the WC e window (MissM2 and MissM2 × p_D_l fail in V3), theta_qq CC e still
 +3σ, the shifts of pd_beta, pd_kt and a in the SR templates, and k_etapipi at its limit.
  The
