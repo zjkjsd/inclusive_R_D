@@ -57,6 +57,41 @@ def scan_points(xhat, sigma, side, limits=None, sigmas=SCAN_SIGMAS):
     return out
 
 
+def conditional_start(doc, name, x, fitted, limits=None):
+    """Start values of the other fitted parameters for the scan point name = x, from the tuning's HESSE covariance
+    (the profile's linear prediction, exact for a quadratic objective): theta_j = theta^_j + rho_jp sigma_j (x - p^)
+    / sigma_p, clipped into the limits; the tuned value where the tuning has no correlation for j (batch-jobs rule,
+    2026-12-19: a later chunk of one side starts here instead of from the previous point's fit)."""
+    par = doc['parameters']
+    corr = doc.get('correlation') or {}
+    names = list(corr.get('names', []))
+    mat = np.asarray(corr.get('matrix', []), float)
+    p = par[name]
+    z = (x - p['value']) / p['error'] if p.get('error') else 0.0
+    out = {}
+    for j in fitted:
+        v = float(par[j]['value'])
+        if j != name and name in names and j in names and par[j].get('error'):
+            v += mat[names.index(j), names.index(name)] * float(par[j]['error']) * z
+        lo, hi = (limits or {}).get(j, (None, None))
+        if lo is not None:
+            v = max(v, lo)
+        if hi is not None:
+            v = min(v, hi)
+        out[j] = v
+    out[name] = float(x)
+    return out
+
+
+def chunk_points(points, per_job, chunk):
+    """The points of one job: points[chunk * per_job:(chunk + 1) * per_job] (outward order kept)."""
+    return points[chunk * per_job:(chunk + 1) * per_job]
+
+
+def n_chunks(n_points, per_job):
+    return -(-n_points // per_job) if n_points else 1
+
+
 def reference_deviance(obj, data):
     """The objective at the tuned point (obj.theta0): the deviance, or for a quasi-likelihood tuning (bb-bias,
     2026-12-16) the quasi-likelihood sum with the bin variance held at the tuned point (as the tuning's last round)."""
@@ -65,10 +100,13 @@ def reference_deviance(obj, data):
     return float(obj.objective(obj.theta0, data))
 
 
-def scan_side(obj, data, name, side, xhat, sigma, limits=None, sigmas=SCAN_SIGMAS, ref=None, fit_kw=None):
+def scan_side(obj, data, name, side, xhat, sigma, limits=None, sigmas=SCAN_SIGMAS, ref=None, fit_kw=None,
+              points=None, start=None):
     """One side of the profile of `name`: a DataFrame, one row per point (parameter, side, k, x, deviance, delta,
     valid, edm, restarts, value_<p> of every fitted parameter). The fit's limits are the tuning's (limits =
-    {name: (lo, hi)} for every parameter, or None for bbbar_fit.default_limits)."""
+    {name: (lo, hi)} for every parameter, or None for bbbar_fit.default_limits). points: the [(k, x)] to scan (a
+    chunk of scan_points; default all of them); start: the first point's start values (default the tuned values);
+    each later point starts from the previous point's fit."""
     if name not in obj.fitted:
         raise ValueError(f'{name} is not a fitted parameter of this objective')
     ref = reference_deviance(obj, data) if ref is None else ref
@@ -76,9 +114,9 @@ def scan_side(obj, data, name, side, xhat, sigma, limits=None, sigmas=SCAN_SIGMA
     if quasi:                       # the profile of the quasi-likelihood sum with V held at the tuned point
         obj.freeze_variance(obj.theta0, data)
     lims = limits if limits is not None else bf.default_limits(obj)
-    start = dict(obj.theta0)
+    start = dict(obj.theta0) if start is None else {**obj.theta0, **start}
     rows = []
-    for k, x in scan_points(xhat, sigma, side, lims.get(name), sigmas):
+    for k, x in (points if points is not None else scan_points(xhat, sigma, side, lims.get(name), sigmas)):
         st = dict(start)
         st[name] = x
         r = bf.minuit_fit(obj, data, fixed=(name,), start=st, limits=lims,

@@ -1,8 +1,12 @@
 """Profile scans of the nominal tuning (ladder V2, AGREED 2026-12-13; scans, 2026-12-13; method and criteria:
 scripts/tools/bbbar_scans.py): every free parameter of the tuning is held at tuned + k x HESSE (k = 0.25 .. 3 on each
 side) and the others refitted on the control-region data; V2 asks for one minimum and a near-parabolic profile within
-+-1 sigma. One job per parameter and side (each side runs outward, each point from the previous fit); jobs on the
-KEKCC LSF batch system with b2luigi (>= 1.3.0), the merge on the submitting machine.
++-1 sigma. Each side runs outward, each point from the previous fit; jobs on the KEKCC LSF batch system with b2luigi
+(>= 1.3.0), the merge on the submitting machine. Batch-jobs rule (user 2026-12-19, scripts/tools/bbbar_b2luigi.py):
+each side is split into chunks of --points-per-job points, chosen by default so that there are at least 100 jobs on
+queue s and none is longer than 1 hour (5 points per job for the 29 parameters of the tilt nominal, 166 jobs; a rerun keeps the split recorded by the first
+submission);
+a later chunk starts from the HESSE prediction of the profile at its first point (bbbar_scans.conditional_start).
 
 Run by the analyst (control-region data and MC; Belle II rule: data and MC are not passed to agents; the SR is not
 read). From the repository top directory:
@@ -16,7 +20,7 @@ Without --batch the jobs run on this machine (--workers at a time, default 1). R
 only the jobs whose file is missing; --remerge merges again. Memory and time (samples-cache, 2026-12-14): one job
 (--prepare-slots, default 8 = 32 GB on KEKCC; the loading peaked at 19.4 GB in the probe of 2026-12-14) loads the
 samples and the CR data once into b2luigi_work/cache/samples_<tuning tag>_<fingerprint>.pkl, shared with the toys
-(10b); the scan jobs read it (--job-slots, default 1) and make up to 12 fits each; each job prints its loading time,
+(10b); the scan jobs read it (--job-slots, default 1) and make up to --points-per-job fits each; each job prints its loading time,
 fit time per point and peak memory. --no-cache: every job loads the ntuples itself. Details:
 scripts/tools/bbbar_b2luigi.py.
 
@@ -45,6 +49,7 @@ import pandas as pd
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
 import bbbar_b2luigi as bbl       # noqa: E402
+import bbbar_fit as bf            # noqa: E402
 import bbbar_io as bio            # noqa: E402
 import bbbar_model as bm          # noqa: E402
 import bbbar_scans as bsc         # noqa: E402
@@ -71,9 +76,37 @@ def short_hash(items):
     return hashlib.sha1(repr(list(items)).encode()).hexdigest()[:6]
 
 
-def part_path(work, tag, name, side, sigmas=bsc.SCAN_SIGMAS):
-    """A job file; its folder names the scan points, so different point sets never share a file."""
-    return os.path.join(work, 'parts', f'k{short_hash(sigmas)}', f'bbbar_scan_{tag}_{_safe(name)}_{side}.csv')
+def part_path(work, tag, name, side, sigmas=bsc.SCAN_SIGMAS, per_job=None, chunk=0):
+    """A job file; its folder names the scan points (and the points per job), so different point sets or splits
+    never share a file. per_job None: one job per side (the files before the batch-jobs rule, 2026-12-19)."""
+    if per_job is None:
+        return os.path.join(work, 'parts', f'k{short_hash(sigmas)}', f'bbbar_scan_{tag}_{_safe(name)}_{side}.csv')
+    return os.path.join(work, 'parts', f'k{short_hash(sigmas)}_p{int(per_job)}',
+                        f'bbbar_scan_{tag}_{_safe(name)}_{side}_c{int(chunk)}.csv')
+
+
+def side_points(doc, name, side, sigmas=bsc.SCAN_SIGMAS):
+    """The [(k, x)] of one side inside the tuning's limits (bbbar_scans.scan_points)."""
+    p = doc['parameters'][name]
+    lims = bsc.tuning_limits(doc)
+    return bsc.scan_points(p['value'], p['error'], side, None if lims is None else lims.get(name), sigmas)
+
+
+def plan_jobs(doc, params, sigmas=bsc.SCAN_SIGMAS, per_job=None, sec_per_point=bbl.SEC_PER_SCAN_POINT):
+    """(points per job, [(name, side, chunk)]) of the batch-jobs rule (user 2026-12-19): at least bbl.MIN_JOBS jobs
+    and none longer than bbl.MAX_JOB_HOURS; per_job given: that split."""
+    if per_job == 0:                                 # one job per side (the files before the batch-jobs rule)
+        return 0, [(n, sd, 0) for n in params for sd in bsc.SIDES]
+    sides = [(n, sd, len(side_points(doc, n, sd, sigmas))) for n in params for sd in bsc.SIDES]
+    total = sum(m for _, _, m in sides)
+
+    def jobs(k):
+        return [(n, sd, c) for n, sd, m in sides for c in range(bsc.n_chunks(m, k))]
+    if per_job is None:
+        per_job = bbl.per_job_for(total, sec_per_point)
+        while per_job > 1 and len(jobs(per_job)) < bbl.MIN_JOBS:
+            per_job -= 1
+    return per_job, jobs(per_job)
 
 
 def merge_paths(tag, out_dir=OUT_DIR, plot_dir=PLOT_DIR):
@@ -105,15 +138,31 @@ def load_inputs(tuning, samples_dir, wc_dir, samples_pickle=''):
     return bio.load_tuning_samples(tuning, samples_dir, wc_dir, with_data=True)
 
 
-def run_side(doc, samples, model_table, data, name, side, out_path, sigmas=bsc.SCAN_SIGMAS):
-    """One job: the objective of the tuning, its reference deviance, the scan of one side; writes out_path."""
+def run_side(doc, samples, model_table, data, name, side, out_path, sigmas=bsc.SCAN_SIGMAS, per_job=None, chunk=0):
+    """One job: the objective of the tuning, its reference deviance, the scan of one side (per_job None) or of one
+    chunk of per_job points of it; writes out_path. Chunk 0 starts from the tuned values, a later chunk from the
+    HESSE prediction of the profile at its first point (bbbar_scans.conditional_start); inside a chunk each point
+    starts from the previous fit (batch-jobs rule, 2026-12-19)."""
     obj = bio.tuning_objective(samples, doc, bm.ModelWeights(model_table))
     dat = bsc.data_hists(obj, data)
     ref = bsc.reference_deviance(obj, dat)
     p = doc['parameters'][name]
+    lims = bsc.tuning_limits(doc)
+    pts = side_points(doc, name, side, sigmas)
+    start = None
+    if per_job:
+        pts = bsc.chunk_points(pts, int(per_job), int(chunk))
+    if lims is None:            # a tuning without recorded limits: the fit's default limits cut the points, as before
+        lims = bf.default_limits(obj)
+        lo, hi = lims.get(name, (None, None))
+        keep = [(lo is None or x >= lo) and (hi is None or x <= hi) for _, x in pts]
+        pts = pts[:keep.index(False)] if False in keep else pts
+    if per_job:
+        if chunk and pts:
+            start = bsc.conditional_start(doc, name, pts[0][1], obj.fitted, lims)
     t0 = time.time()
-    tab = bsc.scan_side(obj, dat, name, side, p['value'], p['error'], limits=bsc.tuning_limits(doc), ref=ref,
-                         sigmas=sigmas)
+    tab = bsc.scan_side(obj, dat, name, side, p['value'], p['error'], limits=lims, ref=ref,
+                         sigmas=sigmas, points=pts, start=start)
     n = max(len(tab), 1)
     print(f'{name} {side}: {len(tab)} points in {time.time() - t0:.0f} s ({(time.time() - t0) / n:.0f} s per fit); '
           f'reference deviance {ref:.4f} (tuning {doc["status"]["deviance"]:.4f}); peak memory {peak_memory_gb():.2f} GB')
@@ -175,6 +224,8 @@ class ScanSideTask(b2luigi.Task):
     samples_pickle = b2luigi.Parameter(default='', significant=False)   # tests only
     sigmas = b2luigi.ListParameter(default=list(bsc.SCAN_SIGMAS), hashed=True)
     cache = b2luigi.Parameter(default='', significant=False)   # the samples cache ('' = load the ntuples here)
+    per_job = b2luigi.IntParameter(default=0)        # points per job (batch-jobs rule; 0 = the whole side)
+    chunk = b2luigi.IntParameter(default=0)
 
     def requires(self):
         if self.cache:
@@ -182,7 +233,8 @@ class ScanSideTask(b2luigi.Task):
                                          wc_dir=self.wc_dir, samples_pickle=self.samples_pickle)
 
     def output(self):
-        return b2luigi.LocalTarget(part_path(self.work, self.tag, self.parameter, self.side, tuple(self.sigmas)))
+        return b2luigi.LocalTarget(part_path(self.work, self.tag, self.parameter, self.side, tuple(self.sigmas),
+                                             self.per_job or None, self.chunk))
 
     def run(self):
         t0 = time.time()
@@ -194,7 +246,7 @@ class ScanSideTask(b2luigi.Task):
             samples, model_table, data = load_inputs(self.tuning, self.samples_dir, self.wc_dir, self.samples_pickle)
         print(f'inputs loaded in {time.time() - t0:.0f} s; peak memory {peak_memory_gb():.2f} GB')
         run_side(json.load(open(self.tuning)), samples, model_table, data, self.parameter, self.side,
-                 self.output().path, tuple(self.sigmas))
+                 self.output().path, tuple(self.sigmas), self.per_job or None, self.chunk)
 
 
 class ScanMergeTask(b2luigi.Task):
@@ -211,13 +263,15 @@ class ScanMergeTask(b2luigi.Task):
     samples_pickle = b2luigi.Parameter(default='', significant=False)
     sigmas = b2luigi.ListParameter(default=list(bsc.SCAN_SIGMAS), hashed=True)
     cache = b2luigi.Parameter(default='', significant=False)
+    per_job = b2luigi.IntParameter(default=0)        # points per scan job (batch-jobs rule; 0 = one job per side)
 
     def requires(self):
-        for name in self.parameters:
-            for side in bsc.SIDES:
-                yield ScanSideTask(tuning=self.tuning, tag=self.tag, parameter=name, side=side, work=self.work,
-                                   samples_dir=self.samples_dir, wc_dir=self.wc_dir,
-                                   samples_pickle=self.samples_pickle, sigmas=self.sigmas, cache=self.cache)
+        _, plan = plan_jobs(json.load(open(self.tuning)), list(self.parameters), tuple(self.sigmas), self.per_job)
+        for name, side, chunk in plan:
+            yield ScanSideTask(tuning=self.tuning, tag=self.tag, parameter=name, side=side, work=self.work,
+                               samples_dir=self.samples_dir, wc_dir=self.wc_dir,
+                               samples_pickle=self.samples_pickle, sigmas=self.sigmas, cache=self.cache,
+                               per_job=self.per_job, chunk=chunk)
 
     def output(self):
         return b2luigi.LocalTarget(merge_paths(self.tag, self.out_dir, self.plot_dir)['json'])
@@ -242,7 +296,10 @@ def parse(argv=None):
                     help='scan points in HESSE units, one side (default 0.25 .. 3 in steps of 0.25; another set gets\n'
                          'its own tag suffix _k<hash>)')
     ap.add_argument('--work-dir', default=WORK_DIR, help="b2luigi's logs, task files and the job files")
-    ap.add_argument('--queue', default='l', help='LSF queue (default l)')
+    ap.add_argument('--points-per-job', type=int, default=None,
+                    help='scan points per batch job (default: the batch-jobs rule, at least 100 jobs and at most 1 '
+                         'hour each; each side is split into chunks of this many points)')
+    ap.add_argument('--queue', default=bbl.DEFAULT_QUEUE, help='LSF queue (default s; batch-jobs rule 2026-12-19)')
     ap.add_argument('--job-slots', type=int, default=1, help='LSF slots per scan job, i.e. memory on KEKCC (default 1)')
     ap.add_argument('--prepare-slots', type=int, default=bbl.DEFAULT_PREPARE_SLOTS,
                     help=f'LSF slots of the one job that prepares the samples cache (default {bbl.DEFAULT_PREPARE_SLOTS})')
@@ -273,6 +330,13 @@ def parse(argv=None):
         sub = '' if len(args.params) == len(free) else \
             (f'_{_safe(args.params[0])}' if len(args.params) == 1 else f'_{len(args.params)}par{short_hash(args.params)}')
         args.tag = tag_of(args.tuning) + sub + (f'_k{short_hash(args.sigmas)}' if custom else '')
+    if args.points_per_job is not None and args.points_per_job < 1:
+        ap.error('--points-per-job must be positive')
+    looking = bool({'--dry-run', '--show-output'} & set(rest))
+    work = os.path.join(args.work_dir, f'scan_{args.tag}')   # as configure(); a rerun keeps the first plan's split
+    args.points_per_job = bbl.remembered_per_job(
+        work, args.points_per_job, lambda: plan_jobs(doc, args.params, args.sigmas)[0], looking=looking)
+    args.points_per_job, args.plan = plan_jobs(doc, args.params, args.sigmas, args.points_per_job)
     if args.no_cache:
         args.cache = ''
     elif not args.cache:                       # the submitting command; the jobs get it with --cache
@@ -286,6 +350,7 @@ def forwarded(args):
     if args.samples_pickle:
         out += ['--samples-pickle', args.samples_pickle]
     out += ['--sigmas', *(repr(float(k)) for k in args.sigmas)]
+    out += ['--points-per-job', str(args.points_per_job)]
     out += ['--no-cache'] if args.no_cache else ['--cache', args.cache, '--prepare-slots', str(args.prepare_slots)]
     return out
 
@@ -325,9 +390,11 @@ def main(argv=None):
                 sys.exit(f'{path} holds a scan of other parameters or points: pass --remerge to replace it, or '
                          'another --tag')
     if not batch_runner:
-        n_jobs = 2 * len(args.params)
-        print(f'scans {args.tag}: {len(args.params)} parameters, {n_jobs} jobs (queue {args.queue}, {args.job_slots} '
-              f'slot(s)); b2luigi files and job files in {work}')
+        n_jobs = len(args.plan)
+        print(f'scans {args.tag}: {len(args.params)} parameters, {sum(1 for _ in args.plan)} jobs (queue {args.queue}, '
+              f'{args.job_slots} slot(s)); b2luigi files and job files in {work}')
+        print('  ' + bbl.job_plan_message(n_jobs, args.points_per_job, bbl.SEC_PER_SCAN_POINT, args.queue,
+                                          'scan point'))
         if args.cache:
             print(f'samples cache {args.cache}: ' + ('present' if os.path.exists(args.cache) else
                   f'prepared first by one job with {args.prepare_slots} slot(s)'))
@@ -339,7 +406,7 @@ def main(argv=None):
     b2luigi.process(ScanMergeTask(tuning=args.tuning, tag=args.tag, parameters=list(args.params), work=work,
                                   out_dir=args.out_dir, plot_dir=args.plot_dir, samples_dir=args.samples_dir,
                                   wc_dir=args.wc_dir, samples_pickle=args.samples_pickle, sigmas=list(args.sigmas),
-                                  cache=args.cache),
+                                  cache=args.cache, per_job=args.points_per_job),
                     workers=workers, ignore_additional_command_line_args=True)
 
 

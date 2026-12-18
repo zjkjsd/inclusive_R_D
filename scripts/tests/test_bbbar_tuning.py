@@ -1367,6 +1367,45 @@ def test_profile_scans():
                         sigmas=(0.5, 1.0))
     assert list(tab.k) == [0.5, 1.0] and np.allclose(tab.value_theta, tab.x)
     assert (tab.delta > -bsc.LOWER_MIN_TOL).all() and tab.delta.iloc[1] > tab.delta.iloc[0]
+    # batch-jobs rule (user 2026-12-19): a side split into chunks; a later chunk starts from the HESSE prediction
+    import bbbar_b2luigi as bbl
+    assert bbl.per_job_for(200, bbl.SEC_PER_TOY) == 2 and bbl.per_job_for(1000, 665) == 4      # jobs, then time
+    assert bbl.per_job_for(50, 665) == 1 and bbl.per_job_for(651, bbl.SEC_PER_SCAN_POINT) == 5  # 1 h incl. overhead
+    assert 'WARNING' not in bbl.job_plan_message(130, 5, bbl.SEC_PER_SCAN_POINT, 's', 'scan point')
+    assert 'longer than 1 h' in bbl.job_plan_message(112, 6, bbl.SEC_PER_SCAN_POINT, 's', 'scan point')
+    with tempfile.TemporaryDirectory() as w:      # a rerun keeps the first submission's value; --dry-run records nothing
+        assert bbl.remembered_per_job(w, None, lambda: 7, looking=True) == 7 and not os.listdir(w)
+        assert bbl.remembered_per_job(w, None, lambda: 5) == 5
+        assert bbl.remembered_per_job(w, None, lambda: 9) == 5 and bbl.remembered_per_job(w, 3, lambda: 9) == 3
+        assert bbl.remembered_per_job(w, None, lambda: 9) == 3
+    assert 'WARNING' not in bbl.job_plan_message(100, 2, bbl.SEC_PER_TOY, 's', 'toy')
+    assert 'fewer than 100' in bbl.job_plan_message(40, 5, bbl.SEC_PER_TOY, 's', 'toy')
+    assert 'longer than 1 h' in bbl.job_plan_message(8, 25, bbl.SEC_PER_TOY, 's', 'toy')
+    assert 'CPU limit' in bbl.job_plan_message(8, 25, bbl.SEC_PER_TOY, 's', 'toy')
+    lims = bsc.tuning_limits(doc)
+    pts = bsc.scan_points(p['value'], p['error'], 'hi', lims.get('theta'), (0.5, 1.0, 1.5))
+    full = bsc.scan_side(obj, dat, 'theta', 'hi', p['value'], p['error'], limits=lims, ref=ref, points=pts)
+    assert bsc.n_chunks(3, 2) == 2 and bsc.chunk_points(pts, 2, 1) == pts[2:]
+    c0 = bsc.scan_side(obj, dat, 'theta', 'hi', p['value'], p['error'], limits=lims, ref=ref,
+                       points=bsc.chunk_points(pts, 2, 0))
+    st = bsc.conditional_start(doc, 'theta', pts[2][1], obj.fitted, lims)
+    c1 = bsc.scan_side(obj, dat, 'theta', 'hi', p['value'], p['error'], limits=lims, ref=ref,
+                       points=bsc.chunk_points(pts, 2, 1), start=st)
+    got = pd.concat([c0, c1], ignore_index=True)
+    assert list(got.k) == list(full.k) and np.allclose(got.delta.iloc[:2], full.delta.iloc[:2], atol=1e-9)
+    assert abs(got.delta.iloc[2] - full.delta.iloc[2]) < 2e-3, (got.delta, full.delta)
+    # the prediction: theta^_j + rho_jp sigma_j z, the scanned parameter at x, inside the limits
+    names = doc['correlation']['names']
+    z = (pts[2][1] - p['value']) / p['error']
+    for j in obj.fitted:
+        if j == 'theta' or j not in names:
+            continue
+        want = doc['parameters'][j]['value'] + doc['correlation']['matrix'][names.index(j)][names.index('theta')] * \
+            doc['parameters'][j]['error'] * z
+        lo, hi = lims.get(j, (None, None))
+        want = min(max(want, lo if lo is not None else -np.inf), hi if hi is not None else np.inf)
+        assert abs(st[j] - want) < 1e-12, j
+    assert st['theta'] == pts[2][1]
 
 
 def test_quasi_likelihood():

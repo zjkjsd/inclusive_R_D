@@ -198,7 +198,8 @@ def test_profile_scans_b2luigi():
         _run(d, script=SCANS, args=args)
         jobs = _jobs(d)
         tag = 'ty_theta_k' + hashlib.sha1(repr([0.5, 1.0]).encode()).hexdigest()[:6]     # one parameter, own points
-        assert len(jobs) == 2 and all(f'-J scan_{tag}' in open(j).read() for j in jobs), jobs
+        # batch-jobs rule (2026-12-19): 4 points < 100, so one point per job, 4 jobs (each side in 2 chunks)
+        assert len(jobs) == 4 and all(f'-J scan_{tag}' in open(j).read() for j in jobs), jobs
         assert len(_jobs(d, prepare=True)) == 1                           # the cache, with the CR data
         base = os.path.join(d, 'out', f'bbbar_scan_{tag}')
         meta = json.load(open(base + '.json'))
@@ -217,23 +218,32 @@ def test_profile_scans_b2luigi():
                                 sigmas=(0.5, 1.0))
             got = pts[pts.side == side].sort_values('k', key=abs)
             assert list(got.k) == list(ref.k)
-            assert (abs(got.delta.to_numpy() - ref.delta.to_numpy()) < 1e-5).all(), (got.delta, ref.delta)
+            # the first chunk starts as the whole side did; the second from the HESSE prediction, not the
+            # previous fit: the same minimum within the minimizer's tolerance
+            assert abs(got.delta.iloc[0] - ref.delta.iloc[0]) < 1e-5, (got.delta, ref.delta)
+            assert (abs(got.delta.to_numpy() - ref.delta.to_numpy()) < 2e-3).all(), (got.delta, ref.delta)
         # the job files stay in the work folder
         assert not [f for f in os.listdir(os.path.join(d, 'out')) if f.startswith(f'bbbar_scan_{tag}_theta')]
         _run(d, script=SCANS, args=args)
-        assert len(_jobs(d)) == 2 and len(_jobs(d, prepare=True)) == 1
+        assert len(_jobs(d)) == 4 and len(_jobs(d, prepare=True)) == 1       # nothing resubmitted
         # what a job receives parses back to the same scan (default points as plain numbers, the same tag)
         import importlib.util
         spec = importlib.util.spec_from_file_location('s11', SCANS)
         s11 = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(s11)
-        for extra in ([], ['--params', 'theta', 's_gap'], ['--sigmas', '1', '0.5'], ['--no-cache']):
-            a1, _ = s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), *extra])
+        for extra in ([], ['--params', 'theta', 's_gap'], ['--sigmas', '1', '0.5'], ['--no-cache'],
+                      ['--points-per-job', '3']):
+            a1, _ = s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--work-dir', d, *extra])
             fw = s11.forwarded(a1)
             assert not [x for x in fw if 'np.' in x], fw
             a2, rest = s11.parse(fw + ['--batch-runner', '--task-id', 'X'])
-            assert (a2.tag, a2.params, a2.sigmas, a2.cache) == (a1.tag, a1.params, a1.sigmas, a1.cache) and \
-                '--batch-runner' in rest
+            assert (a2.tag, a2.params, a2.sigmas, a2.cache, a2.points_per_job, a2.plan) == \
+                (a1.tag, a1.params, a1.sigmas, a1.cache, a1.points_per_job, a1.plan) and '--batch-runner' in rest
+            assert a1.points_per_job == (3 if '--points-per-job' in extra else 1) and a1.queue == 's'
+        # a rerun of the same command keeps the split its first submission recorded (review 2026-12-19)
+        assert s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--work-dir', d])[0].points_per_job == 3
+        assert s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--work-dir', d,
+                          '--dry-run'])[0].points_per_job == 3
             assert (a1.cache == '') == ('--no-cache' in extra), a1.cache
         assert s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--params', 'theta', 's_gap'])[0].tag != \
             s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--params', 'theta', 'k_d1'])[0].tag

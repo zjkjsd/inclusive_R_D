@@ -408,7 +408,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | tilt-nominal | the fake-D p\*_D tilt is nominal: settings `fakeD_tilt: true`, tag `kinematic-3d_CC+WC_run1+run2_nominal_fdtilt`; `5_BBbkg_tuning.py --no-fakeD-tilt` gives the untilted fit (tag without `_fdtilt`) as a cross-check; full chain (5 with both forms, 5b, 7, toys, scans) to rerun | AGREED and IMPLEMENTED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | tilt-chain-1219 | tilt-nominal chain checked (analyst commit f4d3b9c: 5 both forms, 5b, 11, 7; toys running): mx tuning identical to tilt-run-1218, bins valid and usable with the same tilts; 5b validation passes (SR miss ≤ 1.04 %), SR prior unchanged (total 1.57-2.48 %); SR yields +0.2 to +0.8 %, every systematic block same size or smaller (p\*_D form −10 to −30 %); scans 28 of 29 pass, k_etapipi fails at its limit 0 (σ_hi 0.68); V3 31 of 40 | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
 | scan-limit-rule | V2 scans: a parameter at a limit in the tuning whose profile fails only the width criterion is reported (`v2_limit_reported`), not judged; a lower minimum, a non-monotone side or an invalid fit still fail it; tilt-chain scans re-judged here from the committed points: V2 profiles PASSED, k_etapipi reported | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
-| toy-jobs | 10b defaults: `--per-job 5` (about 1 h per job, 40 jobs for 200 toys; was 25, > 4 h) and `--queue s` (more jobs at once, higher priority, 150 min CPU limit; warning above 10 toys per job); the timing hint aims at 1 h; 11 stays on l | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
+| toy-jobs | 10b defaults: `--per-job 5` (about 1 h per job, 40 jobs for 200 toys; was 25, > 4 h) and `--queue s` (more jobs at once, higher priority, 150 min CPU limit; warning above 10 toys per job); the timing hint aims at 1 h; 11 stays on l | AGREED and IMPLEMENTED 2026-12-19; per-job default superseded by batch-jobs (same day) | user 2026-12-19 | 8 Tuning fit |
+| batch-jobs | general rule for every b2luigi script: at least 100 jobs on queue s (800 jobs per user), each under 1 hour; work per job set automatically (`bbbar_b2luigi.per_job_for`): 10b 2 toys per job (100 jobs, about 27 min), 11 split into chunks of points per side (5 per job, 166 jobs for the tilt nominal); a rerun keeps the first submission's split, later chunks start from the HESSE prediction of the profile; legacy `Fit_toys/FitToys_b2luigi.py` on s; supersedes the toy-jobs defaults | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2373,6 +2374,39 @@ run limit 300 min, 800 jobs per user; l priority 100, CPU 1200 min, run 2400 min
 jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are named by first-last toy, so a run
 already started keeps its own `--per-job`. Tests 2026-12-19: `test_profile_scans` passes; test_bbbar_b2luigi.py 3 of 3
 (including `test_v1_toys_b2luigi`, which failed once under `-n 4` on 2026-12-18).
+
+### batch-jobs: at least 100 short jobs on queue s for every b2luigi script (AGREED and IMPLEMENTED 2026-12-19)
+User 2026-12-19: "please take advantage of the batch submission, if the s query allows 800 jobs running at the same
+time, each b2luigi script should spawn at least 100 jobs and adjust --per-job accordingly, can possibly increase the
+total number of toys if needed. Please make sure not to run longer than 1 hour if we have enough resources".
+**Rule** (`scripts/tools/bbbar_b2luigi.py`): `DEFAULT_QUEUE` s, `MIN_JOBS` 100, `MAX_JOB_HOURS` 1;
+`per_job_for(n, t)` = min(n // 100, (3600 s − 300 s) // t), at least 1 (300 s per job for start, cache read,
+objective and reference fit: `JOB_OVERHEAD_SEC`); the submitting command prints the plan (`job_plan_message`: jobs,
+minutes per job including the overhead, warnings below 100 jobs, above 1 h, or near s's 150 min CPU limit). A rerun
+of the same command keeps the work per job its first submission recorded (`work/per_job.json`,
+`remembered_per_job`), so a later change of the constants does not rename the job files; an explicit
+`--per-job` / `--points-per-job` overrides it; `--dry-run` records nothing. Time
+per item: a toy 665 s (`SEC_PER_TOY`, probe-1214); a scan point 600 s (`SEC_PER_SCAN_POINT`, ASSUMED, not measured:
+the scan jobs print their time per fit; to be updated from the next scan logs).
+**10b (toys):** `--per-job` default from the rule: 200 toys → 2 per job, 100 jobs of about 27 min (toy-jobs gave
+5 per job, 40 jobs). The total stays 200 (the V1 criterion); more toys are possible (e.g. 300 → 100 jobs of 3,
+about 33 min) but not needed for 100 jobs. The probe's timing hint uses the same rule.
+**11 (scans):** each side is split into chunks of `--points-per-job` points (default from the rule, lowered until
+there are ≥ 100 jobs): tilt nominal 651 points → 5 per job, 166 jobs of about 55 min (was 58 jobs of up to 12 fits, about
+2 h); the untilted nominal 557 points → 5 per job, 142 jobs. Chunk 0 starts from the tuned values as before; a later chunk
+starts from the HESSE prediction of the profile at its first point (`bbbar_scans.conditional_start`: θ_j = θ̂_j +
+ρ_jp σ_j (x − p̂)/σ_p, clipped into the limits); inside a chunk each point starts from the previous fit. Exact for a
+quadratic objective; on the synthetic tuning the second chunk's Δ agrees with the unsplit scan within 2·10⁻³. Job
+files `parts/k<hash>_p<n>/..._<side>_c<chunk>.csv`; `--queue` default s.
+**Legacy `Fit_toys/FitToys_b2luigi.py`** (old pyhf workspace): queue l → s; its wrapper already runs 1000 toys in
+500 jobs of 2.
+**Review (workflow 2026-12-19; 4 findings, all confirmed and fixed).** (1) A job planned at exactly 60 min of fits
+ran over 1 h with no warning: `JOB_OVERHEAD_SEC` headroom (6 → 5 points per scan job). (2) A rerun after a change of
+the constants would have renamed every job file and resubmitted all: `remembered_per_job`. (3) A tuning without
+recorded limits lost the default-limit cut of the scan points: run_side cuts with `bbbar_fit.default_limits` as
+scan_side did. (4) `ScanMergeTask(per_job=0)` divided by zero: 0 now means one job per side.
+**Note for the running toys** (25 per job, started 2026-12-18 with the old code): their work folder has no
+recorded value, so if they must be resubmitted, pass `--per-job 25` to keep their job files.
  The
 Asimov recovery tolerance was first 10⁻³ absolute and failed at 2·10⁻³ (minimizer tolerance on a correlated
 direction with norm_fakeD and theta_qq); changed to 5 % of the HESSE error.

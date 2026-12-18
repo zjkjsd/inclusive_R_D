@@ -22,7 +22,8 @@ Settings (set below with b2luigi.set_setting; a settings.json in this folder is 
   - result_dir, log_dir, task_file_dir: all under b2luigi_work/ in this folder, which git ignores (results, logs and
     the executable wrappers in parameter-named folders; the hashed parameters give the folder names that look
     random). Copy what you want to keep out of b2luigi_work/.
-  - queue 'l' (long) and job_slots: on KEKCC more slots per job give the job more memory (bsub -n). Raise
+  - queue 's' (short; batch-jobs rule 2026-12-19: at least 100 jobs of under 1 hour) and job_slots: on KEKCC more
+    slots per job give the job more memory (bsub -n). Raise
     JOB_SLOTS if jobs die for memory (the LSF log stdout ends with the job's Max Memory).
 
 Changes from the 2025 version: settings above (outputs were written into the current folder); pars_toFix is now
@@ -120,7 +121,7 @@ def hash_function_dict_name_key(x):
 
 class pyhf_toy_mle_part_fitTask(b2luigi.Task):
     
-    queue = 'l'
+    queue = 's'        # batch-jobs rule (user 2026-12-19): short jobs on queue s (the wrapper: 1000 toys, 2 per job)
     
     pars_toFix = b2luigi.ListParameter(default=[],significant=True,hashed=True,
                                        hash_function=join_list_hash_function)
@@ -163,7 +164,7 @@ class pyhf_toy_mle_part_fitTask(b2luigi.Task):
 
 class pyhf_toy_fitTask(b2luigi.Task):
     
-    queue = 'l'
+    queue = 's'        # batch-jobs rule (user 2026-12-19): short jobs on queue s (the wrapper: 1000 toys, 2 per job)
     
     pars_toFix = b2luigi.ListParameter(default=[],significant=True,hashed=True,
                                        hash_function=join_list_hash_function)
@@ -264,7 +265,7 @@ class pyhf_toy_fitTask(b2luigi.Task):
 class pyhf_linearity_fitTask(b2luigi.Task):
     """Linearity test: NOT RUNNABLE as is. It needs toy_pars / fit_inits on pyhf_toy_mle_part_fitTask and in
     fitting.toy_utils, which were removed; without them every test point would be the same task."""
-    queue = 'l'
+    queue = 's'        # batch-jobs rule (user 2026-12-19): short jobs on queue s (the wrapper: 1000 toys, 2 per job)
     
     pars_toFix = b2luigi.ListParameter(default=[],significant=True,hashed=True,
                                        hash_function=join_list_hash_function)

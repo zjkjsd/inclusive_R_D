@@ -13,14 +13,16 @@ Run by the analyst (Belle II rule: MC is not passed to agents). From the reposit
     python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json --dry-run
     python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json --batch
 
-Toys per job (--per-job, default 5; toy-jobs, user 2026-12-19): a job lasts reading + n x fit. With the samples
-cache the reading takes about a second (probe 2026-12-14: 0.6 s; 663 s per toy), so 5 toys are about 1 hour and the
-200 toys of V1 run as 40 jobs at once; 25 per job took more than 4 hours (tilt-chain-1219). The probe prints the n
-that gives jobs of about 1 hour (TARGET_JOB_HOURS; per-job-hint, 2026-12-14). Queue (--queue, default s since
-toy-jobs): KEKCC s runs more jobs at once with a higher priority, but has a CPU limit of 150 min per job (l: 1200 min);
-keep n x (time per toy) well below it (n <= 10 at about 11 min per toy), else use --queue l. Smaller n finishes sooner
-when enough slots are free; larger n gives fewer, longer jobs (keep them well inside the queue's run limit,
-bqueues -l <queue>). The toys do not depend on n.
+Toys per job (--per-job; batch-jobs rule, user 2026-12-19, scripts/tools/bbbar_b2luigi.py): by default the
+submitting command chooses n so that there are at least 100 jobs (bbbar_b2luigi.MIN_JOBS) and no job is longer than
+1 hour (MAX_JOB_HOURS) at about 11 min per toy (SEC_PER_TOY): the 200 toys of V1 run as 100 jobs of 2 toys, about
+27 min each (25 per job took more than 4 hours, tilt-chain-1219; 5 per job, toy-jobs, gave 40 jobs). A job lasts
+reading + n x fit; with the samples cache the reading takes about a second (probe 2026-12-14: 0.6 s; 663 s per toy).
+The probe prints the n of the rule for its measured time per toy (per-job-hint, 2026-12-14). Queue (--queue, default
+s): KEKCC s runs up to 800 jobs per user at a higher priority than l, with a CPU limit of 150 min per job (l: 1200
+min); the command warns when a job would come close to it or break the rule. The toys do not depend on n, but the
+job files are named by their first and last toy, so a rerun keeps the --per-job its first submission recorded
+(b2luigi_work/<tag>/per_job.json); pass --per-job to change it.
 
 Keep the submitting shell open (or run it in screen / tmux): it watches the jobs and starts the merge. If jobs died,
 run the same command again: finished jobs are skipped (their CSV exists) and only the missing ones are submitted.
@@ -143,14 +145,16 @@ class ToyMergeTask(b2luigi.Task):
                   written_by='scripts/10b_BBbkg_toys_b2luigi.py (10_BBbkg_toys.merge)')
 
 
-S_QUEUE_MAX_PER_JOB = 10        # KEKCC s: 150 min CPU per job; about 11 min per toy (probe 2026-12-14)
-TARGET_JOB_HOURS = 1.0          # toy-jobs (user 2026-12-19): about 1 hour per job (was 2)
+def plan_per_job(toys, sec_per_toy=bbl.SEC_PER_TOY):
+    """Toys per job of the batch-jobs rule (user 2026-12-19): at least bbl.MIN_JOBS jobs, none longer than
+    bbl.MAX_JOB_HOURS."""
+    return bbl.per_job_for(toys, sec_per_toy)
 
 
 def timing_advice(load_s, fit_s, toys=None):
-    """Toys per job such that a job lasts about TARGET_JOB_HOURS (with the samples cache the reading takes about a
-    second, so it no longer matters; per-job-hint, user 2026-12-14)."""
-    n = max(1, int(round(TARGET_JOB_HOURS * 3600 / fit_s))) if fit_s > 0 else 1
+    """The toys per job of the batch-jobs rule for the measured time per toy (with the samples cache the reading
+    takes about a second; per-job-hint, user 2026-12-14; rule 2026-12-19)."""
+    n = plan_per_job(toys or bbl.MIN_JOBS, fit_s) if fit_s > 0 else 1
     jobs = f', {-(-toys // n)} jobs for the {toys} toys of V1' if toys else ''
     return (f'timing: reading {load_s:.0f} s, {fit_s:.0f} s per toy -> --per-job {n} gives jobs of about '
             f'{(load_s + n * fit_s) / 3600:.1f} h{jobs}; peak memory {s10.peak_memory_gb():.2f} GB')
@@ -160,7 +164,8 @@ def parse(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--tuning', required=True, help='nominal tuning JSON')
     ap.add_argument('--toys', type=int, default=200, help='number of toys (default 200, the V1 criterion)')
-    ap.add_argument('--per-job', type=int, default=5, help='toys per batch job (default 5: about 1 hour; toy-jobs)')
+    ap.add_argument('--per-job', type=int, default=None, help='toys per batch job (default: the batch-jobs rule, at '
+                    'least 100 jobs and at most 1 hour each; 2 for 200 toys)')
     ap.add_argument('--no-prior-draw', action='store_true', help='keep the prior measurements at the tuned values')
     ap.add_argument('--tag', default=None, help='default: the tuning tag (+ _nopriordraw with --no-prior-draw)')
     ap.add_argument('--samples-dir', default=SAMPLES_DIR)
@@ -169,8 +174,8 @@ def parse(argv=None):
     ap.add_argument('--plot-dir', default=s10.PLOT_DIR, help=argparse.SUPPRESS)
     ap.add_argument('--samples-pickle', default='', help=argparse.SUPPRESS)    # tests only
     ap.add_argument('--work-dir', default=WORK_DIR, help="b2luigi's logs and task files (default b2luigi_work/)")
-    ap.add_argument('--queue', default='s', help='LSF queue (default s: more jobs at once, 150 min CPU limit; l for '
-                                                  'long jobs; toy-jobs 2026-12-19)')
+    ap.add_argument('--queue', default=bbl.DEFAULT_QUEUE, help='LSF queue (default s: up to 800 jobs per user, 150 '
+                    'min CPU limit; l for long jobs; batch-jobs rule 2026-12-19)')
     ap.add_argument('--job-slots', type=int, default=1, help='LSF slots per toy job, i.e. memory on KEKCC (default 1)')
     ap.add_argument('--prepare-slots', type=int, default=bbl.DEFAULT_PREPARE_SLOTS,
                     help=f'LSF slots of the one job that prepares the samples cache (default {bbl.DEFAULT_PREPARE_SLOTS})')
@@ -182,15 +187,20 @@ def parse(argv=None):
                     help='jobs at a time (default: all jobs with --batch, 1 without)')
     ap.add_argument('--remerge', action='store_true', help='delete the merge JSON first, so the merge runs again')
     args, rest = ap.parse_known_args(argv)
-    if args.toys < 1 or args.per_job < 1:
+    if args.per_job is not None and args.per_job < 1:
         ap.error('--toys and --per-job must be positive')
-    if args.queue == 's' and args.per_job > S_QUEUE_MAX_PER_JOB:
-        print(f'WARNING: --per-job {args.per_job} on queue s: at about 11 min per toy a job may pass the queue\'s '
-              f'150 min CPU limit (keep <= {S_QUEUE_MAX_PER_JOB}, or use --queue l)')
     for k in ('tuning', 'out_dir', 'plot_dir', 'work_dir', 'samples_pickle', 'samples_dir', 'wc_dir'):   # jobs start in scripts/
         if getattr(args, k):
             setattr(args, k, os.path.abspath(getattr(args, k)))
     args.tag = args.tag or s10.default_tag(args.tuning, not args.no_prior_draw)
+    if args.toys < 1:
+        ap.error('--toys and --per-job must be positive')
+    # the batch-jobs rule (the jobs get it with --per-job); a rerun keeps the first submission's value
+    args.per_job = bbl.remembered_per_job(os.path.join(os.path.abspath(args.work_dir), args.tag), args.per_job,
+                                          lambda: plan_per_job(args.toys),
+                                          looking=bool({'--dry-run', '--show-output'} & set(rest)))
+    if args.toys < 1 or args.per_job < 1:
+        ap.error('--toys and --per-job must be positive')
     if args.no_cache:
         args.cache = ''
     elif not args.cache:                       # the submitting command; the jobs get it with --cache
@@ -246,8 +256,9 @@ def main(argv=None):
             print(f'--remerge: removed {path}')
     if not batch_runner:
         n_jobs = -(-args.toys // args.per_job)
-        print(f'toys {args.tag}: {args.toys} toys in {n_jobs} jobs of up to {args.per_job}; queue {args.queue}, '
-              f'{args.job_slots} slot(s) per job; b2luigi files in {os.path.join(args.work_dir, args.tag)}')
+        print(f'toys {args.tag}: {args.toys} toys; queue {args.queue}, {args.job_slots} slot(s) per job; b2luigi '
+              f'files in {os.path.join(args.work_dir, args.tag)}')
+        print('  ' + bbl.job_plan_message(n_jobs, args.per_job, bbl.SEC_PER_TOY, args.queue, 'toy'))
         if args.cache:
             print(f'samples cache {args.cache}: ' + ('present' if os.path.exists(args.cache) else
                   f'prepared first by one job with {args.prepare_slots} slot(s)'))
