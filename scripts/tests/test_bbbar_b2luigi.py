@@ -239,7 +239,10 @@ def test_profile_scans_b2luigi():
             a2, rest = s11.parse(fw + ['--batch-runner', '--task-id', 'X'])
             assert (a2.tag, a2.params, a2.sigmas, a2.cache, a2.points_per_job, a2.plan) == \
                 (a1.tag, a1.params, a1.sigmas, a1.cache, a1.points_per_job, a1.plan) and '--batch-runner' in rest
-            assert a1.points_per_job == (3 if '--points-per-job' in extra else 1) and a1.queue == 's'
+            want = 3 if '--points-per-job' in extra else \
+                s11.plan_jobs(json.load(open(os.path.join(d, 'bbbar_tuning_ty.json'))), a1.params, a1.sigmas)[0]
+            assert a1.points_per_job == want and a1.queue == 's', (extra, a1.points_per_job, want)
+            assert len(a1.plan) >= 100 or a1.points_per_job in (1, 3), (extra, len(a1.plan))   # batch-jobs rule
             assert (a1.cache == '') == ('--no-cache' in extra), a1.cache
         # a rerun of the same command keeps the split its first submission recorded (review 2026-12-19)
         assert s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--work-dir', d])[0].points_per_job == 3
