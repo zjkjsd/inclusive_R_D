@@ -404,6 +404,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | wcsb-diag | WC-comb sideband misfit diagnosed from committed outputs: a shape residual (data/MC rising with p*_D, strongest at p*_ℓ 0.9-2.1 GeV), not normalization, noise or MC statistics; most likely cause: BB fake D (85-89 % of the sidebands) has no p*_D shape freedom; theta_qq_WC-comb_e (+4.05σ) likely absorbs it; options to the user | FOUND 2026-12-18 (options open) | analysis here 2026-12-18 | 8 Tuning fit |
 | fixqq-run-1218 | option A checked (analyst commit d531cb4: theta_qq e fixed at the MC scale): fit worse by 182 (all four e terms), the p*_D tilt in the e sidebands grows (WC +0.117 → +0.167 /GeV, CC +0.052 → +0.088), V3 26 of 40: the theta_qq e pulls absorb a fake-D p*_D tilt; option B (fake-D p*_D tilt) AGREED | checked 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | wcsb-tilt | fake-D p\*_D tilt (option B): per-event factor 1 + t·(clip(p\*_D, 0, 2.6) − 1.0 GeV) on BB fake D, one free `tilt_fakeD_<region>_<ch>` per region and channel (4 parameters, bounds ±0.6, no prior); opt-in `--fakeD-tilt` in 5 (tag `_fdtilt`), followed by 5b, 7, 10, 11, 12 and `tuned_weights` through the tuning JSON | IMPLEMENTED 2026-12-18 (run by the analyst next) | user 2026-12-18 | 8 Tuning fit |
+| tilt-run-1218 | first tilt run checked (analyst commit 8c1cede, `--fakeD-tilt --pd-form mx`): deviance 2077.5 → 1872.5 for 4 more parameters; tilts CC 0.068 / 0.082, WC 0.204 / 0.251 per GeV (e / μ), all > 4σ; both WC sidebands now within the nominal toys (z 4.9 → 1.4, 5.1 → 0.8); theta_qq WC e 4.05 → 2.07 (CC e still 3.07); pd_beta +2.7σ, pd_kt −1.6σ, a +1.3σ; V3 still 31 of 40 (WC sb μ fixed, WC win e MissM2 and 2D now fail); CC and WC tilts differ (no shared tilt); adopt-or-not to the user | checked 2026-12-18 (decision open) | analysis here 2026-12-18 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2268,7 +2269,44 @@ tuning could be combined with a tilted nominal. Both now refuse a mismatch (abse
 Asimov recovery within 5 % of HESSE, config round trip, tuning objective, `tuned_weights`, V3 objectives, the two
 mismatch guards). Suites 2026-12-18: all files with `-n 4`, 151 passed, 1 failed (`test_v1_toys_b2luigi`; it
 passes alone, 7.8 min, so likely a clash between parallel workers; cause not found, to watch); after the review
-fixes the four template / 5b / p\*_D form tests and `test_fakeD_tilt` pass. The
+fixes the four template / 5b / p\*_D form tests and `test_fakeD_tilt` pass.
+
+### tilt-run-1218: first tuning with the fake-D p*_D tilt (checked 2026-12-18; analyst commit 8c1cede)
+Run: `python3 scripts/5_BBbkg_tuning.py --fakeD-tilt --pd-form mx` → `bbbar_tuning_kinematic-3d_CC+WC_run1+run2_
+nominal_fdtilt.json` (valid, usable, 29 free + constrained parameters fitted, was 25). Compared with the nominal mx
+tuning (same data, same settings):
+- **Fit.** status deviance 2077.5 → 1872.5 (−205 for 4 parameters); prior penalty 56.8 → 37.3.
+- **Tilts** (per GeV, pivot 1 GeV): CC-comb e 0.068 ± 0.015, μ 0.082 ± 0.017; WC-comb e 0.204 ± 0.019, μ 0.251 ±
+  0.024. None at a limit. Correlation with any other parameter ≤ |0.32| (theta_qq and norm_fakeD of the same region
+  and channel). e and μ agree in each region (0.6σ, 1.5σ); CC and WC differ by about 5σ, so one tilt shared by CC
+  and WC (design topic 4) does not describe the data. Matches the comb_x_pD grid (steeper slope at high
+  combinatorial_prob, i.e. in WC-comb).
+- **Per term** (data deviance, nominal → tilt; against the 200 toys of the nominal, toys-1217): WC sb e 328.0 →
+  251.0 (z 4.9 → 1.4), WC sb μ 286.3 → 205.6 (z 5.1 → 0.8), CC sb e 238.3 → 220.4, CC sb μ 225.3 → 205.9; windows
+  WC e 245.6 → 252.9, CC e 236.0 → 241.1, WC μ 225.1 → 219.6, CC μ 234.7 → 234.3 (p 0.010 as before). Caveat: the
+  toys are of the untilted model; proper V2 needs toys of the tilted tuning.
+- **Residual p\*_D slope** (data/prediction summed over p\*_ℓ and cos, prediction-weighted line in p\*_D − 1;
+  a simpler estimate than wcsb-diag's): WC sb e +0.073 → −0.014 ± 0.010, WC sb μ +0.150 → −0.011 ± 0.015, CC sb e
+  +0.033 → +0.005, CC sb μ +0.071 → +0.020; windows unchanged (|slope| ≤ 0.02). The low-p\*_D deficit in the WC
+  windows (data/prediction 0.88-0.90 in the first bin) stays.
+- **Continuum.** theta_qq WC e 4.05 → 2.07σ, CC e 3.83 → 3.07σ, WC μ 1.60 → −0.16, CC μ −0.47 → −1.09. CC e is
+  still pulled by 3σ.
+- **Shared parameters** (shift in units of the nominal HESSE error): pd_beta 0.179 → 0.215 (+2.7σ), pd_kt 0.876 →
+  0.736 (−1.6σ), a −0.210 → −0.117 (+1.3σ), r_SL 1.135 → 1.144 (+0.6σ), N2 +0.6σ, N1 +0.5σ, r_bg +0.2σ;
+  k_etapipi 0.047 → 0 (now at its limit); norm_fakeD WC e 1.026 → 1.079 (+3.2σ), WC μ 0.999 → 1.057 (+3.6σ) (the
+  rate at the 1 GeV pivot; the fake-D mean p\*_D is not 1 GeV, so the norm and tilt trade); nu_nonres stays at its bound. pd_kt, pd_beta and a shape the comb p\*_D
+  spectrum, so the SR templates will move; their size shows only after 5b and 7.
+- **V3.** 31 of 40 in both. Fixed: p_D_l and MissM2 × p_D_l in WC sb μ. New failures: MissM2 WC win e (χ² after
+  32.4 → 44.0, 20 bins; p 0.039 → 0.0015, limit 0.01 is χ² 37.6) and MissM2 × p_D_l WC win e (178.3 → 196.0, 147
+  bins; p 0.040 → 0.0043, limit χ² 189.8).
+  MissM2 × p_D_l WC sb e still fails (285.0 → 234.0, 156 bins). nROE 2 of 8 (I11).
+Reading: the tilt removes the main V2 failure and most of the theta_qq e pulls with a well measured, region
+dependent fake-D slope; the cost is a small worsening of the WC e window and a shift of the comb p\*_D shape
+parameters. Numbers re-derived by an independent agent (workflow, 2026-12-18).
+Options to the user (2026-12-18): (1) adopt the tilt as nominal and run the full chain on it (5 with both forms,
+5b, 7, toys, scans); (2) keep it as a systematic variant only; (3) first look at the WC e window (separate window /
+sideband tilts, or the continuum shape) before deciding.
+ The
 Asimov recovery tolerance was first 10⁻³ absolute and failed at 2·10⁻³ (minimizer tolerance on a correlated
 direction with norm_fakeD and theta_qq); changed to 5 % of the HESSE error.
 **Next (to the user).** Run 5 with the flag (mx only), then compare deviance and V2 per term, V3, theta_qq e,
