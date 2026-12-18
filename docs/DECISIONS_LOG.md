@@ -2266,7 +2266,9 @@ NP JSON did not record `fakeD_tilt` and `bbbar_templates.check_inputs` did not c
 tuning could be combined with a tilted nominal. Both now refuse a mismatch (absent = off). Fit math: no findings.
 **Tests.** `test_fakeD_tilt` (exact match at t = 0, per-event reweighting at a tilted point, toys' shifted Parts,
 Asimov recovery within 5 % of HESSE, config round trip, tuning objective, `tuned_weights`, V3 objectives, the two
-mismatch guards). The
+mismatch guards). Suites 2026-12-18: all files with `-n 4`, 151 passed, 1 failed (`test_v1_toys_b2luigi`; it
+passes alone, 7.8 min, so likely a clash between parallel workers; cause not found, to watch); after the review
+fixes the four template / 5b / p\*_D form tests and `test_fakeD_tilt` pass. The
 Asimov recovery tolerance was first 10⁻³ absolute and failed at 2·10⁻³ (minimizer tolerance on a correlated
 direction with norm_fakeD and theta_qq); changed to 5 % of the HESSE error.
 **Next (to the user).** Run 5 with the flag (mx only), then compare deviance and V2 per term, V3, theta_qq e,
