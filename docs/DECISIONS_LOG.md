@@ -402,6 +402,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v3-run-1218 | checked the first V3 run (12) and the SR templates with the nu_nonres NP (7), analyst commit 393c97a: V3 31 of 40 pass; MissM2 and D_M all pass; fails: nROE 6 of 8 (known B3 mismatch), WC-comb sidebands in p_D_l (μ) and 2D (e, μ) as in V2; 7: only the nu_nonres NP rows added (≤ 0.06 % yield, ≤ 0.75 % shape per bin) | checked 2026-12-18 | analyst 2026-12-18 | 8 Tuning fit |
 | wcsb-start | nROE mismatch in V3 reported and kept open under I11 (no change to the tuning); the WC-comb sideband study (V2, V3 2D) started, first step a diagnosis from the committed outputs | AGREED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | wcsb-diag | WC-comb sideband misfit diagnosed from committed outputs: a shape residual (data/MC rising with p*_D, strongest at p*_ℓ 0.9-2.1 GeV), not normalization, noise or MC statistics; most likely cause: BB fake D (85-89 % of the sidebands) has no p*_D shape freedom; theta_qq_WC-comb_e (+4.05σ) likely absorbs it; options to the user | FOUND 2026-12-18 (options open) | analysis here 2026-12-18 | 8 Tuning fit |
+| fixqq-run-1218 | option A checked (analyst commit d531cb4: theta_qq e fixed at the MC scale): fit worse by 182 (all four e terms), the p*_D tilt in the e sidebands grows (WC +0.117 → +0.167 /GeV, CC +0.052 → +0.088), V3 26 of 40: the theta_qq e pulls absorb a fake-D p*_D tilt; option B (fake-D p*_D tilt) AGREED | checked 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2226,6 +2227,20 @@ Not yet used: run1 / run2 split of the slope, the `_cutflow.csv` (roeMbc cut cha
 8 %), the fakeD_x_nROE grid (WC sideband data/MC 0.55 at nROE ≥ 13.5: link to I11 possible).
 Options proposed to the user (2026-12-18): (A) a diagnostic refit with theta_qq e fixed at the MC scale (existing
 option), (B) a fake-D p*_D shape nuisance (new code), (C) more checks from committed tables first.
+
+### fixqq-run-1218: option A, theta_qq e fixed (checked 2026-12-18; analyst commit d531cb4)
+User 2026-12-18: "yes, please go ahead [with B] and I have committed the results from option A, but it took quite
+some time to finish". The run used the default p*_D forms (mx and bins: two tunings); `--pd-form mx` halves the time
+of such checks. `python3 scripts/5_BBbkg_tuning.py --fix theta_qq_WC-comb_e theta_qq_CC-comb_e --tag
+kinematic-3d_CC+WC_run1+run2_fixqq-e`, mx form: usable; status deviance 2077.5 → 2259.6 (the nominal includes the
+two θ² priors, about 31). Per term (nominal → fixed): CC win e 236.0 → 261.2, CC sb e 238.3 → 301.5, WC win e
+245.6 → 264.6, WC sb e 328.0 → 387.0; μ terms +2 to +22. norm_fakeD e take over the rate (WC +3.4σ, CC +3.2σ),
+N1 +2.6σ, theta_qq_CC-comb_mu −1.8σ. p*_D tilt of the residual (same in-sample estimate as wcsb-diag): WC sb e
+slope +0.117 → +0.167 /GeV (Σ pull² drop 58 → 124; data/MC in the top p*_D bin 1.04 → 1.17), CC sb e +0.052 →
++0.088 (19 → 57); windows and μ unchanged. V3 31 → 26 of 40 (MissM2 now fails in WC win e, WC sb e, CC win μ).
+Reading: the +4σ theta_qq e pulls are mostly the fit using the continuum (whose share rises with p*_D) to make a
+p*_D tilt of the fake-D-dominated sidebands; fixing them moves the tilt into the residual. Supports wcsb-diag H1.
+Option B AGREED (user 2026-12-18): a fake-D p*_D tilt, one per region and channel (4 parameters).
 
 ### nu-np, v1-limit-rule, v3-monitor: next steps after toys-1217 (2026-12-17, user)
 **Context.** toys-1217: V1 20 of 25. Only nu_nonres is at a limit (k_dds, k_etapipi, s_gap near one); the V1
