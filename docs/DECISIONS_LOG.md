@@ -2371,7 +2371,8 @@ run limit 300 min, 800 jobs per user; l priority 100, CPU 1200 min, run 2400 min
 `--queue` default s, a warning when `--per-job` > 10 on s (`S_QUEUE_MAX_PER_JOB`), the timing hint aims at 1 h
 (`TARGET_JOB_HOURS`, was 2). The samples-cache job (loading 808 s in probe-1214) fits s too. Script 11 keeps l: its
 jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are named by first-last toy, so a run
-already started keeps its own `--per-job`.
+already started keeps its own `--per-job`. Tests 2026-12-19: `test_profile_scans` passes; test_bbbar_b2luigi.py 3 of 3
+(including `test_v1_toys_b2luigi`, which failed once under `-n 4` on 2026-12-18).
  The
 Asimov recovery tolerance was first 10⁻³ absolute and failed at 2·10⁻³ (minimizer tolerance on a correlated
 direction with norm_fakeD and theta_qq); changed to 5 % of the HESSE error.
