@@ -240,13 +240,15 @@ def test_profile_scans_b2luigi():
             assert (a2.tag, a2.params, a2.sigmas, a2.cache, a2.points_per_job, a2.plan) == \
                 (a1.tag, a1.params, a1.sigmas, a1.cache, a1.points_per_job, a1.plan) and '--batch-runner' in rest
             assert a1.points_per_job == (3 if '--points-per-job' in extra else 1) and a1.queue == 's'
+            assert (a1.cache == '') == ('--no-cache' in extra), a1.cache
         # a rerun of the same command keeps the split its first submission recorded (review 2026-12-19)
         assert s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--work-dir', d])[0].points_per_job == 3
         assert s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--work-dir', d,
                           '--dry-run'])[0].points_per_job == 3
-            assert (a1.cache == '') == ('--no-cache' in extra), a1.cache
-        assert s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--params', 'theta', 's_gap'])[0].tag != \
-            s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--params', 'theta', 'k_d1'])[0].tag
+        assert s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--work-dir', d, '--params', 'theta',
+                          's_gap'])[0].tag != \
+            s11.parse(['--tuning', os.path.join(d, 'bbbar_tuning_ty.json'), '--work-dir', d, '--params', 'theta',
+                       'k_d1'])[0].tag
 
 
 def test_samples_cache():
