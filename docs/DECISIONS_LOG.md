@@ -406,6 +406,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | wcsb-tilt | fake-D p\*_D tilt (option B): per-event factor 1 + t·(clip(p\*_D, 0, 2.6) − 1.0 GeV) on BB fake D, one free `tilt_fakeD_<region>_<ch>` per region and channel (4 parameters, bounds ±0.6, no prior); opt-in `--fakeD-tilt` in 5 (tag `_fdtilt`), followed by 5b, 7, 10, 11, 12 and `tuned_weights` through the tuning JSON | IMPLEMENTED 2026-12-18 (run by the analyst next) | user 2026-12-18 | 8 Tuning fit |
 | tilt-run-1218 | first tilt run checked (analyst commit 8c1cede, `--fakeD-tilt --pd-form mx`): deviance 2077.5 → 1872.5 for 4 more parameters; tilts CC 0.068 / 0.082, WC 0.204 / 0.251 per GeV (e / μ), all > 4σ; both WC sidebands now within the nominal toys (z 4.9 → 1.4, 5.1 → 0.8); theta_qq WC e 4.05 → 2.07 (CC e still 3.07); pd_beta +2.7σ, pd_kt −1.6σ, a +1.3σ; V3 still 31 of 40 (WC sb μ fixed, WC win e MissM2 and 2D now fail); CC and WC tilts differ (no shared tilt); adopt-or-not to the user | checked 2026-12-18 (decision open) | analysis here 2026-12-18 | 8 Tuning fit |
 | tilt-nominal | the fake-D p\*_D tilt is nominal: settings `fakeD_tilt: true`, tag `kinematic-3d_CC+WC_run1+run2_nominal_fdtilt`; `5_BBbkg_tuning.py --no-fakeD-tilt` gives the untilted fit (tag without `_fdtilt`) as a cross-check; full chain (5 with both forms, 5b, 7, toys, scans) to rerun | AGREED and IMPLEMENTED 2026-12-18 | user 2026-12-18 | 8 Tuning fit |
+| tilt-chain-1219 | tilt-nominal chain checked (analyst commit f4d3b9c: 5 both forms, 5b, 11, 7; toys running): mx tuning identical to tilt-run-1218, bins valid and usable with the same tilts; 5b validation passes (SR miss ≤ 1.04 %), SR prior unchanged (total 1.57-2.48 %); SR yields +0.2 to +0.8 %, every systematic block same size or smaller (p\*_D form −10 to −30 %); scans 28 of 29 pass, k_etapipi fails at its limit 0 (σ_hi 0.68); V3 31 of 40 | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2320,6 +2321,32 @@ untilted reference. V1_ACCEPTED (v1-leftovers) is keyed by the old tag; the new 
 leftovers until a decision. Test `test_b5_settings` covers the defaults, the flag in both directions and the tag; test_bbbar_tuning.py 26 of 26 passed (-n 4, 13.9 min).
 **To watch** (from tilt-run-1218): the WC e window (MissM2 and MissM2 × p_D_l fail in V3), theta_qq CC e still
 +3σ, the shifts of pd_beta, pd_kt and a in the SR templates, and k_etapipi at its limit.
+
+### tilt-chain-1219: the chain on the tilt nominal (checked 2026-12-19; analyst commit f4d3b9c)
+Analyst ran `5_BBbkg_tuning.py` (both forms), 5b `--validate 3`, 11 `--batch` and 7 on tag
+`kinematic-3d_CC+WC_run1+run2_nominal_fdtilt`; 10b toys still running (8 jobs of 25 toys, > 4 h). Checked by a
+workflow (4 checkers, each verified by an independent agent; one rounding slip corrected, nothing else wrong).
+- **5.** `_fdtilt_mx.json` is byte-identical to tilt-run-1218's `_fdtilt.json` (deterministic rerun). bins: valid,
+  usable, deviance 1824.6 (untilted bins 2024.8), tilts within 0.2σ of mx; EDM 9·10⁻⁵ (mx 3.7·10⁻⁶), HESSE
+  accurate. At a limit in both forms: nu_nonres, k_etapipi (0). Prior pulls > 2σ: theta_qq CC e +3.07 (bins
+  +2.87), N2 −2.67 (−2.95), r_SL +2.87 (+2.32), theta_qq WC e +2.07. V3 31 of 40 in both forms, the same 9
+  failures (nROE 6, MissM2 and MissM2 × p_D_l WC win e, MissM2 × p_D_l WC sb e); MissM2 WC win e χ² 44.0 (mx),
+  52.1 (bins, p 1.1·10⁻⁴) over 20 bins. p\*_D form systematic per CR term ≤ 0.23 % (as untilted).
+- **5b.** `config.fakeD_tilt` true, 28 fitted (24 + 4 tilts), linearized at the tuned values. 59 NPs (20 c eigen,
+  10 named, 28 parameter eigen, nu_nonres); kept fraction 0.977. nu_nonres NP σ 0.828 (0.828), SR effect ≤ 0.03 %.
+  Validation: SR miss 1.04 / 0.81 / 0.49 % (untilted 0.97 / 0.84 / 0.42 %), linear vs refit ≤ 1.6 %; nu check
+  0.154σ (as before): pass. SR prior (comb + hadB, all NPs) 1.57 / 2.03 / 1.70 / 2.48 % (win e, win μ, sb e,
+  sb μ), within 0.02 points of untilted. k_etapipi at its bound but linearized as free (SR effect ≈ 0.07 %).
+- **11 (V2 scans).** 651 points, all valid, reference = tuning deviance 1872.5295; 28 of 29 pass, the 4 tilts
+  with σ 0.995-1.006 × HESSE. k_etapipi fails: tuned at its lower limit 0, one-sided, σ_hi 0.68 (< 0.8), the same
+  at-limit pattern as toys-scans-1216 (it passed untilted at 0.047).
+- **7.** Inputs consistent (tilted mx, bins, NPs). SR yields comb + hadB +0.47 % (win e), +0.49 % (win μ), +0.45 %
+  (sb e), +0.56 % (sb μ), via N1, N2, r_SL, r_bg. Blocks (comb + hadB, quadrature): c unchanged, parameter NPs
+  slightly smaller, p\*_D form 10-30 % smaller (mx moves towards bins through pd_kt, pd_beta, a), nu_nonres
+  ≤ 0.06 %; all blocks together 1.79 → 1.72 % (win e), 2.63 → 2.47 % (win μ), 2.43 → 2.27 % (sb e), 3.37 → 3.13 %
+  (sb μ). The nominal shape change bin by bin is not checkable here (npz not committed, sr-templates-run).
+**Open (to the user, 2026-12-19):** k_etapipi at its limit fails the V2 scan rule (no at-limit rule for the
+scans yet; proposed: report, not judge, as v1-limit-rule); toy speed: `--per-job` smaller (see the reply).
  The
 Asimov recovery tolerance was first 10⁻³ absolute and failed at 2·10⁻³ (minimizer tolerance on a correlated
 direction with norm_fakeD and theta_qq); changed to 5 % of the HESSE error.
