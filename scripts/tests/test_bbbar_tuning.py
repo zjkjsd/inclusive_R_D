@@ -1583,7 +1583,8 @@ def test_v1_limit_rule():
         assert not r.passed and r.via_limit and r.n_at_limit == int((~below).sum()) and abs(r.mean_at_limit) < 0.2
         assert vl['v1_via_limit'] == ['r_bg'] and vl['v1_judged_failed'] == [] and vl['v1_passed'] is True, vl
         assert vl['v1_via_limit_parameter'] == {'r_bg': 'nu_nonres'} and r.limit_parameter == 'nu_nonres', vl
-        assert json.load(open(os.path.join(d, 'bbbar_toys_t.json')))['v1_via_limit_parameter'] == {'r_bg': 'nu_nonres'}
+        mj = json.load(open(os.path.join(d, 'bbbar_toys_t.json')))
+        assert mj['v1_via_limit_parameter'] == {'r_bg': 'nu_nonres'} and mj['criteria']['limit_diff_nsigma_used'] == 2.0
         lim['pull_r_bg'] = lim['pull_r_bg'] + np.where(below, 0.0, -0.5)
         lim.to_csv(os.path.join(d, 'bbbar_toys_t_0000-0399.csv'), index=False)
         _, _, vl = s10.merge(doc, 't', out_dir=d, plot_dir=d, plots=False, nps=nps)
@@ -1638,6 +1639,19 @@ def test_v1_limit_rule():
         t2['pull_q'] = np.where(offk, -0.8, 0.0) + z
         c3 = s10.limit_conditioned(t2, p2, doc2).iloc[0]
         assert c3.via_limit and c3.limit_parameter == 'k' and c3.n_at_limit == int((~offk).sum()), c3
+        # v1-limit-bonf (user 2026-12-19): the group difference threshold is Bonferroni-corrected for K at-limit
+        # parameters (2.00 / 2.28 / 2.43 / 2.53 sigma); a 2.1 sigma split excuses with K = 1 but not with K = 2
+        assert [round(s10.limit_diff_nsigma(k), 2) for k in (0, 1, 2, 3, 4)] == [2.0, 2.0, 2.28, 2.43, 2.53]
+        assert c3.diff_needed == s10.limit_diff_nsigma(2)
+        r2 = dict(p2.iloc[0].to_dict())
+        # at-limit mean 0 (error 0.15), others 2.1 combined errors below (error 0.1)
+        okq = t2[t2.valid].assign(pull_q=np.where(at, 1.5 * zs, zs - 2.1 * np.hypot(0.15, 0.1)))
+        st1 = s10._limit_stats(okq, 'pull_q', at, r2, s10.limit_diff_nsigma(1))
+        st2 = s10._limit_stats(okq, 'pull_q', at, r2, s10.limit_diff_nsigma(2))
+        assert np.isclose(st1['diff_sigma'], 2.1) and st1['via_limit'] and not st2['via_limit'], (st1, st2)
+        c1 = s10.limit_conditioned(okq, p2, doc).iloc[0]
+        c2b = s10.limit_conditioned(okq, p2, doc2).iloc[0]
+        assert c1.via_limit and c1.diff_needed == 2.0 and not c2b.via_limit, (c1, c2b)
         # no parameter at a limit: nothing excused
         doc0 = dict(doc, parameters={n: dict(q, at_limit=False) for n, q in doc['parameters'].items()})
         c0 = s10.limit_conditioned(t2, p2, doc0).iloc[0]

@@ -412,6 +412,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | batch-jobs | general rule for every b2luigi script: at least 100 jobs on queue s (800 jobs per user), each under 1 hour; work per job set automatically (`bbbar_b2luigi.per_job_for`): 10b 2 toys per job (100 jobs, about 27 min), 11 split into chunks of points per side (5 per job, 166 jobs for the tilt nominal); a rerun keeps the first submission's split, later chunks start from the HESSE prediction of the profile; legacy `Fit_toys/FitToys_b2luigi.py` on s; supersedes the toy-jobs defaults | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | toys-tilt-1219 | checked the 200 V1 toys of the tilt nominal (analyst commit 00c0340; merge rerun here with `--nps`): 200 of 200 valid; V2 deviance passes in all 8 terms (lowest CC win μ p = 0.01); SR yield pulls pass in all 4 SR terms; V1 FAILED on r_bg only (−0.40 ± 0.07): the at-limit set is now nu_nonres and k_etapipi, only 43 toys have both at their limit (r_bg +0.22 ± 0.16 > 0.2); with nu_nonres alone 94 toys, +0.08 ± 0.10 vs −0.83 ± 0.09 in the others; k_etapipi does not split r_bg (−0.31 vs −0.49) | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
 | v1-limit-each | v1-leftovers with several parameters at a limit: each is tried on its own (its toys at the limit against the others), one split passing all checks is enough; before, all had to be at their limit at once; reported as `limit_parameter` and `v1_via_limit_parameter`; toys-tilt-1219: r_bg excused via nu_nonres (94 toys, +0.08 ± 0.10, 7.0σ), **V1 PASSED**; toys-1217 unchanged (PASSED); review: look-elsewhere inflation with the number K of at-limit parameters (small at K = 2), open | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
+| v1-limit-bonf | v1-limit-each: the 2σ group difference is raised to its Bonferroni value for K parameters at a limit, Φ⁻¹(1 − Φ(−2)/K): 2.00 / 2.28 / 2.43 / 2.53σ for K = 1-4 (`limit_diff_nsigma`, column `diff_needed`, JSON `criteria.limit_diff_nsigma_used`); false-excuse rate of a uniformly biased parameter back near the K = 1 level (K = 4: 2.3-7.5 % → 0.9-2.8 %); tilt nominal: r_bg 7.0σ ≥ 2.28σ, **V1 PASSED**; toys-1217 (K = 1) unchanged | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2382,6 +2383,21 @@ jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are n
 already started keeps its own `--per-job`. Tests 2026-12-19: `test_profile_scans` passes; test_bbbar_b2luigi.py 3 of 3
 (including `test_v1_toys_b2luigi`, which failed once under `-n 4` on 2026-12-18).
 
+### v1-limit-bonf: Bonferroni-corrected group difference (AGREED and IMPLEMENTED 2026-12-19, user)
+User 2026-12-19: "yes, add the stricter threshold". **Rule.** With K parameters at a limit in the tuning, each
+tried on its own (v1-limit-each), the at-limit and other toys must differ by at least
+`limit_diff_nsigma(K)` = Φ⁻¹(1 − Φ(−2)/K) combined errors: the two-sided tail probability of the 2σ test
+(`LIMIT_DIFF_NSIGMA`, 4.55 %) divided by K. K = 1: 2.00σ (unchanged), 2: 2.28σ, 3: 2.43σ, 4: 2.53σ. (Proposed first
+as 2.29σ / 2.61σ, an arithmetic slip; the user was told the exact values.) K counts the at-limit parameters with a
+`value_` column in the toys. Column `diff_needed` in `_pulls.csv`; `criteria.limit_diff_nsigma_used` in the merge JSON.
+**Effect.** Simulation (here, 4000 sets of 200 toys, bias −0.4 in every toy, flags independent of the pulls), rate of
+wrongly excusing, uncorrected → corrected: at-limit fraction 0.5: K = 2 1.5 → 1.0 %, K = 4 2.3 → 0.9 % (K = 1 0.7 %);
+at-limit fraction 0.25: K = 2 4.0 → 2.2 %, K = 4 7.5 → 2.8 % (K = 1 1.7 %). Tilt nominal (K = 2): r_bg via nu_nonres
+7.0σ ≥ 2.28σ, **V1 PASSED** (merge rerun, outputs committed). toys-1217 has K = 1: unchanged.
+**Tests 2026-12-19.** `test_v1_limit_rule`: the threshold values for K = 0-4; a 2.1σ split excuses with K = 1 and not
+with K = 2 (through `_limit_stats` and `limit_conditioned`); `diff_needed`; the JSON criterion. Review and full suite:
+below.
+
 ### v1-limit-each: each parameter at a limit tried on its own (AGREED and IMPLEMENTED 2026-12-19, user)
 User 2026-12-19: "Yes please" (option 1 of toys-tilt-1219). **Rule.** In v1-leftovers (`limit_conditioned` in
 `scripts/10_BBbkg_toys.py`), with several parameters at a limit in the tuning, each one is tried on its own: the toys
@@ -2411,7 +2427,8 @@ follows k; not excused when biased everywhere, with the largest-diff_sigma split
 and the other order gives k); no parameter at a limit → nothing excused; the merge's `v1_via_limit_parameter` in the
 verdict and JSON. Full suite (`-n 4`): 152 passed, 0 failed (30 min).
 **Open (to the user).** Whether to correct for K, e.g. raise the 2σ group difference to the Bonferroni value
-(2.29σ at K = 2, 2.61σ at K = 4; r_bg passes either way).
+(first quoted as 2.29σ at K = 2, 2.61σ at K = 4; the exact values are 2.28σ and 2.53σ; r_bg passes either way;
+answered: v1-limit-bonf below).
 
 ### toys-tilt-1219: the V1 toys of the tilt nominal (checked 2026-12-19; analyst commit 00c0340)
 **Run.** 8 jobs of 25 toys (started 2026-12-18 with the old defaults), tag

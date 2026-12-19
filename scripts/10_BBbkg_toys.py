@@ -67,7 +67,7 @@ V1_RULE = ('v1-limit-rule (user 2026-12-17): a parameter at or near a limit of t
            'v1-leftovers (user 2026-12-18): a parameter biased only through a parameter at a limit is reported, not '
            'judged: its pull width passes and, in the toys whose at-limit parameters were fitted at the same limit, its '
            'pull mean passes and is consistent with 0 within 2 x its error (v1-limit-err, user 2026-12-18), and it differs from the pull mean of the '
-           'other toys by at least 2 combined errors (v1-limit-diff, user 2026-12-18); with several parameters at a limit, each is tried on its own and one passing is enough (v1-limit-each, user 2026-12-19); leftovers the user accepted for a tuning (V1_ACCEPTED) are reported, not judged')
+           'other toys by at least 2 combined errors (v1-limit-diff, user 2026-12-18); with several parameters at a limit, each is tried on its own and one passing is enough (v1-limit-each, user 2026-12-19), with the 2-error difference raised to its Bonferroni value for the number of at-limit parameters (v1-limit-bonf, user 2026-12-19); leftovers the user accepted for a tuning (V1_ACCEPTED) are reported, not judged')
 # v1-leftovers: a toy counts as fitted at the limit when the at-limit parameter is within this fraction of its HESSE
 # error of the tuned (limit) value; at least LIMIT_MIN_TOYS such toys are needed to excuse a parameter
 LIMIT_TOL = 0.01
@@ -76,6 +76,16 @@ LIMIT_MIN_TOYS = 20
 LIMIT_MEAN_NSIGMA = 2.0
 # v1-limit-diff (user 2026-12-18): the at-limit and the other toys' pull means must differ by this many combined errors
 LIMIT_DIFF_NSIGMA = 2.0
+# v1-limit-bonf (user 2026-12-19): with K parameters at a limit, each tried on its own (v1-limit-each), the group
+# difference must pass the Bonferroni-corrected threshold: the same two-sided tail probability as LIMIT_DIFF_NSIGMA,
+# divided by K (2.00 / 2.28 / 2.43 / 2.53 sigma for K = 1 / 2 / 3 / 4)
+
+
+def limit_diff_nsigma(k):
+    """v1-limit-bonf: the group-difference threshold in sigma for k at-limit parameters tried (k <= 1: unchanged)."""
+    from scipy.stats import norm
+    k = max(int(k), 1)
+    return float(LIMIT_DIFF_NSIGMA) if k == 1 else float(norm.isf(norm.sf(LIMIT_DIFF_NSIGMA) / k))
 # leftovers the user accepted, per tuning tag and parameter (reason); reported, not judged
 V1_ACCEPTED = {
     ('kinematic-3d_CC+WC_run1+run2_nominal_mx', 'norm_fakeD_WC-comb_mu'):
@@ -84,7 +94,7 @@ V1_ACCEPTED = {
 }
 
 
-def _limit_stats(ok, col, m, r):
+def _limit_stats(ok, col, m, r, diff_nsigma=LIMIT_DIFF_NSIGMA):
     """v1-leftovers statistics of one pull column for the toy selection m (at the limit) against ~m."""
     x = ok.loc[m, col].dropna().to_numpy(float)
     y = ok.loc[~m, col].dropna().to_numpy(float)
@@ -96,9 +106,9 @@ def _limit_stats(ok, col, m, r):
     ds = abs(mean - mo) / np.hypot(err, eo) if n > 1 and no > 1 and np.hypot(err, eo) > 0 else np.nan
     width_ok = bool(PULL_WIDTH[0] <= r['width'] <= PULL_WIDTH[1])
     via = bool(not r['passed'] and width_ok and n >= LIMIT_MIN_TOYS and no >= LIMIT_MIN_TOYS
-               and abs(mean) <= PULL_MEAN_MAX and abs(mean) <= LIMIT_MEAN_NSIGMA * err and ds >= LIMIT_DIFF_NSIGMA)
+               and abs(mean) <= PULL_MEAN_MAX and abs(mean) <= LIMIT_MEAN_NSIGMA * err and ds >= diff_nsigma)
     return dict(n_at_limit=n, mean_at_limit=mean, mean_at_limit_err=err, n_other=no, mean_other=mo,
-                mean_other_err=eo, diff_sigma=float(ds), via_limit=via)
+                mean_other_err=eo, diff_sigma=float(ds), diff_needed=float(diff_nsigma), via_limit=via)
 
 
 def limit_conditioned(tab, pulls, doc):
@@ -112,7 +122,8 @@ def limit_conditioned(tab, pulls, doc):
     mean passes (|mean| <= PULL_MEAN_MAX, >= LIMIT_MIN_TOYS toys, and |mean| <= LIMIT_MEAN_NSIGMA x its error,
     v1-limit-err 2026-12-18), and the at-limit and the other toys differ, |mean_at_limit - mean_other| >=
     LIMIT_DIFF_NSIGMA x their combined error, with >= LIMIT_MIN_TOYS other toys (v1-limit-diff 2026-12-18: a bias
-    unrelated to the limit is the same in both groups). limit_parameter is the at-limit parameter whose split is
+    unrelated to the limit is the same in both groups); with K at-limit parameters tried the difference must reach
+    limit_diff_nsigma(K), the Bonferroni-corrected threshold (v1-limit-bonf 2026-12-19; diff_needed). limit_parameter is the at-limit parameter whose split is
     reported: the first (tuning order) that excuses the parameter, else the one with the largest diff_sigma."""
     par = doc['parameters']
     lim_names = [n for n, p in par.items() if p.get('at_limit') and f'value_{n}' in tab]
@@ -122,7 +133,8 @@ def limit_conditioned(tab, pulls, doc):
         tol = LIMIT_TOL * max(float(par[n].get('error') or 0.0), 1e-6)
         masks[n] = np.abs(ok[f'value_{n}'].to_numpy(float) - float(par[n]['value'])) <= tol
     cols = ['parameter', 'limit_parameter', 'n_at_limit', 'mean_at_limit', 'mean_at_limit_err', 'n_other',
-            'mean_other', 'mean_other_err', 'diff_sigma', 'via_limit']
+            'mean_other', 'mean_other_err', 'diff_sigma', 'diff_needed', 'via_limit']
+    need = limit_diff_nsigma(len(lim_names))
     rows = []
     for r in pulls.to_dict('records'):
         if r['at_limit'] or r['near_limit']:
@@ -131,9 +143,9 @@ def limit_conditioned(tab, pulls, doc):
         if not lim_names:
             rows.append(dict(parameter=r['parameter'], limit_parameter=None, n_at_limit=0, mean_at_limit=np.nan,
                              mean_at_limit_err=np.nan, n_other=0, mean_other=np.nan, mean_other_err=np.nan,
-                             diff_sigma=np.nan, via_limit=False))
+                             diff_sigma=np.nan, diff_needed=need, via_limit=False))
             continue
-        tries = [dict(limit_parameter=n, **_limit_stats(ok, col, masks[n], r)) for n in lim_names]
+        tries = [dict(limit_parameter=n, **_limit_stats(ok, col, masks[n], r, need)) for n in lim_names]
         best = next((t for t in tries if t['via_limit']), None)
         if best is None:
             best = max(tries, key=lambda t: -1.0 if np.isnan(t['diff_sigma']) else t['diff_sigma'])
@@ -403,7 +415,9 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
                    if len(pulls) else {},
                    v1_judged_failed=pulls.loc[judged_fail, 'parameter'].tolist() if len(pulls) else [],
                    criteria=dict(verdict['criteria'], limit_tol_hesse=LIMIT_TOL, limit_min_toys=LIMIT_MIN_TOYS,
-                                 limit_mean_nsigma=LIMIT_MEAN_NSIGMA, limit_diff_nsigma=LIMIT_DIFF_NSIGMA),
+                                 limit_mean_nsigma=LIMIT_MEAN_NSIGMA, limit_diff_nsigma=LIMIT_DIFF_NSIGMA,
+                                 limit_diff_nsigma_used=limit_diff_nsigma(sum(1 for n, q in doc['parameters'].items()
+                                                                           if q.get('at_limit') and f'value_{n}' in tab))),
                    v1_passed=None, v1_sr_failed=None, nps=None)
     sry = None
     if nps is not None:
@@ -419,7 +433,7 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
         _atomic(paths['sr_yield'], lambda t: sry.to_csv(t, index=False))
     missing = sorted(set(range(int(tab.toy.max()) + 1)) - set(tab.toy.astype(int)))
     meta = dict(written_by=written_by, date=datetime.date.today().isoformat(),
-                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule, v1-leftovers, v1-limit-err, v1-limit-diff, v1-limit-each',
+                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule, v1-leftovers, v1-limit-err, v1-limit-diff, v1-limit-each, v1-limit-bonf',
                 fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'), seed=SEED,
                 job_files=[os.path.basename(f) for f in files], missing_indices=missing[:50],
                 point='tuned values',
@@ -451,7 +465,7 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
         with pd.option_context('display.width', 200, 'display.float_format', '{:.3g}'.format):
             print('pulls in the toys with one at-limit parameter (limit_parameter) fitted at its limit (v1-leftovers, v1-limit-each):')
             print(pulls.loc[~lim, ['parameter', 'mean', 'limit_parameter', 'n_at_limit', 'mean_at_limit', 'mean_at_limit_err',
-                                   'mean_other', 'mean_other_err', 'diff_sigma', 'via_limit', 'accepted',
+                                   'mean_other', 'mean_other_err', 'diff_sigma', 'diff_needed', 'via_limit', 'accepted',
                                    'passed']].to_string(index=False))
     print('V1 (v1-limit-rule, v1-leftovers; reported only: at/near a limit ' + ', '.join(verdict['v1_limit_reported'])
           + '; biased only through a parameter at a limit: '
