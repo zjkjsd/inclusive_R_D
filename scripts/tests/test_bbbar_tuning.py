@@ -1582,6 +1582,8 @@ def test_v1_limit_rule():
         r = pl.set_index('parameter').loc['r_bg']
         assert not r.passed and r.via_limit and r.n_at_limit == int((~below).sum()) and abs(r.mean_at_limit) < 0.2
         assert vl['v1_via_limit'] == ['r_bg'] and vl['v1_judged_failed'] == [] and vl['v1_passed'] is True, vl
+        assert vl['v1_via_limit_parameter'] == {'r_bg': 'nu_nonres'} and r.limit_parameter == 'nu_nonres', vl
+        assert json.load(open(os.path.join(d, 'bbbar_toys_t.json')))['v1_via_limit_parameter'] == {'r_bg': 'nu_nonres'}
         lim['pull_r_bg'] = lim['pull_r_bg'] + np.where(below, 0.0, -0.5)
         lim.to_csv(os.path.join(d, 'bbbar_toys_t_0000-0399.csv'), index=False)
         _, _, vl = s10.merge(doc, 't', out_dir=d, plot_dir=d, plots=False, nps=nps)
@@ -1607,6 +1609,39 @@ def test_v1_limit_rule():
             c2 = s10.limit_conditioned(t2, p2, doc).iloc[0]
             assert np.isclose(c2.mean_other, other) and c2.n_other == 100 and c2.via_limit == via, c2
             assert np.isclose(c2.diff_sigma, abs(-0.15 - other) / np.hypot(0.15, 0.1)), c2
+        # v1-limit-each (user 2026-12-19): a second parameter at a limit (k), unrelated to q, in a random half of the
+        # toys; requiring both at their limit thins and mixes the sample, each on its own excuses q through nu_nonres
+        doc2 = dict(doc, parameters=dict(doc['parameters'], k=dict(value=0.0, error=0.5, at_limit=True,
+                                                                     near_limit=False)))
+        assert doc2['parameters']['nu_nonres']['at_limit'] and doc2['parameters']['nu_nonres']['value'] == 1.0
+        t2['value_k'] = np.where(rng.random(m) < 0.5, 0.0, 0.3)
+        t2['pull_q'] = np.where(at, 0.05 + 1.5 * zs, -0.8 + zs)
+        c3 = s10.limit_conditioned(t2, p2, doc2).iloc[0]
+        assert c3.via_limit and c3.limit_parameter == 'nu_nonres' and c3.n_at_limit == 100, c3
+        # with q biased in every toy neither split excuses it; the larger diff_sigma split is reported
+        t2['pull_q'] = -0.5 + zs
+        c3 = s10.limit_conditioned(t2, p2, doc2).iloc[0]
+        assert not c3.via_limit, c3
+        r2 = p2.iloc[0].to_dict()
+        ds = {n: s10._limit_stats(t2[t2.valid], 'pull_q', msk, r2)['diff_sigma']
+              for n, msk in (('nu_nonres', at), ('k', t2.value_k.to_numpy() == 0.0))}
+        assert c3.limit_parameter == max(ds, key=ds.get) and np.isclose(c3.diff_sigma, max(ds.values())), (c3, ds)
+        # both splits excuse (k at its limit in the same toys as nu_nonres): the first in tuning order is reported
+        tk = t2.assign(value_k=np.where(at, 0.0, 0.3), pull_q=np.where(at, 0.05 + 1.5 * zs, -0.8 + zs))
+        c3 = s10.limit_conditioned(tk, p2, doc2).iloc[0]
+        assert c3.via_limit and c3.limit_parameter == 'nu_nonres', c3
+        doc2r = dict(doc2, parameters=dict(k=doc2['parameters']['k'], **{n: q for n, q in doc2['parameters'].items()
+                                                                          if n != 'k'}))
+        assert s10.limit_conditioned(tk, p2, doc2r).iloc[0].limit_parameter == 'k'
+        # q biased only where k is off its limit: excused through k
+        offk = t2.value_k.to_numpy() != 0.0
+        t2['pull_q'] = np.where(offk, -0.8, 0.0) + z
+        c3 = s10.limit_conditioned(t2, p2, doc2).iloc[0]
+        assert c3.via_limit and c3.limit_parameter == 'k' and c3.n_at_limit == int((~offk).sum()), c3
+        # no parameter at a limit: nothing excused
+        doc0 = dict(doc, parameters={n: dict(q, at_limit=False) for n, q in doc['parameters'].items()})
+        c0 = s10.limit_conditioned(t2, p2, doc0).iloc[0]
+        assert not c0.via_limit and c0.n_at_limit == 0 and c0.limit_parameter is None, c0
         saved = dict(s10.V1_ACCEPTED)
         try:
             s10.V1_ACCEPTED[('t', 'r_bg')] = 'test'

@@ -67,7 +67,7 @@ V1_RULE = ('v1-limit-rule (user 2026-12-17): a parameter at or near a limit of t
            'v1-leftovers (user 2026-12-18): a parameter biased only through a parameter at a limit is reported, not '
            'judged: its pull width passes and, in the toys whose at-limit parameters were fitted at the same limit, its '
            'pull mean passes and is consistent with 0 within 2 x its error (v1-limit-err, user 2026-12-18), and it differs from the pull mean of the '
-           'other toys by at least 2 combined errors (v1-limit-diff, user 2026-12-18); leftovers the user accepted for a tuning (V1_ACCEPTED) are reported, not judged')
+           'other toys by at least 2 combined errors (v1-limit-diff, user 2026-12-18); with several parameters at a limit, each is tried on its own and one passing is enough (v1-limit-each, user 2026-12-19); leftovers the user accepted for a tuning (V1_ACCEPTED) are reported, not judged')
 # v1-leftovers: a toy counts as fitted at the limit when the at-limit parameter is within this fraction of its HESSE
 # error of the tuned (limit) value; at least LIMIT_MIN_TOYS such toys are needed to excuse a parameter
 LIMIT_TOL = 0.01
@@ -84,45 +84,61 @@ V1_ACCEPTED = {
 }
 
 
+def _limit_stats(ok, col, m, r):
+    """v1-leftovers statistics of one pull column for the toy selection m (at the limit) against ~m."""
+    x = ok.loc[m, col].dropna().to_numpy(float)
+    y = ok.loc[~m, col].dropna().to_numpy(float)
+    n, no = len(x), len(y)
+    mean = float(x.mean()) if n else np.nan
+    err = float(x.std(ddof=1) / np.sqrt(n)) if n > 1 else np.nan
+    mo = float(y.mean()) if no else np.nan
+    eo = float(y.std(ddof=1) / np.sqrt(no)) if no > 1 else np.nan
+    ds = abs(mean - mo) / np.hypot(err, eo) if n > 1 and no > 1 and np.hypot(err, eo) > 0 else np.nan
+    width_ok = bool(PULL_WIDTH[0] <= r['width'] <= PULL_WIDTH[1])
+    via = bool(not r['passed'] and width_ok and n >= LIMIT_MIN_TOYS and no >= LIMIT_MIN_TOYS
+               and abs(mean) <= PULL_MEAN_MAX and abs(mean) <= LIMIT_MEAN_NSIGMA * err and ds >= LIMIT_DIFF_NSIGMA)
+    return dict(n_at_limit=n, mean_at_limit=mean, mean_at_limit_err=err, n_other=no, mean_other=mo,
+                mean_other_err=eo, diff_sigma=float(ds), via_limit=via)
+
+
 def limit_conditioned(tab, pulls, doc):
     """v1-leftovers (2026-12-18): per parameter not at or near a limit, the pull mean and its error over the valid
-    toys whose at-limit parameters (at_limit in the tuning) were fitted at the tuned (limit) value, within LIMIT_TOL x
-    HESSE. Returns (DataFrame parameter, n_at_limit, mean_at_limit, mean_at_limit_err, via_limit), via_limit = the
-    parameter fails, its pull width passes, and its at-limit mean passes (|mean| <= PULL_MEAN_MAX, >= LIMIT_MIN_TOYS
-    toys, and |mean| <= LIMIT_MEAN_NSIGMA x its error, v1-limit-err 2026-12-18), and the at-limit and the other toys
-    differ, |mean_at_limit - mean_other| >= LIMIT_DIFF_NSIGMA x their combined error, with >= LIMIT_MIN_TOYS other
-    toys (v1-limit-diff 2026-12-18: a bias unrelated to the limit is the same in both groups). Also returns n_other,
-    mean_other, mean_other_err and diff_sigma."""
+    toys whose at-limit parameter (at_limit in the tuning) was fitted at the tuned (limit) value, within LIMIT_TOL x
+    HESSE. v1-limit-each (user 2026-12-19): with several parameters at a limit, each is tried on its own (the toys
+    with that one at its limit against the others), and a parameter is excused if one of them passes; before, the
+    toys needed all of them at their limit at once, which only thinned the sample when one of them is unrelated.
+    Returns (DataFrame parameter, limit_parameter, n_at_limit, mean_at_limit, mean_at_limit_err, n_other, mean_other,
+    mean_other_err, diff_sigma, via_limit), via_limit = the parameter fails, its pull width passes, and its at-limit
+    mean passes (|mean| <= PULL_MEAN_MAX, >= LIMIT_MIN_TOYS toys, and |mean| <= LIMIT_MEAN_NSIGMA x its error,
+    v1-limit-err 2026-12-18), and the at-limit and the other toys differ, |mean_at_limit - mean_other| >=
+    LIMIT_DIFF_NSIGMA x their combined error, with >= LIMIT_MIN_TOYS other toys (v1-limit-diff 2026-12-18: a bias
+    unrelated to the limit is the same in both groups). limit_parameter is the at-limit parameter whose split is
+    reported: the first (tuning order) that excuses the parameter, else the one with the largest diff_sigma."""
     par = doc['parameters']
     lim_names = [n for n, p in par.items() if p.get('at_limit') and f'value_{n}' in tab]
     ok = tab[tab.valid.astype(bool)]
-    m = np.ones(len(ok), dtype=bool)
+    masks = {}
     for n in lim_names:
         tol = LIMIT_TOL * max(float(par[n].get('error') or 0.0), 1e-6)
-        m &= np.abs(ok[f'value_{n}'].to_numpy(float) - float(par[n]['value'])) <= tol
+        masks[n] = np.abs(ok[f'value_{n}'].to_numpy(float) - float(par[n]['value'])) <= tol
+    cols = ['parameter', 'limit_parameter', 'n_at_limit', 'mean_at_limit', 'mean_at_limit_err', 'n_other',
+            'mean_other', 'mean_other_err', 'diff_sigma', 'via_limit']
     rows = []
     for r in pulls.to_dict('records'):
         if r['at_limit'] or r['near_limit']:
             continue
         col = f"pull_{r['parameter']}"
-        x = ok.loc[m, col].dropna().to_numpy(float) if lim_names else np.array([])
-        y = ok.loc[~m, col].dropna().to_numpy(float) if lim_names else np.array([])
-        n, no = len(x), len(y)
-        mean = float(x.mean()) if n else np.nan
-        err = float(x.std(ddof=1) / np.sqrt(n)) if n > 1 else np.nan
-        mo = float(y.mean()) if no else np.nan
-        eo = float(y.std(ddof=1) / np.sqrt(no)) if no > 1 else np.nan
-        ds = abs(mean - mo) / np.hypot(err, eo) if n > 1 and no > 1 and np.hypot(err, eo) > 0 else np.nan
-        width_ok = bool(PULL_WIDTH[0] <= r['width'] <= PULL_WIDTH[1])
-        rows.append(dict(parameter=r['parameter'], n_at_limit=n, mean_at_limit=mean, mean_at_limit_err=err,
-                         n_other=no, mean_other=mo, mean_other_err=eo, diff_sigma=float(ds),
-                         via_limit=bool(not r['passed'] and width_ok and n >= LIMIT_MIN_TOYS
-                                        and no >= LIMIT_MIN_TOYS
-                                        and abs(mean) <= PULL_MEAN_MAX
-                                        and abs(mean) <= LIMIT_MEAN_NSIGMA * err
-                                        and ds >= LIMIT_DIFF_NSIGMA)))
-    return pd.DataFrame(rows, columns=['parameter', 'n_at_limit', 'mean_at_limit', 'mean_at_limit_err', 'n_other',
-                                       'mean_other', 'mean_other_err', 'diff_sigma', 'via_limit'])
+        if not lim_names:
+            rows.append(dict(parameter=r['parameter'], limit_parameter=None, n_at_limit=0, mean_at_limit=np.nan,
+                             mean_at_limit_err=np.nan, n_other=0, mean_other=np.nan, mean_other_err=np.nan,
+                             diff_sigma=np.nan, via_limit=False))
+            continue
+        tries = [dict(limit_parameter=n, **_limit_stats(ok, col, masks[n], r)) for n in lim_names]
+        best = next((t for t in tries if t['via_limit']), None)
+        if best is None:
+            best = max(tries, key=lambda t: -1.0 if np.isnan(t['diff_sigma']) else t['diff_sigma'])
+        rows.append(dict(parameter=r['parameter'], **best))
+    return pd.DataFrame(rows, columns=cols)
 
 
 def sr_yield_pulls(tab, doc, nps):
@@ -381,6 +397,8 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
         judged_fail = pd.Series(dtype=bool)
     verdict.update(v1_rule=V1_RULE, v1_limit_reported=pulls.loc[lim, 'parameter'].tolist() if len(pulls) else [],
                    v1_via_limit=pulls.loc[~lim & pulls.via_limit, 'parameter'].tolist() if len(pulls) else [],
+                   v1_via_limit_parameter={r.parameter: r.limit_parameter for r in pulls.loc[~lim & pulls.via_limit].itertuples()}
+                   if len(pulls) else {},
                    v1_accepted={n: V1_ACCEPTED[(tag, n)] for n in pulls.loc[pulls.accepted, 'parameter']}
                    if len(pulls) else {},
                    v1_judged_failed=pulls.loc[judged_fail, 'parameter'].tolist() if len(pulls) else [],
@@ -401,7 +419,7 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
         _atomic(paths['sr_yield'], lambda t: sry.to_csv(t, index=False))
     missing = sorted(set(range(int(tab.toy.max()) + 1)) - set(tab.toy.astype(int)))
     meta = dict(written_by=written_by, date=datetime.date.today().isoformat(),
-                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule, v1-leftovers, v1-limit-err, v1-limit-diff',
+                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule, v1-leftovers, v1-limit-err, v1-limit-diff, v1-limit-each',
                 fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'), seed=SEED,
                 job_files=[os.path.basename(f) for f in files], missing_indices=missing[:50],
                 point='tuned values',
@@ -431,14 +449,13 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
     v1 = verdict['v1_passed']
     if len(pulls):
         with pd.option_context('display.width', 200, 'display.float_format', '{:.3g}'.format):
-            print(f'pulls in the toys with the at-limit parameters fitted at their limit (v1-leftovers):')
-            print(pulls.loc[~lim, ['parameter', 'mean', 'n_at_limit', 'mean_at_limit', 'mean_at_limit_err',
+            print('pulls in the toys with one at-limit parameter (limit_parameter) fitted at its limit (v1-leftovers, v1-limit-each):')
+            print(pulls.loc[~lim, ['parameter', 'mean', 'limit_parameter', 'n_at_limit', 'mean_at_limit', 'mean_at_limit_err',
                                    'mean_other', 'mean_other_err', 'diff_sigma', 'via_limit', 'accepted',
                                    'passed']].to_string(index=False))
     print('V1 (v1-limit-rule, v1-leftovers; reported only: at/near a limit ' + ', '.join(verdict['v1_limit_reported'])
-          + '; biased only through ' + (', '.join(n for n, q in doc['parameters'].items() if q.get('at_limit'))
-                                         or 'no parameter at a limit') + ': '
-          + (', '.join(verdict['v1_via_limit']) or 'none')
+          + '; biased only through a parameter at a limit: '
+          + (', '.join(f'{n} (via {q})' for n, q in verdict['v1_via_limit_parameter'].items()) or 'none')
           + '; accepted ' + (', '.join(verdict['v1_accepted']) or 'none') + '): '
           + ('not evaluated (no --nps)' if v1 is None else 'PASSED' if v1 else
              'FAILED ' + str(verdict['v1_judged_failed'] + verdict['v1_sr_failed'])))

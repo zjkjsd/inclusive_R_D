@@ -503,7 +503,7 @@ the result is not usable.
   it AND usable.
 - `at_limit`: distance to a bound < 10⁻³ of the range (of max(1, |bound|) for a one-sided limit); `near_limit`:
   distance < 1 HESSE σ. Per parameter and in `status`. A parameter on a limit does not make the fit unusable. In the
-  V1 toys such a parameter, and one biased only through a parameter at a limit, is reported, not judged (v1-limit-rule, v1-leftovers;
+  V1 toys such a parameter, and one biased only through a parameter at a limit, is reported, not judged (v1-limit-rule, v1-leftovers; with several at a limit each is tried on its own, v1-limit-each;
   `DECISIONS_LOG.md`).
 - Strict JSON (c1): NaN and ∞ written as `null` (`allow_nan=False`); the first run had 570 NaN and 2 Infinity
   tokens.

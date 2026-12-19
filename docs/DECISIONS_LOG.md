@@ -411,6 +411,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | toy-jobs | 10b defaults: `--per-job 5` (about 1 h per job, 40 jobs for 200 toys; was 25, > 4 h) and `--queue s` (more jobs at once, higher priority, 150 min CPU limit; warning above 10 toys per job); the timing hint aims at 1 h; 11 stays on l | AGREED and IMPLEMENTED 2026-12-19; per-job default superseded by batch-jobs (same day) | user 2026-12-19 | 8 Tuning fit |
 | batch-jobs | general rule for every b2luigi script: at least 100 jobs on queue s (800 jobs per user), each under 1 hour; work per job set automatically (`bbbar_b2luigi.per_job_for`): 10b 2 toys per job (100 jobs, about 27 min), 11 split into chunks of points per side (5 per job, 166 jobs for the tilt nominal); a rerun keeps the first submission's split, later chunks start from the HESSE prediction of the profile; legacy `Fit_toys/FitToys_b2luigi.py` on s; supersedes the toy-jobs defaults | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | toys-tilt-1219 | checked the 200 V1 toys of the tilt nominal (analyst commit 00c0340; merge rerun here with `--nps`): 200 of 200 valid; V2 deviance passes in all 8 terms (lowest CC win μ p = 0.01); SR yield pulls pass in all 4 SR terms; V1 FAILED on r_bg only (−0.40 ± 0.07): the at-limit set is now nu_nonres and k_etapipi, only 43 toys have both at their limit (r_bg +0.22 ± 0.16 > 0.2); with nu_nonres alone 94 toys, +0.08 ± 0.10 vs −0.83 ± 0.09 in the others; k_etapipi does not split r_bg (−0.31 vs −0.49) | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
+| v1-limit-each | v1-leftovers with several parameters at a limit: each is tried on its own (its toys at the limit against the others), one split passing all checks is enough; before, all had to be at their limit at once; reported as `limit_parameter` and `v1_via_limit_parameter`; toys-tilt-1219: r_bg excused via nu_nonres (94 toys, +0.08 ± 0.10, 7.0σ), **V1 PASSED**; toys-1217 unchanged (PASSED); review: look-elsewhere inflation with the number K of at-limit parameters (small at K = 2), open | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2381,6 +2382,37 @@ jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are n
 already started keeps its own `--per-job`. Tests 2026-12-19: `test_profile_scans` passes; test_bbbar_b2luigi.py 3 of 3
 (including `test_v1_toys_b2luigi`, which failed once under `-n 4` on 2026-12-18).
 
+### v1-limit-each: each parameter at a limit tried on its own (AGREED and IMPLEMENTED 2026-12-19, user)
+User 2026-12-19: "Yes please" (option 1 of toys-tilt-1219). **Rule.** In v1-leftovers (`limit_conditioned` in
+`scripts/10_BBbkg_toys.py`), with several parameters at a limit in the tuning, each one is tried on its own: the toys
+with that parameter at its tuned (limit) value, within 1 % of HESSE, against the other toys. A failing parameter is
+excused if one split passes all the existing checks (width 0.85-1.15, ≥ 20 toys in each group, |mean_at| ≤ 0.2 and
+≤ 2 × its error, groups ≥ 2 combined errors apart). Before, a toy counted as at the limit only if all of them were at
+their limit at once, which only thinned the sample when one of them is unrelated. The reported split
+(`limit_parameter` column) is the first in tuning order that excuses, otherwise the one with the largest
+diff_sigma (so a reported diff_sigma of a non-excused parameter is the largest of K tries). JSON:
+`v1_via_limit_parameter` {parameter: at-limit parameter}; the printout says "r_bg (via nu_nonres)". With zero or
+one parameter at a limit the result is the same as before (checked by the review on 200 random cases).
+**Result.** toys-tilt-1219 merge rerun (`--nps`): r_bg excused via nu_nonres (94 toys, +0.078 ± 0.096; others
+−0.831 ± 0.087; 7.0σ); **V1 PASSED** (V2 PASSED, SR yield pulls pass). toys-1217 (untilted, one parameter at a limit)
+rerun in a scratch folder: unchanged, V1 PASSED (r_bg via nu_nonres, norm_fakeD_WC-comb_mu accepted).
+**Review (workflow 2026-12-19, correctness and statistics with adversarial verify).** No code bug. Confirmed:
+(1) look-elsewhere: trying K splits raises the chance of excusing a parameter biased in every toy for a reason
+unrelated to any limit. Simulation (200 toys, flags independent of the pulls, bias −0.4): K = 1 0.8 % (unchanged);
+K = 2 about 1.4-4 % (old 0.03-1.9 %, depending on how often the parameter is at its limit); K = 4 2.7-7.6 % (old ≈ 0,
+because the joint sample starves, which is also why the old rule failed on r_bg). My own check: K = 4, half the toys
+at the limit each, 3.2 % vs 0.2 %. The tilt nominal has K = 2. (2) In the real toys the k_etapipi split already
+separates 9 of 24 passing parameters by ≥ 2σ (r_SL 4.4, norm_fakeD_* 3.4-3.8, a 3.4): whether k_etapipi lands at its limit
+is correlated with many pulls through the fit, so a failing parameter correlated with it gets an extra chance.
+r_bg's excuse comes from nu_nonres with 7σ, well beyond either effect. (3) Untested claims (tie-break,
+fallback, JSON field): tests added.
+**Tests 2026-12-19.** `test_v1_limit_rule`: two at-limit parameters (excused via nu_nonres; via k when the bias
+follows k; not excused when biased everywhere, with the largest-diff_sigma split reported; tie → first in tuning order,
+and the other order gives k); no parameter at a limit → nothing excused; the merge's `v1_via_limit_parameter` in the
+verdict and JSON. Full suite: see below.
+**Open (to the user).** Whether to correct for K, e.g. raise the 2σ group difference to the Bonferroni value
+(2.29σ at K = 2, 2.61σ at K = 4; r_bg passes either way).
+
 ### toys-tilt-1219: the V1 toys of the tilt nominal (checked 2026-12-19; analyst commit 00c0340)
 **Run.** 8 jobs of 25 toys (started 2026-12-18 with the old defaults), tag
 `kinematic-3d_CC+WC_run1+run2_nominal_fdtilt_mx`; the KEKCC merge ran without `--nps`, so the SR yield pulls were not
@@ -2401,7 +2433,8 @@ the 0.2 mean limit (other 157 toys −0.573 ± 0.075, 4.4σ apart).
 only through nu_nonres, as in toys-1217 (+0.03 ± 0.11 vs −0.78 ± 0.09); requiring k_etapipi at its limit too only
 halves the toys. pd_beta: at-limit −0.38 vs other +0.14 (2.9σ), passes overall (+0.03).
 **Open (to the user).** Whether the at-limit selection should be per parameter (r_bg excused when the toys with one
-at-limit parameter at its limit pass all three checks), or r_bg accepted as a leftover of this tag.
+at-limit parameter at its limit pass all three checks), or r_bg accepted as a leftover of this tag (answered:
+v1-limit-each below).
 
 ### batch-jobs: at least 100 short jobs on queue s for every b2luigi script (AGREED and IMPLEMENTED 2026-12-19)
 User 2026-12-19: "please take advantage of the batch submission, if the s query allows 800 jobs running at the same
