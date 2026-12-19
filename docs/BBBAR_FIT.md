@@ -1085,7 +1085,7 @@ Tests (no ntuples needed; all pass 2026-12-05). Run from the repository root:
 | Continuum priors stale when `lgb_comb` is retuned: rerun 5a | to do | B7 |
 | fakeL misID systematic from the Belle II PID fake-rate uncertainty | to do | – |
 | nROE term only after the origin of the nROE mismatch is known (I11) | AGREED condition | B3 / validation |
-| B10: SR templates from `event_factors` with the SR's own mask (histosys + normsys); named NPs tied to the SR fit's NPs; tuned and PID weights on the SR templates (`create_workspace` has no modifier hook yet); pyhf normsys convention (exponential) vs the linear one here; whether the SR keeps PID weights | to do | B10, `PART_B_PLAN.md` |
+| B10: SR templates from `event_factors` with the SR's own mask (histosys + normsys); a MissM2 tail-width shape nuisance on the SR comb + hadB templates (±5 % low tail, ±8 % high tail; v3-wce-accept 2026-12-19); named NPs tied to the SR fit's NPs; tuned and PID weights on the SR templates (`create_workspace` has no modifier hook yet); pyhf normsys convention (exponential) vs the linear one here; whether the SR keeps PID weights | to do | B10, `PART_B_PLAN.md` |
 | Notebooks to `tuned_weights`, removal of the deprecated functions | after a usable tuning | piece 5 |
 | `_validation_e.csv`, `_validation_mu.csv` (per-channel run) beside the joint outputs | DELETED 2026-12-08 (user: remove outputs no longer needed) | – |
 | Stale texts: `5_BBbkg_tuning.py` docstring (minimizer chain, "M6.1-M6.5"), `bbbar_toys.propagate` docstring ("per lepton channel"), `scripts/README.md` and `README.md` (old script) | to fix | code / READMEs |
