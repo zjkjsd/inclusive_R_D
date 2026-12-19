@@ -413,6 +413,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | toys-tilt-1219 | checked the 200 V1 toys of the tilt nominal (analyst commit 00c0340; merge rerun here with `--nps`): 200 of 200 valid; V2 deviance passes in all 8 terms (lowest CC win μ p = 0.01); SR yield pulls pass in all 4 SR terms; V1 FAILED on r_bg only (−0.40 ± 0.07): the at-limit set is now nu_nonres and k_etapipi, only 43 toys have both at their limit (r_bg +0.22 ± 0.16 > 0.2); with nu_nonres alone 94 toys, +0.08 ± 0.10 vs −0.83 ± 0.09 in the others; k_etapipi does not split r_bg (−0.31 vs −0.49) | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
 | v1-limit-each | v1-leftovers with several parameters at a limit: each is tried on its own (its toys at the limit against the others), one split passing all checks is enough; before, all had to be at their limit at once; reported as `limit_parameter` and `v1_via_limit_parameter`; toys-tilt-1219: r_bg excused via nu_nonres (94 toys, +0.08 ± 0.10, 7.0σ), **V1 PASSED**; toys-1217 unchanged (PASSED); review: look-elsewhere inflation with the number K of at-limit parameters (small at K = 2), open | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | v1-limit-bonf | v1-limit-each: the 2σ group difference is raised to its Bonferroni value for K parameters at a limit, Φ⁻¹(1 − Φ(−2)/K): 2.00 / 2.28 / 2.43 / 2.53σ for K = 1-4 (`limit_diff_nsigma`, column `diff_needed`, JSON `criteria.limit_diff_nsigma_used`); false-excuse rate of a uniformly biased parameter back near the K = 1 level (K = 4: 2.3-7.5 % → 0.9-2.8 %); tilt nominal: r_bg 7.0σ ≥ 2.28σ, **V1 PASSED**; toys-1217 (K = 1) unchanged | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
+| v3-wce-diag | WC window e MissM2 (V3 fail on the tilt nominal, p 0.0015, χ² 44.0/20; untilted 32.4/20, p 0.039): from the committed V3 outputs: data wider than the tuned MC (pulls +1.5 to +3 for MissM2 < −4 GeV², +2 in the top two bins, about 0 in the peak); tuned total −1.2 % of data (untilted −0.9 %), its sideband +0.6 % (untilted 0.0 %): the tilt moved WC e prediction from the window to the sideband; window/sideband totals off by 1-3 % in opposite directions in every region (CC e +1.2 / −1.1 %, CC μ +1.8 / −0.9 %); per-bin and per-component numbers not in the outputs | IN PROGRESS 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2383,6 +2384,28 @@ jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are n
 already started keeps its own `--per-job`. Tests 2026-12-19: `test_profile_scans` passes; test_bbbar_b2luigi.py 3 of 3
 (including `test_v1_toys_b2luigi`, which failed once under `-n 4` on 2026-12-18).
 
+### v3-wce-diag: WC-comb window e MissM2 in V3 (IN PROGRESS 2026-12-19, user asked)
+User 2026-12-19: "yes, start with the WC window e MissM2 diagnosis". **Inputs** (committed, analyst 2026-12-18):
+`BBbkg_weights/bbbar_tuning_..._nominal{,_fdtilt}_mx_v3.{csv,json}` and the V3 PDFs (page 3). **Facts.**
+(1) The term: χ² after 44.0 / 20 bins, p 0.0015 with the tilt; 32.4 / 20, p 0.039 without. Before tuning 2218.6.
+The 2D MissM2 × p_D_l projection of the same term: 196.0 / 147 (p 0.0043) vs 178.3 / 147 (p 0.04). p_D_l alone
+passes (23.1 / 19), D_M passes (19.0 / 20).
+(2) Pull pattern (after tuning, read off the plots; both tunings, larger with the tilt): +1.5 to +3 in the low
+tail (MissM2 < −4 GeV², bins with 100-3000 candidates), about 0 in the peak (−3 to +7), +2 in the top two bins
+(8-10 GeV²). The data are a little wider than the tuned MC; the peak is right.
+(3) Totals (sum over the V3 bins, data − pred over √data): WC win e −1.16 % (z −3.0; untilted −0.88 %, −2.3), WC sb e
++0.58 % (untilted −0.01 %). So the tilt moved WC e prediction from the window to the D_M sideband. The same
+opposite window/sideband offsets appear in every region: CC win e +1.19 % / sb −1.07 %, CC win μ +1.79 % / sb −0.93 %,
+WC win μ +0.71 % / sb −0.66 % (tilt). They pass V3 there because the tuning covariance band (J C Jᵀ) absorbs a
+normalization, and their shapes match.
+**Reading (not yet proven).** The failure is a small shape difference in the MissM2 tails plus a 1.2 % window
+normalization, which the covariance band absorbs only in part. The tilt makes it a little worse (χ² +11.7), mostly
+through the normalization. The cause of the tails is unknown: the outputs give neither the per-bin numbers nor the
+prediction per component (true D by class, fake D, continuum).
+**Next (to the user).** Options: (a) add a per-bin dump to the V3 monitor (data, prediction before / after, variance,
+tuning band, the prediction per component group, and a shape-only χ² with the prediction scaled to the data), then
+the analyst reruns 12 on both mx tunings (no fit); (b) accept the term as a documented V3 leftover.
+
 ### v1-limit-bonf: Bonferroni-corrected group difference (AGREED and IMPLEMENTED 2026-12-19, user)
 User 2026-12-19: "yes, add the stricter threshold". **Rule.** With K parameters at a limit in the tuning, each
 tried on its own (v1-limit-each), the at-limit and other toys must differ by at least
@@ -2395,8 +2418,12 @@ wrongly excusing, uncorrected → corrected: at-limit fraction 0.5: K = 2 1.5 �
 at-limit fraction 0.25: K = 2 4.0 → 2.2 %, K = 4 7.5 → 2.8 % (K = 1 1.7 %). Tilt nominal (K = 2): r_bg via nu_nonres
 7.0σ ≥ 2.28σ, **V1 PASSED** (merge rerun, outputs committed). toys-1217 has K = 1: unchanged.
 **Tests 2026-12-19.** `test_v1_limit_rule`: the threshold values for K = 0-4; a 2.1σ split excuses with K = 1 and not
-with K = 2 (through `_limit_stats` and `limit_conditioned`); `diff_needed`; the JSON criterion. Review and full suite:
-below.
+with K = 2 (through `_limit_stats` and `limit_conditioned`); `diff_needed`; the JSON criterion.
+**Review (workflow 2026-12-19).** No bug. K is the same in `limit_conditioned` and the JSON criterion; K = 0 and 1
+reproduce the previous code exactly on 400 random inputs; the formula is the two-sided Bonferroni of the 2σ test.
+Independent simulation (20000 sets): K = 2 4.3 → 2.5 % / 1.4 → 0.9 %, K = 4 7.8 → 2.5 % / 2.8 → 1.2 % (at-limit
+fraction 0.25 / 0.5), about the K = 1 level. Note (not a defect): K counts every at-limit parameter with toy values,
+also one rarely at its limit in the toys, so the rule is then a little stricter than needed; it never excuses more.
 
 ### v1-limit-each: each parameter at a limit tried on its own (AGREED and IMPLEMENTED 2026-12-19, user)
 User 2026-12-19: "Yes please" (option 1 of toys-tilt-1219). **Rule.** In v1-leftovers (`limit_conditioned` in
