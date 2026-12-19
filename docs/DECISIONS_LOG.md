@@ -2425,7 +2425,7 @@ nuisance is now free in the exact refits, as in the cross refit, and the linear 
 at that point; (b) the wording above (interactions, opposite pairs) and the additivity numbers corrected; (c) gap_own
 and delta added to the total row; (d) the REST group only when both N1 and r_SL differ; theta0 restored after the
 refits; outputs of an earlier run with the tag (JSON, split, bins, PDF) removed at the start; the split page and the
-projection pages labeled per channel and axis, predictions drawn per bin. **Next (analyst):** rerun only script 13.
+projection pages labeled per channel and axis, predictions drawn per bin. Full suite (on 052cab6, before these fixes): 157 passed, 27:25, the same 12 library warnings; the V4 tests after the fixes: 5 passed. **Next (analyst):** rerun only script 13.
 
 ### v4-run: V4 cross-predictions of the tilt nominal FAIL (checked 2026-12-19, analyst commit ce8d568, 2026-12-20 JST)
 User 2026-12-19: "The V4 runs are done and committed, please check". **Inputs.** The single-region tunings
