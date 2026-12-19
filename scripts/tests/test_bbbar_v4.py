@@ -202,11 +202,19 @@ def test_v4_checks():
     with pytest.raises(ValueError, match='single-region'):
         bv4.check_pair(joint, wc)
     swapped = copy.deepcopy(wc)                    # run order and an unset cut do not matter
-    swapped['config']['runs'] = list(reversed(swapped['config'].get('runs') or ['run1', 'run2']))
+    swapped['config']['runs'] = ['run1', 'run2']
     cc2 = copy.deepcopy(cc)
-    cc2['config']['runs'] = list(reversed(swapped['config']['runs']))
+    cc2['config']['runs'] = ['run2', 'run1']
     swapped['config']['comb_cut'] = None
+    cc2['config']['comb_cut'] = 'lgb_comb  > 0.5'        # set in one, unset in the other: not a difference
     assert bv4.check_pair(cc2, swapped) == ('CC-comb', 'WC-comb')
+    other_cut = copy.deepcopy(swapped)
+    other_cut['config']['comb_cut'] = 'lgb_comb > 0.7'
+    with pytest.raises(ValueError, match='comb_cut'):
+        bv4.check_pair(cc2, other_cut)
+    same_cut = copy.deepcopy(swapped)
+    same_cut['config']['comb_cut'] = 'lgb_comb > 0.5'      # equal after whitespace normalization
+    assert bv4.check_pair(cc2, same_cut) == ('CC-comb', 'WC-comb')
     fixed = copy.deepcopy(wc)
     fixed['config']['fixed'] = ['k_d1']
     with pytest.raises(ValueError, match='fixed'):
@@ -214,7 +222,7 @@ def test_v4_checks():
     roe = [copy.deepcopy(cc), copy.deepcopy(wc)]
     for r in roe:
         r['config']['fit_model'] = 'kinematic-2d-plus-roe'
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match='study model'):
         bv4.check_pair(*roe)
     other = copy.deepcopy(wc)
     other['config']['fakeD_tilt'] = False

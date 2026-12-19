@@ -2396,7 +2396,8 @@ User 2026-12-19: "yes, start on the V4 cross-predictions", then "yes, implement 
 u = Δ / D; fail if |Δ| > 2 × the propagated BBbar uncertainty. **Implementation** (`scripts/tools/bbbar_v4.py`, driver
 `scripts/13_BBbkg_cross_prediction.py`; `BBBAR_FIT.md`, section 6.4):
 (1) Inputs: two single-region tunings of `5_BBbkg_tuning.py` (`--regions CC-comb`, `--regions WC-comb`), same fit
-model, channels, runs, p\*_D form, fake-D tilt, estimator and CR cut (checked; the run stops otherwise).
+model, channels, runs, p\*_D form, fake-D tilt, estimator, alpha, CR cut and fixed parameters (checked; the run stops
+otherwise; run order and an unset cut of older tunings do not count; kinematic-2d-plus-roe is refused).
 (2) Per direction (source → target): the shared parameters, every BBbar model parameter (they set comb + hadB) and
 theta_fakeTracks_<ch> (shared by the regions), are held at the source tuning's values; the target region's own
 nuisances (norm_fakeD, tilt_fakeD, theta_qq per channel) are refitted on the target data, D_M window and sidebands
@@ -2431,7 +2432,7 @@ value); run order and an unset CR cut (older tunings) no longer count as differe
 against the current cut); the study model kinematic-2d-plus-roe is refused (events enter twice); a refitted nuisance
 ending within 10⁻³ of a limit is flagged (`at_limit` in the JSON) and held there in the propagation (on the synthetic
 sample both WC-comb tilts end at −0.6); the test of the single-region check now reaches that check, and script 13's
-own region check is tested. **Synthetic sizes** (not physics, after the fixes): σ_Δ 0.095-0.101 per channel (source
+own region check is tested. A second review of the fixes (2026-12-19) found no error in the math; two tests passed for the wrong reason (the roe refusal and the unset-cut case never reached their checks): the refusal now runs before the settings are read, the tests reach both checks (checked by removing each guard: the test fails), and the checked settings are listed in item (1). **Synthetic sizes** (not physics, after the fixes): σ_Δ 0.095-0.101 per channel (source
 parameters 0.042-0.046, statistics 0.069-0.074, nuisance priors 0.048-0.053); |Δ| / σ_Δ 0.03-0.96.
 **Next (analyst).** The two single-region tunings (in parallel), then script 13.
 

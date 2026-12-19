@@ -6,7 +6,8 @@ u = |Delta| / D (D the composition distance of the two regions, BBBAR_MODEL sect
 propagated uncertainty. Design (user 2026-12-19, "implement it with the target nuisances refit"):
 
   * inputs: two single-region tunings of scripts/5_BBbkg_tuning.py (--regions CC-comb, --regions WC-comb) with the
-    same settings (fit model, channels, runs, p*_D form, fake-D tilt, estimator, CR cut);
+    same settings (fit model, channels, runs, p*_D form, fake-D tilt, estimator, alpha, CR cut, fixed parameters;
+    run order and an unset cut of older tunings do not count; kinematic-2d-plus-roe refused);
   * per direction (source -> target): the shared parameters (every BBbar model parameter of bbbar_model.PARAMETERS,
     which set the comb + hadB prediction, and theta_fakeTracks_<ch>, shared by the regions) are held at the source
     tuning's values; the target region's own nuisances (norm_fakeD, tilt_fakeD, theta_qq per channel: the fake D
@@ -87,6 +88,10 @@ def own_names(names, region):
 
 def check_pair(source_doc, target_doc):
     """(source region, target region) of two single-region tunings with the same settings; raises otherwise."""
+    for doc in (source_doc, target_doc):           # before tuning_settings, which may fail first on such a tuning
+        fm = (doc.get('config') or {}).get('fit_model')
+        if fm in NOT_FOR_V4:
+            raise ValueError(f'v4: fit model {fm} is a study model (events enter twice): not for V4')
     s, t = bio.tuning_settings(source_doc), bio.tuning_settings(target_doc)
     for lab, ts in (('source', s), ('target', t)):
         if len(ts['regions']) != 1:
@@ -94,8 +99,6 @@ def check_pair(source_doc, target_doc):
                              f'(5_BBbkg_tuning.py --regions CC-comb or --regions WC-comb)')
     if s['regions'] == t['regions']:
         raise ValueError(f'v4: source and target are the same region {s["regions"][0]}')
-    if s['fit_model'] in NOT_FOR_V4:
-        raise ValueError(f'v4: fit model {s["fit_model"]} is a study model (events enter twice): not for V4')
 
     def norm(ts, k):
         v = ts.get(k)
@@ -150,7 +153,8 @@ def window_terms(obj, channels):
 
 
 def linear_response(obj, p, s_names, eta):
-    """Gauss-Newton pieces at p over s_names + eta: (Jt, nus, V, Fee, R, Pee): Pee the nuisances' prior half-Hessian; R = -Fee^-1 Fes the response of the refitted
+    """Gauss-Newton pieces at p over s_names + eta: (Jt, nus, V, Fee, R, Pee): Pee the nuisances' prior
+    half-Hessian; R = -Fee^-1 Fes the response of the refitted
     nuisances to the shared parameters; Fee includes the nuisances' priors."""
     keep = list(obj.fitted)
     try:
