@@ -417,7 +417,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v3-bins | V3 monitor writes `bbbar_tuning_<tag>_v3_bins.csv`: per projection, term and bin the edges (overflow edge bins flagged), data, prediction before / after, variance, tuning band, pull, and the prediction per component before and after (model by sample component, fakeD, fakeD-tilt, qq, fakeTracks); the table adds data_over_pred and a shape-only χ² (reported, not judged); for v3-wce-diag; the analyst reruns 12 on both mx tunings | IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | v3-wce-run | V3 rerun with the per-bin dump (analyst commit bb8221c; same χ² as before): WC win e MissM2 is a shape effect, not normalization (shape-only χ² 41.1 / 19, data / prediction 1.012); 2/3 of it in the low tail MissM2 < −3.8 GeV² (BB combinatorial 66-83 %, continuum 6-30 %): data 5 % above the tuned MC there (14-25 % in the first three bins); top two bins (fake D 52-55 %) +8 %; peak right. Already there without the tilt; the tilt worsens it (χ² +11.7): continuum −14 % (normalization, mostly in the peak) and the tilt's own slope lowers the top bins | checked 2026-12-19, verified; accepted, v3-wce-accept | analyst 2026-12-19 | 8 Tuning fit |
 | v3-wce-accept | WC-comb window e MissM2 (V3) accepted as a documented leftover of the tilt nominal (the 2D MissM2 × p_D_l term of the same window with it); a MissM2 tail-width shape nuisance on the SR comb + hadB templates added to the B10 list (±5 % low tail, ±8 % high tail, peak fixed; form at B10) | AGREED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
-| v3-wcsb2d | V3 2D MissM2 × p_D_l of WC-comb sideband e (234.0 / 156, p 0.0001; untilted 285.0): one bin (MissM2 −8.3 to −7.2 GeV², p_D_l 3.5-3.75 GeV) has 32 data vs 9.3 predicted (pull 6.9, χ² 47), on a dip of the fake-D template (also before tuning); its 3 × 3 neighborhood agrees (190 vs 199); most likely a data fluctuation (global chance 0.2-30 % for a smooth expectation of 12-16, about 1 % at 13); the rest is the low-MissM2, high-p_D_l corner (+13 %, the v3-wce-accept tails), one overflow edge bin and low-count bins; verified | checked 2026-12-19 (decision open) | analysis here 2026-12-19 | 8 Tuning fit |
+| v3-wcsb2d | V3 2D MissM2 × p_D_l of WC-comb sideband e (234.0 / 156, p 0.0001; untilted 285.0): one bin (MissM2 −8.3 to −7.2 GeV², p_D_l 3.5-3.75 GeV) has 32 data vs 9.3 predicted (pull 6.9, χ² 47), on a dip of the fake-D template (also before tuning); its 3 × 3 neighborhood agrees (190 vs 199); most likely a data fluctuation (global chance 0.2-30 % for a smooth expectation of 12-16, about 1 % at 13); the rest is the low-MissM2, high-p_D_l corner (+13 %, the v3-wce-accept tails), one overflow edge bin and low-count bins; verified; accepted, v3-wcsb2d-accept | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
+| v3-wcsb2d-accept | the 2D MissM2 × p_D_l term of WC-comb sideband e (V3) accepted as a documented leftover of the tilt nominal: a one-bin spike (most likely a fluctuation on a fake-D template dip) plus the low-MissM2 corner covered by the B10 MissM2 tail nuisance; the V3 review of the tilt nominal is complete (remaining failures all documented) | AGREED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2387,6 +2388,17 @@ run limit 300 min, 800 jobs per user; l priority 100, CPU 1200 min, run 2400 min
 jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are named by first-last toy, so a run
 already started keeps its own `--per-job`. Tests 2026-12-19: `test_profile_scans` passes; test_bbbar_b2luigi.py 3 of 3
 (including `test_v1_toys_b2luigi`, which failed once under `-n 4` on 2026-12-18).
+
+### v3-wcsb2d-accept: 2D WC-comb sideband e accepted as a known V3 failure (AGREED 2026-12-19, user)
+User 2026-12-19: "yes, record it as a known V3 failure" (option (a) of v3-wcsb2d). **Decision.** The 2D MissM2 ×
+p_D_l term of WC-comb sideband e (234.0 / 156, p 0.0001) is a documented leftover of the tilt nominal: one bin (32 vs
+9.3 at MissM2 −8.3 to −7.2 GeV², p_D_l 3.5-3.75 GeV), most likely a data fluctuation on an MC-statistics dip of the
+fake-D template, plus the low-MissM2, high-p_D_l corner (+13 %) covered by the B10 MissM2 tail nuisance
+(v3-wce-accept). Not excused in the code: the V3 JSON still lists it as failed. **V3 of the tilt nominal, complete:**
+31 of 40 terms pass; the 9 failures are all documented: nROE 6 terms (the known B3 mismatch, I11), the WC-comb window e
+MissM2 and its 2D term (v3-wce-accept), and this term. **If the SR fit later pulls the tail nuisance hard,** the
+optional checks stay: the 32 events against their neighbors (analyst), the continuum MissM2 shape against
+off-resonance data, and the monitor without folded overflow.
 
 ### v3-wcsb2d: the 2D MissM2 × p_D_l failure of WC-comb sideband e (checked 2026-12-19, user asked)
 User 2026-12-19: "yes, look at the 2D WC sideband e failure". **Inputs.** `_v3.csv` and `_v3_bins.csv` of both mx
