@@ -45,7 +45,9 @@ CRITERIA = dict(p_min=P_MIN, no_worse='chi2_after <= chi2_before + sqrt(2 ndf)',
                 uncertainty_after='diag(Poisson + MC sum w^2 + continuum shape) at the tuned values + J C J^T '
                                   '(tuning HESSE covariance over its free parameters, nu_nonres included)',
                 ndf='bins in the term mask (raw MC >= 1, variance > 0)',
-                judged='every term (model x region x D_M interval x channel) by itself')
+                judged='every term (model x region x D_M interval x channel) by itself',
+                shape_only='reported, not judged (v3-bins 2026-12-19): chi2_shape_after with the prediction scaled '
+                           'to the data total (data_over_pred), diagonal variance only, ndf - 1')
 BINNING_RULE = ("Part A's automatic rule per region and D_M interval (0.1 / 99.9 % quantiles, 20 bins, rounded "
                 'outward to 0.5 GeV^2 (MissM2), 0.1 GeV (p_D_l), 0.005 GeV (D_M)), the reference candidates of the '
                 'tuning (open-cut BCS data and MC; without them the classified MC); nROE: bins 0..13 and >= 14; '
@@ -184,11 +186,13 @@ def v3_evaluate(objs, hists, doc, sigma_override=None):
             p_b = float(stats.chi2.sf(c_b, k)) if k else np.nan
             p_a = float(stats.chi2.sf(c_a, k)) if k else np.nan
             passed = bool(k == 0 or (p_a >= P_MIN and c_a <= c_b + np.sqrt(2.0 * k)))
+            c_s, k_s = shape_chi2(n[ok], na[t.name][ok], va[ok]) if k else (np.nan, np.nan)
             rows.append(dict(model=m, variable=' x '.join(t.variables), term=t.name, region=t.region,
                              channel=bio.term_channel(t), interval=interval_of(t), n_bins=k,
                              data=float(n[ok].sum()), pred_before=float(nb[t.name][ok].sum()),
                              pred_after=float(na[t.name][ok].sum()), chi2_before=c_b, p_before=p_b,
-                             chi2_after=c_a, p_after=p_a, passed=passed))
+                             chi2_after=c_a, p_after=p_a, passed=passed, data_over_pred=k_s,
+                             chi2_shape_after=c_s, p_shape_after=float(stats.chi2.sf(c_s, k - 1)) if k > 1 else np.nan))
             details[(m, t.name)] = dict(ok=ok, data=n, nu_before=nb[t.name], nu_after=na[t.name], var_before=vb,
                                         var_after=va, U=U)
             if k:
@@ -202,6 +206,88 @@ def v3_evaluate(objs, hists, doc, sigma_override=None):
             per_model[m] = dict(n_bins=nbin, chi2_before=chi_b, p_before=float(stats.chi2.sf(chi_b, nbin)),
                                 chi2_after=c_a, p_after=float(stats.chi2.sf(c_a, nbin)))
     return pd.DataFrame(rows), details, per_model, source
+
+
+def component_label(group, component=None):
+    """Short label of a prediction component for the per-bin dump (v3-bins, 2026-12-19): the group kind without
+    region and channel ('fakeD', 'qq', 'fakeTracks'), 'fakeD-tilt' for the fake-D tilt twin (wcsb-tilt: the tilt's
+    contribution, so fakeD + fakeD-tilt is the tilted fake D), and for the model group 'model:<component>' (the
+    sample component, e.g. bkg_combinatorial, bkg_hadB)."""
+    g = str(group)
+    kind = g.split('|')[0].split('_')[0]
+    if '|' in g:
+        return f'{kind}-tilt'
+    return f'{kind}:{component}' if kind == 'model' and component else kind
+
+
+def component_hists(obj, t, p):
+    """{label: predicted histogram} of term t at p, per component_label; sums to obj.nu_term(t, p)."""
+    out = {}
+    for g, f in obj.fixed[t.name].items():
+        lab = component_label(g)
+        out[lab] = out.get(lab, 0) + obj.group_scale(g, p) * np.asarray(f, dtype=float)
+    for part, hp in zip(obj.parts.get(t.name, ()), obj.part_hists(t, p)):
+        lab = component_label(part.group, part.component)
+        out[lab] = out.get(lab, 0) + obj.group_scale(part.group, p) * hp
+    return out
+
+
+def shape_chi2(n, nu, var):
+    """v3-bins: shape-only chi2 of a term: the prediction scaled to the data total k = sum n / sum nu, with the
+    diagonal variance of the scaled prediction (no tuning band): var = nu (Poisson) + the MC sum w^2 and continuum
+    shape parts (var - nu), which scale as k and k^2 (review 2026-12-19). Returns (chi2, k)."""
+    n, nu, var = (np.asarray(x, dtype=float) for x in (n, nu, var))
+    if not len(n) or nu.sum() <= 0:
+        return np.nan, np.nan
+    k = n.sum() / nu.sum()
+    v = k * nu + k * k * (var - nu)
+    return float(((n - k * nu) ** 2 / v).sum()), float(k)
+
+
+def bin_table(objs, details, doc):
+    """v3-bins (user 2026-12-19): one row per (model, term, bin) of the monitor: the bin's index per variable and
+    its edges (under<j> / over<j>: the edge bin also holds the candidates below / above the edges, fold_overflow),
+    whether it is judged (ok), data, prediction before and after the tuning, the variance after (Poisson + MC sum
+    w^2 + continuum shape), the tuning band sqrt(diag(J C J^T)), the pull after over sqrt(variance + band^2) (a
+    per-bin pull with the band's diagonal only: the judged chi2 uses its full correlation, so the pulls do not add
+    up to it), and the prediction per component before and after the tuning (comp_before_<label>,
+    comp_<label>; component_hists). Bins with no data and no prediction are dropped."""
+    rows = []
+    for m, obj in objs.items():
+        pb, pa = points(obj, doc)
+        for t in obj.terms:
+            d = details.get((m, t.name))
+            if d is None:
+                continue
+            comps = component_hists(obj, t, pa)
+            comps_b = component_hists(obj, t, pb)
+            shape = [len(e) - 1 for e in t.edges]
+            band = np.sqrt((np.asarray(d['U'], dtype=float) ** 2).sum(axis=1)) if np.ndim(d['U']) == 2 \
+                else np.zeros(t.n_bins)
+            for b in range(t.n_bins):
+                if d['data'][b] == 0 and d['nu_after'][b] == 0 and d['nu_before'][b] == 0:
+                    continue
+                idx = np.unravel_index(b, shape)
+                r = dict(model=m, term=t.name, variable=' x '.join(t.variables), bin=b, ok=bool(d['ok'][b]))
+                for j, (v, e) in enumerate(zip(t.variables, t.edges)):
+                    r[f'i{j}'], r[f'lo{j}'], r[f'hi{j}'] = int(idx[j]), float(e[idx[j]]), float(e[idx[j] + 1])
+                    r[f'under{j}'] = bool(t.fold_overflow and idx[j] == 0)
+                    r[f'over{j}'] = bool(t.fold_overflow and idx[j] == len(e) - 2)
+                va = float(d['var_after'][b])
+                tot = va + band[b] ** 2
+                r.update(data=float(d['data'][b]), pred_before=float(d['nu_before'][b]),
+                         pred_after=float(d['nu_after'][b]), var_after=va, band_after=float(band[b]),
+                         pull_after=float((d['data'][b] - d['nu_after'][b]) / np.sqrt(tot)) if tot > 0 else np.nan)
+                for lab, h in comps_b.items():
+                    r[f'comp_before_{lab}'] = float(h[b])
+                for lab, h in comps.items():
+                    r[f'comp_{lab}'] = float(h[b])
+                rows.append(r)
+    out = pd.DataFrame(rows)
+    comp_cols = sorted(c for c in out.columns if c.startswith('comp_'))
+    if comp_cols:
+        out[comp_cols] = out[comp_cols].fillna(0.0)
+    return out
 
 
 def default_sigma(doc):
@@ -257,7 +343,8 @@ def verdict(table, per_model, source, tuning=None, sigma_override=None, objs=Non
 
 def print_table(table, per_model=None):
     with pd.option_context('display.width', 220, 'display.max_rows', 500, 'display.float_format', '{:.4g}'.format):
-        cols = ['model', 'term', 'n_bins', 'chi2_before', 'p_before', 'chi2_after', 'p_after', 'passed']
+        cols = ['model', 'term', 'n_bins', 'chi2_before', 'p_before', 'chi2_after', 'p_after', 'passed',
+                'data_over_pred', 'chi2_shape_after', 'p_shape_after']
         print(table[cols].to_string(index=False))
     for m, v in (per_model or {}).items():
         print(f'  {m} combined (not judged): chi2 before {v["chi2_before"]:.1f}, after {v["chi2_after"]:.1f} '
@@ -345,7 +432,8 @@ def plot_v3(objs, table, details, path, title=''):
 
 def run_v3(samples, data, doc, W, tag, out_dir, plot_dir, priors=None, open_samples=None, plots=True,
            tuning=None, sigma_override=None, models=V3_MODELS):
-    """The monitor with its outputs: <out_dir>/bbbar_tuning_<tag>_v3.csv (the table) and _v3.json (the verdict),
+    """The monitor with its outputs: <out_dir>/bbbar_tuning_<tag>_v3.csv (the table, with the shape-only chi2),
+    _v3_bins.csv (per bin and component, v3-bins 2026-12-19) and _v3.json (the verdict),
     <plot_dir>/bbbar_tuning_<tag>_v3.pdf (with plots); prints the table. Returns (table, verdict dict)."""
     if sigma_override is None:
         sigma_override = default_sigma(doc)
@@ -356,6 +444,8 @@ def run_v3(samples, data, doc, W, tag, out_dir, plot_dir, priors=None, open_samp
     csv = os.path.join(out_dir, f'bbbar_tuning_{tag}_v3.csv')
     js = os.path.join(out_dir, f'bbbar_tuning_{tag}_v3.json')
     table.to_csv(csv, index=False)
+    bins_csv = os.path.join(out_dir, f'bbbar_tuning_{tag}_v3_bins.csv')
+    bin_table(objs, details, doc).to_csv(bins_csv, index=False)          # v3-bins (user 2026-12-19)
     print(f'V3 monitor ({DECISION}), tuning {tag}:')
     print_table(table, per_model)
     print(f"V3: {'PASSED' if ver['v3_passed'] else 'FAILED ' + str(ver['failed_terms'])}")
@@ -365,5 +455,5 @@ def run_v3(samples, data, doc, W, tag, out_dir, plot_dir, priors=None, open_samp
         print(f'wrote {pdf}')
     with open(js, 'w') as f:                      # the verdict last: it exists only when the monitor completed
         json.dump(_plain(ver), f, indent=1, allow_nan=False)
-    print(f'wrote {csv} and {js}')
+    print(f'wrote {csv}, {bins_csv} and {js}')
     return table, ver

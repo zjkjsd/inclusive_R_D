@@ -414,6 +414,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v1-limit-each | v1-leftovers with several parameters at a limit: each is tried on its own (its toys at the limit against the others), one split passing all checks is enough; before, all had to be at their limit at once; reported as `limit_parameter` and `v1_via_limit_parameter`; toys-tilt-1219: r_bg excused via nu_nonres (94 toys, +0.08 ± 0.10, 7.0σ), **V1 PASSED**; toys-1217 unchanged (PASSED); review: look-elsewhere inflation with the number K of at-limit parameters (small at K = 2), open | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | v1-limit-bonf | v1-limit-each: the 2σ group difference is raised to its Bonferroni value for K parameters at a limit, Φ⁻¹(1 − Φ(−2)/K): 2.00 / 2.28 / 2.43 / 2.53σ for K = 1-4 (`limit_diff_nsigma`, column `diff_needed`, JSON `criteria.limit_diff_nsigma_used`); false-excuse rate of a uniformly biased parameter back near the K = 1 level (K = 4: 2.3-7.5 % → 0.9-2.8 %); tilt nominal: r_bg 7.0σ ≥ 2.28σ, **V1 PASSED**; toys-1217 (K = 1) unchanged | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | v3-wce-diag | WC window e MissM2 (V3 fail on the tilt nominal, p 0.0015, χ² 44.0/20; untilted 32.4/20, p 0.039): from the committed V3 outputs: data wider than the tuned MC (pulls +1.5 to +3 for MissM2 < −4 GeV², +2 in the top two bins, about 0 in the peak); tuned total −1.2 % of data (untilted −0.9 %), its sideband +0.6 % (untilted 0.0 %): the tilt moved WC e prediction from the window to the sideband; window/sideband totals off by 1-3 % in opposite directions in every region (CC e +1.2 / −1.1 %, CC μ +1.8 / −0.9 %); per-bin and per-component numbers not in the outputs | IN PROGRESS 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
+| v3-bins | V3 monitor writes `bbbar_tuning_<tag>_v3_bins.csv`: per projection, term and bin the edges (overflow edge bins flagged), data, prediction before / after, variance, tuning band, pull, and the prediction per component before and after (model by sample component, fakeD, fakeD-tilt, qq, fakeTracks); the table adds data_over_pred and a shape-only χ² (reported, not judged); for v3-wce-diag; the analyst reruns 12 on both mx tunings | IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2384,6 +2385,30 @@ jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are n
 already started keeps its own `--per-job`. Tests 2026-12-19: `test_profile_scans` passes; test_bbbar_b2luigi.py 3 of 3
 (including `test_v1_toys_b2luigi`, which failed once under `-n 4` on 2026-12-18).
 
+### v3-bins: per-bin and per-component output of the V3 monitor (IMPLEMENTED 2026-12-19, user)
+User 2026-12-19: "yes, add the per-bin output to script 12" (option (a) of v3-wce-diag). **What.**
+`scripts/tools/bbbar_v3.py` (used by `12_BBbkg_v3_projections.py` and at the end of `5_BBbkg_tuning.py`) also
+writes `BBbkg_weights/bbbar_tuning_<tag>_v3_bins.csv`: one row per projection, term and bin (bins with no data and no
+prediction dropped) with the bin index and edges per variable, `under<j>` / `over<j>` (the edge bin holds the
+candidates beyond the edges, as the monitor folds the overflow), `ok` (judged), data, `pred_before`, `pred_after`,
+`var_after` (Poisson + MC Σw² + continuum shape), `band_after` = √diag(J C Jᵀ), `pull_after` = (data −
+pred_after) / √(var_after + band²) (diagonal; the judged χ² uses the band's full correlation, so the pulls do not
+add up to it), and the prediction per component before and after the tuning (`comp_before_<label>`, `comp_<label>`;
+labels `model:<sample component>`, `fakeD`, `fakeD-tilt` (the tilt's part; fakeD + fakeD-tilt is the tilted fake
+D), `qq`, `fakeTracks`; they add up to the prediction). The V3 table adds `data_over_pred` and a shape-only χ²
+(`chi2_shape_after`, `p_shape_after`, ndf − 1): the prediction scaled by k = data / prediction, variance k·ν +
+k²·(var − ν). Reported, not judged; the V3 verdict is unchanged. Only binned MC and CR data histograms, as in the PDF.
+**Review (workflow 2026-12-19, review and adversarial verify).** Confirmed and fixed: (1) the shape-only χ² first
+scaled the whole variance by k, but the MC Σw² and shape parts scale as k²; (2) the CSV did not flag the overflow
+edge bins (the MissM2 tails). Not defects, done anyway: components before the tuning, and the tilt's part under its
+own label (first merged into fakeD). Noted: the per-bin pull is diagonal (now documented).
+**Tests 2026-12-19.** `test_v3_monitor`: the dump adds up to the table per term (bins, data, prediction), the
+components before and after add up to the predictions, the overflow flags, data_over_pred, finite shape χ², the
+shape χ² formula (0 for a scaled prediction; the k / k² split), the labels; `test_fakeD_tilt`: with a nonzero
+tilt the components add up and `fakeD-tilt` is filled. Both pass. Full suite: see below.
+**Next.** The analyst reruns 12 on the tilted and untilted mx tunings (commands in the reply of 2026-12-19) and
+commits the outputs; then v3-wce-diag continues here.
+
 ### v3-wce-diag: WC-comb window e MissM2 in V3 (IN PROGRESS 2026-12-19, user asked)
 User 2026-12-19: "yes, start with the WC window e MissM2 diagnosis". **Inputs** (committed, analyst 2026-12-18):
 `BBbkg_weights/bbbar_tuning_..._nominal{,_fdtilt}_mx_v3.{csv,json}` and the V3 PDFs (page 3). **Facts.**
@@ -2424,6 +2449,7 @@ reproduce the previous code exactly on 400 random inputs; the formula is the two
 Independent simulation (20000 sets): K = 2 4.3 → 2.5 % / 1.4 → 0.9 %, K = 4 7.8 → 2.5 % / 2.8 → 1.2 % (at-limit
 fraction 0.25 / 0.5), about the K = 1 level. Note (not a defect): K counts every at-limit parameter with toy values,
 also one rarely at its limit in the toys, so the rule is then a little stricter than needed; it never excuses more.
+Full suite (`-n 4`) 2026-12-19: 152 passed, 0 failed (31 min).
 
 ### v1-limit-each: each parameter at a limit tried on its own (AGREED and IMPLEMENTED 2026-12-19, user)
 User 2026-12-19: "Yes please" (option 1 of toys-tilt-1219). **Rule.** In v1-leftovers (`limit_conditioned` in

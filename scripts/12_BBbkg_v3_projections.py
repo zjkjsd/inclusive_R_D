@@ -17,7 +17,9 @@ data with the prediction before (start values) and after the tuning (tuned value
 + continuum shape, after plus J C J^T (the tuning's HESSE covariance); passed = p_after >= 0.01 and chi2_after <=
 chi2_before + sqrt(2 ndf) (v3-tolerance, user 2026-12-17).
 
-Outputs (commit these): BBbkg_weights/bbbar_tuning_<tag>_v3.csv (the table), _v3.json (verdict: v3_passed, the
+Outputs (commit these): BBbkg_weights/bbbar_tuning_<tag>_v3.csv (the table, with a shape-only chi2, reported),
+_v3_bins.csv (v3-bins, user 2026-12-19: per term and bin the data, the predictions, variance, tuning band, pull and the
+tuned prediction per component; MC and CR data histograms only, no candidates), _v3.json (verdict: v3_passed, the
 failed terms, the criteria, the binning) and Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_<tag>_v3.pdf (US
 Letter). <tag> = the tuning's (bbbar_tuning_<tag>.json) unless --tag.
 

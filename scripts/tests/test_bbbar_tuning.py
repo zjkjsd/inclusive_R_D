@@ -1701,6 +1701,7 @@ def test_v3_monitor():
         doc = tun.run(s, data, PRIORS, 'v3', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d, plot_dir=d,
                       model_table=mt)[0]
         tab = pd.read_csv(os.path.join(d, 'bbbar_tuning_v3_v3.csv'))
+        bins = pd.read_csv(os.path.join(d, 'bbbar_tuning_v3_v3_bins.csv'))
         ver = json.load(open(os.path.join(d, 'bbbar_tuning_v3_v3.json')))
         pdf = open(os.path.join(d, 'bbbar_tuning_v3_v3.pdf'), 'rb').read()
     import re
@@ -1751,6 +1752,40 @@ def test_v3_monitor():
     mm = td[td.model == 'v3-missm2']
     assert len(mm) == 8 and (~mm.passed).all() and (mm.p_after < bv3.P_MIN).all(), mm
     assert per_model['v3-missm2']['p_after'] < 1e-6
+    # v3-bins (user 2026-12-19): the per-bin dump adds up to the table, its components to the prediction; the
+    # shape-only chi2 is 0 for a prediction scaled to the data and the scale is data / prediction
+    comp = [c for c in bins if c.startswith('comp_') and not c.startswith('comp_before_')]
+    compb = [c for c in bins if c.startswith('comp_before_')]
+    assert comp and any(c.startswith('comp_model:') for c in comp) and 'comp_fakeD' in comp, comp
+    assert np.allclose(bins[comp].sum(axis=1), bins.pred_after, rtol=1e-9, atol=1e-9)
+    assert sorted(c[len('comp_before_'):] for c in compb) == sorted(c[len('comp_'):] for c in comp)
+    assert np.allclose(bins[compb].sum(axis=1), bins.pred_before, rtol=1e-9, atol=1e-9)
+    # the edge bins of every axis are flagged as holding the overflow (monitor terms fold it)
+    for (m, tn), g in bins.groupby(['model', 'term']):
+        assert (g.under0 == (g.i0 == 0)).all() and (g.over0 == (g.i0 == g.i0.max())).all() or g.i0.max() < 1, (m, tn)
+    judged = bins[bins.ok].groupby(['model', 'term'])
+    tt = tab.set_index(['model', 'term'])
+    assert len(judged) == len(tab) and (judged.size() == tt.n_bins.loc[judged.size().index]).all()
+    assert np.allclose(judged.data.sum(), tt.data.loc[judged.data.sum().index])
+    assert np.allclose(judged.pred_after.sum(), tt.pred_after.loc[judged.pred_after.sum().index])
+    assert (bins.band_after >= 0).all() and np.isfinite(bins.loc[bins.ok, 'pull_after']).all()
+    one = bins[bins.variable == bio.MISSM2]
+    assert (one.lo0 < one.hi0).all() and 'lo1' in bins and bins.loc[bins.variable.str.contains(' x '), 'lo1'].notna().all()
+    assert np.allclose(tab.data_over_pred, tab.data / tab.pred_after)
+    assert np.isfinite(tab[['chi2_shape_after', 'p_shape_after']].to_numpy()).all()
+    c0, k0 = bv3.shape_chi2([10.0, 20.0, 30.0], [2.0, 4.0, 6.0], [3.0, 5.0, 7.0])
+    assert c0 < 1e-12 and k0 == 5.0
+    c1, _ = bv3.shape_chi2([12.0, 20.0, 28.0], [10.0, 20.0, 30.0], [10.0, 20.0, 30.0])
+    assert abs(c1 - (4 / 10 + 0 + 4 / 30)) < 1e-12
+    # review 2026-12-19: the MC sum w^2 / shape part (var - nu) scales as k^2, the Poisson part as k
+    c2, k2 = bv3.shape_chi2([30.0, 10.0], [10.0, 10.0], [14.0, 14.0])
+    assert k2 == 2.0 and abs(c2 - (10.0 ** 2 / (20 + 16) + 10.0 ** 2 / 36)) < 1e-12
+    assert bv3.component_label('fakeD_WC-comb_e|pDtilt') == 'fakeD-tilt' and bv3.component_label('qq_CC-comb_mu') == 'qq'
+    assert bv3.component_label('model', 'bkg_hadB') == 'model:bkg_hadB' and bv3.component_label('fakeTracks_e') == 'fakeTracks'
+    for m, o in objs.items():                          # components sum to the prediction, also with a tilt twin
+        pa = bv3.points(o, doc)[1]
+        for t in o.terms:
+            assert np.allclose(sum(bv3.component_hists(o, t, pa).values()), o.nu_term(t, pa))
     # the low-rank chi2 against the direct solve; the covariance with a replaced sigma
     r_, d_, U_ = rng.normal(size=12), rng.uniform(1, 3, 12), rng.normal(size=(12, 3))
     direct = r_ @ np.linalg.solve(np.diag(d_) + U_ @ U_.T, r_)
@@ -1868,6 +1903,15 @@ def test_fakeD_tilt():
     import bbbar_v3 as bv3
     objs = bv3.build_v3_objectives(s, doc, W, priors=PRIORS)
     assert all(any(nm.kind == 'coef' for nm in o.norms) for o in objs.values())
+    # v3-bins: the per-component prediction sums to the total with the tilt twins at a nonzero tilt, the twin's
+    # contribution under its own label fakeD-tilt
+    pt = dict(bv3.points(next(iter(objs.values())), doc)[1])
+    for o in objs.values():
+        q = dict(pt, **{nm.name: 0.3 for nm in o.norms if nm.kind == 'coef'})
+        for t in o.terms:
+            ch = bv3.component_hists(o, t, q)
+            assert np.allclose(sum(ch.values()), o.nu_term(t, q)) and not any('|' in k for k in ch), t.name
+            assert 'fakeD-tilt' in ch and 'fakeD' in ch and np.abs(ch['fakeD-tilt']).sum() > 0, (t.name, list(ch))
     # review 2026-12-18: tilted and untilted tunings or NP files cannot be paired (pd_form_shift, check_inputs)
     import bbbar_templates as btp
     import pytest
