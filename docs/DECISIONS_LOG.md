@@ -417,6 +417,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v3-bins | V3 monitor writes `bbbar_tuning_<tag>_v3_bins.csv`: per projection, term and bin the edges (overflow edge bins flagged), data, prediction before / after, variance, tuning band, pull, and the prediction per component before and after (model by sample component, fakeD, fakeD-tilt, qq, fakeTracks); the table adds data_over_pred and a shape-only χ² (reported, not judged); for v3-wce-diag; the analyst reruns 12 on both mx tunings | IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | v3-wce-run | V3 rerun with the per-bin dump (analyst commit bb8221c; same χ² as before): WC win e MissM2 is a shape effect, not normalization (shape-only χ² 41.1 / 19, data / prediction 1.012); 2/3 of it in the low tail MissM2 < −3.8 GeV² (BB combinatorial 66-83 %, continuum 6-30 %): data 5 % above the tuned MC there (14-25 % in the first three bins); top two bins (fake D 52-55 %) +8 %; peak right. Already there without the tilt; the tilt worsens it (χ² +11.7): continuum −14 % (normalization, mostly in the peak) and the tilt's own slope lowers the top bins | checked 2026-12-19, verified; accepted, v3-wce-accept | analyst 2026-12-19 | 8 Tuning fit |
 | v3-wce-accept | WC-comb window e MissM2 (V3) accepted as a documented leftover of the tilt nominal (the 2D MissM2 × p_D_l term of the same window with it); a MissM2 tail-width shape nuisance on the SR comb + hadB templates added to the B10 list (±5 % low tail, ±8 % high tail, peak fixed; form at B10) | AGREED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
+| v3-wcsb2d | V3 2D MissM2 × p_D_l of WC-comb sideband e (234.0 / 156, p 0.0001; untilted 285.0): one bin (MissM2 −8.3 to −7.2 GeV², p_D_l 3.5-3.75 GeV) has 32 data vs 9.3 predicted (pull 6.9, χ² 47), on a dip of the fake-D template (also before tuning); its 3 × 3 neighborhood agrees (190 vs 199); most likely a data fluctuation (global chance 0.2-30 % for a smooth expectation of 12-16, about 1 % at 13); the rest is the low-MissM2, high-p_D_l corner (+13 %, the v3-wce-accept tails), one overflow edge bin and low-count bins; verified | checked 2026-12-19 (decision open) | analysis here 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2386,6 +2387,41 @@ run limit 300 min, 800 jobs per user; l priority 100, CPU 1200 min, run 2400 min
 jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are named by first-last toy, so a run
 already started keeps its own `--per-job`. Tests 2026-12-19: `test_profile_scans` passes; test_bbbar_b2luigi.py 3 of 3
 (including `test_v1_toys_b2luigi`, which failed once under `-n 4` on 2026-12-18).
+
+### v3-wcsb2d: the 2D MissM2 × p_D_l failure of WC-comb sideband e (checked 2026-12-19, user asked)
+User 2026-12-19: "yes, look at the 2D WC sideband e failure". **Inputs.** `_v3.csv` and `_v3_bins.csv` of both mx
+tunings (analyst commit bb8221c). **Facts (tilt nominal).** χ² 234.0 / 156 bins, p 0.0001 (untilted 285.0: the tilt
+improved it); shape-only 237.7; data / prediction 0.994. The 1D projections of the same term pass (MissM2 33.3 / 20,
+p_D_l 23.9 / 19).
+(1) One bin dominates: MissM2 −8.275 to −7.2 GeV², p_D_l 3.5-3.75 GeV: 32 data, 9.3 predicted (fake D 8.1 of it with
+the tilt's part, continuum 0.6, fake tracks 0.3, BB combinatorial 0.4), variance 11.0: pull 6.85, 47 of the χ².
+Without it the term has 187.2 / 155, p 0.04 (a diagnostic only: the bin was picked after looking). The prediction
+dips there (9.3 against 13-18 in its row); the dip is already in the template before tuning (6.5 against 10-14),
+carried by fake D (5.4 against 7.5-8.5), about 3 MC σ: probably an MC-statistics hole in the fake-D template. The
+data excess is larger than the dip: a smooth expectation is 11-16 depending on the method, so +16 to +21 events. The
+8 neighbors are 2σ low together (158 vs 190) and the 3 × 3 block agrees (190 vs 199): it looks like a local up/down
+fluctuation, not added events. The matching 1D bins show only +15 (MissM2) and +25 (p_D_l). No comparable spike in
+the overlapping bins of the other 2D terms (the closest: CC sb μ, 16 vs 7.3 at −9.1 to −8.2 GeV², 3.5-3.68 GeV,
+pull +3.0). Chance of a bin with ≥ 32 among the 1382 judged 2D bins (eight terms): 0.2 % / 0.9 % / 3.5 % / 12 % / 32 %
+for a smooth expectation of 12 / 13 / 14 / 15 / 16; against the model's own 9.3 ± 1.3 it is 2.6·10⁻⁴.
+(2) The low-MissM2, high-p_D_l corner (MissM2 < −7 GeV², p_D_l ≥ 3.25 GeV): 228 data vs 202 predicted (+13 %), 99 of
+the χ² with the spike. The same corner is +10-18 % in most terms (CC win e 1.16, WC win e 1.16, CC sb e 1.13, WC sb μ
+1.15), not in WC win μ (0.98): the same width deficit as v3-wce-run, already covered by the B10 MissM2 tail nuisance
+(v3-wce-accept).
+(3) Low-count bins: 51 bins with prediction < 5 give 63 of the χ² (about their number); the Gaussian χ² overstates
+single low-count excesses (e.g. 4 vs 0.48: pull 4.5, χ² 20, Poisson P = 1.5·10⁻³, about 3σ). One edge bin that also
+holds the MissM2 overflow and the p_D_l underflow (MissM2 > 8.9, p_D_l < 0.75): 346 vs 267, pull 3.0, χ² 9 (the
+folded-edge question of v3-wce-run). The other 153 bins (|pull| < 3) give 157.9, about 1 per bin.
+**Reading.** A one-bin spike plus the known tail-width deficit. The spike is most likely a data fluctuation on an
+MC-statistics dip of the fake-D template; a narrow feature in the D_M sideband e data cannot be excluded from the
+histograms alone.
+**Verification (workflow 2026-12-19, independent recomputation).** All numbers confirmed. Corrected here: the number
+of judged 2D bins (1382, first written ~1250), the global chance (a range, first a single 1 %), the low-count example
+(P 1.5·10⁻³, first 1.3·10⁻³); added: the template dip before tuning, the overflow edge bin, the CC sb μ bin.
+**Options (to the user).** (a) accept as a documented V3 leftover (the spike noted; the corner covered by the B10
+tail nuisance); (b) the analyst looks at the 32 events (aggregated: D_M, run period, candidates per event, lepton
+and D momenta against the neighboring bins) to rule out a narrow feature; (c) a rule change for the 2D terms
+(Poisson likelihood or merging bins below 5 expected).
 
 ### v3-wce-accept: WC-comb window e MissM2 accepted, tail-width nuisance for B10 (AGREED 2026-12-19, user)
 User 2026-12-19: "yes, record it and add the MissM2 tail nuisance to B10" (option (a) of v3-wce-run). **Decision.**
