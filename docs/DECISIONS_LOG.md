@@ -415,7 +415,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v1-limit-bonf | v1-limit-each: the 2σ group difference is raised to its Bonferroni value for K parameters at a limit, Φ⁻¹(1 − Φ(−2)/K): 2.00 / 2.28 / 2.43 / 2.53σ for K = 1-4 (`limit_diff_nsigma`, column `diff_needed`, JSON `criteria.limit_diff_nsigma_used`); false-excuse rate of a uniformly biased parameter back near the K = 1 level (K = 4: 2.3-7.5 % → 0.9-2.8 %); tilt nominal: r_bg 7.0σ ≥ 2.28σ, **V1 PASSED**; toys-1217 (K = 1) unchanged | AGREED and IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | v3-wce-diag | WC window e MissM2 (V3 fail on the tilt nominal, p 0.0015, χ² 44.0/20; untilted 32.4/20, p 0.039): from the committed V3 outputs: data wider than the tuned MC (pulls +1.5 to +3 for MissM2 < −4 GeV², +2 in the top two bins, about 0 in the peak); tuned total −1.2 % of data (untilted −0.9 %), its sideband +0.6 % (untilted 0.0 %): the tilt moved WC e prediction from the window to the sideband; window/sideband totals off by 1-3 % in opposite directions in every region (CC e +1.2 / −1.1 %, CC μ +1.8 / −0.9 %); per-bin and per-component numbers not in the outputs (continued: v3-bins, v3-wce-run) | IN PROGRESS 2026-12-19, follow-up v3-wce-run | analysis here 2026-12-19 | 8 Tuning fit |
 | v3-bins | V3 monitor writes `bbbar_tuning_<tag>_v3_bins.csv`: per projection, term and bin the edges (overflow edge bins flagged), data, prediction before / after, variance, tuning band, pull, and the prediction per component before and after (model by sample component, fakeD, fakeD-tilt, qq, fakeTracks); the table adds data_over_pred and a shape-only χ² (reported, not judged); for v3-wce-diag; the analyst reruns 12 on both mx tunings | IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
-| v3-wce-run | V3 rerun with the per-bin dump (analyst commit bb8221c; same χ² as before): WC win e MissM2 is a shape effect, not normalization (shape-only χ² 41.1 / 19, data / prediction 1.012); 2/3 of it in the low tail MissM2 < −3.8 GeV² (BB combinatorial 70-83 %, continuum 6-30 %): data 5 % above the tuned MC there (up to +25 % at the edge); top two bins (fake D 58-63 %) +8 %; peak right. The tilt traded continuum for fake D in WC e (continuum −890, −14 %; fake D +700, +3.6 %), and the continuum is the widest component in MissM2, so the tails lost prediction (χ² +11.7). The MC template has bin-to-bin wiggles in the low tail (also before tuning) | checked 2026-12-19 (decision open) | analyst 2026-12-19 | 8 Tuning fit |
+| v3-wce-run | V3 rerun with the per-bin dump (analyst commit bb8221c; same χ² as before): WC win e MissM2 is a shape effect, not normalization (shape-only χ² 41.1 / 19, data / prediction 1.012); 2/3 of it in the low tail MissM2 < −3.8 GeV² (BB combinatorial 66-83 %, continuum 6-30 %): data 5 % above the tuned MC there (14-25 % in the first three bins); top two bins (fake D 52-55 %) +8 %; peak right. Already there without the tilt; the tilt worsens it (χ² +11.7): continuum −14 % (normalization, mostly in the peak) and the tilt's own slope lowers the top bins | checked 2026-12-19, verified (decision open) | analyst 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2392,30 +2392,41 @@ identical to the 2026-12-18 run (WC win e MissM2 44.04 / 32.38); still 9 of 40 f
 **Normalization or shape.** Shape. Data / prediction 1.012 (tilt), 1.009 (untilted); the shape-only χ² (prediction
 scaled to the data) 41.1 / 19 bins, p 0.0023 (untilted 30.6, p 0.045). The 2D MissM2 × p_D_l term: shape-only 193.6 /
 146, p 0.005.
-**Where (tilt, diagonal pulls; sum 46.3 against the judged 44.0).** MissM2 < −3.8 GeV² (8 bins, 10 900 candidates):
-Σ pull² 30.1 (untilted 21.6); peak −3.8 to 7.7: 8.9 (7.5); top two bins 7.7-10: 7.3 (4.2). 2D term: 108 of 198 in
-the MissM2 tail, by p_D_l mostly at 3.1-3.9 GeV (80).
+**Where (tilt, diagonal pulls; sum 46.3 against the judged 44.0).** MissM2 < −3.8 GeV² (8 bins, 8145 data
+candidates): Σ pull² 30.1 (untilted 21.6); peak −3.8 to 7.7: 8.9 (7.5); top two bins 7.7-10: 7.3 (4.2). 2D term:
+108 of 198 in the MissM2 tail; by p_D_l 66 at 3.1-3.9 GeV and 25 at 4.2-4.45 GeV.
 **What is there.** Low tail: BB combinatorial (true D, lepton from either B) 66-83 % of the prediction, continuum
-6-30 % (largest at the edge), fake D 3-17 %. Data above the tuned MC by 5 % in total (17-25 % in the first three
-bins). Before tuning the MC was 30-60 % low there; the tuning raised the combinatorial by 1.4-1.5× (its
-p\*_D × p\*_ℓ × cos θ reweighting), not enough. Alternate bins pull about 0 and +3 (residuals +72, +4, +131, +3,
-+113): the prediction has the same wiggle before tuning (bin ratios 1.89 / 1.72 / 1.73 vs data 1.65 / 1.76 / 1.47),
-so part of the χ² is bin-to-bin structure of the MC template beyond its Σw² (the CC window has a milder version in
-both). Top two bins: fake D 58-63 %, the tilt's part −6 to −8 %; data 8 % above.
-**What the tilt changed in this term.** Fitted components (window e): continuum 6550 → 5661 (−14 %), fake D 19 482
-→ 20 181 (+3.6 %), combinatorial 36 342 → 36 330, fake tracks 876 → 927. The tilt took over part of what theta_qq_WC-comb_e
-did without it (4.1σ → 2.1σ, tilt-run-1218), and the continuum is the widest component in MissM2, so both tails lost
-prediction: low tail Σ pull² +8.5, top bins +3.1.
+6-30 % (largest in the edge bin), fake D 4-18 %. Data above the tuned MC by 5 % in total (14-25 % in the first three
+bins; a single scale on the tail takes its Σ pull² from 30 to 16.5). Before tuning the data were 22-70 % above the MC
+there; the tuning raised the combinatorial by 1.16-1.55× (its p\*_D × p\*_ℓ × cos θ reweighting), not enough. The
+residuals alternate bin to bin (+72, +4, +131, +3, +113; pulls 3.0, 0.1, 3.1, 0.1, 1.6): that is in the data and
+consistent with statistics around a smooth excess (a quadratic in data / prediction over the first 10 bins leaves
+χ² 9.2 / 7, p 0.24); the template before tuning is smooth. Top two bins: fake D 52-55 % (with the tilt's part, −6 to
+−8 % of the prediction); data 8 % above. The two edge bins also hold the over- and underflow (beyond −13 and 10 GeV²)
+and have the largest ratios (1.25, 1.15); without them Σ pull² drops by 7.5.
+**What the tilt changed in this term.** Fitted totals (window e): continuum 6550 → 5661 (−14 %, the same factor 0.864 in
+every bin: a normalization), fake D 19 482 → 20 181 (+3.6 %), combinatorial 36 342 → 36 330, fake tracks 876 → 927.
+theta_qq_WC-comb_e 4.05σ → 2.07σ (tilt-run-1218): without the tilt an inflated continuum took over part of the fake-D
+spectrum. Most of the trade is in the peak (continuum −738, fake D +643). In the low tail the prediction drops by 77
+(continuum −93, combinatorial −82, fake D +95); in the top two bins by 49 (continuum −59, fake D −39 from the tilt's
+own slope, combinatorial +35). Both tails were already under-predicted without the tilt (Σ pull² 21.6 and 4.2); the
+tilt makes an existing width deficit worse (χ² +11.7), it does not create it.
 **Other terms.** Low-tail data / prediction (first 8 bins, tilt): WC win e 1.051, others 0.97-1.03; top two bins:
-WC win e 1.084 and WC sb e 1.084, others 0.92-1.05. The tail excess is strongest in the WC e window.
-**Reading.** The data's MissM2 tails in the WC e window are about 5-8 % wider than the tuned model. The fit variables
-(p\*_D, p\*_ℓ, cos θ) do not constrain them; without the tilt, an inflated continuum hid part of it. Part of the χ² is
-bin-to-bin MC structure, not physics. The peak, which drives the SR fit, is described.
-**Options (to the user).** (a) accept as a documented V3 leftover and add a MissM2-tail shape nuisance for the BB
-combinatorial to the B10 list (its size from this term, e.g. ±5 % tails); (b) check the continuum MissM2 shape against
-off-resonance data (Part A's off-resonance sample; analyst run) before deciding, since the tilt-continuum trade is
-the change; (c) widen the V3 MissM2 bins in the tails (e.g. merge to ≥ 1000 expected) to see how much is bin-to-bin
-MC structure: a binning change to the monitor, so a rule change.
+WC win e 1.084 and WC sb e 1.084, others 0.92-1.05 (the terms' MissM2 ranges differ, so not like for like). The tail
+excess is strongest in the WC e window.
+**Reading.** The data's MissM2 distribution in the WC e window is a little wider than the tuned model: about 5 % more
+in the low tail (mostly BB combinatorial) and 8 % more in the top bins (mostly fake D). The fit variables
+(p\*_D, p\*_ℓ, cos θ) do not fix it. The peak, which carries most of the SR fit's information, is described.
+**Verification (workflow 2026-12-19, independent recomputation from the CSVs).** Confirmed the χ² values, the shape-only
+χ², the pull sums, the component totals and the tilt's effect. Corrected here: the low-tail candidate count (8145, first
+written 10 900), the first-three-bin excess (14-25 %, not 17-25 %), the before-tuning deficit (22-70 %, not 30-60 %), the
+combinatorial factor (1.16-1.55), the top-bin fake-D share (52-55 % with the tilt's part; 58-63 % was without it), the
+2D p_D_l split, and the bin-to-bin alternation, first read as MC template structure: it is in the data and statistical.
+**Options (to the user).** (a) accept as a documented V3 leftover and add a MissM2 width (tail) shape nuisance for the BB
+background to the B10 list, sized from this term (about ±5 % low tail, ±8 % top bins); (b) check the continuum MissM2
+shape against off-resonance data before deciding (analyst run), since the continuum dominates the edge bins and the
+tilt-continuum trade is the change; (c) look at the tails without the folded overflow (the edge bins carry 7.5 of the
+χ²): a change to the monitor's binning rule.
 
 ### v3-bins: per-bin and per-component output of the V3 monitor (IMPLEMENTED 2026-12-19, user)
 User 2026-12-19: "yes, add the per-bin output to script 12" (option (a) of v3-wce-diag). **What.**
