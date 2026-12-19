@@ -580,9 +580,10 @@ kinematic-2d-plus-roe). The user chose to refit the target's own nuisances (2026
 - **Per-parameter split** (v4-split, 2026-12-19; `_split.csv`): Δ = (n − ν_own) / y + T, T the shift from moving
   every shared parameter from the target's own value to the source value (nuisances refitted). Per differing
   parameter the linear part at the own and the cross point and their mean, and the exact move alone; exact moves of
-  N1 + r_SL, of the p\*_D form (pd_kt + pd_beta) and of all the others together; row 'total' = T. Parameters
-  compensate, so single exact moves do not add up: read the groups and the linear parts. `--no-one-at-a-time` skips
-  the exact refits.
+  N1 + r_SL, of the p\*_D form (pd_kt + pd_beta) and of all the others together (every nuisance free, as in the
+  cross refit); row 'total' = T, with gap_own = (n − ν_own) / y and delta = gap_own + T. The prediction is not linear
+  in the parameters and correlated parameters have large opposite linear parts, so read the groups (and pairs such
+  as pd_kt + pd_beta), not single parameters. `--no-one-at-a-time` skips the exact refits (19 per direction).
 - **Per bin** (v4-bins; `_bins.csv`): per target term and bin the data, cross-prediction, own prediction, variance,
   pull, comb + hadB and the components; the PDF shows the p\*_D, p\*_ℓ, cosθ projections of every target term.
 - Outputs: `BBbkg_weights/bbbar_v4_<tag>.csv`, `_terms.csv`, `_split.csv`, `_bins.csv`, `.json` (verdict), PDF

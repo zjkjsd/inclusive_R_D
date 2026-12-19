@@ -2401,19 +2401,31 @@ target nuisances refitted each time). Per shared parameter whose values differ: 
 window gradient × the step, at the own and the cross point) and lin_mean; exact (that parameter alone moved, refit).
 Exact moves of groups: N1 + r_SL, the p\*_D form (pd_kt + pd_beta) and all_but_N1+r_SL (every other differing
 parameter together). Row 'total': T exact (the actual shift), the summed linear parts, the summed single exact parts.
-Per channel and e + μ. **Read the groups and the linear parts, not the single exact moves:** parameters compensate
-(on the synthetic sample pd_kt alone moved exactly gives −0.026, linear −0.018; the pair exact +0.014, linear +0.015),
-so single exact moves do not add up. The plot shows the linear parts for single parameters and the exact refits for
-the groups. `--no-one-at-a-time` skips the exact refits (about 20 per direction).
+Per channel and e + μ; the total row also gives gap_own = (n − ν_own) / y and delta = gap_own + T (the main CSV's
+delta_own divides by the own comb + hadB instead, so delta_own + T is not exactly Δ). **Read the groups:** the
+prediction is not linear in the parameters (interaction terms, also through the nuisance refit), so single exact moves
+do not add up; and the linear parts of correlated parameters come in large opposite pairs (synthetic: pd_kt −0.018,
+pd_beta +0.033; the pair exact +0.014, linear +0.015), so a single part means little without its partner. The plot
+shows the linear parts for single parameters and the exact refits for the groups. `--no-one-at-a-time` skips the exact
+refits (one per differing shared parameter plus three groups: 19 per direction for the nominal pair).
 (2) `bbbar_v4_<tag>_bins.csv`, one row per target term and bin: variable, index and edges per axis (with the overflow
 flags), in_fit, data, cross-prediction, own prediction, variance and pull at the cross-prediction, comb + hadB at both
 points, the cross-prediction per component. MC and CR data histograms only.
 (3) The PDF gains the split page and one page per target term with the p\*_D, p\*_ℓ and cosθ projections (data,
 cross-prediction, own tuning, comb + hadB; data / cross and data / own).
 **Tests** (`test_v4_split_and_bins`): the total equals (ν_own − ν_cross) / y and Δ = (n − ν_own) / y + total; N1 +
-r_SL plus the rest gives the total within 30 % + 0.003 (synthetic: within 0.0015); linear N1 within 10 % of exact;
+r_SL plus the rest gives the total up to their interaction, bounded by 20 % of the larger group + 0.001 (synthetic:
+0.0009-0.0015 for CC → WC, 0.0024 for WC → CC, where the groups, about ±0.013, cancel to a total of 0.003); linear N1
+within 10 % of exact;
 linear pd_kt + pd_beta within 30 % of the exact pair; the bins add up to the summary rows, the components to the
-cross-prediction; PDF 10 US Letter pages. **Next (analyst):** rerun only script 13.
+cross-prediction; PDF 10 US Letter pages. **Review (2026-12-19, workflow with adversarial verification; fixed the
+same day):** (a) the exact refits held a nuisance that the cross refit left at a limit at its own-tuning value, so the
+groups did not decompose the total in that case (synthetic: the WC tilts; not the case in the real run, v4-run): every
+nuisance is now free in the exact refits, as in the cross refit, and the linear parts leave out a nuisance at a limit
+at that point; (b) the wording above (interactions, opposite pairs) and the additivity numbers corrected; (c) gap_own
+and delta added to the total row; (d) the REST group only when both N1 and r_SL differ; theta0 restored after the
+refits; outputs of an earlier run with the tag (JSON, split, bins, PDF) removed at the start; the split page and the
+projection pages labeled per channel and axis, predictions drawn per bin. **Next (analyst):** rerun only script 13.
 
 ### v4-run: V4 cross-predictions of the tilt nominal FAIL (checked 2026-12-19, analyst commit ce8d568, 2026-12-20 JST)
 User 2026-12-19: "The V4 runs are done and committed, please check". **Inputs.** The single-region tunings

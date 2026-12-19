@@ -251,7 +251,13 @@ def window_preds(obj, p, channel_sets):
     return out
 
 
-def split_delta(obj, dat, p_own, p_x, own_shared, src_shared, s_names, eta, channel_sets, one_at_a_time=True):
+def at_limit_names(p, eta, lims):
+    """The nuisances of eta within AT_LIMIT_TOL of one of their limits ({name: (lo, hi)}) at p."""
+    return [n for n in eta if any(b is not None and abs(p[n] - b) <= AT_LIMIT_TOL for b in lims.get(n, ()))]
+
+
+def split_delta(obj, dat, p_own, p_x, own_shared, src_shared, s_names, eta, channel_sets, one_at_a_time=True,
+                lims=None, n_data=None):
     """The per-parameter split of Delta (v4-split, user 2026-12-19). Delta = (n - nu_x) / y_x and, with the same
     y_x, (n - nu_own) / y_x + T, T = -(nu_x - nu_own) / y_x the shift from moving every shared parameter from the
     target's own tuned value to the source value (the nuisances refitted each time). Per shared parameter k whose
@@ -263,8 +269,13 @@ def split_delta(obj, dat, p_own, p_x, own_shared, src_shared, s_names, eta, chan
     and the groups of SPLIT_GROUPS and REST (every differing parameter but N1 and r_SL) moved together (exact; the
     single parts need not add up: parameters compensate each other, e.g. the p*_D form's pd_kt and pd_beta). Rows per
     channel label of channel_sets, plus 'total' (T exact = the actual shift; lin_* = the sums of the linear parts,
-    sum_exact_single = the sum of the single exact parts). Parameters whose values differ by less than STEP_MIN
-    (relative) are left out. Returns a DataFrame."""
+    sum_exact_single = the sum of the single exact parts; gap_own = (n - nu_own) / y_x and delta = gap_own + T, so the
+    identity can be read off; n_data {channel label: window data}). Parameters whose values differ by less than
+    STEP_MIN (relative) are left out. The exact refits free every nuisance of eta within its limits, as the cross
+    refit; the linear parts leave out a nuisance at a limit at that point (lims {name: (lo, hi)}; review 2026-12-19).
+    obj.theta0 is restored at the end. Returns a DataFrame."""
+    lims = lims or {}
+    theta0 = dict(obj.theta0)
     diff = [n for n in src_shared if n in own_shared
             and abs(src_shared[n] - own_shared[n]) > STEP_MIN * max(1.0, abs(own_shared[n]))]
     sx = window_preds(obj, p_x, channel_sets)
@@ -274,18 +285,20 @@ def split_delta(obj, dat, p_own, p_x, own_shared, src_shared, s_names, eta, chan
     lin_names = [n for n in s_names if n in diff]
     grads = {}
     for lab, pt in (('own', p_own), ('cross', p_x)):
-        lin = linear_response(obj, pt, lin_names, eta)
-        grads[lab] = {ch: window_gradient(obj, lin, lin_names, eta, window_terms(obj, chs))[0]
+        e = [n for n in eta if n not in at_limit_names(pt, eta, lims)]
+        lin = linear_response(obj, pt, lin_names, e)
+        grads[lab] = {ch: window_gradient(obj, lin, lin_names, e, window_terms(obj, chs))[0]
                       for ch, chs in channel_sets.items()}
     exact = {}
     if one_at_a_time:
         moves = [(n, (n,)) for n in diff] + [(g, ns) for g, ns in SPLIT_GROUPS.items() if all(n in diff for n in ns)]
         rest = tuple(n for n in diff if n not in SPLIT_GROUPS['N1+r_SL'])
-        if rest and len(rest) < len(diff):
+        if rest and all(n in diff for n in SPLIT_GROUPS['N1+r_SL']):
             moves.append((REST, rest))
         for lab, ns in moves:
             q, res = refit(obj, dat, dict(own_shared, **{n: src_shared[n] for n in ns}), eta)
             exact[lab] = (window_preds(obj, q, channel_sets), bool(res['valid']))
+    bio.move_to(obj, theta0)                     # theta0 as on entry (the refits moved the shared values)
     rows = []
     for ch in channel_sets:
         y = ys[ch]
@@ -309,8 +322,10 @@ def split_delta(obj, dat, p_own, p_x, own_shared, src_shared, s_names, eta, chan
             if g in exact:
                 rows.append(dict(channel=ch, parameter=g, exact=-(exact[g][0][ch] - so[ch]) / y,
                                  exact_valid=exact[g][1]))
+        gap = (n_data[ch] - so[ch]) / y if n_data else np.nan
         rows.append(dict(channel=ch, parameter='total', exact=tot, lin_own=lsum['own'], lin_cross=lsum['cross'],
-                         lin_mean=0.5 * (lsum['own'] + lsum['cross']), sum_exact_single=esum if exact else np.nan))
+                         lin_mean=0.5 * (lsum['own'] + lsum['cross']), sum_exact_single=esum if exact else np.nan,
+                         gap_own=gap, delta=gap + tot))
     return pd.DataFrame(rows)
 
 
@@ -374,7 +389,7 @@ def cross_predict(samples, data, source_doc, target_doc, W, sigma_override=None,
         raise ValueError(f'v4: the target objective lacks the shared parameters {unknown}')
     p, res = refit(obj, dat, shared, eta)
     lims = res.get('limits') or {}
-    at_limit = [n for n in eta if any(b is not None and abs(p[n] - b) <= AT_LIMIT_TOL for b in lims.get(n, ()))]
+    at_limit = at_limit_names(p, eta, lims)
     eta_lin = [n for n in eta if n not in at_limit]       # held at their limit in the propagation
     lin = linear_response(obj, p, s_names, eta_lin)
     channels = list(bio.tuning_settings(target_doc)['channels'])
@@ -415,7 +430,8 @@ def cross_predict(samples, data, source_doc, target_doc, W, sigma_override=None,
     sets = {ch: [ch] for ch in channels}
     if len(channels) > 1:
         sets['all'] = channels
-    split = split_delta(obj, dat, p_own, p, own_shared, shared, s_names, eta_lin, sets, one_at_a_time=one_at_a_time)
+    split = split_delta(obj, dat, p_own, p, own_shared, shared, s_names, eta, sets, one_at_a_time=one_at_a_time,
+                        lims=lims, n_data={r['channel']: r['n_data'] for r in rows})
     split.insert(0, 'target', tgt_reg)
     split.insert(0, 'source', src_reg)
     bins = bin_rows(obj, dat, p_own, p)
@@ -447,6 +463,11 @@ def run_v4(samples, data, docs, W, tag, out_dir, plot_dir, sigma_override=None, 
     regs = list(docs)
     if len(regs) != 2:
         raise ValueError(f'v4: two single-region tunings are needed, got {regs}')
+    stale = [os.path.join(out_dir, f'bbbar_v4_{tag}{x}') for x in ('.json', '_split.csv', '_bins.csv')] + \
+        [os.path.join(plot_dir, f'bbbar_v4_{tag}.pdf')]
+    for f in stale:                                # nothing of an earlier run with this tag survives a failed one
+        if os.path.exists(f):
+            os.remove(f)
     rows, trows, infos, splits, binss = [], [], [], [], []
     for a, b in ((regs[0], regs[1]), (regs[1], regs[0])):
         r, tr, info, sp, bn = cross_predict(samples, data, docs[a], docs[b], W, sigma_override=sigma_override,
@@ -474,9 +495,6 @@ def run_v4(samples, data, docs, W, tag, out_dir, plot_dir, sigma_override=None, 
     js = os.path.join(out_dir, f'bbbar_v4_{tag}.json')
     scsv = os.path.join(out_dir, f'bbbar_v4_{tag}_split.csv')
     bcsv = os.path.join(out_dir, f'bbbar_v4_{tag}_bins.csv')
-    for f in (js, scsv, bcsv):                     # no verdict or split of an earlier run survives a failed one
-        if os.path.exists(f):
-            os.remove(f)
     table.to_csv(csv, index=False)
     terms.to_csv(tcsv, index=False)
     split.to_csv(scsv, index=False)
@@ -551,25 +569,32 @@ def _split_page(split, plt):
         g = g[~g['parameter'].isin(['total'])]
         labels = list(dict.fromkeys(g['parameter']))
         y = np.arange(len(labels))[::-1]
-        for k, (ch, c) in enumerate((('e', 'C0'), ('mu', 'C1'))):
+        chans = list(dict.fromkeys(g['channel']))
+        hw = 0.8 / max(len(chans), 1)
+        for k, ch in enumerate(chans):
+            c = f'C{k}'
             gg = g[g['channel'] == ch].set_index('parameter')
             grp = set(SPLIT_GROUPS) | {REST}
             val = [gg['exact'].get(n, np.nan) if n in grp else gg['lin_mean'].get(n, np.nan) for n in labels]
-            ax.barh(y + (0.2 if k == 0 else -0.2), val, height=0.38, color=c, label=ch)
+            ax.barh(y + 0.4 - hw * (k + 0.5), val, height=hw * 0.95, color=c, label=ch)
         ax.axvline(0, color='k', lw=0.8)
         ax.set_yticks(y)
         ax.set_yticklabels(labels, fontsize=7)
-        tot = split[(split['source'] == src) & (split['parameter'] == 'total') & (split['channel'] != 'all')]
-        ax.set_title(f'{src} -> {tgt}: shift of Delta when a shared parameter moves to the source value\n'
-                     f'(total e {tot["exact"].iloc[0]:+.3f}, mu {tot["exact"].iloc[-1]:+.3f}; single parameters: '
-                     f'linear, mean of own and cross point; groups: exact refits)', fontsize=8)
+        tot = split[(split['source'] == src) & (split['parameter'] == 'total')].set_index('channel')['exact']
+        has_groups = bool(set(g['parameter']) & (set(SPLIT_GROUPS) | {REST}))
+        ax.set_title(f'{src} -> {tgt}: shift of Delta when a shared parameter moves to the source value\n(total '
+                     + ', '.join(f'{ch} {tot[ch]:+.3f}' for ch in chans if ch in tot)
+                     + '; single parameters: linear, mean of own and cross point'
+                     + ('; groups: exact refits)' if has_groups else '; no exact refits)'), fontsize=8)
+        ax.set_xlabel('shift of Delta (fraction of the cross-predicted comb + hadB)', fontsize=7)
         ax.legend(fontsize=7)
     fig.tight_layout()
     return fig
 
 
 def _projection_page(bins, src, tgt, term, plt):
-    nax = len([c for c in bins.columns if c.startswith('lo') and c[2:].isdigit()])
+    tb = bins[bins['term'] == term]
+    nax = len([c for c in tb.columns if c.startswith('lo') and c[2:].isdigit() and tb[c].notna().any()])
     fig, axes = plt.subplots(nax, 2, figsize=(8.5, 11), squeeze=False)
     for k in range(nax):
         g = _proj(bins, term, k)
@@ -579,14 +604,12 @@ def _projection_page(bins, src, tgt, term, plt):
         w = 0.5 * (g['hi'] - g['lo']).to_numpy()
         a = axes[k, 0]
         a.errorbar(x, g['data'], yerr=np.sqrt(g['data']), xerr=w, fmt='ko', ms=3, label='data')
-        a.step(np.r_[g['lo'], g['hi'].iloc[-1]], np.r_[g['cross'], g['cross'].iloc[-1]], where='post', color='C3',
-               label='cross-prediction')
-        a.step(np.r_[g['lo'], g['hi'].iloc[-1]], np.r_[g['own'], g['own'].iloc[-1]], where='post', color='C0',
-               ls='--', label='own tuning')
-        a.step(np.r_[g['lo'], g['hi'].iloc[-1]], np.r_[g['ch_x'], g['ch_x'].iloc[-1]], where='post', color='C3',
-               ls=':', label='comb + hadB (cross)')
+        a.hlines(g['cross'], g['lo'], g['hi'], color='C3', label='cross-prediction')   # per bin: no line
+        a.hlines(g['own'], g['lo'], g['hi'], color='C0', ls='--', label='own tuning')     # across empty bins
+        a.hlines(g['ch_x'], g['lo'], g['hi'], color='C3', ls=':', label='comb + hadB (cross)')
+        a.set_ylabel('candidates per bin (in-fit bins)', fontsize=7)
         vn = bins.loc[bins['term'] == term, f'var{k}'].iloc[0]
-        a.set_xlabel(f'{vn} (bins {g["lo"].iloc[0]:g}-{g["hi"].iloc[-1]:g}; edge bins hold the overflow)',
+        a.set_xlabel(f'{vn} (range {g["lo"].iloc[0]:g} to {g["hi"].iloc[-1]:g}; the edge bins hold the overflow)',
                      fontsize=7)
         a.legend(fontsize=6)
         r = axes[k, 1]
@@ -596,6 +619,8 @@ def _projection_page(bins, src, tgt, term, plt):
             r.errorbar(x, g['data'] / g['own'], yerr=np.sqrt(g['data']) / g['own'], xerr=w, fmt='s', color='C0',
                        ms=3, mfc='none', label='data / own')
         r.axhline(1, color='k', lw=0.8)
+        r.set_xlabel(vn, fontsize=7)
+        r.set_ylabel('data / prediction', fontsize=7)
         r.legend(fontsize=6)
     fig.suptitle(f'{src} -> {tgt}: {term} (in-fit bins)', fontsize=10)
     fig.tight_layout(rect=(0, 0, 1, 0.97))

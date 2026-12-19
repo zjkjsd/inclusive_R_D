@@ -74,8 +74,8 @@ def main(argv=None):
                     help=f'sigma of nu_nonres in the source covariance (default {bv3.NU_SIGMA_DEFAULT}, its V1 toy spread)')
     ap.add_argument('--nu-hesse', action='store_true', help="keep nu_nonres' at-limit HESSE error instead")
     ap.add_argument('--no-one-at-a-time', action='store_true',
-                    help='skip the exact one-at-a-time refits of the per-parameter split (about 17 refits per '
-                         'direction); the linear split is always given')
+                    help='skip the exact refits of the per-parameter split (one per differing shared parameter plus three '
+                         'groups: 19 per direction for the nominal pair); the linear split is always given')
     ap.add_argument('--tag', default=None, help='default: the CC tuning tag with _CC_ -> _xpred_')
     ap.add_argument('--out-dir', default=OUT_DIR)
     ap.add_argument('--plot-dir', default=PLOT_DIR)

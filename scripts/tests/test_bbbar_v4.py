@@ -264,8 +264,12 @@ def test_v4_split_and_bins():
         tot = g.loc['total', 'exact']
         assert np.isclose(tot, (r.pred_own - r.pred) / r.pred_model, rtol=1e-9, atol=1e-12)
         assert np.isclose(r.delta, (r.n_data - r.pred_own) / r.pred_model + tot)
-        groups = g.loc['N1+r_SL', 'exact'] + g.loc[bv4.REST, 'exact']
-        assert abs(groups - tot) <= 0.3 * abs(tot) + 0.003, (r.source, r.channel, groups, tot)
+        assert np.isclose(g.loc['total', 'delta'], r.delta) and np.isclose(g.loc['total', 'gap_own'],
+                                                                         (r.n_data - r.pred_own) / r.pred_model)
+        # the two groups add up to the total up to their interaction (synthetic: 0.001-0.0024 against groups of
+        # about 0.013 that partly cancel)
+        a1, a2 = g.loc['N1+r_SL', 'exact'], g.loc[bv4.REST, 'exact']
+        assert abs(a1 + a2 - tot) <= 0.2 * max(abs(a1), abs(a2)) + 0.001, (r.source, r.channel, a1, a2, tot)
         assert abs(g.loc['N1', 'lin_mean'] - g.loc['N1', 'exact']) <= 0.1 * abs(g.loc['N1', 'exact']) + 0.001
         pdl = g.loc['pd_kt', 'lin_mean'] + g.loc['pd_beta', 'lin_mean']
         assert abs(pdl - g.loc['pD_form', 'exact']) <= 0.3 * abs(g.loc['pD_form', 'exact']) + 0.003
@@ -291,4 +295,9 @@ def test_v4_split_and_bins():
         bv4.run_v4(c['s'], c['data'], c['docs'], c['W'], 'nl', d, d, plots=False, one_at_a_time=False)
         sp2 = pd.read_csv(os.path.join(d, 'bbbar_v4_nl_split.csv'))
     assert 'N1+r_SL' not in set(sp2.parameter) and sp2[sp2.parameter == 'total'].exact.notna().all()
+    # the exact refits free every nuisance (as the cross refit), also those the cross refit left at a limit
+    # (synthetic: both WC-comb tilts): the CC -> WC total equals the one with the exact refits
+    t1 = sp[(sp.parameter == 'total')].set_index(['source', 'channel']).exact
+    t2 = sp2[(sp2.parameter == 'total')].set_index(['source', 'channel']).exact
+    assert np.allclose(t1, t2.loc[t1.index])
     assert sp2[sp2.parameter == 'N1'].lin_mean.notna().all()
