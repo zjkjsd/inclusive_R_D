@@ -2409,7 +2409,7 @@ fallback, JSON field): tests added.
 **Tests 2026-12-19.** `test_v1_limit_rule`: two at-limit parameters (excused via nu_nonres; via k when the bias
 follows k; not excused when biased everywhere, with the largest-diff_sigma split reported; tie → first in tuning order,
 and the other order gives k); no parameter at a limit → nothing excused; the merge's `v1_via_limit_parameter` in the
-verdict and JSON. Full suite: see below.
+verdict and JSON. Full suite (`-n 4`): 152 passed, 0 failed (30 min).
 **Open (to the user).** Whether to correct for K, e.g. raise the 2σ group difference to the Bonferroni value
 (2.29σ at K = 2, 2.61σ at K = 4; r_bg passes either way).
 
