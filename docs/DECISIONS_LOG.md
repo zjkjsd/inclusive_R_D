@@ -2405,7 +2405,7 @@ own label (first merged into fakeD). Noted: the per-bin pull is diagonal (now do
 **Tests 2026-12-19.** `test_v3_monitor`: the dump adds up to the table per term (bins, data, prediction), the
 components before and after add up to the predictions, the overflow flags, data_over_pred, finite shape χ², the
 shape χ² formula (0 for a scaled prediction; the k / k² split), the labels; `test_fakeD_tilt`: with a nonzero
-tilt the components add up and `fakeD-tilt` is filled. Both pass. Full suite: see below.
+tilt the components add up and `fakeD-tilt` is filled. Both pass. Full suite (`-n 4`): 152 passed, 0 failed.
 **Next.** The analyst reruns 12 on the tilted and untilted mx tunings (commands in the reply of 2026-12-19) and
 commits the outputs; then v3-wce-diag continues here.
 
