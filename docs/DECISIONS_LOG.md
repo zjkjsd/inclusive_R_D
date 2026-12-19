@@ -420,6 +420,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v3-wcsb2d | V3 2D MissM2 × p_D_l of WC-comb sideband e (234.0 / 156, p 0.0001; untilted 285.0): one bin (MissM2 −8.3 to −7.2 GeV², p_D_l 3.5-3.75 GeV) has 32 data vs 9.3 predicted (pull 6.9, χ² 47), on a dip of the fake-D template (also before tuning); its 3 × 3 neighborhood agrees (190 vs 199); most likely a data fluctuation (global chance 0.2-30 % for a smooth expectation of 12-16, about 1 % at 13); the rest is the low-MissM2, high-p_D_l corner (+13 %, the v3-wce-accept tails), one overflow edge bin and low-count bins; verified; accepted, v3-wcsb2d-accept | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
 | v3-wcsb2d-accept | the 2D MissM2 × p_D_l term of WC-comb sideband e (V3) accepted as a documented leftover of the tilt nominal: a one-bin spike (most likely a fluctuation on a fake-D template dip) plus the low-MissM2 corner covered by the B10 MissM2 tail nuisance; the V3 review of the tilt nominal is complete (remaining failures all documented) | AGREED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | v4-xpred | V4 cross-predictions IMPLEMENTED: two single-region tunings (CC-comb alone, WC-comb alone); per direction the shared parameters (BBbar model, fakeTracks) held at the source tuning, the target's own nuisances (fake-D norm and tilt, continuum) refitted on the target window + sidebands; Δ = (data − prediction) / predicted comb + hadB in the target D_M window; σ_Δ = source covariance propagated with the refit + data and MC statistics + the nuisance priors; passed = |Δ| ≤ 2σ_Δ per channel; u = |Δ| / D for three class sets; review fixes the same day (prior term, comb + hadB denominator, fixed lists compared, at-limit nuisances flagged); `scripts/13_BBbkg_cross_prediction.py`, `scripts/tools/bbbar_v4.py` | IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
+| v4-run | V4 of the tilt nominal FAILS in all four rows: CC → WC Δ +0.157 (e, 7.0σ), +0.155 (μ, 5.7σ); WC → CC −0.133 (e, 4.9σ), −0.210 (μ, 4.8σ); each region alone fits well, but the single-region tunings differ in N1 (4.2σ) and r_SL (4.7σ); u_all 0.8-1.5; next step open | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2389,6 +2390,39 @@ run limit 300 min, 800 jobs per user; l priority 100, CPU 1200 min, run 2400 min
 jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are named by first-last toy, so a run
 already started keeps its own `--per-job`. Tests 2026-12-19: `test_profile_scans` passes; test_bbbar_b2luigi.py 3 of 3
 (including `test_v1_toys_b2luigi`, which failed once under `-n 4` on 2026-12-18).
+
+### v4-run: V4 cross-predictions of the tilt nominal FAIL (checked 2026-12-19, analyst commit ce8d568, 2026-12-20 JST)
+User 2026-12-19: "The V4 runs are done and committed, please check". **Inputs.** The single-region tunings
+`bbbar_tuning_kinematic-3d_{CC,WC}_run1+run2_nominal_fdtilt.json` and `bbbar_v4_kinematic-3d_xpred_run1+run2_nominal_fdtilt.*`.
+Every number below was recomputed independently from the files (workflow, all claims confirmed).
+**The two tunings.** Both valid and usable; deviance CC 853.9 / 830 bins, WC 929.8 / 831 (sum 1783.6; the joint
+tuning 1868.0 / 1661, so the joint fit costs about 84). V3: CC fails only the 4 nROE terms, WC 3 nROE terms and the
+2D WC sideband e term (as the joint tuning). Shared parameters, CC-only vs WC-only ((CC − WC) / combined error):
+N1 0.569 vs 0.808 (−4.2), r_SL 1.045 vs 1.196 (−4.7), k_dds −1.04 vs 1.00 (−2.6), pd_kt 0.632 vs 1.035 (−2.5),
+pd_beta 0.309 vs 0.215 (+2.3), a −0.227 vs 0.134 (−2.1); the others within 1.7. r_SL's prior is 1.00 ± 0.05: WC-only
+is 3.9 prior σ above it, the joint tuning (1.144) 2.9.
+**V4: FAILED, all four judged rows.**
+
+| direction | channel | Δ | σ_Δ (par / stat / prior) | Δ / σ_Δ | Δ at own tuning |
+|---|---|---|---|---|---|
+| CC → WC | e | +0.157 | 0.023 (0.021 / 0.009 / 0.001) | +7.0 | +0.008 |
+| CC → WC | μ | +0.155 | 0.027 (0.025 / 0.011 / 0.002) | +5.7 | −0.023 |
+| WC → CC | e | −0.133 | 0.027 (0.025 / 0.011 / 0.003) | −4.9 | −0.012 |
+| WC → CC | μ | −0.210 | 0.044 (0.041 / 0.015 / 0.003) | −4.8 | −0.035 |
+
+(e + μ rows, reported: +0.157 at 6.7σ, −0.154 at 5.1σ.) comb + hadB is 52-55 % of the WC window prediction and
+30-37 % of the CC one. The refits are valid, no nuisance at a limit; the fake D absorbs part of the gap: CC → WC raises
+the WC fake-D norms from 1.02 / 1.00 (own) to 1.26 / 1.22, WC → CC lowers the CC ones from 1.10 / 1.08 to 0.94 / 0.93.
+So the window and the sidebands move apart: CC → WC data / prediction 1.08 in the WC windows and 0.95 in the WC
+sidebands; WC → CC 0.94-0.95 in the CC windows and 1.04 in the CC sidebands. The cross-predicted window deviance is
+about twice the own one (WC win e 710 vs 232, μ 514 vs 211; CC win e 454 vs 223, μ 428 vs 213; 191-224 bins).
+In the joint tuning the same tension is shared out through the fake-D norms (CC e 1.019 vs 1.098 alone, WC e 1.079
+vs 1.018 alone; μ alike). **Reading.** Each region alone is described well, but not with one set of shared
+parameters: the CC data want less comb + hadB in WC than WC has (about 16 %), mainly through N1 and r_SL.
+**u** (|Δ| / D; D(CC-comb, WC-comb) all 0.16, no_N1N2 0.15, no_model 0.04): all 0.82-1.45, no_N1N2 0.92-1.61,
+no_model 3.2-4.6. If u were used for the SR (u of the e + μ rows × D(SR, CC-comb), all channels): about 6.8 % (all),
+2.4 % (no_N1N2), 5.8 % (no_model) of the SR comb + hadB yield. Under the ladder a V4 failure means the model does not
+yet pass; what to do is open (user to decide).
 
 ### v4-xpred: V4 cross-predictions with the target nuisances refitted (IMPLEMENTED 2026-12-19, user)
 User 2026-12-19: "yes, start on the V4 cross-predictions", then "yes, implement it with the target nuisances refit".
