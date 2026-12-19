@@ -551,6 +551,31 @@ with `scripts/12_BBbkg_v3_projections.py --tuning <JSON>`; code `scripts/tools/b
     high-multiplicity BB events in MC; `DECISIONS_LOG.md`, B3-inputs-run1 2026-12-06, item 6; origin open, design review I11),
     not a new effect of the tuning.
 
+### 6.4 V4 cross-predictions (v4-xpred, IMPLEMENTED 2026-12-19)
+
+Ladder rung V4 (`PART_B_PLAN.md`, section 13): fit CC-comb alone, predict WC-comb, and the reverse. Code
+`scripts/tools/bbbar_v4.py`, driver `scripts/13_BBbkg_cross_prediction.py --cc <CC-only JSON> --wc <WC-only JSON>`; the
+two inputs are single-region tunings of `5_BBbkg_tuning.py` (`--regions CC-comb`, `--regions WC-comb`) with the same
+settings (checked). The user chose to refit the target's own nuisances (2026-12-19).
+- **Held at the source tuning:** every BBbar model parameter (they set comb + hadB) and theta_fakeTracks_<ch> (shared
+  by the regions).
+- **Refitted on the target data** (window and sidebands, the target tuning's objective, binning, priors and
+  estimator): the target region's norm_fakeD, tilt_fakeD and theta_qq per channel. The sidebands pin the fake D.
+- **Δ** = (data − prediction) / predicted BBbar model (comb + hadB) yield, over the D_M-window bins in the fit mask,
+  per channel and for e + μ.
+- **σ_Δ** (over the model yield): the source tuning's HESSE covariance over its free shared parameters (ν_nonres σ
+  0.90, as V3), propagated linearly with the nuisances refitted (R = −F_ηη⁻¹ F_ηs, Gauss-Newton Fisher information of
+  the target objective with the nuisance priors), in quadrature with the data and MC statistics of every target bin
+  (Poisson + MC Σw² + continuum shape), with the refit's response to them.
+- **Passed** per direction and channel (e, μ): refit valid and |Δ| ≤ 2σ_Δ; V4 passed = all four. The e + μ row is
+  reported, not judged.
+- **u** = |Δ| / D and u_err = σ_Δ / D per class set (all, no_N1N2, no_model; D of the D_M window, view both,
+  `csv_output/bbbar_composition_distances.csv`); the set used is fixed at B6.
+- Also reported: Δ at the target's own tuning (near 0) and per target term the Barlow-Beeston-lite deviance at the
+  cross-prediction and at the target's own tuning.
+- Outputs: `BBbkg_weights/bbbar_v4_<tag>.csv`, `_terms.csv`, `.json` (verdict), PDF
+  `Notebooks/Plotting/plots/bbbar_tuning/bbbar_v4_<tag>.pdf` (US Letter); <tag> = the CC tag with _CC_ → _xpred_.
+
 ## 7. Outputs and use of the result
 
 *Context.* What the tuning writes and how an analysis notebook applies the tuned weights.
@@ -1036,6 +1061,8 @@ The analyst runs these scripts (they read the ntuples); commit only the listed a
 | `python3 scripts/5_BBbkg_tuning.py` | after 5a; now: the rerun | `bbbar_tuning_<tag>.json`, `_terms.csv`, the PDF |
 | `python3 scripts/5b_BBbkg_c_propagation.py --channels e mu --runs run1 run2 --validate 3` | when the configuration or source model changes | `bbbar_c_nps_<tag>.json`, `_yields.csv`, `_validation_<setup>.csv` |
 | `python3 scripts/12_BBbkg_v3_projections.py --tuning BBbkg_weights/bbbar_tuning_<tag>.json` | for a tuning run before the V3 monitor existed, or with `--nu-sigma S` / `--nu-hesse` (5 runs it itself; default ν_nonres σ 0.90) | `bbbar_tuning_<tag>_v3.csv`, `_v3_bins.csv`, `_v3.json`, the `_v3.pdf` |
+| `python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --tag kinematic-3d_CC_run1+run2_nominal_fdtilt` and the same with `--regions WC-comb` (`_WC_` tag) | for V4 (the two can run at the same time) | `bbbar_tuning_<tag>.json`, `_terms.csv`, the PDFs, the `_v3` files |
+| `python3 scripts/13_BBbkg_cross_prediction.py --cc <CC-only JSON> --wc <WC-only JSON>` | V4, after the two single-region tunings | `bbbar_v4_<tag>.csv`, `_terms.csv`, `.json`, the PDF |
 | `python3 scripts/tools/bbbar_toys.py` (no ntuples) | when the c or components change | `Samples/dec/c_common_sources.json`; prints source count and toy checks |
 
 - Options of the tuning: `--channels`, `--runs`, `--regions`, `--fit-model`, `--alpha`, `--separate-channels`,

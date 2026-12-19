@@ -1,0 +1,196 @@
+"""Tests of the V4 cross-predictions (v4-xpred, user 2026-12-19): scripts/tools/bbbar_v4.py and
+scripts/13_BBbkg_cross_prediction.py, on the synthetic samples of test_bbbar_tuning."""
+import copy
+import importlib.util
+import json
+import os
+import re
+import sys
+import tempfile
+
+import numpy as np
+import pandas as pd
+import pytest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
+sys.path.insert(0, HERE)
+import bbbar_io as bio            # noqa: E402
+import bbbar_model as bm          # noqa: E402
+import bbbar_v4 as bv4            # noqa: E402
+import test_bbbar_tuning as tt    # noqa: E402  (synthetic samples, priors)
+
+_CACHE = {}
+
+
+def _setup():
+    """Synthetic samples and data, and the two single-region tunings (fake-D tilt on, the nominal)."""
+    if not _CACHE:
+        tun = tt._tuning()
+        s = tt._samples(n_comb=1500, n_hadb=400)
+        data = tt._data(s)
+        mt = tt.tf.ctx()['mt']
+        docs = {}
+        with tempfile.TemporaryDirectory() as d:
+            for r in bio.CR_REGIONS:
+                docs[r] = tun.run(s, data, tt.PRIORS, r[:2], regions=(r,), fit_model='kinematic-3d', out_dir=d,
+                                  plot_dir=d, model_table=mt, plots=False, v3=False, fakeD_tilt=True)[0]
+        _CACHE.update(s=s, data=data, docs=docs, W=bm.ModelWeights(mt), mt=mt, tun=tun)
+    return _CACHE
+
+
+def _distances():
+    rows = []
+    for cs, D in (('all', 0.16), ('no_N1N2', 0.145), ('no_model', 0.042)):
+        for ch in ('e', 'mu'):
+            # stored as WC-comb vs CC-comb: the lookup takes either order
+            rows.append(dict(dm_region='window', channel=ch, view='both', class_set=cs, x='WC-comb', y='CC-comb', D=D))
+            rows.append(dict(dm_region='sideband', channel=ch, view='both', class_set=cs, x='WC-comb', y='CC-comb',
+                             D=9.0))
+    return pd.DataFrame(rows)
+
+
+def test_v4_outputs_and_pass():
+    """Both directions on data drawn from the MC: every judged row passes, the refit is valid, the outputs are
+    written (US Letter PDF), u = |Delta| / D, sigma has both parts, Delta at the target's own tuning is small."""
+    c = _setup()
+    with tempfile.TemporaryDirectory() as d:
+        tab, terms, ver = bv4.run_v4(c['s'], c['data'], c['docs'], c['W'], 't', d, d, dist=_distances())
+        csv = pd.read_csv(os.path.join(d, 'bbbar_v4_t.csv'))
+        tcsv = pd.read_csv(os.path.join(d, 'bbbar_v4_t_terms.csv'))
+        js = json.load(open(os.path.join(d, 'bbbar_v4_t.json')))
+        pdf = open(os.path.join(d, 'bbbar_v4_t.pdf'), 'rb').read()
+    boxes = re.findall(rb'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]', pdf)
+    assert boxes and all(abs(float(w) - 612) < 1 and abs(float(h) - 792) < 1 for w, h in boxes), boxes
+    assert len(csv) == 6 and len(tcsv) == 8
+    assert set(zip(csv.source, csv.target)) == {('CC-comb', 'WC-comb'), ('WC-comb', 'CC-comb')}
+    assert sorted(csv.channel.unique()) == ['all', 'e', 'mu']
+    assert js['v4_passed'] is True and ver['v4_passed'] and js['failed'] == []
+    judged = csv[csv.judged]
+    assert len(judged) == 4 and judged.passed.astype(bool).all() and csv.refit_valid.all()
+    assert csv[~csv.judged].passed.isna().all()
+    assert (csv.sigma_par > 0).all() and (csv.sigma_stat > 0).all()
+    assert np.allclose(csv.sigma ** 2, csv.sigma_par ** 2 + csv.sigma_stat ** 2)
+    assert np.allclose(csv.delta, (csv.n_data - csv.pred) / csv.pred_model)
+    assert (csv.delta_own.abs() < 2 * csv.sigma_stat).all()
+    # e + mu row = sums of the channel rows
+    for (a, b), g in csv.groupby(['source', 'target']):
+        ch = g.set_index('channel')
+        for col in ('n_data', 'pred', 'pred_model'):
+            assert np.isclose(ch.loc['all', col], ch.loc['e', col] + ch.loc['mu', col])
+    for cs, D in (('all', 0.16), ('no_N1N2', 0.145), ('no_model', 0.042)):
+        jj = csv[csv.channel != 'all']
+        assert np.allclose(jj[f'D_{cs}'], D)
+        assert np.allclose(jj[f'u_{cs}'], jj.delta.abs() / D)
+        assert np.allclose(jj[f'u_err_{cs}'], jj.sigma / D)
+    assert csv[csv.channel == 'all']['u_all'].isna().all()          # no e + mu distance in the table
+    # the shared parameters: model parameters and fakeTracks, no region nuisance; the refit: the target's own six
+    for info in js['directions']:
+        assert all(bv4.is_shared(n) for n in info['shared_free'])
+        assert {'theta_fakeTracks_e', 'theta_fakeTracks_mu', 'N1', 'r_bg'} <= set(info['shared_free'])
+        assert len(info['refitted']) == 6 and all(f'_{info["target"]}_' in n for n in info['refitted'])
+        assert info['sigma_override'] == {'nu_nonres': 0.9}
+        assert info['refit']['valid']
+    # the term table: deviance at the cross-prediction and own tuning
+    assert np.allclose(tcsv.delta_deviance, tcsv.deviance - tcsv.deviance_own)
+    assert set(tcsv.interval) == {'win', 'sb'} and (tcsv.n_bins > 0).all()
+
+
+def _direction(c, src='CC-comb', tgt='WC-comb'):
+    obj = bv4.target_objective(c['s'], c['docs'][tgt], c['W'])
+    dat = bio.data_histograms(obj, c['data'])
+    names, C, _ = bv4.bv3.tuning_covariance(c['docs'][src], {'nu_nonres': 0.9})
+    s_names = [n for n in names if bv4.is_shared(n)]
+    eta = bv4.own_names(obj.fitted, tgt)
+    shared = {n: v for n, v in bio.tuning_settings(c['docs'][src])['tuned'].items() if bv4.is_shared(n)}
+    p, res = bv4.refit(obj, dat, shared, eta)
+    return obj, dat, s_names, eta, shared, p
+
+
+def test_v4_linear_response():
+    """The linear propagation agrees with refits: a step in a shared parameter (nuisances refitted) moves the window
+    prediction by g_s' step; a change of sideband data moves (data - prediction) in the window by sum a_i dn_i."""
+    c = _setup()
+    obj, dat, s_names, eta, shared, p = _direction(c)
+    lin = bv4.linear_response(obj, p, s_names, eta)
+    terms = bv4.window_terms(obj, ['e'])
+    gs, b = bv4.window_gradient(obj, lin, s_names, eta, terms)
+    _, nu0, _ = bv4.sums(obj, p, dat, terms)
+    for name, step in (('a', 0.03), ('theta_fakeTracks_e', 0.3), ('N1', 0.03)):
+        q, _ = bv4.refit(obj, dat, dict(shared, **{name: shared[name] + step}), eta)
+        _, nu1, _ = bv4.sums(obj, q, dat, terms)
+        lin_change = gs[s_names.index(name)] * step
+        assert abs((nu1 - nu0) - lin_change) <= 0.15 * abs(lin_change) + 0.5, (name, nu1 - nu0, lin_change)
+    # without the refit the response differs (the refit matters): the direct gradient alone
+    g_direct = sum(lin[0][t.name][obj.mask[t.name]].sum(axis=0) for t in terms)[:len(s_names)]
+    assert not np.allclose(g_direct, gs, rtol=0.05)
+    # statistics: +20 % data in the e sideband term
+    a = bv4.stat_coefficients(obj, lin, s_names, b, terms)
+    sb = 'WC-comb_sb_e'
+    m = obj.mask[sb]
+    dn = np.zeros_like(dat[sb], dtype=float)
+    dn[m] = 0.2 * np.asarray(dat[sb], dtype=float)[m]
+    dat2 = dict(dat, **{sb: np.asarray(dat[sb], dtype=float) + dn})
+    q, _ = bv4.refit(obj, dat2, shared, eta)
+    n0, nu0, _ = bv4.sums(obj, p, dat, terms)
+    n2, nu2, _ = bv4.sums(obj, q, dat2, terms)
+    pred = float(a[sb] @ dn[m])
+    assert n2 == n0 and pred < 0
+    assert abs(((n2 - nu2) - (n0 - nu0)) - pred) <= 0.2 * abs(pred), ((n2 - nu2) - (n0 - nu0), pred)
+    # +10 % data in the e window term: (data - prediction) moves by sum a_i dn_i, less than the data change
+    w = 'WC-comb_win_e'
+    m = obj.mask[w]
+    dn = np.zeros_like(dat[w], dtype=float)
+    dn[m] = 0.1 * np.asarray(dat[w], dtype=float)[m]
+    dat3 = dict(dat, **{w: np.asarray(dat[w], dtype=float) + dn})
+    q, _ = bv4.refit(obj, dat3, shared, eta)
+    n3, nu3, _ = bv4.sums(obj, q, dat3, terms)
+    pred = float(a[w] @ dn[m])
+    assert np.isclose(n3 - n0, dn.sum()) and 0 < pred < dn.sum()
+    assert abs(((n3 - nu3) - (n0 - nu0)) - pred) <= 0.2 * abs(pred), ((n3 - nu3) - (n0 - nu0), pred)
+
+
+def test_v4_fails_on_window_excess():
+    """30 % more data in the e window of WC-comb: the CC -> WC e row fails, the other rows are unchanged in kind."""
+    c = _setup()
+    data = copy.deepcopy(c['data'])
+    df = data['e']['WC-comb']
+    win = df.query(bio.D_WINDOW)
+    extra = win.sample(frac=0.3, random_state=3)
+    data['e']['WC-comb'] = pd.concat([df, extra], ignore_index=True)
+    rows, _, info = bv4.cross_predict(c['s'], data, c['docs']['CC-comb'], c['docs']['WC-comb'], c['W'])
+    r = {x['channel']: x for x in rows}
+    assert not r['e']['passed'] and r['e']['delta'] > 2 * r['e']['sigma'], r['e']
+    assert r['mu']['passed']
+    with tempfile.TemporaryDirectory() as d:
+        _, _, ver = bv4.run_v4(c['s'], data, c['docs'], c['W'], 'f', d, d, plots=False)
+        assert not os.path.exists(os.path.join(d, 'bbbar_v4_f.pdf'))
+    assert not ver['v4_passed'] and 'CC-comb->WC-comb e' in ver['failed']
+
+
+def test_v4_checks():
+    """Single-region tunings with the same settings only; the distance lookup; the default tag of script 13."""
+    c = _setup()
+    cc, wc = c['docs']['CC-comb'], c['docs']['WC-comb']
+    assert bv4.check_pair(cc, wc) == ('CC-comb', 'WC-comb')
+    with pytest.raises(ValueError, match='same region'):
+        bv4.check_pair(cc, cc)
+    joint = copy.deepcopy(cc)
+    joint['config']['regions'] = list(bio.CR_REGIONS)
+    with pytest.raises(ValueError):                 # two regions (its binning also lacks WC terms)
+        bv4.check_pair(joint, wc)
+    other = copy.deepcopy(wc)
+    other['config']['fakeD_tilt'] = False
+    with pytest.raises(ValueError, match='fakeD_tilt'):
+        bv4.check_pair(cc, other)
+    dist = _distances()
+    assert bv4.distance(dist, 'CC-comb', 'WC-comb', 'no_model', 'e') == 0.042
+    assert bv4.distance(dist, 'WC-comb', 'CC-comb', 'all', 'mu') == 0.16
+    assert np.isnan(bv4.distance(dist, 'CC-comb', 'WC-comb', 'all', 'all'))
+    assert np.isnan(bv4.distance(None, 'CC-comb', 'WC-comb', 'all', 'e'))
+    spec = importlib.util.spec_from_file_location('s13', os.path.join(ROOT, 'scripts', '13_BBbkg_cross_prediction.py'))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    assert m.tag_of('BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_fdtilt.json') == \
+        'kinematic-3d_xpred_run1+run2_nominal_fdtilt'

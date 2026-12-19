@@ -419,6 +419,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v3-wce-accept | WC-comb window e MissM2 (V3) accepted as a documented leftover of the tilt nominal (the 2D MissM2 × p_D_l term of the same window with it); a MissM2 tail-width shape nuisance on the SR comb + hadB templates added to the B10 list (±5 % low tail, ±8 % high tail, peak fixed; form at B10) | AGREED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | v3-wcsb2d | V3 2D MissM2 × p_D_l of WC-comb sideband e (234.0 / 156, p 0.0001; untilted 285.0): one bin (MissM2 −8.3 to −7.2 GeV², p_D_l 3.5-3.75 GeV) has 32 data vs 9.3 predicted (pull 6.9, χ² 47), on a dip of the fake-D template (also before tuning); its 3 × 3 neighborhood agrees (190 vs 199); most likely a data fluctuation (global chance 0.2-30 % for a smooth expectation of 12-16, about 1 % at 13); the rest is the low-MissM2, high-p_D_l corner (+13 %, the v3-wce-accept tails), one overflow edge bin and low-count bins; verified; accepted, v3-wcsb2d-accept | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
 | v3-wcsb2d-accept | the 2D MissM2 × p_D_l term of WC-comb sideband e (V3) accepted as a documented leftover of the tilt nominal: a one-bin spike (most likely a fluctuation on a fake-D template dip) plus the low-MissM2 corner covered by the B10 MissM2 tail nuisance; the V3 review of the tilt nominal is complete (remaining failures all documented) | AGREED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
+| v4-xpred | V4 cross-predictions IMPLEMENTED: two single-region tunings (CC-comb alone, WC-comb alone); per direction the shared parameters (BBbar model, fakeTracks) held at the source tuning, the target's own nuisances (fake-D norm and tilt, continuum) refitted on the target window + sidebands; Δ = (data − prediction) / predicted comb + hadB in the target D_M window; σ_Δ = source covariance propagated with the refit + data and MC statistics; passed = |Δ| ≤ 2σ_Δ per channel; u = |Δ| / D for three class sets; `scripts/13_BBbkg_cross_prediction.py`, `scripts/tools/bbbar_v4.py` | IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2388,6 +2389,38 @@ run limit 300 min, 800 jobs per user; l priority 100, CPU 1200 min, run 2400 min
 jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are named by first-last toy, so a run
 already started keeps its own `--per-job`. Tests 2026-12-19: `test_profile_scans` passes; test_bbbar_b2luigi.py 3 of 3
 (including `test_v1_toys_b2luigi`, which failed once under `-n 4` on 2026-12-18).
+
+### v4-xpred: V4 cross-predictions with the target nuisances refitted (IMPLEMENTED 2026-12-19, user)
+User 2026-12-19: "yes, start on the V4 cross-predictions", then "yes, implement it with the target nuisances refit".
+**Rule (ladder, section 13 of PART_B_PLAN).** Fit CC-comb alone, predict WC-comb, and the reverse; the mismatch Δ sets
+u = Δ / D; fail if |Δ| > 2 × the propagated BBbar uncertainty. **Implementation** (`scripts/tools/bbbar_v4.py`, driver
+`scripts/13_BBbkg_cross_prediction.py`; `BBBAR_FIT.md`, section 6.4):
+(1) Inputs: two single-region tunings of `5_BBbkg_tuning.py` (`--regions CC-comb`, `--regions WC-comb`), same fit
+model, channels, runs, p\*_D form, fake-D tilt, estimator and CR cut (checked; the run stops otherwise).
+(2) Per direction (source → target): the shared parameters, every BBbar model parameter (they set comb + hadB) and
+theta_fakeTracks_<ch> (shared by the regions), are held at the source tuning's values; the target region's own
+nuisances (norm_fakeD, tilt_fakeD, theta_qq per channel) are refitted on the target data, D_M window and sidebands
+(the sidebands pin the fake D), with the target tuning's objective (its binning, priors and estimator).
+(3) Δ = (data − prediction) / (predicted BBbar model yield, comb + hadB), summed over the D_M-window bins in the fit
+mask, per channel and for e + μ.
+(4) σ_Δ² = source part + statistics, over the model yield²: the source tuning's HESSE covariance over its free shared
+parameters (ν_nonres with σ 0.90, its V1 toy spread, as V3) propagated linearly with the nuisances refitted (response
+R = −F_ηη⁻¹ F_ηs from the Gauss-Newton Fisher information of the target objective, nuisance priors included); plus the
+data and MC statistics (Poisson + MC Σw² + continuum shape) of every target bin with the refit's response to them.
+(5) passed per direction and channel (e, μ) = refit valid and |Δ| ≤ 2σ_Δ; V4 passed = all four. The e + μ row is
+reported, not judged.
+(6) u = |Δ| / D and u_err = σ_Δ / D for the class sets all, no_N1N2, no_model (D of the D_M window, view both, from
+`csv_output/bbbar_composition_distances.csv`; the set used is fixed at B6). Also reported: Δ at the target's own
+tuning (near 0 by construction) and per target term the Barlow-Beeston-lite deviance at the cross-prediction and at
+the target's own tuning (the shape check).
+**Outputs.** `BBbkg_weights/bbbar_v4_<tag>.csv` (per direction and channel), `_terms.csv`, `.json` (verdict) and
+`Notebooks/Plotting/plots/bbbar_tuning/bbbar_v4_<tag>.pdf` (US Letter); <tag> = the CC tuning's tag with _CC_ →
+_xpred_. **Tests** (`scripts/tests/test_bbbar_v4.py`, synthetic samples): both directions pass on data drawn from
+the MC with valid refits and US Letter PDF; σ has both parts; the linear response agrees with refits within 15 %
+(three shared parameters) and 20 % (+20 % sideband data, +10 % window data); a +30 % excess in the WC e window fails
+CC → WC e only; mismatched or joint tunings are refused. **Synthetic sizes** (not physics): σ_Δ 0.071-0.075 per channel
+(σ from the source parameters 0.037-0.040, from statistics 0.060-0.065); |Δ| / σ_Δ 0.04-1.1.
+**Next (analyst).** The two single-region tunings (in parallel), then script 13.
 
 ### v3-wcsb2d-accept: 2D WC-comb sideband e accepted as a known V3 failure (AGREED 2026-12-19, user)
 User 2026-12-19: "yes, record it as a known V3 failure" (option (a) of v3-wcsb2d). **Decision.** The 2D MissM2 ×
