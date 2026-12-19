@@ -556,17 +556,21 @@ with `scripts/12_BBbkg_v3_projections.py --tuning <JSON>`; code `scripts/tools/b
 Ladder rung V4 (`PART_B_PLAN.md`, section 13): fit CC-comb alone, predict WC-comb, and the reverse. Code
 `scripts/tools/bbbar_v4.py`, driver `scripts/13_BBbkg_cross_prediction.py --cc <CC-only JSON> --wc <WC-only JSON>`; the
 two inputs are single-region tunings of `5_BBbkg_tuning.py` (`--regions CC-comb`, `--regions WC-comb`) with the same
-settings (checked). The user chose to refit the target's own nuisances (2026-12-19).
+settings (checked: fit model, channels, runs, p\*_D form, tilt, estimator, CR cut, fixed parameters; not
+kinematic-2d-plus-roe). The user chose to refit the target's own nuisances (2026-12-19).
 - **Held at the source tuning:** every BBbar model parameter (they set comb + hadB) and theta_fakeTracks_<ch> (shared
   by the regions).
 - **Refitted on the target data** (window and sidebands, the target tuning's objective, binning, priors and
   estimator): the target region's norm_fakeD, tilt_fakeD and theta_qq per channel. The sidebands pin the fake D.
-- **Δ** = (data − prediction) / predicted BBbar model (comb + hadB) yield, over the D_M-window bins in the fit mask,
+- **Δ** = (data − prediction) / predicted comb + hadB yield (bkg_combinatorial and bkg_hadronicB_secondaryL; not
+  fakeL or the signal and normalization modes of the 'model' group), over the D_M-window bins in the fit mask,
   per channel and for e + μ.
 - **σ_Δ** (over the model yield): the source tuning's HESSE covariance over its free shared parameters (ν_nonres σ
   0.90, as V3), propagated linearly with the nuisances refitted (R = −F_ηη⁻¹ F_ηs, Gauss-Newton Fisher information of
   the target objective with the nuisance priors), in quadrature with the data and MC statistics of every target bin
-  (Poisson + MC Σw² + continuum shape), with the refit's response to them.
+  (Poisson + MC Σw² + continuum shape), with the refit's response to them, and with the spread of the refitted
+  nuisances from their priors (theta_qq; b^T P_ηη b, b = F_ηη⁻¹ g_η; review 2026-12-19). A nuisance that ends its refit
+  within 10⁻³ of a limit is flagged (`at_limit`) and held there in the propagation.
 - **Passed** per direction and channel (e, μ): refit valid and |Δ| ≤ 2σ_Δ; V4 passed = all four. The e + μ row is
   reported, not judged.
 - **u** = |Δ| / D and u_err = σ_Δ / D per class set (all, no_N1N2, no_model; D of the D_M window, view both,

@@ -70,8 +70,8 @@ def test_v4_outputs_and_pass():
     judged = csv[csv.judged]
     assert len(judged) == 4 and judged.passed.astype(bool).all() and csv.refit_valid.all()
     assert csv[~csv.judged].passed.isna().all()
-    assert (csv.sigma_par > 0).all() and (csv.sigma_stat > 0).all()
-    assert np.allclose(csv.sigma ** 2, csv.sigma_par ** 2 + csv.sigma_stat ** 2)
+    assert (csv.sigma_par > 0).all() and (csv.sigma_stat > 0).all() and (csv.sigma_prior > 0).all()
+    assert np.allclose(csv.sigma ** 2, csv.sigma_par ** 2 + csv.sigma_stat ** 2 + csv.sigma_prior ** 2)
     assert np.allclose(csv.delta, (csv.n_data - csv.pred) / csv.pred_model)
     assert (csv.delta_own.abs() < 2 * csv.sigma_stat).all()
     # e + mu row = sums of the channel rows
@@ -91,7 +91,11 @@ def test_v4_outputs_and_pass():
         assert {'theta_fakeTracks_e', 'theta_fakeTracks_mu', 'N1', 'r_bg'} <= set(info['shared_free'])
         assert len(info['refitted']) == 6 and all(f'_{info["target"]}_' in n for n in info['refitted'])
         assert info['sigma_override'] == {'nu_nonres': 0.9}
-        assert info['refit']['valid']
+        assert info['refit']['valid'] and set(info['at_limit']) <= set(info['refitted'])
+        for nm in info['at_limit']:                 # flagged = within 1e-3 of a limit (synthetic WC tilts at -0.6)
+            assert min(abs(info['refit']['values'][nm] - b) for b in (-0.6, 0.6, 1e-3)) <= bv4.AT_LIMIT_TOL
+    at = {i['target']: i['at_limit'] for i in js['directions']}
+    assert at['WC-comb'] == ['tilt_fakeD_WC-comb_e', 'tilt_fakeD_WC-comb_mu'], at
     # the term table: deviance at the cross-prediction and own tuning
     assert np.allclose(tcsv.delta_deviance, tcsv.deviance - tcsv.deviance_own)
     assert set(tcsv.interval) == {'win', 'sb'} and (tcsv.n_bins > 0).all()
@@ -148,6 +152,22 @@ def test_v4_linear_response():
     n3, nu3, _ = bv4.sums(obj, q, dat3, terms)
     pred = float(a[w] @ dn[m])
     assert np.isclose(n3 - n0, dn.sum()) and 0 < pred < dn.sum()
+    # the nuisance part of sigma (statistics outside the window term's direct part + priors) adds up to
+    # g_eta F_ee^-1 g_eta: sum_i (J_eta,i b)^2 / V_i + b^T P_ee b = b^T F_ee b (alpha = 1)
+    Fee, Pee = lin[3], lin[5]
+    ns = len(s_names)
+    kb = sum(float(((obj._shape_jac(t, lin[1][t.name], lin[0][t.name])[obj.mask[t.name]][:, ns:] @ b) ** 2
+                    / lin[2][t.name][obj.mask[t.name]]).sum()) for t in obj.terms)
+    assert np.isclose(kb + b @ Pee @ b, b @ Fee @ b, rtol=1e-6) and b @ Pee @ b > 0
+    # the model yield of Delta: comb + hadB only, below the whole 'model' group
+    for t in terms:
+        ch = bv4.comb_hadb(obj, t, p)
+        grp = obj.nu_group(t, p, {bv4.MODEL_GROUP})
+        comps = {pt.component for pt in obj.parts[t.name] if pt.group == bv4.MODEL_GROUP}
+        assert set(bv4.COMB_HADB) <= comps
+        assert (ch <= grp + 1e-9).all() and ch.sum() > 0
+        if comps - set(bv4.COMB_HADB):
+            assert ch.sum() < grp.sum()
     assert abs(((n3 - nu3) - (n0 - nu0)) - pred) <= 0.2 * abs(pred), ((n3 - nu3) - (n0 - nu0), pred)
 
 
@@ -178,8 +198,24 @@ def test_v4_checks():
         bv4.check_pair(cc, cc)
     joint = copy.deepcopy(cc)
     joint['config']['regions'] = list(bio.CR_REGIONS)
-    with pytest.raises(ValueError):                 # two regions (its binning also lacks WC terms)
+    joint['binning'].update(wc['binning'])         # a complete joint tuning: refused for being joint
+    with pytest.raises(ValueError, match='single-region'):
         bv4.check_pair(joint, wc)
+    swapped = copy.deepcopy(wc)                    # run order and an unset cut do not matter
+    swapped['config']['runs'] = list(reversed(swapped['config'].get('runs') or ['run1', 'run2']))
+    cc2 = copy.deepcopy(cc)
+    cc2['config']['runs'] = list(reversed(swapped['config']['runs']))
+    swapped['config']['comb_cut'] = None
+    assert bv4.check_pair(cc2, swapped) == ('CC-comb', 'WC-comb')
+    fixed = copy.deepcopy(wc)
+    fixed['config']['fixed'] = ['k_d1']
+    with pytest.raises(ValueError, match='fixed'):
+        bv4.check_pair(cc, fixed)
+    roe = [copy.deepcopy(cc), copy.deepcopy(wc)]
+    for r in roe:
+        r['config']['fit_model'] = 'kinematic-2d-plus-roe'
+    with pytest.raises(ValueError):
+        bv4.check_pair(*roe)
     other = copy.deepcopy(wc)
     other['config']['fakeD_tilt'] = False
     with pytest.raises(ValueError, match='fakeD_tilt'):
@@ -192,5 +228,10 @@ def test_v4_checks():
     spec = importlib.util.spec_from_file_location('s13', os.path.join(ROOT, 'scripts', '13_BBbkg_cross_prediction.py'))
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
+    with tempfile.TemporaryDirectory() as d:          # script 13 refuses the tunings given the wrong way round
+        for r, doc in c['docs'].items():
+            json.dump(doc, open(os.path.join(d, f'{r}.json'), 'w'))
+        with pytest.raises(SystemExit, match='not CC-comb alone'):
+            m.main(['--cc', os.path.join(d, 'WC-comb.json'), '--wc', os.path.join(d, 'CC-comb.json')])
     assert m.tag_of('BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_fdtilt.json') == \
         'kinematic-3d_xpred_run1+run2_nominal_fdtilt'

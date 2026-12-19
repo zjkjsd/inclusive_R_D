@@ -419,7 +419,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v3-wce-accept | WC-comb window e MissM2 (V3) accepted as a documented leftover of the tilt nominal (the 2D MissM2 × p_D_l term of the same window with it); a MissM2 tail-width shape nuisance on the SR comb + hadB templates added to the B10 list (±5 % low tail, ±8 % high tail, peak fixed; form at B10) | AGREED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | v3-wcsb2d | V3 2D MissM2 × p_D_l of WC-comb sideband e (234.0 / 156, p 0.0001; untilted 285.0): one bin (MissM2 −8.3 to −7.2 GeV², p_D_l 3.5-3.75 GeV) has 32 data vs 9.3 predicted (pull 6.9, χ² 47), on a dip of the fake-D template (also before tuning); its 3 × 3 neighborhood agrees (190 vs 199); most likely a data fluctuation (global chance 0.2-30 % for a smooth expectation of 12-16, about 1 % at 13); the rest is the low-MissM2, high-p_D_l corner (+13 %, the v3-wce-accept tails), one overflow edge bin and low-count bins; verified; accepted, v3-wcsb2d-accept | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
 | v3-wcsb2d-accept | the 2D MissM2 × p_D_l term of WC-comb sideband e (V3) accepted as a documented leftover of the tilt nominal: a one-bin spike (most likely a fluctuation on a fake-D template dip) plus the low-MissM2 corner covered by the B10 MissM2 tail nuisance; the V3 review of the tilt nominal is complete (remaining failures all documented) | AGREED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
-| v4-xpred | V4 cross-predictions IMPLEMENTED: two single-region tunings (CC-comb alone, WC-comb alone); per direction the shared parameters (BBbar model, fakeTracks) held at the source tuning, the target's own nuisances (fake-D norm and tilt, continuum) refitted on the target window + sidebands; Δ = (data − prediction) / predicted comb + hadB in the target D_M window; σ_Δ = source covariance propagated with the refit + data and MC statistics; passed = |Δ| ≤ 2σ_Δ per channel; u = |Δ| / D for three class sets; `scripts/13_BBbkg_cross_prediction.py`, `scripts/tools/bbbar_v4.py` | IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
+| v4-xpred | V4 cross-predictions IMPLEMENTED: two single-region tunings (CC-comb alone, WC-comb alone); per direction the shared parameters (BBbar model, fakeTracks) held at the source tuning, the target's own nuisances (fake-D norm and tilt, continuum) refitted on the target window + sidebands; Δ = (data − prediction) / predicted comb + hadB in the target D_M window; σ_Δ = source covariance propagated with the refit + data and MC statistics + the nuisance priors; passed = |Δ| ≤ 2σ_Δ per channel; u = |Δ| / D for three class sets; review fixes the same day (prior term, comb + hadB denominator, fixed lists compared, at-limit nuisances flagged); `scripts/13_BBbkg_cross_prediction.py`, `scripts/tools/bbbar_v4.py` | IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2401,12 +2401,13 @@ model, channels, runs, p\*_D form, fake-D tilt, estimator and CR cut (checked; t
 theta_fakeTracks_<ch> (shared by the regions), are held at the source tuning's values; the target region's own
 nuisances (norm_fakeD, tilt_fakeD, theta_qq per channel) are refitted on the target data, D_M window and sidebands
 (the sidebands pin the fake D), with the target tuning's objective (its binning, priors and estimator).
-(3) Δ = (data − prediction) / (predicted BBbar model yield, comb + hadB), summed over the D_M-window bins in the fit
+(3) Δ = (data − prediction) / (predicted comb + hadB yield; not fakeL or the signal modes), summed over the D_M-window bins in the fit
 mask, per channel and for e + μ.
 (4) σ_Δ² = source part + statistics, over the model yield²: the source tuning's HESSE covariance over its free shared
 parameters (ν_nonres with σ 0.90, its V1 toy spread, as V3) propagated linearly with the nuisances refitted (response
 R = −F_ηη⁻¹ F_ηs from the Gauss-Newton Fisher information of the target objective, nuisance priors included); plus the
-data and MC statistics (Poisson + MC Σw² + continuum shape) of every target bin with the refit's response to them.
+data and MC statistics (Poisson + MC Σw² + continuum shape) of every target bin with the refit's response to them;
+plus the spread of the refitted nuisances from their priors (theta_qq), added after the review.
 (5) passed per direction and channel (e, μ) = refit valid and |Δ| ≤ 2σ_Δ; V4 passed = all four. The e + μ row is
 reported, not judged.
 (6) u = |Δ| / D and u_err = σ_Δ / D for the class sets all, no_N1N2, no_model (D of the D_M window, view both, from
@@ -2418,8 +2419,20 @@ the target's own tuning (the shape check).
 _xpred_. **Tests** (`scripts/tests/test_bbbar_v4.py`, synthetic samples): both directions pass on data drawn from
 the MC with valid refits and US Letter PDF; σ has both parts; the linear response agrees with refits within 15 %
 (three shared parameters) and 20 % (+20 % sideband data, +10 % window data); a +30 % excess in the WC e window fails
-CC → WC e only; mismatched or joint tunings are refused. **Synthetic sizes** (not physics): σ_Δ 0.071-0.075 per channel
-(σ from the source parameters 0.037-0.040, from statistics 0.060-0.065); |Δ| / σ_Δ 0.04-1.1.
+CC → WC e only; mismatched or joint tunings are refused. **Review (2026-12-19, workflow with adversarial verification; fixed the same day).** (a) σ_Δ left out the spread of
+the refitted nuisances from their priors (theta_qq): added, b^T P_ηη b with b = F_ηη⁻¹ g_η (column sigma_prior; on the
+synthetic sample σ in events rose by about 15 %, e.g. 32.7 → 37.6 events for CC → WC e; the relative σ_Δ rose more
+only because the denominator below became smaller); the data part and the
+prior part together equal g_η F_ηη⁻¹ g_η (tested). (b) The denominator was the whole 'model' group, which in a control
+region also holds fakeL and the signal and normalization modes: now comb + hadB only (bkg_combinatorial,
+bkg_hadronicB_secondaryL), as the rule says; Δ / σ_Δ and the verdict did not change, Δ and u did. (c) Smaller: the
+`fixed` lists of the two tunings are compared (a parameter fixed in one tuning would otherwise keep the target's
+value); run order and an unset CR cut (older tunings) no longer count as differences (script 13 checks both tunings
+against the current cut); the study model kinematic-2d-plus-roe is refused (events enter twice); a refitted nuisance
+ending within 10⁻³ of a limit is flagged (`at_limit` in the JSON) and held there in the propagation (on the synthetic
+sample both WC-comb tilts end at −0.6); the test of the single-region check now reaches that check, and script 13's
+own region check is tested. **Synthetic sizes** (not physics, after the fixes): σ_Δ 0.095-0.101 per channel (source
+parameters 0.042-0.046, statistics 0.069-0.074, nuisance priors 0.048-0.053); |Δ| / σ_Δ 0.03-0.96.
 **Next (analyst).** The two single-region tunings (in parallel), then script 13.
 
 ### v3-wcsb2d-accept: 2D WC-comb sideband e accepted as a known V3 failure (AGREED 2026-12-19, user)
