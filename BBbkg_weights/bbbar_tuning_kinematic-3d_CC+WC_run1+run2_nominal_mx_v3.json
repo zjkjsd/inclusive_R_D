@@ -1,7 +1,7 @@
 {
  "meta": {
   "written_by": "scripts/tools/bbbar_v3.py (5_BBbkg_tuning.py / 12_BBbkg_v3_projections.py)",
-  "date": "2026-12-18",
+  "date": "2026-12-19",
   "decision": "v3-monitor, v3-tolerance (user 2026-12-17)",
   "tuning": "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_mx.json"
  },
@@ -25,7 +25,8 @@
   "uncertainty_before": "diag(Poisson + MC sum w^2 + continuum shape) at the start values",
   "uncertainty_after": "diag(Poisson + MC sum w^2 + continuum shape) at the tuned values + J C J^T (tuning HESSE covariance over its free parameters, nu_nonres included)",
   "ndf": "bins in the term mask (raw MC >= 1, variance > 0)",
-  "judged": "every term (model x region x D_M interval x channel) by itself"
+  "judged": "every term (model x region x D_M interval x channel) by itself",
+  "shape_only": "reported, not judged (v3-bins 2026-12-19): chi2_shape_after with the prediction scaled to the data total (data_over_pred), diagonal variance only, ndf - 1"
  },
  "models": [
   "v3-missm2",
