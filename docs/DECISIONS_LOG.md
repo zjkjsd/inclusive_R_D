@@ -421,6 +421,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v3-wcsb2d-accept | the 2D MissM2 × p_D_l term of WC-comb sideband e (V3) accepted as a documented leftover of the tilt nominal: a one-bin spike (most likely a fluctuation on a fake-D template dip) plus the low-MissM2 corner covered by the B10 MissM2 tail nuisance; the V3 review of the tilt nominal is complete (remaining failures all documented) | AGREED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | v4-xpred | V4 cross-predictions IMPLEMENTED: two single-region tunings (CC-comb alone, WC-comb alone); per direction the shared parameters (BBbar model, fakeTracks) held at the source tuning, the target's own nuisances (fake-D norm and tilt, continuum) refitted on the target window + sidebands; Δ = (data − prediction) / predicted comb + hadB in the target D_M window; σ_Δ = source covariance propagated with the refit + data and MC statistics + the nuisance priors; passed = |Δ| ≤ 2σ_Δ per channel; u = |Δ| / D for three class sets; review fixes the same day (prior term, comb + hadB denominator, fixed lists compared, at-limit nuisances flagged); `scripts/13_BBbkg_cross_prediction.py`, `scripts/tools/bbbar_v4.py` | IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | v4-run | V4 of the tilt nominal FAILS in all four rows: CC → WC Δ +0.157 (e, 7.0σ), +0.155 (μ, 5.7σ); WC → CC −0.133 (e, 4.9σ), −0.210 (μ, 4.8σ); each region alone fits well, but the single-region tunings differ in N1 (4.2σ) and r_SL (4.7σ); u_all 0.8-1.5; next step open | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
+| v4-split | script 13 also writes the per-parameter split of Δ (linear per parameter, exact refits of N1 + r_SL, the p\*_D form and the rest) and a per-bin table, plus split and projection pages in the PDF; analyst reruns script 13 | IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2390,6 +2391,29 @@ run limit 300 min, 800 jobs per user; l priority 100, CPU 1200 min, run 2400 min
 jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are named by first-last toy, so a run
 already started keeps its own `--per-job`. Tests 2026-12-19: `test_profile_scans` passes; test_bbbar_b2luigi.py 3 of 3
 (including `test_v1_toys_b2luigi`, which failed once under `-n 4` on 2026-12-18).
+
+### v4-split: per-parameter split of Δ and per-bin output in script 13 (IMPLEMENTED 2026-12-19, user)
+User 2026-12-19: "yes, add the per-parameter split and per-bin output" (option (a) after v4-run). **What it adds**
+(`scripts/tools/bbbar_v4.py`: split_delta, bin_rows; script 13 writes them; `BBBAR_FIT.md`, section 6.4):
+(1) `bbbar_v4_<tag>_split.csv`. With y the cross-predicted comb + hadB, Δ = (n − ν_own) / y + T, T = −(ν_cross −
+ν_own) / y the shift from moving every shared parameter from the target's own tuned value to the source value (the
+target nuisances refitted each time). Per shared parameter whose values differ: lin_own, lin_cross (the profiled
+window gradient × the step, at the own and the cross point) and lin_mean; exact (that parameter alone moved, refit).
+Exact moves of groups: N1 + r_SL, the p\*_D form (pd_kt + pd_beta) and all_but_N1+r_SL (every other differing
+parameter together). Row 'total': T exact (the actual shift), the summed linear parts, the summed single exact parts.
+Per channel and e + μ. **Read the groups and the linear parts, not the single exact moves:** parameters compensate
+(on the synthetic sample pd_kt alone moved exactly gives −0.026, linear −0.018; the pair exact +0.014, linear +0.015),
+so single exact moves do not add up. The plot shows the linear parts for single parameters and the exact refits for
+the groups. `--no-one-at-a-time` skips the exact refits (about 20 per direction).
+(2) `bbbar_v4_<tag>_bins.csv`, one row per target term and bin: variable, index and edges per axis (with the overflow
+flags), in_fit, data, cross-prediction, own prediction, variance and pull at the cross-prediction, comb + hadB at both
+points, the cross-prediction per component. MC and CR data histograms only.
+(3) The PDF gains the split page and one page per target term with the p\*_D, p\*_ℓ and cosθ projections (data,
+cross-prediction, own tuning, comb + hadB; data / cross and data / own).
+**Tests** (`test_v4_split_and_bins`): the total equals (ν_own − ν_cross) / y and Δ = (n − ν_own) / y + total; N1 +
+r_SL plus the rest gives the total within 30 % + 0.003 (synthetic: within 0.0015); linear N1 within 10 % of exact;
+linear pd_kt + pd_beta within 30 % of the exact pair; the bins add up to the summary rows, the components to the
+cross-prediction; PDF 10 US Letter pages. **Next (analyst):** rerun only script 13.
 
 ### v4-run: V4 cross-predictions of the tilt nominal FAIL (checked 2026-12-19, analyst commit ce8d568, 2026-12-20 JST)
 User 2026-12-19: "The V4 runs are done and committed, please check". **Inputs.** The single-region tunings

@@ -20,7 +20,10 @@ prediction) / predicted comb + hadB in the target D_M window, per channel; passe
 covariance with the refit, plus data and MC statistics); u = |Delta| / D (composition distance).
 
 Outputs (commit these): BBbkg_weights/bbbar_v4_<tag>.csv (per direction and channel), _terms.csv (per target term:
-deviance at the cross-prediction and at the target's own tuning), .json (verdict) and
+deviance at the cross-prediction and at the target's own tuning), _split.csv (v4-split, user 2026-12-19: how much of
+Delta each shared parameter carries, linear and by exact one-at-a-time refits, and N1 + r_SL together), _bins.csv
+(v4-bins: per target term and bin the data, cross-prediction, own prediction, comb + hadB and the components; MC and
+CR data histograms only), .json (verdict) and
 Notebooks/Plotting/plots/bbbar_tuning/bbbar_v4_<tag>.pdf (US Letter). <tag> = the CC tuning's tag with _CC_ replaced
 by _xpred_ unless --tag.
 
@@ -70,6 +73,9 @@ def main(argv=None):
     ap.add_argument('--nu-sigma', type=float, default=None,
                     help=f'sigma of nu_nonres in the source covariance (default {bv3.NU_SIGMA_DEFAULT}, its V1 toy spread)')
     ap.add_argument('--nu-hesse', action='store_true', help="keep nu_nonres' at-limit HESSE error instead")
+    ap.add_argument('--no-one-at-a-time', action='store_true',
+                    help='skip the exact one-at-a-time refits of the per-parameter split (about 17 refits per '
+                         'direction); the linear split is always given')
     ap.add_argument('--tag', default=None, help='default: the CC tuning tag with _CC_ -> _xpred_')
     ap.add_argument('--out-dir', default=OUT_DIR)
     ap.add_argument('--plot-dir', default=PLOT_DIR)
@@ -100,7 +106,8 @@ def main(argv=None):
     bio.check_other_tdtl(samples)
     _, _, ver = bv4.run_v4(samples, data, docs, bm.ModelWeights(model_table), tag, args.out_dir, args.plot_dir,
                            sigma_override=sigma, dist=bv4.read_distances(args.distances), plots=not args.no_plots,
-                           tunings={'CC-comb': args.cc, 'WC-comb': args.wc})
+                           tunings={'CC-comb': args.cc, 'WC-comb': args.wc},
+                           one_at_a_time=not args.no_one_at_a_time)
     return ver
 
 

@@ -179,12 +179,13 @@ def test_v4_fails_on_window_excess():
     win = df.query(bio.D_WINDOW)
     extra = win.sample(frac=0.3, random_state=3)
     data['e']['WC-comb'] = pd.concat([df, extra], ignore_index=True)
-    rows, _, info = bv4.cross_predict(c['s'], data, c['docs']['CC-comb'], c['docs']['WC-comb'], c['W'])
+    rows, _, info, _, _ = bv4.cross_predict(c['s'], data, c['docs']['CC-comb'], c['docs']['WC-comb'], c['W'],
+                                            one_at_a_time=False)
     r = {x['channel']: x for x in rows}
     assert not r['e']['passed'] and r['e']['delta'] > 2 * r['e']['sigma'], r['e']
     assert r['mu']['passed']
     with tempfile.TemporaryDirectory() as d:
-        _, _, ver = bv4.run_v4(c['s'], data, c['docs'], c['W'], 'f', d, d, plots=False)
+        _, _, ver = bv4.run_v4(c['s'], data, c['docs'], c['W'], 'f', d, d, plots=False, one_at_a_time=False)
         assert not os.path.exists(os.path.join(d, 'bbbar_v4_f.pdf'))
     assert not ver['v4_passed'] and 'CC-comb->WC-comb e' in ver['failed']
 
@@ -243,3 +244,51 @@ def test_v4_checks():
             m.main(['--cc', os.path.join(d, 'WC-comb.json'), '--wc', os.path.join(d, 'CC-comb.json')])
     assert m.tag_of('BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_fdtilt.json') == \
         'kinematic-3d_xpred_run1+run2_nominal_fdtilt'
+
+
+def test_v4_split_and_bins():
+    """v4-split and v4-bins (user 2026-12-19): the split's total is the actual shift of Delta between the target's own
+    tuning and the cross-prediction; N1 + r_SL and the rest add up to it (synthetic: small interaction); the linear
+    split agrees with the exact moves of N1 and of the p*_D form pair; the per-bin table adds up to the summary; the
+    PDF has the summary, the split and one projection page per target term (US Letter)."""
+    c = _setup()
+    with tempfile.TemporaryDirectory() as d:
+        tab, _, _ = bv4.run_v4(c['s'], c['data'], c['docs'], c['W'], 'sb', d, d, dist=_distances())
+        sp = pd.read_csv(os.path.join(d, 'bbbar_v4_sb_split.csv'))
+        bins = pd.read_csv(os.path.join(d, 'bbbar_v4_sb_bins.csv'))
+        pdf = open(os.path.join(d, 'bbbar_v4_sb.pdf'), 'rb').read()
+    boxes = re.findall(rb'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]', pdf)
+    assert len(boxes) == 2 + 8 and all(abs(float(w) - 612) < 1 and abs(float(h) - 792) < 1 for w, h in boxes)
+    for r in tab.itertuples():
+        g = sp[(sp.source == r.source) & (sp.target == r.target) & (sp.channel == r.channel)].set_index('parameter')
+        tot = g.loc['total', 'exact']
+        assert np.isclose(tot, (r.pred_own - r.pred) / r.pred_model, rtol=1e-9, atol=1e-12)
+        assert np.isclose(r.delta, (r.n_data - r.pred_own) / r.pred_model + tot)
+        groups = g.loc['N1+r_SL', 'exact'] + g.loc[bv4.REST, 'exact']
+        assert abs(groups - tot) <= 0.3 * abs(tot) + 0.003, (r.source, r.channel, groups, tot)
+        assert abs(g.loc['N1', 'lin_mean'] - g.loc['N1', 'exact']) <= 0.1 * abs(g.loc['N1', 'exact']) + 0.001
+        pdl = g.loc['pd_kt', 'lin_mean'] + g.loc['pd_beta', 'lin_mean']
+        assert abs(pdl - g.loc['pD_form', 'exact']) <= 0.3 * abs(g.loc['pD_form', 'exact']) + 0.003
+        assert g['exact_valid'].dropna().astype(bool).all()
+        assert np.isclose(g.loc['total', 'lin_mean'], g.drop(['total', 'N1+r_SL', 'pD_form', bv4.REST])['lin_mean'].sum())
+        assert not any(n.startswith(('norm_fakeD', 'tilt_fakeD', 'theta_qq')) for n in g.index)
+    # per bin: the in-fit window bins add up to the summary rows; components add up to the cross-prediction
+    for r in tab.itertuples():
+        chs = ['e', 'mu'] if r.channel == 'all' else [r.channel]
+        b = bins[(bins.source == r.source) & (bins.target == r.target) & bins.channel.isin(chs)
+                 & (bins.interval == 'win') & bins.in_fit]
+        assert np.isclose(b.data.sum(), r.n_data) and np.isclose(b.pred_cross.sum(), r.pred)
+        assert np.isclose(b.pred_own.sum(), r.pred_own) and np.isclose(b.comb_hadb_cross.sum(), r.pred_model)
+    comp = [col for col in bins if col.startswith('comp_')]
+    assert np.allclose(bins[comp].sum(axis=1), bins.pred_cross)
+    assert {'comp_fakeD', 'comp_fakeD-tilt', 'comp_qq', 'comp_model:bkg_combinatorial'} <= set(comp)
+    ok = bins.var_cross > 0
+    assert np.allclose(bins.pull_cross[ok], (bins.data - bins.pred_cross)[ok] / np.sqrt(bins.var_cross[ok]))
+    assert {'var0', 'var1', 'var2', 'lo0', 'hi2', 'under0', 'over2'} <= set(bins)
+    assert set(bins.var0) == {bio.PD3} and (bins.hi0 > bins.lo0).all()
+    # without the one-at-a-time refits: linear parts only, the total still exact
+    with tempfile.TemporaryDirectory() as d:
+        bv4.run_v4(c['s'], c['data'], c['docs'], c['W'], 'nl', d, d, plots=False, one_at_a_time=False)
+        sp2 = pd.read_csv(os.path.join(d, 'bbbar_v4_nl_split.csv'))
+    assert 'N1+r_SL' not in set(sp2.parameter) and sp2[sp2.parameter == 'total'].exact.notna().all()
+    assert sp2[sp2.parameter == 'N1'].lin_mean.notna().all()

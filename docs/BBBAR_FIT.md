@@ -577,8 +577,17 @@ kinematic-2d-plus-roe). The user chose to refit the target's own nuisances (2026
   `csv_output/bbbar_composition_distances.csv`); the set used is fixed at B6.
 - Also reported: Δ at the target's own tuning (near 0) and per target term the Barlow-Beeston-lite deviance at the
   cross-prediction and at the target's own tuning.
-- Outputs: `BBbkg_weights/bbbar_v4_<tag>.csv`, `_terms.csv`, `.json` (verdict), PDF
-  `Notebooks/Plotting/plots/bbbar_tuning/bbbar_v4_<tag>.pdf` (US Letter); <tag> = the CC tag with _CC_ → _xpred_.
+- **Per-parameter split** (v4-split, 2026-12-19; `_split.csv`): Δ = (n − ν_own) / y + T, T the shift from moving
+  every shared parameter from the target's own value to the source value (nuisances refitted). Per differing
+  parameter the linear part at the own and the cross point and their mean, and the exact move alone; exact moves of
+  N1 + r_SL, of the p\*_D form (pd_kt + pd_beta) and of all the others together; row 'total' = T. Parameters
+  compensate, so single exact moves do not add up: read the groups and the linear parts. `--no-one-at-a-time` skips
+  the exact refits.
+- **Per bin** (v4-bins; `_bins.csv`): per target term and bin the data, cross-prediction, own prediction, variance,
+  pull, comb + hadB and the components; the PDF shows the p\*_D, p\*_ℓ, cosθ projections of every target term.
+- Outputs: `BBbkg_weights/bbbar_v4_<tag>.csv`, `_terms.csv`, `_split.csv`, `_bins.csv`, `.json` (verdict), PDF
+  `Notebooks/Plotting/plots/bbbar_tuning/bbbar_v4_<tag>.pdf` (US Letter: summary, split, projections); <tag> = the CC
+  tag with _CC_ → _xpred_.
 
 ## 7. Outputs and use of the result
 
@@ -1066,7 +1075,7 @@ The analyst runs these scripts (they read the ntuples); commit only the listed a
 | `python3 scripts/5b_BBbkg_c_propagation.py --channels e mu --runs run1 run2 --validate 3` | when the configuration or source model changes | `bbbar_c_nps_<tag>.json`, `_yields.csv`, `_validation_<setup>.csv` |
 | `python3 scripts/12_BBbkg_v3_projections.py --tuning BBbkg_weights/bbbar_tuning_<tag>.json` | for a tuning run before the V3 monitor existed, or with `--nu-sigma S` / `--nu-hesse` (5 runs it itself; default ν_nonres σ 0.90) | `bbbar_tuning_<tag>_v3.csv`, `_v3_bins.csv`, `_v3.json`, the `_v3.pdf` |
 | `python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --tag kinematic-3d_CC_run1+run2_nominal_fdtilt` and the same with `--regions WC-comb` (`_WC_` tag) | for V4 (the two can run at the same time) | `bbbar_tuning_<tag>.json`, `_terms.csv`, the PDFs, the `_v3` files |
-| `python3 scripts/13_BBbkg_cross_prediction.py --cc <CC-only JSON> --wc <WC-only JSON>` | V4, after the two single-region tunings | `bbbar_v4_<tag>.csv`, `_terms.csv`, `.json`, the PDF |
+| `python3 scripts/13_BBbkg_cross_prediction.py --cc <CC-only JSON> --wc <WC-only JSON>` | V4, after the two single-region tunings | `bbbar_v4_<tag>.csv`, `_terms.csv`, `_split.csv`, `_bins.csv`, `.json`, the PDF |
 | `python3 scripts/tools/bbbar_toys.py` (no ntuples) | when the c or components change | `Samples/dec/c_common_sources.json`; prints source count and toy checks |
 
 - Options of the tuning: `--channels`, `--runs`, `--regions`, `--fit-model`, `--alpha`, `--separate-channels`,
