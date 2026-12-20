@@ -2484,7 +2484,7 @@ hypothesis is a candidate only if its needed δ is plausible for what is known a
   and the V4 gap, weight sets and outputs on the synthetic samples (US Letter PDF, `--from-csv`), the driver's
   refusal of fdwin tunings and of tunings with different runs. Mutations caught: lower / upper sign flipped, mixing
   without the χ/(1 − χ) factor.
-- Full suite 2026-12-20 (each test file in parallel, fresh container, after the review fixes): 160 passed, 1 failed:
+- Full suite 2026-12-20 (each test file in parallel, fresh container, after the review fixes): 161 passed, 1 failed:
   `test_bbbar_tuning.py::test_profile_scans` needs b2luigi, which would not install here (luigi wheel build fails;
   `test_bbbar_b2luigi.py` skips without it). Not related to this change; it passed on 2026-12-19 with b2luigi.
 
