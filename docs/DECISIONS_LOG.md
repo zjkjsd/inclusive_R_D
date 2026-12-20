@@ -2424,6 +2424,9 @@ off by default, tag suffix `_fdwin`, config `fakeD_win` and `fakeD_win_form`.
   tilt_fakeD, theta_qq as refitted (fixed). Raised to the user, not changed: refitting win_fakeD_<target> in V4 lets
   the target window take up part of the gap, so V4 loses power with fdwin (by design of the study; read with the
   single-region N1 / r_SL).
+- Full suite 2026-12-20 (pytest -n 4, before the review fixes): 156 passed, 2 failed (the two b2luigi tests, which
+  start fresh subprocesses; they overlapped a 35 s mutation check of `bbbar_io.py`); both rerun on the committed
+  code: 2 passed. `test_fakeD_win` rerun after the review fixes: passed; with the window group removed it fails.
 
 ### v4-split-run: V4 rerun with the split and per-bin output (checked 2026-12-20, verified)
 Analyst commit a1bc591 (2026-12-20 JST) reran script 13 with the v4-split output. The main CSV and `_terms.csv` are
