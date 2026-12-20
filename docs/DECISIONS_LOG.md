@@ -424,6 +424,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v4-split | script 13 also writes the per-parameter split of Δ (linear per parameter, exact refits of N1 + r_SL, the p\*_D form and the rest) and a per-bin table, plus split and projection pages in the PDF; analyst reruns script 13 | IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | v4-split-run | V4 rerun with split and bins (analyst commit a1bc591; Δ unchanged): N1 + r_SL carry the gap (exact group refit CC → WC +0.236 e / +0.269 μ, WC → CC −0.195 / −0.245 of comb + hadB), the rest offsets it (−0.136 / −0.131, +0.038 / +0.031; a, N2, k_dds); the gap is at p\*_D 0.4-1.7 GeV and p\*_ℓ ≥ 1.3 GeV (WC cross comb + hadB 0.75-0.80 of own), not at the p\*_D ends; r_SL anticorrelated with each region's fake-D norm (−0.76 to −0.83); var_cross very large in 16 CC p\*_D 1.7-3.0 bins (up to 17.7 × pred), to look at; verified; next step open | checked 2026-12-20, verified | analysis here 2026-12-20 | 8 Tuning fit |
 | fdwin | study option `--fakeD-win` of script 5: a free factor win_fakeD_<region> (one per region, shared by e and μ, no prior) on the BB fake D of the D_M window terms only, i.e. a free fake-D window / sideband ratio per region; threaded through tuning_settings, V3, V4 (own nuisance of the target, setting must match), 5b, the pairing checks; tuned_weights refuses it in the control regions; analyst reruns the single-region and joint tunings with it and script 13 | IMPLEMENTED 2026-12-20 | user 2026-12-20 | 8 Tuning fit |
+| v4-fdwin-run | fdwin study run (analyst commit fc03931): the window factor does NOT close the gap; single-region N1 0.569 / 0.801 and r_SL 1.046 / 1.207 unchanged (4.2σ, 4.4σ); own window factors CC 1.00 ± 0.05, WC 0.86 ± 0.06; V4 CC → WC passes (Δ +0.008 e, +0.017 μ) only because the WC window factor refits 0.86 → 1.31; WC → CC still fails (−0.046 e, −4.1σ; −0.078 μ, −4.6σ) with the CC factor at 0.75; window deviance still +137 to +208 over own; joint tuning parks the tension in win_fakeD_CC-comb 0.84 ± 0.04; fake-D window/sideband ratio ruled out as the cause; fdwin stays a diagnostic | checked 2026-12-20 | analysis here 2026-12-20 | 8 Tuning fit |
+| b6-pairs | missing-physics check before any model change (user chose it over a per-region comb norm or accepting u): MC-only script 14 splits comb + hadB in CC-comb / WC-comb by B pair (B⁰ unmixed / mixed / flavour unknown, B⁺B⁻, hadB), D vertex (lower / upper) and lepton origin (primary, τ, cascade per charm species), in p\*_ℓ × p\*_D, at the nominal point and the joint, CC and WC tunings; first-order fingerprints (mixing, cascade rate per species, upper-vertex D, B⁺B⁻, τ, primary) with the δ that would close the V4 gap; `scripts/14_BBbkg_pair_truth.py`, `scripts/tools/bbbar_pairs.py` | IMPLEMENTED 2026-12-20 | user 2026-12-20 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2427,6 +2429,61 @@ off by default, tag suffix `_fdwin`, config `fakeD_win` and `fakeD_win_form`.
 - Full suite 2026-12-20 (pytest -n 4, before the review fixes): 156 passed, 2 failed (the two b2luigi tests, which
   start fresh subprocesses; they overlapped a 35 s mutation check of `bbbar_io.py`); both rerun on the committed
   code: 2 passed. `test_fakeD_win` rerun after the review fixes: passed; with the window group removed it fails.
+
+### v4-fdwin-run: the fdwin study does not close the V4 gap (checked 2026-12-20)
+Analyst commit fc03931 ran script 5 with `--fakeD-win` (CC-comb alone, WC-comb alone, joint) and script 13 on the
+single-region pair (tags `..._nominal_fdtilt_fdwin`, `kinematic-3d_xpred_run1+run2_nominal_fdtilt_fdwin`). All
+fits valid and usable; V3 unchanged (16 / 20 per single region, 31 / 40 joint).
+- **Single-region tunings do not move:** N1 0.569 ± 0.037 (CC) vs 0.801 ± 0.040 (WC), r_SL 1.046 ± 0.028 vs
+  1.207 ± 0.024: the same 4.2σ and 4.4σ split as v4-run. Own window factors: win_fakeD_CC-comb 0.999 ± 0.045,
+  win_fakeD_WC-comb 0.863 ± 0.057.
+- **V4 with fdwin:** CC → WC Δ +0.008 (e, 1.0σ), +0.017 (μ, 1.4σ), but only because the WC window factor refits
+  0.86 → 1.31 (and the WC fake-D norms 1.00 → 1.20 / 0.98 → 1.17). WC → CC Δ −0.046 (e, −4.1σ), −0.078 (μ, −4.6σ)
+  with the CC factor pulled 1.00 → 0.75. Window deviance against the own tuning still +208 / +137 (WC e / μ) and
+  +149 / +138 (CC e / μ): the shape does not carry over either. σ_par fell (0.021 → 0.005 for CC → WC e) because the
+  window factor takes up the parameter spread.
+- **Joint tuning:** win_fakeD_CC-comb 0.841 ± 0.035, win_fakeD_WC-comb 0.915 ± 0.041; N2 0.58 → 0.83, r_s
+  1.38 → 0.92: the joint fit parks the tension in the CC window factor.
+- The reported deviance rises with the extra factor (WC 930.9 → 937.5, joint 1872.5 → 1877.6): expected, the fit
+  minimizes the quasi-likelihood, not that deviance; not a fit failure.
+**Reading:** the fake-D window / sideband ratio is not the cause; the tension is in the comb + hadB model (what sets
+CC relative to WC). fdwin stays a diagnostic, never the nominal. Options put to the user: a per-region comb
+normalization (b), a missing-physics check first (recommended), or accept and carry u (c). User 2026-12-20: the
+missing-physics check (b6-pairs).
+
+### b6-pairs: pair truth of comb + hadB in CC and WC (IMPLEMENTED 2026-12-20, user)
+User 2026-12-20 chose "look for missing physics first" and approved the design ("Yes, your proposal sounds good").
+**Why** (from the committed diagnostics and V4 bins, untuned and tuned): above p\*_ℓ ≈ 1.2 GeV 75-98 % of CC comb has
+a primary lepton, which in CC needs a mixed B⁰ pair or an upper-vertex D; below, CC is mostly cascade leptons
+(46-85 %). WC comb is mostly unmixed primary + lower-vertex D (80-99 % above 1.0 GeV). CC → WC: the CC tuning's WC
+comb + hadB falls from 0.91 to 0.80 of WC's own with rising p\*_ℓ; WC → CC: a flat +8 %. The model has no knob for the
+mixed / unmixed balance after selection, for D → ℓX branching fractions and spectra (c corrects B decay lines only),
+and only ε for the D⁺ share from B⁰ vs B⁺.
+**What** (`scripts/tools/bbbar_pairs.py`, driver `scripts/14_BBbkg_pair_truth.py`; a separate script rather than a
+script 6 mode because it needs the tuning loader and `tuned_weights`): every comb and hadB candidate of CC-comb and
+WC-comb (loaded as the tuning does) gets three labels:
+- pair: B0B0_OF (unmixed), B0B0_SF (mixed), B0B0_unk, B+B-, hadB, other. Flavour of a side's B: the classification's
+  b_flavor; else the D's (lepton's) generator mother or grandmother if it is a B of the classified |B|; else on the
+  D side for `n1_*` classes (single charm, lower vertex) the D charge (B̄⁰ = −511 → D⁺).
+- d_vertex: lower if sign(D PDG) · sign(B flavour) < 0, upper if > 0, else unk.
+- l_origin: primary, tau, casc_D0, casc_D+, casc_Ds, casc_Lc, casc_other, charmonium, other.
+Histograms in p\*_ℓ × p\*_D (the kinematic-3d edges), D_M window and sidebands (`bbbar_io.D_SIDEBANDS`; the band
+between is dropped), per weight set: nominal (start point, c on) and the joint, CC-only and WC-only tilt-nominal
+tunings (base weight × model weight, `tuned_weights(norms=False)`). Derived: fingerprints dY/Y of comb + hadB in the
+window for δ = 10 % of each hypothesis (mixing rate-conserving: SF × (1 + δ), OF × (1 − δ χ/(1 − χ)), χ_d = 0.1858;
+cascade per species and all; upper-vertex D; B⁺B⁻; τ; primary as an r_SL-like reference; hadB), per p\*_ℓ bin and
+in total; verdict: d_CC, d_WC, d_WC − d_CC and needed δ = δ · g / (d_WC − d_CC) with the V4 gap
+g = (Δ(CC → WC) − Δ(WC → CC)) / 2 from the tilt-nominal V4 table (e 0.145, μ 0.183). First order, no refit: a
+hypothesis is a candidate only if its needed δ is plausible for what is known about that rate.
+- Review 2026-12-20 (independent agent): sign conventions, mixing formula, gap sign and helper use confirmed; fixed:
+  a generator mother contradicting the classified |B| blocked the grandmother and the n1 fallback; the sideband
+  label included 1.85-1.855 and 1.885-1.9 GeV. Added: the share of B⁰ pairs with unknown flavour next to the mixing
+  verdict (`unk_share_CC/WC`), since those pairs are not scaled by the mixing fingerprint. Caveat kept: V4's Δ is
+  after the target-nuisance refit; the fingerprints are not.
+- Test `scripts/tests/test_bbbar_pairs.py` (4): labels on hand-made candidates, fingerprint and verdict arithmetic
+  and the V4 gap, weight sets and outputs on the synthetic samples (US Letter PDF, `--from-csv`), the driver's
+  refusal of fdwin tunings and of tunings with different runs. Mutations caught: lower / upper sign flipped, mixing
+  without the χ/(1 − χ) factor.
 
 ### v4-split-run: V4 rerun with the split and per-bin output (checked 2026-12-20, verified)
 Analyst commit a1bc591 (2026-12-20 JST) reran script 13 with the v4-split output. The main CSV and `_terms.csv` are

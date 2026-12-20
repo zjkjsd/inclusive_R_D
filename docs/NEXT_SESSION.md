@@ -2,52 +2,79 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-05 (rerun of the tuning committed; documentation reorganized by topic). Copy the block below into a new Claude Code session in this repository.
+Last updated: 2026-12-20 (V4 fails, fdwin ruled out, pair-truth check b6-pairs written; the work now runs in a
+claude.ai project with threads, see "Where to work"). Earlier prompts are in the git history of this file;
+`docs/DECISIONS_LOG.md` keeps the dated record of the decisions. Replace this file when the work moves on.
 
-**State when this prompt was written (2026-12-05):** the analyst reran the M6 tuning with the fixes M6.6–M6.8 and
-committed its outputs on `claude/tender-meitner-g5nvri` (commit `4ba2864`, "upload results for script 5"):
-`BBbkg_weights/bbbar_tuning_kinematic-2d_CC+WC_run1+run2.json`, `..._terms.csv` and
-`Notebooks/Plotting/plots/bbbar_tuning/bbbar_tuning_kinematic-2d_CC+WC_run1+run2.pdf`. A first glance at the JSON
-(not yet reviewed): closure passed; data fit valid and usable (deviance 1826.5); five parameters at a limit (θ, k_dds,
-k_etapipi, ν_nonres, s_gap), none near one. The 5b propagation needs no rerun.
-Replace this file when the work moves on; `docs/DECISIONS_LOG.md` keeps the dated record of the decisions (earlier
-prompts are in the git history of this file).
+## Where to work: claude.ai project (recommended) or Claude Code
+
+Since 2026-12-20 the work runs in a claude.ai **project** ("Inclusive R D", repository attached) instead of one
+long Claude Code session. Recommendation (2026-12-20): **stay in the project**, for these reasons:
+- The loop of this analysis is asynchronous: Claude writes and tests code, the analyst runs it on KEKCC and commits
+  "upload results from script ...", then asks for a check. A thread waits for that message at no cost, and the
+  analyst can send it from the phone; the app shows a checklist and notifies on replies.
+- Option choices go on **decision cards** (one tap; the choice is recorded), which suits "one point at a time,
+  show the options, wait for my decision".
+- **Project memory** survives every thread: working preferences, the branch, the current state. A new thread starts
+  from it plus this file, without copying a prompt.
+- **Threads per topic** keep context small and focused (e.g. "V4: find the missing physics", "Part C: K_L check",
+  "piece 5 cleanup"); independent topics can run at the same time, and the project chat gives one overview.
+- **Project files** (`/mnt/project-files/`) hold things that must outlive a thread but do not belong in git.
+What to keep in mind in the project:
+- Threads cannot read earlier Claude Code sessions; the repository docs (this file, `PART_B_PLAN.md`,
+  `DECISIONS_LOG.md`) stay the authoritative record, so they must be kept current at the end of every step.
+- Each thread is given its own default push branch. All Part B work stays on **`claude/tender-meitner-g5nvri`**
+  (user, 2026-12-20: "you can push to the branch that this work has been using"); tell a new thread so if it
+  asks.
+- Each thread runs in a fresh container: `pip install iminuit uproot lightgbm matplotlib scipy pytest uncertainties`
+  before the tests.
+How to use it: one thread per step of the plan; start a thread with "continue Part B, read docs/NEXT_SESSION.md";
+results and questions come back in that thread; ask the coordinator (project chat) for a new thread when the topic
+changes. If you go back to Claude Code, this file works unchanged as its opening prompt (copy the block below).
+
+**State when this prompt was written (2026-12-20).** All work is on `claude/tender-meitner-g5nvri` (no PR).
+The nominal tuning is the fake-D-tilt one, `BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_fdtilt.json`
+(mx p\*_D form, quasi-likelihood). Ladder: V1 PASSED, V2 passed, V3 31 of 40 with every failure documented,
+**V4 FAILS**: CC-comb alone and WC-comb alone want N1 0.57 vs 0.80 and r_SL 1.05 vs 1.21 (4-5σ), each predicting the
+other region's comb + hadB 13-21 % wrong (v4-run, v4-split-run). The fdwin study (a free fake-D window / sideband
+factor per region) does not close it (v4-fdwin-run): the tension is in the comb + hadB model. The user chose to look
+for missing physics first (b6-pairs): `scripts/14_BBbkg_pair_truth.py` (MC only) splits comb + hadB by B pair
+(mixed / unmixed B⁰, B⁺B⁻, hadB), D vertex and lepton origin, and gives each hypothesis's first-order fingerprint
+and the δ it needs to close the V4 gap. Written and tested 2026-12-20; **the analyst runs it next**:
+
+```bash
+python3 scripts/14_BBbkg_pair_truth.py
+```
+
+and commits `BBbkg_weights/bbbar_pairs_kinematic-3d_run1+run2_nominal_fdtilt*` (csv, json) and
+`Notebooks/Plotting/plots/bbbar_tuning/bbbar_pairs_kinematic-3d_run1+run2_nominal_fdtilt.pdf`.
 
 ---
 
 > I'm continuing the inclusive tagged R(D+) analysis (Belle II; D⁺ → K⁻π⁺π⁺, signal B⁰ → D⁻τν, not
-> FEI-tagged, MC16rd, decay file `Samples/dec/DECAY_BELLE2_rel08.DEC`), Part B (BBbar background model).
-> Step B1: pieces 1–4 decided and implemented; the model code M1–M5 is DONE (M5 validated on the ntuples
-> 2026-12-04); **M6 (the new tuning)** was implemented on 2026-12-04; its first run failed (closure: rounding noise of
-> the deviance; data fit: θ < −1 gave negative weights after a large pull by a data/MC difference present before the
-> tuning), which M6.6 (stable deviance), M6.7 (physical limits, attempts, safe restart, ν_nonres in two stages) and
-> M6.8 (usable flag, limit flags, strict JSON, `tuned_weights` refuses an unusable fit) fixed; I have now rerun it (commit `4ba2864`):
-> `scripts/5_BBbkg_tuning.py` (Minuit; first an Asimov closure, then the data fit; one joint e + μ fit over
-> CC-comb + WC-comb with shared physics parameters and per-channel fakeD, continuum and fakeTracks nuisances;
-> loader and objectives in `scripts/tools/bbbar_io.py`, the objective in `scripts/tools/bbbar_fit.py`, the weights
-> helper `bbbar_model.tuned_weights`), and the M5 driver `scripts/5b_BBbkg_c_propagation.py` on the joint setup.
-> Old tuning: `Old_scripts/5_BBbkg_weights_optuna_minuit.py`; the old reweighting functions in `utilities.py` are
-> deprecated (removed at the piece-5 merge). WC-tight is not in the tuning: it only validates it; its data stay blind until B9,
-> then are unblinded like any other control region (user, 2026-12-05). Step B2 (composition) code and first
-> results are done.
+> FEI-tagged, MC16rd, decay file `Samples/dec/DECAY_BELLE2_rel08.DEC`), Part B (BBbar background model), on branch
+> `claude/tender-meitner-g5nvri`. The model, the tuning (`scripts/5_BBbkg_tuning.py`), the σ_c propagation (5b),
+> the SR templates (7), the toys (10, 10b), scans (11), V3 (12) and V4 (13) are done; the nominal tuning is
+> `..._nominal_fdtilt`. V4 fails (CC-comb and WC-comb want different N1 and r_SL); a free fake-D window factor did
+> not explain it. I am running `scripts/14_BBbkg_pair_truth.py` (b6-pairs) to find which charge-correlated physics
+> (B⁰ mixing after selection, cascade leptons per charm species, upper-vertex D, B⁺B⁻ share) the model misses.
 >
-> Documentation (reorganized by topic on 2026-12-05; each content once, other files link to it):
-> `docs/README.md` is the index (reading order, the general terms, naming, status labels); `docs/PART_B_PLAN.md` is the
-> plan (steps B1–B10 with status, validation ladder, next actions, open issues); the reference files say what is:
-> `docs/BBBAR_MODEL.md` (the model, its classes and parameters), `docs/DECAY_TABLE_AND_PDG.md` (decay table, PDG
-> comparison, every c), `docs/BBBAR_FIT.md` (the tuning fit, the σ_c propagation M4/M5, the first fit on data M6);
-> `docs/DECISIONS_LOG.md` is the dated record of every decision (`### <id>: ...`, why and how); `docs/PART_C_KL.md`
-> is Part C; `docs/PART_A_SR_CUT.md` is Part A (done). Current state goes into the reference files, the dated
-> record of a new decision into `DECISIONS_LOG.md`.
+> Read first: `docs/README.md`; `docs/PART_B_PLAN.md` (Summary, section 13 validation ladder, V4 row; section 14);
+> `docs/BBBAR_FIT.md` sections 6.4 (V4) and 6.5 (pair truth); `docs/BBBAR_MODEL.md` sections 2.5 (why WC has a
+> different mix) and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin, v4-fdwin-run, b6-pairs.
 >
-> Read first: `docs/README.md`; `docs/PART_B_PLAN.md` (Summary, big-picture table, section 14); `docs/BBBAR_FIT.md`,
-> the Summary and sections 5-7 and 11 (minimizer and limits, checks and usable flag, outputs, the first run and the
-> plan of 2026-12-04); sections 9-10 (M5) when needed; `docs/BBBAR_MODEL.md` for the parameters (section 6);
-> `docs/DECISIONS_LOG.md`, M6.6-M6.8 and M6-plan2, for the reasons.
+> Next: when I say the pair-truth outputs are committed, check them: the shares (does CC above p\*_ℓ ≈ 1.2 GeV come
+> mostly from mixed B⁰ pairs or from upper-vertex D?), the fingerprints and `_verdict.csv` (which hypothesis has a
+> plausible needed δ, with the share of B⁰ pairs of unknown flavour in mind; first order only, V4's Δ is after the
+> target-nuisance refit), and the PDF. Then propose the model change at B6 (a new parameter for the hypothesis that
+> passes, with its prior from measurements, checked against PDG / HFLAV) or, if none passes, the per-region comb
+> normalization or carrying u. Each option with my decision first.
 >
-> Tests (all passing 2026-12-05): `scripts/tests/test_bbbar_tuning.py` (7, ~8 min), `test_bbbar_fit.py` (9, ~5 min),
-> `test_bbbar_toys.py` (8), `test_bbbar_model.py` (16), `test_pdg_match.py` (38, ~19 min), `test_decay_table.py` (15), `test_bdt_cut_optimization.py` (needs
-> `pip install uproot lightgbm uncertainties` in a fresh container).
+> Tests (all passing 2026-12-20; run each file as its own background task, they take up to ~1 h):
+> `scripts/tests/test_bbbar_tuning.py` (~1 h), `test_bbbar_fit.py`, `test_bbbar_toys.py`, `test_bbbar_model.py`,
+> `test_bbbar_v4.py`, `test_bbbar_pairs.py` (4, ~40 s), `test_bbbar_diagnostics.py`, `test_bbbar_b2luigi.py`,
+> `test_pdg_match.py`, `test_decay_table.py`, `test_bdt_cut_optimization.py`; a fresh container needs
+> `pip install iminuit uproot lightgbm matplotlib scipy pytest uncertainties`.
 >
 > How I want to work:
 > - Explain in plain words first and keep messages short; give details when I ask.
@@ -88,15 +115,3 @@ prompts are in the git history of this file).
 > - If a web site you need is blocked, tell me the host and I will allow it (gitlab.cern.ch was not
 >   reachable). New directories with files to commit may need a whitelist line in `.gitignore` (it
 >   ignores everything by default).
->
-> Start by checking the rerun (a first glance: usable, but θ, k_dds, k_etapipi, ν_nonres and s_gap end at a limit;
-> find out why for each, using `docs/BBBAR_FIT.md`, section 5.2, and `docs/BBBAR_MODEL.md`, section 6): the closure (passed? HESSE / expected near 1, `deviance_at_start` 0), the data fit
-> (`status.usable` and its reasons, the attempts and the one kept, parameters on or near a limit), the parameters
-> with their prior pulls and σ_post/σ_prior against the first run (2026-12-04), the deviance per term, and the plots.
-> Report in plain words and raise anything abnormal. Then the plan agreed on 2026-12-04: the pre-tuning data/MC
-> difference (D_M window data/MC 0.83–0.86, falling with MissM2, rising with p_D_l; already there before `lgb_comb`,
-> run1 ≈ run2, user) goes to B3 with a user-run diagnostics script (window vs sidebands, before/after the BDT cut,
-> per run, per truth component and lepton origin); B4 use A from the committed 5b Fisher matrix; C1 (first confirm
-> that `nMC_K_L` is in the ntuples); piece 5 (recommended: keep the modules, re-export from `utilities.py`, remove the
-> deprecated functions; decide about `Old_scripts/`) and the notebooks switched to `tuned_weights` after a usable
-> tuning. Wait for my agreement before each point.

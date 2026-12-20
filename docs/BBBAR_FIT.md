@@ -1,6 +1,6 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
+Last updated: 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
 **How to read this file.** It says *how the BBbar model is fitted and how its uncertainty reaches the SR*: the
 tuning fit (regions, terms, components, likelihood, minimizer, checks, outputs), the uncertainty of the per-line
@@ -601,6 +601,30 @@ kinematic-2d-plus-roe). The user chose to refit the target's own nuisances (2026
 - Outputs: `BBbkg_weights/bbbar_v4_<tag>.csv`, `_terms.csv`, `_split.csv`, `_bins.csv`, `.json` (verdict), PDF
   `Notebooks/Plotting/plots/bbbar_tuning/bbbar_v4_<tag>.pdf` (US Letter: summary, split, projections); <tag> = the CC
   tag with _CC_ → _xpred_.
+- **fdwin result** (v4-fdwin-run, 2026-12-20): the single-region N1 and r_SL do not move; CC → WC passes only because
+  the WC window factor refits 0.86 → 1.31, WC → CC still fails; the fake-D window ratio is not the cause.
+
+### 6.5 Pair truth of comb + hadB, CC vs WC (b6-pairs, IMPLEMENTED 2026-12-20)
+
+The V4 follow-up the user chose (look for missing physics before changing the model). MC only, no fit. Code
+`scripts/tools/bbbar_pairs.py`, driver `python3 scripts/14_BBbkg_pair_truth.py` (defaults: the joint, CC-only and
+WC-only tilt-nominal tunings as weight sets besides the nominal start point; their settings give runs, channels
+and the CR cut; fdwin tunings refused; the tilt-nominal V4 table for the gap).
+- **Labels** of every comb and hadB candidate of CC-comb and WC-comb: B pair (B0B0_OF unmixed, B0B0_SF mixed,
+  B0B0_unk, B+B-, hadB, other), D vertex (lower / upper / unk from the D charge and the flavour of its B), lepton
+  origin (primary, tau, cascade from D⁰, D⁺, D_s, Λ_c, other charm, charmonium, other). Flavour of a side's B: the
+  classification's b_flavor, else a generator mother or grandmother B of the classified |B|, else (D side, `n1_*`)
+  the D charge.
+- **Table** `BBbkg_weights/bbbar_pairs_<tag>.csv`: Σw, Σw² per weight set, region, channel, D_M interval (window,
+  sidebands), component, labels, p\*_ℓ × p\*_D bin (the kinematic-3d edges, overflow folded).
+- **Fingerprints** (`_fingerprints.csv`): dY/Y of comb + hadB in the window for δ = 10 % of each hypothesis
+  (mixing: SF × (1 + δ), OF × (1 − δ χ_d/(1 − χ_d)); cascade per species and all; upper-vertex D; B⁺B⁻; τ; primary;
+  hadB), per p\*_ℓ bin and in total, e, μ and e + μ; first order, no refit.
+- **Verdict** (`_verdict.csv`): d_CC, d_WC, d_WC − d_CC; with the V4 gap g = (Δ(CC → WC) − Δ(WC → CC)) / 2 the δ that
+  closes it at first order, needed δ = δ · g / (d_WC − d_CC); unk_share_CC/WC = share of B⁰ pairs of unknown flavour
+  (not scaled by the mixing fingerprint). A hypothesis is a candidate only if its needed δ is plausible for that rate.
+- Also `_shares.csv`, `.json`, PDF `Notebooks/Plotting/plots/bbbar_tuning/bbbar_pairs_<tag>.pdf` (US Letter: shares
+  vs p\*_ℓ, fingerprints vs p\*_ℓ, verdict). `--from-csv <table>` re-derives everything in seconds.
 
 ## 7. Outputs and use of the result
 
@@ -1089,6 +1113,7 @@ The analyst runs these scripts (they read the ntuples); commit only the listed a
 | `python3 scripts/12_BBbkg_v3_projections.py --tuning BBbkg_weights/bbbar_tuning_<tag>.json` | for a tuning run before the V3 monitor existed, or with `--nu-sigma S` / `--nu-hesse` (5 runs it itself; default ν_nonres σ 0.90) | `bbbar_tuning_<tag>_v3.csv`, `_v3_bins.csv`, `_v3.json`, the `_v3.pdf` |
 | `python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --tag kinematic-3d_CC_run1+run2_nominal_fdtilt` and the same with `--regions WC-comb` (`_WC_` tag) | for V4 (the two can run at the same time) | `bbbar_tuning_<tag>.json`, `_terms.csv`, the PDFs, the `_v3` files |
 | `python3 scripts/13_BBbkg_cross_prediction.py --cc <CC-only JSON> --wc <WC-only JSON>` | V4, after the two single-region tunings | `bbbar_v4_<tag>.csv`, `_terms.csv`, `_split.csv`, `_bins.csv`, `.json`, the PDF |
+| `python3 scripts/14_BBbkg_pair_truth.py` | b6-pairs (MC only), after the tilt-nominal joint and single-region tunings and their V4 | `bbbar_pairs_<tag>.csv`, `_fingerprints.csv`, `_verdict.csv`, `_shares.csv`, `.json`, the PDF |
 | the two single-region tunings and the joint one with `--fakeD-win` (tags `..._fdtilt_fdwin`), then script 13 on the two `_fdwin` JSONs | fdwin study (2026-12-20) | as above, tags ending in `_fdwin` |
 | `python3 scripts/tools/bbbar_toys.py` (no ntuples) | when the c or components change | `Samples/dec/c_common_sources.json`; prints source count and toy checks |
 
