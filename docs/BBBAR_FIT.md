@@ -268,6 +268,15 @@ Which B decays the model weights per component: `BBBAR_MODEL.md`, section 1.3.
   JSON records `config.fakeD_tilt` and `fakeD_tilt_form`; `tuned_weights` applies it in the control regions (in the SR fake D is not
   weighted by the tuning); 5b records it in its NP JSON, and `pd_form_shift` and script 7 refuse to pair tilted
   and untilted inputs.
+- **Study option** `--fakeD-win` (fdwin, user 2026-12-20; not nominal): one more free Norm per region,
+  `win_fakeD_<region>` (start 1, > 10⁻³, no prior, shared by e and μ), on the BB fake D of the D_M **window** terms
+  only, so the fake-D window / sideband ratio of each region is free. In the fit the window fake-D Parts are in the
+  group `<fakeD group>|win` (tilt twin `<fakeD group>|win|pDtilt`), scaled by norm_fakeD and the tilt as before and
+  by the window factor. The JSON records `config.fakeD_win` and `fakeD_win_form`; the tag ends in `_fdwin`.
+  `tuned_weights` refuses such a tuning in the control regions (per-candidate weights do not know the D_M interval;
+  the SR is not affected); 5b records it in its NP JSON, and `pd_form_shift`, script 7 and V4 refuse to pair it with a
+  tuning without it. Purpose:
+  test whether the V4 failure (v4-split-run) comes from the fake-D window / sideband extrapolation.
 - A Norm may carry a **shape term** δ: a relative per-bin variance (δ ν_group)² added to the bin variance (as in
   Part A's control regions); used for qq̄.
 - Replaced: the design-time contamination priors (5 % Dℓν/D\*ℓν, 15 % Dτν/D\*τν, 30 % D\*\*τν, 50 % D\*\*ℓν +
@@ -586,6 +595,9 @@ kinematic-2d-plus-roe). The user chose to refit the target's own nuisances (2026
   as pd_kt + pd_beta), not single parameters. `--no-one-at-a-time` skips the exact refits (19 per direction).
 - **Per bin** (v4-bins; `_bins.csv`): per target term and bin the data, cross-prediction, own prediction, variance,
   pull, comb + hadB and the components; the PDF shows the p\*_D, p\*_ℓ, cosθ projections of every target term.
+- **With the fdwin study** (`--fakeD-win` in both single-region tunings; 2026-12-20): win_fakeD_<target> is one of
+  the target's own nuisances, refitted with the others. It can take up a window excess of fake-D shape, so read the
+  V4 Δ together with the single-region N1 and r_SL (do they now agree?) and with the fitted window factors.
 - Outputs: `BBbkg_weights/bbbar_v4_<tag>.csv`, `_terms.csv`, `_split.csv`, `_bins.csv`, `.json` (verdict), PDF
   `Notebooks/Plotting/plots/bbbar_tuning/bbbar_v4_<tag>.pdf` (US Letter: summary, split, projections); <tag> = the CC
   tag with _CC_ → _xpred_.
@@ -1077,6 +1089,7 @@ The analyst runs these scripts (they read the ntuples); commit only the listed a
 | `python3 scripts/12_BBbkg_v3_projections.py --tuning BBbkg_weights/bbbar_tuning_<tag>.json` | for a tuning run before the V3 monitor existed, or with `--nu-sigma S` / `--nu-hesse` (5 runs it itself; default ν_nonres σ 0.90) | `bbbar_tuning_<tag>_v3.csv`, `_v3_bins.csv`, `_v3.json`, the `_v3.pdf` |
 | `python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --tag kinematic-3d_CC_run1+run2_nominal_fdtilt` and the same with `--regions WC-comb` (`_WC_` tag) | for V4 (the two can run at the same time) | `bbbar_tuning_<tag>.json`, `_terms.csv`, the PDFs, the `_v3` files |
 | `python3 scripts/13_BBbkg_cross_prediction.py --cc <CC-only JSON> --wc <WC-only JSON>` | V4, after the two single-region tunings | `bbbar_v4_<tag>.csv`, `_terms.csv`, `_split.csv`, `_bins.csv`, `.json`, the PDF |
+| the two single-region tunings and the joint one with `--fakeD-win` (tags `..._fdtilt_fdwin`), then script 13 on the two `_fdwin` JSONs | fdwin study (2026-12-20) | as above, tags ending in `_fdwin` |
 | `python3 scripts/tools/bbbar_toys.py` (no ntuples) | when the c or components change | `Samples/dec/c_common_sources.json`; prints source count and toy checks |
 
 - Options of the tuning: `--channels`, `--runs`, `--regions`, `--fit-model`, `--alpha`, `--separate-channels`,

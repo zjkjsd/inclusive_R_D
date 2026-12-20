@@ -1287,6 +1287,10 @@ def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weigh
                 raise ValueError(msg + '; pass allow_unusable=True to use it anyway')
             import warnings as _warnings
             _warnings.warn(msg, stacklevel=2)
+    cfg = (tuning.get('config') or {}) if isinstance(tuning, dict) else {}
+    if norms and cfg.get('fakeD_win') and region in (cfg.get('regions') or ()):   # fdwin: WC-tight, SR unaffected
+        raise ValueError('tuned_weights: a fakeD_win tuning (fdwin study) scales the fake D of the D_M window only; '
+                         'per-candidate control-region weights do not know the D_M interval: not supported')
     params = dict(start_params())
     params.update(tuning.get('parameters', tuning) if isinstance(tuning, dict) else {})
     params = {k: (v['value'] if isinstance(v, dict) else v) for k, v in params.items()}
@@ -1343,9 +1347,9 @@ def pd_form_shift(samples, nominal, alternative, region, channel, model=None, co
     for k in PD_FORM_SAME_CONFIG:
         if cn.get(k) != ca.get(k):
             raise ValueError(f'pd_form_shift: the two tunings differ in config.{k} ({cn.get(k)} vs {ca.get(k)})')
-    if bool(cn.get('fakeD_tilt', False)) != bool(ca.get('fakeD_tilt', False)):   # wcsb-tilt (absent = off)
-        raise ValueError(f"pd_form_shift: the two tunings differ in config.fakeD_tilt ({cn.get('fakeD_tilt')} vs "
-                         f"{ca.get('fakeD_tilt')})")
+    for k in ('fakeD_tilt', 'fakeD_win'):              # wcsb-tilt, fdwin (absent = off)
+        if bool(cn.get(k, False)) != bool(ca.get(k, False)):
+            raise ValueError(f"pd_form_shift: the two tunings differ in config.{k} ({cn.get(k)} vs {ca.get(k)})")
     if nom.get('binning') != alt.get('binning'):
         raise ValueError('pd_form_shift: the two tunings have different binnings (not the same run)')
     if cn.get('pd_form') == ca.get('pd_form'):
@@ -1376,6 +1380,11 @@ def group_name(group, region, channel):
 # fake-D p*_D tilt (wcsb-tilt, user 2026-12-18; bbbar_fit builds it): factor 1 + t (clip(D_CMS_p, 0, TILT_X_MAX) -
 # TILT_P0) on the BB fake D of a region and channel, t = the 'coef' norm of the group <fakeD group> + TILT_SUFFIX
 TILT_COL, TILT_P0, TILT_X_MAX, TILT_BOUND, TILT_SUFFIX = 'D_CMS_p', 1.0, 2.6, 0.6, '|pDtilt'
+
+# fake-D window factor (fdwin study, user 2026-12-20; bbbar_io builds it): the BB fake D of the D_M window terms is in
+# the group <fakeD group> + WIN_SUFFIX (its tilt twin in <fakeD group> + WIN_SUFFIX + TILT_SUFFIX), so a free Norm
+# win_fakeD_<region>, shared by e and mu, scales the fake D of that region's window only (the sidebands keep 1)
+WIN_SUFFIX, WIN_NORM = '|win', 'win_fakeD_{region}'
 
 
 def tilt_x(df):

@@ -108,7 +108,7 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
         else:
             tune = bio.build_cr_objective(sub, e_all, pr, W, regions=regions, fit_model=fit_model, alpha=alpha,
                                           no_prior=ts['no_prior'], start_over=start_over,
-                                          fakeD_tilt=ts['fakeD_tilt'])
+                                          fakeD_tilt=ts['fakeD_tilt'], fakeD_win=ts['fakeD_win'])
             if move:
                 bio.move_to(tune, move)
             names = set(bm.PARAMETERS) | {nm.name for nm in tune.norms}
@@ -132,7 +132,7 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
     if ts is not None:
         tinfo = dict(tuning=tuning if isinstance(tuning, str) else '(dict)', fit_model=fit_model,
                      pd_form=ts['pd_form'], tuning_fixed=ts['fixed'], linearize_at=linearize_at,
-                     fakeD_tilt=bool(ts['fakeD_tilt']))
+                     fakeD_tilt=bool(ts['fakeD_tilt']), fakeD_win=bool(ts['fakeD_win']))
     config = dict(channels=list(samples), setups=[st['channel'] for st in setups],
                   joint_channels=not separate_channels, tuning_regions=list(regions),
                   variables=list(bio.VARIABLES), binning=binning,

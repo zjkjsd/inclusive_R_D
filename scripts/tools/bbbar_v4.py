@@ -6,13 +6,16 @@ u = |Delta| / D (D the composition distance of the two regions, BBBAR_MODEL sect
 propagated uncertainty. Design (user 2026-12-19, "implement it with the target nuisances refit"):
 
   * inputs: two single-region tunings of scripts/5_BBbkg_tuning.py (--regions CC-comb, --regions WC-comb) with the
-    same settings (fit model, channels, runs, p*_D form, fake-D tilt, estimator, alpha, CR cut, fixed parameters;
+    same settings (fit model, channels, runs, p*_D form, fake-D tilt and window factor, estimator, alpha, CR cut,
+    fixed parameters;
     run order and an unset cut of older tunings do not count; kinematic-2d-plus-roe refused);
   * per direction (source -> target): the shared parameters (every BBbar model parameter of bbbar_model.PARAMETERS,
     which set the comb + hadB prediction, and theta_fakeTracks_<ch>, shared by the regions) are held at the source
     tuning's values; the target region's own nuisances (norm_fakeD, tilt_fakeD, theta_qq per channel: the fake D
-    and the continuum, which a region tuning always fits) are refitted on the target data, D_M window and sidebands
-    (the sidebands pin the fake D), with the target tuning's objective (binning, priors, estimator);
+    and the continuum, which a region tuning always fits; with the fdwin study also win_fakeD_<region>, shared by e
+    and mu) are refitted on the target data, D_M window and sidebands (the sidebands pin the fake D; with fdwin the
+    window fake D is free, which can take up part of a window gap), with the target tuning's objective (binning,
+    priors, estimator);
   * Delta = (data - prediction) / (predicted BBbar model yield, comb + hadB) summed over the target's D_M-window
     bins in the fit mask, per channel and for e + mu (comb + hadB = bkg_combinatorial and bkg_hadronicB_secondaryL;
     the 'model' group also holds fakeL and the signal and normalization modes, review 2026-12-19);
@@ -58,15 +61,16 @@ COMB_HADB = tuple(bf.COMPONENT_SIDES)
 AT_LIMIT_TOL = 1e-3            # a refitted nuisance within this of a limit is held there in the propagation
 DECISION = 'v4-xpred (user 2026-12-19)'
 DISTANCES_CSV = os.path.join(bio.ROOT, 'csv_output', 'bbbar_composition_distances.csv')
-SAME_SETTINGS = ('fit_model', 'channels', 'runs', 'joint_channels', 'pd_form', 'fakeD_tilt', 'estimator', 'alpha',
-                 'comb_cut', 'fixed')
+SAME_SETTINGS = ('fit_model', 'channels', 'runs', 'joint_channels', 'pd_form', 'fakeD_tilt', 'fakeD_win', 'estimator',
+                 'alpha', 'comb_cut', 'fixed')
 NOT_FOR_V4 = ('kinematic-2d-plus-roe',)   # study model: every event enters twice (M6.3)
 CRITERIA = dict(
     n_sigma=N_SIGMA,
     passed='per direction and channel (e, mu): target refit valid and |Delta| <= 2 sigma_Delta; e + mu reported',
     delta='(data - prediction) / predicted BBbar model (comb + hadB) yield, D_M-window bins in the fit mask',
     shared='bbbar_model.PARAMETERS and theta_fakeTracks_<ch> at the source tuning values',
-    refit="the target region's norm_fakeD, tilt_fakeD, theta_qq per channel on the target window + sidebands",
+    refit="the target region's norm_fakeD, tilt_fakeD, theta_qq per channel (and with the fdwin study its "
+          "win_fakeD_<region>, shared by e and mu) on the target window + sidebands",
     sigma_parameters='source HESSE covariance over its free shared parameters (nu_nonres sigma 0.90), linear, '
                      'with the target nuisances refitted (R = -F_ee^-1 F_es)',
     sigma_statistics='Poisson + MC sum w^2 + continuum shape of every target bin, with the refit response',
@@ -82,8 +86,9 @@ def is_shared(name):
 
 
 def own_names(names, region):
-    """The region's own nuisances among names (norm_fakeD_<region>_<ch>, tilt_fakeD_..., theta_qq_...)."""
-    return [n for n in names if f'_{region}_' in n and not is_shared(n)]
+    """The region's own nuisances among names (norm_fakeD_<region>_<ch>, tilt_fakeD_..., theta_qq_..., and the
+    fdwin window factor win_fakeD_<region>)."""
+    return [n for n in names if (f'_{region}_' in n or n == bm.WIN_NORM.format(region=region)) and not is_shared(n)]
 
 
 def check_pair(source_doc, target_doc):

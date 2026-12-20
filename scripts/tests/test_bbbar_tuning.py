@@ -1923,3 +1923,121 @@ def test_fakeD_tilt():
     with pytest.raises(ValueError, match='fakeD_tilt'):
         btp.check_inputs(nomx, alt, npd)                # NP file from an untilted tuning (key absent = off)
     btp.check_inputs(nomx, alt, dict(npd, meta=dict(config=dict(npd['meta']['config'], fakeD_tilt=True))))
+
+
+def test_fakeD_win():
+    """fdwin study (user 2026-12-20): a free fake-D window / sideband factor per region. With fakeD_win the BB fake
+    D of the D_M window terms (and its tilt twin) is in the group <fakeD group>|win, scaled by norm_fakeD and the
+    tilt as before and also by one 'free' Norm win_fakeD_<region> shared by e and mu; at 1 it reproduces the
+    objective without it exactly; at another value it scales that region's window fake D (tilt included) and
+    nothing else; a fit to Asimov data finds it; the tuning script writes it (config, norms, tag) and the tuning's
+    objective, V3 labels, V4 own nuisances and the pairing checks follow it; per-candidate CR weights refuse it."""
+    import pytest
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    W = tf.ctx()['W']
+    e = bio.all_edges(s, regions=bio.CR_REGIONS)
+    o0 = bio.build_cr_objective(s, e, PRIORS, W, fakeD_tilt=True)
+    o1 = bio.build_cr_objective(s, e, PRIORS, W, fakeD_tilt=True, fakeD_win=True)
+    wins = [nm for nm in o1.norms if nm.name.startswith('win_fakeD_')]
+    assert sorted(nm.name for nm in wins) == sorted(bm.WIN_NORM.format(region=r) for r in bio.CR_REGIONS)
+    for nm in wins:
+        r = nm.name[len('win_fakeD_'):]
+        assert nm.kind == 'free' and o1.theta0[nm.name] == 1.0 and nm.name in o1.fitted
+        assert sorted(nm.groups) == sorted(f'fakeD_{r}_{c}|win{x}' for c in ('e', 'mu') for x in ('', '|pDtilt'))
+    assert bf.default_limits(o1)[wins[0].name] == (bf.LIMIT_MARGIN, None)
+    assert o1.prior(dict(o1.theta0, **{nm.name: 1.4 for nm in wins})) == o1.prior(o1.theta0)   # no prior
+    for c in ('e', 'mu'):                              # norm_fakeD and the tilt still reach the window groups
+        ng = {nm.name: set(nm.groups) for nm in o1.norms}
+        assert {f'fakeD_WC-comb_{c}|win', f'fakeD_WC-comb_{c}|win|pDtilt'} <= ng[f'norm_fakeD_WC-comb_{c}']
+        assert f'fakeD_WC-comb_{c}|win|pDtilt' in ng[f'tilt_fakeD_WC-comb_{c}']
+    for t in o1.terms:                                 # window fake D in the |win groups only, sidebands never
+        gs = {pt.group for pt in o1.parts[t.name] if pt.group.startswith('fakeD_')}
+        assert gs and all(('|win' in g) == t.name.split('_')[1].startswith('win') for g in gs), (t.name, gs)
+    n0, n1 = o0.nu(), o1.nu()
+    for t in o0.terms:
+        assert np.array_equal(n0[t.name], n1[t.name]), t.name
+        assert np.array_equal(o0.sumw2(t), o1.sumw2(t)) and np.array_equal(o0.mask[t.name], o1.mask[t.name])
+    p0 = dict(o0.theta0, **{'tilt_fakeD_WC-comb_e': 0.3, 'norm_fakeD_WC-comb_e': 1.1, 'r_SL': 1.05})
+    p1 = dict(o1.theta0, **p0, **{'win_fakeD_WC-comb': 1.3})
+    nu0, nu1 = o0.nu(p0), o1.nu(p1)
+    for t in o0.terms:
+        ref = nu0[t.name]
+        if t.region == 'WC-comb' and '_win_' in t.name:
+            fd = tuple(f'fakeD_WC-comb_{c}{x}' for c in ('e', 'mu') for x in ('', '|pDtilt'))
+            ref = ref + 0.3 * o0.nu_group(t, p0, fd)
+            assert o0.nu_group(t, p0, fd).sum() > 0, t.name
+        assert np.allclose(nu1[t.name], ref, rtol=1e-12, atol=1e-10), t.name
+    # a fit (normalizations only) to Asimov data with a true window factor finds it
+    o1.fitted = [nm.name for nm in o1.norms]
+    truth = dict(o1.theta0, **{'win_fakeD_WC-comb': 1.25, 'win_fakeD_CC-comb': 0.85})
+    r = bf.minuit_fit(o1, o1.nu(truth))
+    assert r['valid'], r
+    for n, v in (('win_fakeD_WC-comb', 1.25), ('win_fakeD_CC-comb', 0.85)):
+        assert abs(r['values'][n] - v) < 0.05 * r['errors'][n], (n, r['values'][n], r['errors'][n])
+    # options and tag
+    with pytest.raises(SystemExit):
+        tun.check_options(['e'], bio.CR_REGIONS, ['win_fakeD_WC-comb'], (), fakeD_tilt=True)
+    tun.check_options(['e'], bio.CR_REGIONS, ['win_fakeD_WC-comb'], (), fakeD_tilt=True, fakeD_win=True)
+    assert tun.fake_d_tag('a', True, True) == 'a_fdtilt_fdwin'
+    assert tun.fake_d_tag('a_fdtilt_fdwin', True, True) == 'a_fdtilt_fdwin'
+    assert tun.fake_d_tag('a_fdtilt_fdwin', True, False) == 'a_fdtilt'
+    assert tun.fake_d_tag('a_fdtilt', False, True) == 'a_fdwin'
+    assert tun.fake_d_tag('a', False, False) == 'a'
+    # the tuning script: config and norms; the tuning's objective reproduces its deviance
+    data = _data(s)
+    with tempfile.TemporaryDirectory() as d:
+        tun.run(s, data, PRIORS, 'win', out_dir=d, plot_dir=d, model_table=tf.ctx()['mt'], plots=False,
+                v3=False, fakeD_tilt=True, fakeD_win=True)
+        doc = json.load(open(os.path.join(d, 'bbbar_tuning_win.json')))
+    assert doc['config']['fakeD_win'] is True and 'win_fakeD_' in doc['config']['fakeD_win_form']
+    assert doc['norms']['win_fakeD_WC-comb']['kind'] == 'free'
+    v = doc['parameters']['win_fakeD_WC-comb']
+    assert v['prior_sigma'] is None and v['error'] > 0 and v['value'] > 0
+    ts = bio.tuning_settings(doc)
+    assert ts['fakeD_win'] is True and 'win_fakeD_WC-comb' in ts['fitted']
+    assert bio.tuning_settings(dict(doc, config={k: x for k, x in doc['config'].items() if k != 'fakeD_win'}))[
+        'fakeD_win'] is False                         # tunings before fdwin
+    ot = bio.tuning_objective(s, doc, W)
+    assert 'win_fakeD_WC-comb' in ot.fitted
+    dev = ot.deviance_terms(ot.theta0, bio.data_histograms(ot, data))
+    for tn, x in dev.items():
+        assert abs(x - doc['terms'][tn]['deviance_after']) < 1e-6 * max(1.0, x), (tn, x, doc['terms'][tn])
+    # per-candidate CR weights do not know the D_M interval: refused (the SR is not affected)
+    with pytest.raises(ValueError, match='fakeD_win'):
+        bm.tuned_weights({k: x.copy() for k, x in s['e']['WC-comb'].items()}, doc, 'WC-comb', 'e',
+                         model=tf.ctx()['mt'])
+    for reg, nrm in (('WC-tight', True), ('WC-comb', False)):   # no window factor applies there: allowed
+        bm.tuned_weights({k: x.copy() for k, x in s['e']['WC-comb'].items()}, doc, reg, 'e',
+                         model=tf.ctx()['mt'], norms=nrm)
+    # the cut scan rebuilds the tuning objective with the window factor
+    import inspect
+    import bbbar_cutscan as bcs
+    assert "fakeD_win=settings.get('fakeD_win'" in inspect.getsource(bcs)
+    # V3: the window groups are labelled fakeD (not fakeD-tilt); the components sum to the total
+    import bbbar_v3 as bv3
+    assert bv3.component_label('fakeD_WC-comb_e|win') == 'fakeD'
+    assert bv3.component_label('fakeD_WC-comb_e|win|pDtilt') == 'fakeD-tilt'
+    assert bv3.component_label('fakeD_WC-comb_e|pDtilt') == 'fakeD-tilt'
+    objs = bv3.build_v3_objectives(s, doc, W, priors=PRIORS)
+    assert all(any(nm.name == 'win_fakeD_WC-comb' for nm in o.norms) for o in objs.values())
+    q = dict(ot.theta0, **{'win_fakeD_WC-comb': 1.3})
+    for o in objs.values():
+        for t in o.terms:
+            ch = bv3.component_hists(o, t, q)
+            assert np.allclose(sum(ch.values()), o.nu_term(t, q)) and not any('|' in k for k in ch), t.name
+    # V4: the window factor is the region's own nuisance and the setting must match
+    import bbbar_v4 as bv4
+    assert bv4.own_names(['win_fakeD_WC-comb', 'win_fakeD_CC-comb', 'norm_fakeD_WC-comb_e', 'N1'], 'WC-comb') == \
+        ['win_fakeD_WC-comb', 'norm_fakeD_WC-comb_e']
+    assert 'fakeD_win' in bv4.SAME_SETTINGS
+    # pairing checks: fdwin and plain tunings or NP files cannot be paired
+    import bbbar_templates as btp
+    alt = dict(doc, config=dict(doc['config'], pd_form='bins', fakeD_win=False))
+    with pytest.raises(ValueError, match='fakeD_win'):
+        bm.pd_form_shift({}, doc, alt, 'CC-comb', 'e')
+    nomx = dict(doc, config=dict(doc['config'], pd_form='mx'))
+    npd = dict(meta=dict(config=dict(fit_model=doc['config']['fit_model'], pd_form='mx', fakeD_tilt=True)),
+               setups=['e+mu'])
+    with pytest.raises(ValueError, match='fakeD_win'):
+        btp.check_inputs(nomx, alt, npd)

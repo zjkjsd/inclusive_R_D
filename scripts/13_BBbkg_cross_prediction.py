@@ -15,7 +15,8 @@ then, from the repository top directory:
 
 Run by the analyst (control-region data and MC; Belle II rule: data and MC are not passed to agents; the SR is not
 read). Per direction the shared parameters (BBbar model, fakeTracks) are held at the source tuning's values and the
-target region's own nuisances (fake-D normalization and tilt, continuum) refitted on the target data; Delta = (data -
+target region's own nuisances (fake-D normalization and tilt, continuum; with --fakeD-win tunings also the fake-D
+window factor) refitted on the target data; Delta = (data -
 prediction) / predicted comb + hadB in the target D_M window, per channel; passed = |Delta| <= 2 sigma_Delta (source
 covariance with the refit, plus data and MC statistics); u = |Delta| / D (composition distance).
 
@@ -94,7 +95,8 @@ def main(argv=None):
     ts = bio.tuning_settings(docs['CC-comb'])
     tag = args.tag or tag_of(args.cc)
     print(f'V4 cross-predictions: fit model {ts["fit_model"]}, p*_D form {ts["pd_form"]}, channels {ts["channels"]}, '
-          f'runs {ts["runs"]}, fake-D tilt {ts["fakeD_tilt"]}, estimator {ts["estimator"]}')
+          f'runs {ts["runs"]}, fake-D tilt {ts["fakeD_tilt"]}, fake-D window factor {ts["fakeD_win"]}, '
+          f'estimator {ts["estimator"]}')
     import utilities as util
     for doc in docs.values():
         bio.check_comb_cut(bio.tuning_settings(doc), util)

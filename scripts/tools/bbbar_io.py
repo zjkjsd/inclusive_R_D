@@ -328,14 +328,18 @@ def term_name(region, kind, ch, suffix=''):
 
 def build_cr_objective(samples, edges, priors, W, regions=CR_REGIONS, fit_model='kinematic-2d', alpha=1.0,
                        fitted=None, no_prior=(), fake_tracks_width=FAKE_TRACKS_WIDTH, start_over=None,
-                       fakeD_tilt=False):
+                       fakeD_tilt=False, fakeD_win=False):
     """The tuning objective of the channels in `samples` ({channel: {region: {component: DataFrame}}}, BASE_COL on
     every frame): per channel, region, D_M interval (and histogram of the fit model) one term; the BBbar model on
     every BB event (bbbar_model.cr_sides); per channel the free fakeD normalization of each region, the continuum
     prior of each region and the fakeTracks prior. Physics parameters are shared by all channels (M6.3).
     fitted : the fitted parameters (default: every M2 parameter but nu_nonres, and every Norm).
     fakeD_tilt : add the fake-D p*_D tilt (wcsb-tilt, user 2026-12-18): per region and channel a free coefficient
-    tilt_fakeD_<region>_<ch> (bbbar_fit 'coef' Norm) of a twin of every BB fake-D Part (bbbar_fit.tilt_part)."""
+    tilt_fakeD_<region>_<ch> (bbbar_fit 'coef' Norm) of a twin of every BB fake-D Part (bbbar_fit.tilt_part).
+    fakeD_win : add a free window factor of the fake D per region (fdwin study, user 2026-12-20): the BB fake D of
+    the D_M window terms goes in the group <fakeD group> + WIN_SUFFIX, scaled by norm_fakeD_<region>_<ch> (and its
+    tilt) as before and also by win_fakeD_<region> (one 'free' Norm per region, shared by the channels); the
+    sidebands' fake D is not scaled by it. A free fake-D window / sideband ratio per region."""
     terms, parts, fixed, fixed_w2, raw, norms = [], {}, {}, {}, {}, []
     for ch, by_region in samples.items():
         for region in regions:
@@ -352,6 +356,8 @@ def build_cr_objective(samples, edges, priors, W, regions=CR_REGIONS, fit_model=
                         for rows, sides, group in bm.cr_sides(comp, df):
                             sub = df[rows]
                             g = bm.group_name(group, region, ch)
+                            if fakeD_win and group == 'fakeD' and kind == 'win':
+                                g += bf.WIN_SUFFIX
                             if sides is None:
                                 h, w2, rr = bf.histogram(t, sub, BASE_COL)
                                 fixed[t.name][g] = fixed[t.name].get(g, 0) + h
@@ -370,14 +376,20 @@ def build_cr_objective(samples, edges, priors, W, regions=CR_REGIONS, fit_model=
                     terms.append(t)
             pr = priors[(region, ch)]
             gfd = bm.group_name('fakeD', region, ch)
-            norms.append(bf.Norm(f'norm_fakeD_{region}_{ch}', (gfd, gfd + bf.TILT_SUFFIX) if fakeD_tilt else (gfd,),
-                                 'free'))
+            base = (gfd, gfd + bf.WIN_SUFFIX) if fakeD_win else (gfd,)
+            tilt = tuple(g + bf.TILT_SUFFIX for g in base) if fakeD_tilt else ()
+            norms.append(bf.Norm(f'norm_fakeD_{region}_{ch}', base + tilt, 'free'))
             if fakeD_tilt:
-                norms.append(bf.Norm(f'tilt_fakeD_{region}_{ch}', (gfd + bf.TILT_SUFFIX,), 'coef'))
+                norms.append(bf.Norm(f'tilt_fakeD_{region}_{ch}', tilt, 'coef'))
             norms.append(bf.Norm(f'theta_qq_{region}_{ch}', (bm.group_name('qq', region, ch),), 'normsys',
                                  width=float(pr['n']), shape=float(pr.get('delta', 0.0) or 0.0)))
         norms.append(bf.Norm(f'theta_fakeTracks_{ch}', (bm.group_name('fakeTracks', None, ch),), 'normsys',
                              width=fake_tracks_width))
+    if fakeD_win:
+        for region in regions:
+            gw = [bm.group_name('fakeD', region, ch) + bf.WIN_SUFFIX for ch in samples]
+            norms.append(bf.Norm(bm.WIN_NORM.format(region=region),
+                                 tuple(gw) + (tuple(g + bf.TILT_SUFFIX for g in gw) if fakeD_tilt else ()), 'free'))
     if fitted is None:
         fitted = list(bf.DEFAULT_FITTED) + [nm.name for nm in norms]
     return bf.Objective(terms, parts, fixed, W, raw_mc=raw, min_mc=1, norms=norms, fixed_w2=fixed_w2,
@@ -422,7 +434,8 @@ def tuning_settings(tuning):
                 comb_cut=cfg.get('comb_cut'), tuned={k: float(v['value']) for k, v in par.items()},
                 start_over={'pd_A': float(cfg.get('pd_a_start') or 0.0)},
                 estimator=cfg.get('estimator') or 'deviance',   # tunings before 2026-12-16: the deviance (bb-bias)
-                fakeD_tilt=bool(cfg.get('fakeD_tilt', False)))  # wcsb-tilt (2026-12-18); older tunings: none
+                fakeD_tilt=bool(cfg.get('fakeD_tilt', False)),  # wcsb-tilt (2026-12-18); older tunings: none
+                fakeD_win=bool(cfg.get('fakeD_win', False)))    # fdwin study (2026-12-20); older tunings: none
 
 
 def check_comb_cut(settings, util):
@@ -510,7 +523,8 @@ def tuning_objective(samples, doc, W):
     obj = build_cr_objective({ch: samples[ch] for ch in ts['channels']}, edges, ts['priors'], W,
                              regions=ts['regions'], fit_model=ts['fit_model'], alpha=ts['alpha'],
                              no_prior=ts['no_prior'],
-                             start_over=ts['start_over'], fakeD_tilt=ts['fakeD_tilt'])
+                             start_over=ts['start_over'], fakeD_tilt=ts['fakeD_tilt'],
+                             fakeD_win=ts['fakeD_win'])
     move_to(obj, ts['tuned'])
     names = set(bm.PARAMETERS) | {nm.name for nm in obj.norms}
     fitted = tuning_free_parameters(doc)

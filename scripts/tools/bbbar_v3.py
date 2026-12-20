@@ -131,7 +131,7 @@ def build_v3_objectives(samples, doc, W, priors=None, open_samples=None, models=
         e = bio.all_edges(sub, opens, regions=ts['regions'], fit_model=m)
         obj = bio.build_cr_objective(sub, e, pr, W, regions=ts['regions'], fit_model=m, alpha=ts['alpha'],
                                      no_prior=ts['no_prior'], start_over=ts['start_over'],
-                                     fakeD_tilt=ts['fakeD_tilt'])
+                                     fakeD_tilt=ts['fakeD_tilt'], fakeD_win=ts['fakeD_win'])
         known = set(bm.PARAMETERS) | {nm.name for nm in obj.norms}
         unknown = [n for n in names + list(ts['tuned']) if n not in known]
         if unknown:
@@ -215,7 +215,7 @@ def component_label(group, component=None):
     sample component, e.g. bkg_combinatorial, bkg_hadB)."""
     g = str(group)
     kind = g.split('|')[0].split('_')[0]
-    if '|' in g:
+    if g.endswith(bm.TILT_SUFFIX):             # the window group (fdwin) is still the fake D itself
         return f'{kind}-tilt'
     return f'{kind}:{component}' if kind == 'model' and component else kind
 

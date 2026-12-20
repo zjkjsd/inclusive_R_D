@@ -45,6 +45,7 @@ FD_STEP = 1e-3                     # finite-difference step of the parameter der
 # base x (x - TILT_P0) in the group <fakeD group> + TILT_SUFFIX: nu = s (H0 + t H1), exact per event in any binning.
 TILT_COL, TILT_P0, TILT_X_MAX, TILT_BOUND, TILT_SUFFIX = (bm.TILT_COL, bm.TILT_P0, bm.TILT_X_MAX, bm.TILT_BOUND,
                                                          bm.TILT_SUFFIX)
+WIN_SUFFIX = bm.WIN_SUFFIX       # fdwin study (user 2026-12-20): window-only fake-D group suffix (bbbar_io)
 # Part A's automatic binning (bdt_cut_optimization.auto_cr_bins): quantiles, rounding steps, bins per axis,
 # minimum events beyond each edge
 AUTO_QUANTILES, AUTO_STEPS, AUTO_NBINS, AUTO_MIN_TAIL = (0.001, 0.999), (0.5, 0.1), (20, 20), 5
