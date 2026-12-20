@@ -422,6 +422,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v4-xpred | V4 cross-predictions IMPLEMENTED: two single-region tunings (CC-comb alone, WC-comb alone); per direction the shared parameters (BBbar model, fakeTracks) held at the source tuning, the target's own nuisances (fake-D norm and tilt, continuum) refitted on the target window + sidebands; Δ = (data − prediction) / predicted comb + hadB in the target D_M window; σ_Δ = source covariance propagated with the refit + data and MC statistics + the nuisance priors; passed = |Δ| ≤ 2σ_Δ per channel; u = |Δ| / D for three class sets; review fixes the same day (prior term, comb + hadB denominator, fixed lists compared, at-limit nuisances flagged); `scripts/13_BBbkg_cross_prediction.py`, `scripts/tools/bbbar_v4.py` | IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
 | v4-run | V4 of the tilt nominal FAILS in all four rows: CC → WC Δ +0.157 (e, 7.0σ), +0.155 (μ, 5.7σ); WC → CC −0.133 (e, 4.9σ), −0.210 (μ, 4.8σ); each region alone fits well, but the single-region tunings differ in N1 (4.2σ) and r_SL (4.7σ); u_all 0.8-1.5; next step open | checked 2026-12-19 | analysis here 2026-12-19 | 8 Tuning fit |
 | v4-split | script 13 also writes the per-parameter split of Δ (linear per parameter, exact refits of N1 + r_SL, the p\*_D form and the rest) and a per-bin table, plus split and projection pages in the PDF; analyst reruns script 13 | IMPLEMENTED 2026-12-19 | user 2026-12-19 | 8 Tuning fit |
+| v4-split-run | V4 rerun with split and bins (analyst commit a1bc591; Δ unchanged): N1 + r_SL carry the gap (exact group refit CC → WC +0.236 e / +0.269 μ, WC → CC −0.195 / −0.245 of comb + hadB), the rest offsets it (−0.136 / −0.131, +0.038 / +0.031; a, N2, k_dds); the gap is at p\*_D 0.4-1.7 GeV and p\*_ℓ ≥ 1.3 GeV (WC cross comb + hadB 0.75-0.80 of own), not at the p\*_D ends; r_SL anticorrelated with each region's fake-D norm (−0.76 to −0.83); var_cross very large in 16 CC p\*_D 1.7-3.0 bins (up to 17.7 × pred), to look at; verified; next step open | checked 2026-12-20, verified | analysis here 2026-12-20 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2391,6 +2392,46 @@ run limit 300 min, 800 jobs per user; l priority 100, CPU 1200 min, run 2400 min
 jobs make up to 12 fits (about 2 h), too close to s's CPU limit. Job files are named by first-last toy, so a run
 already started keeps its own `--per-job`. Tests 2026-12-19: `test_profile_scans` passes; test_bbbar_b2luigi.py 3 of 3
 (including `test_v1_toys_b2luigi`, which failed once under `-n 4` on 2026-12-18).
+
+### v4-split-run: V4 rerun with the split and per-bin output (checked 2026-12-20, verified)
+Analyst commit a1bc591 (2026-12-20 JST) reran script 13 with the v4-split output. The main CSV and `_terms.csv` are
+unchanged; the JSON changed only in the date and the new own_shared_values. All numbers below were recomputed
+independently from the committed files (workflow, 2026-12-20); all claims confirmed.
+
+**Split of Δ** (shifts in units of the cross-predicted comb + hadB of the target window; Δ = gap_own + total, which
+reproduces the main CSV exactly; all 114 exact refits valid):
+
+| direction | ch | N1 + r_SL exact | rest exact | total | gap_own | Δ |
+|---|---|---|---|---|---|---|
+| CC → WC | e | +0.236 | −0.136 | +0.148 | +0.009 | +0.157 |
+| CC → WC | μ | +0.269 | −0.131 | +0.184 | −0.028 | +0.155 |
+| WC → CC | e | −0.195 | +0.038 | −0.123 | −0.011 | −0.133 |
+| WC → CC | μ | −0.245 | +0.031 | −0.177 | −0.033 | −0.210 |
+
+N1 + r_SL alone is larger than the total; the two groups together overshoot the total by 0.034-0.048 (nonlinear
+interaction). Largest linear parts: CC → WC e N1 +0.170, r_SL +0.090, a −0.090, N2 −0.051; WC → CC μ r_SL −0.113,
+N1 −0.109, k_dds −0.083, N2 +0.060, a +0.059. The p\*_D form pair is small (|exact| ≤ 0.016). gap_own is small
+(≤ 0.033), so each region's own tuning describes its own window.
+
+**Where** (window bins): CC → WC, comb + hadB cross / own is 0.846 (e), 0.820 (μ) overall; 0.75-0.79 at p\*_D
+0.4-1.3 GeV, 0.86-0.87 at 1.3-1.7, about 1.0 at 1.7-3.0 and 0.92-0.96 at 0-0.2; 0.79-0.80 at p\*_ℓ ≥ 1.3 GeV and
+0.89-0.93 below 0.9 GeV. Data / cross is 1.08-1.13 in the p\*_D 0.4-1.7 bins. Window pulls (cross prediction):
+χ² 759 / 224 (e), 546 / 192 (μ); with the target's own prediction the pull rms is 1.03 / 1.05. Largest pull +7.3
+(p\*_D 1.0-1.3, p\*_ℓ 1.3-1.7). WC → CC mirrors it (cross / own 1.084 e, 1.078 μ; 1.08-1.13 at p\*_D 0.6-1.7;
+pull rms 1.41 / 1.46). Sidebands fine (pull rms 1.09-1.19).
+
+**Why it can happen**: N1 has the same window leverage in CC and WC (+6.5 % per +10 %), r_SL more in WC (3.4 vs
+2.0 % per +0.05). In each single-region tuning r_SL is anticorrelated with that region's fake-D norm (CC −0.83 /
+−0.83, WC −0.78 / −0.76), N1 with N2 (−0.62, −0.72) and positively with a (+0.54, +0.72). CC alone takes low N1 /
+r_SL with a high fake-D norm (1.10 / 1.08); WC alone takes high N1 / r_SL with a fake-D norm near 1.0. So the two
+regions share comb + hadB vs fake D differently; in the cross refit the sidebands hold the fake-D norm, and the
+difference shows in the mid-p\*_D window.
+
+**Raised, not fixed**: var_cross is very large in 16 bins at p\*_D 1.7-3.0 (10 CC-comb window e, 5 CC-comb sideband
+e, 1 window μ; WC → CC direction): var / pred up to 17.7 (median 1.53). These bins are 40-55 % continuum, so the
+continuum-shape term probably dominates. It only damps pulls there and does not affect Δ; to look at.
+
+Next step open (options given to the user 2026-12-20).
 
 ### v4-split: per-parameter split of Δ and per-bin output in script 13 (IMPLEMENTED 2026-12-19, user)
 User 2026-12-19: "yes, add the per-parameter split and per-bin output" (option (a) after v4-run). **What it adds**
