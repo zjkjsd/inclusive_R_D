@@ -431,7 +431,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b6-dplus | design of the new parameter: k_pv, the pseudoscalar vs vector share of PYTHIA upper-vertex charm (`n2_py`), rate-conserving, weights N₂(1 + k_pv) for an upper D, N₂(1 − k_pv R) for an upper D\*; PYTHIA has upper P/V 1.36 vs BaBar 2007 0.23 +0.25 −0.19 (x/x\*); prior −0.7 ± 0.3; reach −15 to −27 % of upper-vertex D⁺; flag `--pv-up`, not nominal yet | AGREED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
 | b6-dplus-code | k_pv implemented behind `--pv-up` (tag `_kpv`): label `upv` of `n2_py` decays, weights 1 + k (P), 1 − k R (V), R from the labels 1.405 (B⁰) / 1.339 (B⁺), range (−0.999, 0.711), slope and p\*_D norms over the k-weighted cell (rate exact on the truth), start −0.7 in every rebuild; norms rerun (old numbers unchanged); code review fix (`--fix k_pv` with `--pv-up` refused); independent design review: about 18 % of the V4 gap at first order, lower vertex has the same PYTHIA P excess, θ + k_pv merge candidate; rerun scope: k_pv plus the diagnostic b6-dplus-diag (user 2026-12-21) | IMPLEMENTED 2026-12-21 | analysis here 2026-12-21 | 8 Tuning fit |
 | b6-dplus-diag | one-off diagnostic next to the k_pv rerun: free factor 1 + k_dpup on every BB̄ candidate whose D is a true upper-vertex D± (pair-truth label), no prior, any component with a D-side model weight; `--dplus-up` (tag `_dpup`), free only with CC-comb; shared in V4 (CC → WC uses it, WC → CC uses 0); never nominal, refused in 5b, the cut scan, the SR templates and SR weights | AGREED and IMPLEMENTED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
-| b6-dplus-run | rerun checked (analyst commit b132bd2): k_pv CC −0.11 ± 0.19, WC −0.64 ± 0.21, joint −0.56 ± 0.16; N1 / r_SL tension unchanged (4.1σ / 4.4σ); V4 still fails (CC → WC +15 %, WC → CC −12 to −19 %); diagnostic k_dpup CC-only +0.45 ± 0.16 (wants more upper-vertex D⁺), joint −0.19 ± 0.06, CC → WC worse (+21 %): upper-vertex D⁺ ruled out as the cause of the V4 gap; k_pv improves the joint deviance by 13 | CHECKED 2026-12-21 | analysis here 2026-12-21 | 8 Tuning fit |
+| b6-dplus-run | rerun checked (analyst commit b132bd2): k_pv CC −0.11 ± 0.19, WC −0.64 ± 0.21, joint −0.56 ± 0.16; N1 / r_SL tension unchanged (4.1σ / 4.4σ); V4 still fails (CC → WC +15 %, WC → CC −12 to −19 %); diagnostic k_dpup CC-only +0.45 ± 0.16 (wants more upper-vertex D⁺), joint −0.19 ± 0.06, CC → WC worse (+21 %): upper-vertex D⁺ ruled out as the cause of the V4 gap; k_pv improves the joint deviance by 13; decision: carry the gap as the transfer term u × D (u ≈ 0.8-1.5 from the nominal V4), nominal model unchanged, next B7 | CHECKED and AGREED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2717,7 +2717,14 @@ added freedoms did not move the tension, and the plan foresees this path); (2) o
 factor on cascade leptons (the second, low-p\*_ℓ term of the pair truth), CC-only and joint, as k_dpup; (3) split N1
 and r_SL per region (fits both, but two parameters without a physics reason, against model-size). k_pv stays behind
 its flag (it does not help V4; whether its joint-fit gain earns it a place is a trim-stage question, model-size).
-**Decision:** pending.
+**Decision** (user 2026-12-21, decision card: "Carry the gap as an uncertainty"): option (1). V4 is recorded as
+FAILED with its non-closure carried as the transfer term u × D: the nominal model stays (tilt nominal, no k_pv, no
+k_dpup), u is calibrated from the nominal V4 (v4-run: |Δ| / D(CC-comb, WC-comb) = 0.97 / 0.82 e, 1.07 / 1.45 μ for
+CC → WC / WC → CC, 0.96 / 0.95 e + μ), and σ_transfer = u × D(CC-comb, SR) enters the B7 target (PART_B_PLAN.md,
+section 9). Open for B7 (to put to the user there): which u (per channel or e + μ; one direction, the larger or the
+mean of both) and its error, and whether σ_B/B and u × D add linearly or in quadrature (already OPEN). The cascade
+and per-region options are dropped; the diagnostics fdwin, k_dpup and k_pv stay in the code behind their flags.
+**Next:** B7 (CC-comb cut optimization with u × D), in a new thread.
 
 ### v4-split-run: V4 rerun with the split and per-bin output (checked 2026-12-20, verified)
 Analyst commit a1bc591 (2026-12-20 JST) reran script 13 with the v4-split output. The main CSV and `_terms.csv` are

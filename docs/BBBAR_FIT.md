@@ -1,6 +1,6 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run); 2026-12-21 (study option
+Last updated: 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
 `--dplus-up`, k_dpup, b6-dplus-diag: section 2 option, section 6.5, command table); 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
 command table); 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
@@ -655,8 +655,9 @@ and the CR cut; fdwin tunings refused; the tilt-nominal V4 table for the gap).
   **Result** (b6-dplus-run, 2026-12-21): k_pv CC −0.11 ± 0.19, WC −0.64 ± 0.21, joint −0.56 ± 0.16; N1 / r_SL tension
   unchanged (4.1σ / 4.4σ); V4 CC → WC +15.3 / +14.9 %, WC → CC −11.9 / −18.9 % (e / μ), all four rows fail. k_dpup
   CC-only +0.45 ± 0.16 (more upper-vertex D⁺, not less), joint −0.19 ± 0.06; its CC → WC is worse (+21 / +22 %). So
-  upper-vertex D⁺ is not the cause: the first-order pair-truth lead does not survive the refit. How to go on is with
-  the user (accept the gap as the transfer term u × D, one more diagnostic, or per-region N1 / r_SL).
+  upper-vertex D⁺ is not the cause: the first-order pair-truth lead does not survive the refit. **Decision** (user
+  2026-12-21): V4 FAILED, its non-closure is carried as the transfer term u × D (u ≈ 0.8-1.0 e, 1.1-1.5 μ from the
+  nominal V4), the nominal model stays; the exact u is decided at B7 (`PART_B_PLAN.md`, sections 9 and 15).
 
 ## 7. Outputs and use of the result
 
