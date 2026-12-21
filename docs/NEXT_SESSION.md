@@ -3,7 +3,7 @@
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
 Last updated: 2026-12-21 (pair-truth outputs checked, b6-pairs-run: too much upper-vertex D⁺ is the leading
-candidate; the B6 choice is with the user). 2026-12-20: V4 fails, fdwin ruled out, b6-pairs written; the work runs in
+candidate; the user chose a new parameter; design b6-dplus proposed). 2026-12-20: V4 fails, fdwin ruled out, b6-pairs written; the work runs in
 a claude.ai project with threads, see "Where to work". Earlier prompts are in the git history of this file;
 `docs/DECISIONS_LOG.md` keeps the dated record of the decisions. Replace this file when the work moves on.
 
@@ -46,10 +46,11 @@ p\*_ℓ; fitted per (p\*_ℓ, p\*_D) bin, **too much upper-vertex D⁺ in the MC
 −59 % at first order, plus a smaller low-p\*_ℓ cascade-like term), mixing is worse and excluded by χ_d. The MC's D⁺
 share of upper-vertex non-strange D is 0.28 / 0.31 (B⁰ / B⁺) against 0.22 ± 0.10 / 0.23 ± 0.05 measured (PDG 2026
 B⁺ → D⁺X 2.5 ± 0.54 %), and N₂ moves D⁰ and D⁺ together; the first-order size is 1.5-2σ beyond the measurement.
-**Waiting for the user's choice at B6** (decision card in the project thread "Diagnose V4 gap from pair-truth
-outputs"): (a) a new parameter for the D⁺ share of upper-vertex non-strange D, rate-conserving against upper-vertex
-D⁰, prior from PDG / BaBar 2007, then the analyst reruns the single-region and joint tunings and V4 (recommended);
-(b) a per-region comb normalization; (c) accept the gap and carry u.
+The user chose a new parameter (2026-12-21). Its design (b6-dplus, PROPOSED, waiting for the user's OK in the
+project thread "Add upper-vertex D⁺ share to BBbar model"): k_pv, the pseudoscalar vs vector share of PYTHIA's
+upper-vertex charm (`n2_py`): PYTHIA makes an upper D 57 % of the time (P/V 1.36) where BaBar 2007 measures P/V
+0.23 +0.25 −0.19; rate-conserving inside N₂; prior −0.7 ± 0.3; it lowers upper-vertex D⁺ by 15-27 %, about half
+of what the first-order pair truth asked for. Behind a flag (`--pv-up`, tag `_kpv`) until its V4 is checked.
 
 ---
 
@@ -64,14 +65,12 @@ D⁰, prior from PDG / BaBar 2007, then the analyst reruns the single-region and
 > Read first: `docs/README.md`; `docs/PART_B_PLAN.md` (Summary, section 13 validation ladder, V4 row; section 14);
 > `docs/BBBAR_FIT.md` sections 6.4 (V4) and 6.5 (pair truth); `docs/BBBAR_MODEL.md` sections 2.5 (why WC has a
 > different mix), 6.2, 6.5, 6.6 and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin, v4-fdwin-run,
-> b6-pairs, b6-pairs-run.
+> b6-pairs, b6-pairs-run, b6-dplus.
 >
-> Next: my choice at B6 (options in DECISIONS_LOG b6-pairs-run). If (a): design the D⁺-share parameter of
-> upper-vertex non-strange D first (which classes and lines it acts on, how it is rate-conserving against
-> upper-vertex D⁰, its overlap with θ, its prior from PDG B⁺ → D⁺X / D⁰X and BaBar 2007 B⁰ → D⁺X checked against the
-> source, and the per-candidate inputs it needs from the ntuples), show me the design, implement and test it after
-> my OK, then give me the commands to rerun the CC-only, WC-only and joint tunings and V4. Judge it by V4 Δ, by
-> whether the single-region N1 and r_SL now agree, and by the fitted share against its prior.
+> Next: my OK on the design b6-dplus (DECISIONS_LOG; options 1-3 there). Then implement and test it, rerun
+> `scripts/mc_truth/model_norms.py` on the committed truth files, and give me the commands to rerun the CC-only,
+> WC-only and joint tunings and V4 with `--pv-up`. Judge it by V4 Δ, by whether the single-region N1 and r_SL now
+> agree, and by the fitted k_pv against its prior.
 >
 > Tests (all passing 2026-12-20; run each file as its own background task, they take up to ~1 h):
 > `scripts/tests/test_bbbar_tuning.py` (~1 h), `test_bbbar_fit.py`, `test_bbbar_toys.py`, `test_bbbar_model.py`,

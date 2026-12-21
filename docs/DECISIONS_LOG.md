@@ -426,7 +426,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | fdwin | study option `--fakeD-win` of script 5: a free factor win_fakeD_<region> (one per region, shared by e and μ, no prior) on the BB fake D of the D_M window terms only, i.e. a free fake-D window / sideband ratio per region; threaded through tuning_settings, V3, V4 (own nuisance of the target, setting must match), 5b, the pairing checks; tuned_weights refuses it in the control regions; analyst reruns the single-region and joint tunings with it and script 13 | IMPLEMENTED 2026-12-20 | user 2026-12-20 | 8 Tuning fit |
 | v4-fdwin-run | fdwin study run (analyst commit fc03931): the window factor does NOT close the gap; single-region N1 0.569 / 0.801 and r_SL 1.046 / 1.207 unchanged (4.2σ, 4.4σ); own window factors CC 1.00 ± 0.05, WC 0.86 ± 0.06; V4 CC → WC passes (Δ +0.008 e, +0.017 μ) only because the WC window factor refits 0.86 → 1.31; WC → CC still fails (−0.046 e, −4.1σ; −0.078 μ, −4.6σ) with the CC factor at 0.75; window deviance still +137 to +208 over own; joint tuning parks the tension in win_fakeD_CC-comb 0.84 ± 0.04; fake-D window/sideband ratio ruled out as the cause; fdwin stays a diagnostic | checked 2026-12-20 | analysis here 2026-12-20 | 8 Tuning fit |
 | b6-pairs | missing-physics check before any model change (user chose it over a per-region comb norm or accepting u): MC-only script 14 splits comb + hadB in CC-comb / WC-comb by B pair (B⁰ unmixed / mixed / flavour unknown, B⁺B⁻, hadB), D vertex (lower / upper) and lepton origin (primary, τ, cascade per charm species), in p\*_ℓ × p\*_D, at the nominal point and the joint, CC and WC tunings; first-order fingerprints (mixing, cascade rate per species, upper-vertex D, B⁺B⁻, τ, primary) with the δ that would close the V4 gap; `scripts/14_BBbkg_pair_truth.py`, `scripts/tools/bbbar_pairs.py` | IMPLEMENTED 2026-12-20 | user 2026-12-20 | 8 Tuning fit |
-| b6-pairs-run | script 14 run (analyst commit d22bdbf) checked: CC above p\*_ℓ 1.3 GeV is half mixed B⁰, half upper-vertex D; no single hypothesis closes the gap at first order in total, but per (p\*_ℓ, p\*_D) bin upper-vertex D fits the shape best (δ −0.48 to −0.59; with a low-p\*_ℓ cascade-like term −0.42 to −0.51), mixing worse and excluded by χ_d; MC upper-vertex D⁺ X is above PDG (B⁺ 3.33 % at the start point vs 2.5 ± 0.54 %) while D⁰ X is not; first-order size 1.5-2σ beyond the measurement; options: upper-vertex D⁺ share parameter (recommended), per-region comb norm, carry u | checked 2026-12-21 | analysis here 2026-12-21 | 8 Tuning fit |
+| b6-pairs-run | script 14 run (analyst commit d22bdbf) checked: CC above p\*_ℓ 1.3 GeV is half mixed B⁰, half upper-vertex D; no single hypothesis closes the gap at first order in total, but per (p\*_ℓ, p\*_D) bin upper-vertex D fits the shape best (δ −0.48 to −0.59; with a low-p\*_ℓ cascade-like term −0.42 to −0.51), mixing worse and excluded by χ_d; MC upper-vertex D⁺ X is above PDG (B⁺ 3.33 % at the start point vs 2.5 ± 0.54 %) while D⁰ X is not; first-order size 1.5-2σ beyond the measurement; options: upper-vertex D⁺ share parameter (recommended), per-region comb norm, carry u; user chose the D⁺ share parameter | checked 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
+| b6-dplus | design of the new parameter: k_pv, the pseudoscalar vs vector share of PYTHIA upper-vertex charm (`n2_py`), rate-conserving, weights N₂(1 + k_pv) for an upper D, N₂(1 − k_pv R) for an upper D\*; PYTHIA has upper P/V 1.36 vs BaBar 2007 0.23 +0.25 −0.19 (x/x\*); prior −0.7 ± 0.3; reach −15 to −27 % of upper-vertex D⁺; flag `--pv-up`, not nominal yet | PROPOSED 2026-12-21 | analysis here 2026-12-21 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2537,7 +2538,57 @@ outputs present; PDF 3 pages, US Letter. Checked 2026-12-21 from the committed C
 **Options put to the user** (2026-12-21): (a) a new parameter for the D⁺ share of upper-vertex non-strange D,
 rate-conserving against upper-vertex D⁰ (N₂ keeps the wrong-sign D total), prior from the PDG / BaBar D⁺X and D⁰X
 rates, then rerun the single-region and joint tunings and V4 (recommended); (b) a per-region comb normalization;
-(c) accept the gap and carry u. Decision: open.
+(c) accept the gap and carry u. **Decision** (user 2026-12-21, decision card): (a). Next: the design of the
+parameter, shown to the user before any code (b6-dplus).
+
+### b6-dplus: P/V share of PYTHIA upper-vertex charm (k_pv), design (PROPOSED 2026-12-21)
+**Context.** b6-pairs-run found too much upper-vertex D⁺ in the MC as the best first-order candidate for the V4 gap;
+the user chose a new parameter for it (2026-12-21). It sits inside N₂ (b → cc̄s), next to r_s (D_s share) and θ
+(direct-D± share of the unmeasured D(\*)D̄(\*)K\* lines).
+**Facts** (generator truth `Samples/mc_truth`, piece-2 c; start point N₂ 0.93, θ −0.35; PDG 2026 via the `pdg` API;
+BaBar 2007 = PRD 75, 072002, hep-ex/0606026, read from arXiv 2026-12-21):
+- Upper-vertex D⁺ X of the MC (% of B decays, B⁰ / B⁺; c on, N₂ = 1, θ = 0; total 3.27 / 3.49): PYTHIA `n2_py`
+  1.52 / 1.30 (direct D⁺ 1.23 / 1.05, via D\*⁺ 0.29 / 0.25), θ family 0.74 / 0.88, measured lines 0.74 / 1.05,
+  rest 0.26 / 0.26.
+- PYTHIA's upper-vertex charm (`n2_py`, from the b → cc̄s(d) quark lines "c anti-s anti-c d/u PYTHIA 43", decay-file
+  lines 2147-2148 B⁰, 3957-3958 B̄⁰, 5512-5513 B⁺, 7055-7056 B⁻) is a pseudoscalar D 57 % of the time (D⁺ : D⁰ :
+  D\*⁺ : D\*⁰ = 1.23 : 1.20 : 0.93 : 0.86 % of B⁰ decays); P/V = 1.36 (B⁰), 1.34 (B⁺). Charged : neutral is 1 : 1,
+  so the D⁺ excess comes from P vs V, not from isospin.
+- Measured: BaBar 2007 isospin analysis of the anticorrelated (upper-vertex) D, B_dir(B⁻ → D̄⁰ + D⁻ X) /
+  B(B⁻ → D̄\*⁰ + D\*⁻ X) = 0.23 +0.25 −0.19 ± 0.09 (< 0.60 at 90 % CL; x\* = 9.1 ± 1.5 ± 0.6 %, x = 2.1 ± 1.7 ± 0.7 %).
+  Three-body D(\*)D̄(\*)K (PDG S041.328-339, S042.260-269): upper P/V 0.25 (B⁺, 12 modes), 0.19 (B⁰, 8 modes
+  with one charm-type assignment). Inclusive upper-vertex rates: B⁺ → D⁺X 2.5 ± 0.54 % (S041.382), D⁰X 8.6 ± 0.7 %
+  (S041.380); B⁰ → D⁺X < 3.9 % (S042.292; BaBar 2007 Table IV 2.3 ± 1.1 ± 0.3), D⁰X 8.1 ± 1.5 % (S042.290).
+  The model at the start point: upper P/V 0.63 / 0.61 (B⁰ / B⁺), D⁺X 2.96 / 3.15 %, D⁰X 8.01 / 7.74 %.
+**Proposed design.**
+- k_pv acts on `n2_py` only (PYTHIA b → cc̄s(d) without a D_s). Per decay, the upper-vertex non-strange charm
+  meson among the 7 stored daughters is P (D⁺, D⁰) or V (D\*⁺, D\*⁰); upper = the charm of a B (b̄), the anticharm of
+  a B̄. Weights: N₂ (1 + k_pv) for P, N₂ (1 − k_pv R_B) for V, N₂ for the rest (no upper non-strange D in the 7
+  slots, or type undetermined); R_B = N_P / N_V at generator level, so the cell rate, the wrong-sign D total and
+  N₂'s prior stay. θ, r_s, N₁, ε untouched.
+- B flavour: B± from the daughter charge (99.9 %); for B⁰ PYTHIA lists (no flavour in the classification) the
+  net strangeness of the 7 daughters (the W's s̄ goes with the upper c: S > 0 ↔ B⁰), else the common type of the two
+  charm mesons. Truth check: 93 % (B⁰) / 95 % (B⁺) of `n2_py` decays with an upper D get a type, all of them right;
+  the rest (true P : V ≈ 1 : 1) keep weight N₂.
+- The slope a and the p\*_D form are normalized over the k_pv-weighted cell (n_body and p\*_D counts per type added
+  to `Samples/dec/bbbar_model_norms.json` by `scripts/mc_truth/model_norms.py`, rerun here on the committed truth
+  files), so the cell rate stays exact; at k_pv = 0 every weight is as now.
+- Prior Gaussian −0.7 ± 0.3, range (−0.999, 0.73 = 1/R). From x/x\* alone: best at the bound −1, 1σ [−1.00, −0.30];
+  from the inclusive D⁺ share (D⁺X and D⁰X; same BaBar analysis, so not independent): best −0.95, 1σ [−1.00, −0.40].
+  Centre inside the range, not at the bound (the V1 toys had trouble with nu_nonres' prior at a bound). At −0.7:
+  upper P/V 0.31 / 0.33, D⁺X 2.41 / 2.69 %, D⁰X 8.56 / 8.20 % (B⁰ / B⁺), all within 0.4σ of the measurements.
+- Expected reach: upper-vertex D⁺ X falls by 15-19 % at −0.7 and 21-27 % at the bound; b6-pairs-run asked for
+  −42 to −59 % of upper-vertex D in CC at first order, so k_pv likely closes part of the V4 gap, not all.
+- Not nominal at first: tuning flag `--pv-up` (tag suffix `_kpv`), threaded through 5b, 7, 9, 10, 11, 12 and 13 as
+  fdwin was; nominal only after its V4 is checked and the user agrees. The analyst then reruns the CC-only, WC-only
+  and joint tunings and V4.
+- Tests: type labels on hand-made lists (B⁺, B⁰ by strangeness, undetermined), exact cell-rate conservation on the
+  truth, k_pv = 0 reproduces today's weights, Asimov recovery, prior and range, threading.
+**Options put to the user** (2026-12-21): (1) as designed (recommended: the mechanism is measured directly and the
+fix holds whatever V4 shows); (2) the same plus a free per-candidate upper-vertex D⁺ factor (no prior, off by
+default) as a one-off diagnostic in the same rerun, to see whether a larger cut than the measurements allow would
+close V4; (3) instead, only a per-candidate upper-vertex D⁺ scale with the PDG D⁺X prior (−0.21 ± 0.16): simpler,
+no mechanism, can reach further. Decision: open.
 
 ### v4-split-run: V4 rerun with the split and per-bin output (checked 2026-12-20, verified)
 Analyst commit a1bc591 (2026-12-20 JST) reran script 13 with the v4-split output. The main CSV and `_terms.csv` are
