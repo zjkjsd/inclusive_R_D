@@ -715,3 +715,62 @@ def test_pv_truth():
         for k, aa in ((-0.7, 0.0), (-0.999, 0.25), (0.5, -0.3)):
             w = W.side_weight(sub, b_abs, bm.start_params(k_pv=k, a=aa, N2=1.0), use_c=False)
             assert abs(w.sum() - len(sub)) < 1e-9 * len(sub), (b_abs, k, aa, w.sum(), len(sub))
+
+
+def test_dplus_upper_label():
+    """b6-dplus-diag (2026-12-21): the label of the study factor k_dpup is the pair truth's upper vertex restricted to
+    D+- (bbbar_pairs.pair_labels): hand cases (B flavour from D_b_flavor, then the generator mother, the n1 rule, a
+    flavour against |B| not used), agreement with pair_labels on random candidates, None without its columns; k_dpup
+    off is no factor, k_dpup on multiplies the labelled candidates only (event and side weights)."""
+    import bbbar_pairs as bp
+    df = pd.DataFrame({
+        'D_mcPDG':        [411, -411, 411, 421, 411, -411, 411, 411, 411],
+        'D_b_flavor':     [521, 521, -511, 521, 0, 0, 0, 511, 0],
+        'D_b_abs':        [521, 521, 511, 521, 511, 521, 521, 521, 0],
+        'D_m_class':      ['n2_py', 'n2_py', 'n2_py', 'n2_py', 'n2_py', 'n1_py_same', 'meas', 'n2_py', ''],
+        'D_genMotherPDG': [0, 0, 0, 0, 511, 0, 0, 0, 0],
+        'D_genGMPDG':     [0, 0, 0, 0, 0, 0, 0, 0, 0]})
+    # D+ from B+: upper; D- from B+: lower; D+ from B0bar: lower; D0: not a D+; flavour from the mother B0: upper;
+    # n1 single charm: lower; no flavour: not upper; B0 flavour against |B| 521: not used; no B: not upper
+    assert bm.dplus_upper_mask(df).tolist() == [True, False, False, False, True, False, False, False, False]
+    assert bm.dplus_upper_mask(df.drop(columns=['D_b_flavor'])) is None
+    assert bm.dplus_upper_mask(df.drop(columns=['D_mcPDG'])) is None
+    assert bm.dplus_upper_mask(df.drop(columns=['D_genMotherPDG'])) is None     # the B0 flavour of PYTHIA decays
+    rng = np.random.default_rng(3)
+    n = 5000
+    b = rng.choice([511, 521], n)
+    r = pd.DataFrame({'D_mcPDG': rng.choice([411, -411, 421, -421, 413], n),
+                      'D_b_flavor': np.where(rng.random(n) < 0.8, rng.choice([-1, 1], n) * b, 0),
+                      'D_b_abs': np.where(rng.random(n) < 0.95, b, 0),
+                      'D_m_class': rng.choice(['n2_py', 'n1_py_same', 'meas', 'n2'], n),
+                      'D_genMotherPDG': rng.choice([0, 511, -511, 521, -521, 413], n),
+                      'D_genGMPDG': rng.choice([0, 511, -521], n)})
+    ref = (bp.pair_labels(r, 'bkg_hadronicB_secondaryL')['d_vertex'].to_numpy() == 'upper') & \
+        (np.abs(r['D_mcPDG'].to_numpy()) == 411)
+    got = bm.dplus_upper_mask(r)
+    assert (got == ref).all() and 0.05 < got.mean() < 0.4, got.mean()
+    # the factor on the event and side weights (a measured-class D side, so the side weights are simple)
+    W = weights()
+    t = W.model.table
+    row = int(np.flatnonzero(t['m_class'].to_numpy() == 'meas_exact')[0])
+    ev = df.iloc[:4].assign(D_m_row=row, D_m_c=1.0, D_n_body=3, D_m_class='meas_exact')
+    ev['D_b_abs'] = int(abs(t['mother_pdg'].to_numpy()[row]))
+    ev['D_b_flavor'] = np.where(np.arange(4) == 0, 1, -1) * ev['D_b_abs'] * np.sign(ev['D_mcPDG'])
+    lab = bm.dplus_upper_mask(ev)
+    assert lab.tolist() == [True, False, False, False]
+    p0 = bm.start_params()
+    w0 = W.event_weight(ev, p0, sides=('D',))
+    w1 = W.event_weight(ev, dict(p0, k_dpup=-0.4), sides=('D',))
+    assert np.allclose(w1 / w0, np.where(lab, 0.6, 1.0), rtol=1e-12)
+    sw, cand = W.side_weights(ev, dict(p0, k_dpup=-0.4), sides=('D',))
+    assert np.allclose(sw['D'], W.side_weights(ev, p0, sides=('D',))[0]['D']) and np.allclose(cand, w1 / sw['D'])
+    assert np.allclose(W.event_weight(ev.drop(columns=['D_mcPDG']), p0, sides=('D',)), w0)   # off: no columns needed
+    try:
+        W.event_weight(ev.drop(columns=['D_mcPDG']), dict(p0, k_dpup=0.1), sides=('D',))
+        raise AssertionError('k_dpup on without D_mcPDG must stop')
+    except ValueError as err:
+        assert 'k_dpup' in str(err)
+    assert np.allclose(W.event_weight(ev.rename(columns=lambda c: c.replace('D_', 'ell_')), dict(p0, k_dpup=0.5),
+                                      sides=('ell',)),
+                       W.event_weight(ev.rename(columns=lambda c: c.replace('D_', 'ell_')), p0, sides=('ell',)))
+    assert 'k_dpup' not in bm.DEFAULT_SCOPE and set(bm.DPUP_COLUMNS) <= set(bm.model_columns())

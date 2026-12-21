@@ -413,7 +413,7 @@ def tuning_settings(tuning):
     {channel: {(region, kind, suffix): edges}} from its binning, and the fitted parameters = its free parameters but
     nu_nonres (held at its boundary in M5, section 9.2), in the order of bbbar_model.PARAMETERS and then the Norms;
     tuned: every parameter's fitted value (the linearization point of 5b-relin); pv_up: k_pv fitted (b6-dplus;
-    start_over then holds its start bm.PV_START)."""
+    start_over then holds its start bm.PV_START); dplus_up: the study factor k_dpup fitted (b6-dplus-diag)."""
     doc = json.load(open(tuning)) if isinstance(tuning, str) else tuning
     cfg, binning, par = doc['config'], doc['binning'], doc['parameters']
     fit_model, regions, channels = cfg['fit_model'], tuple(cfg['regions']), list(cfg['channels'])
@@ -447,7 +447,8 @@ def tuning_settings(tuning):
                 estimator=cfg.get('estimator') or 'deviance',   # tunings before 2026-12-16: the deviance (bb-bias)
                 fakeD_tilt=bool(cfg.get('fakeD_tilt', False)),  # wcsb-tilt (2026-12-18); older tunings: none
                 fakeD_win=bool(cfg.get('fakeD_win', False)),    # fdwin study (2026-12-20); older tunings: none
-                pv_up=bool(cfg.get('pv_up', False)))            # b6-dplus k_pv (2026-12-21); older tunings: none
+                pv_up=bool(cfg.get('pv_up', False)),            # b6-dplus k_pv (2026-12-21); older tunings: none
+                dplus_up=bool(cfg.get('dplus_up', False)))      # b6-dplus-diag k_dpup (2026-12-21, study)
 
 
 def check_comb_cut(settings, util):

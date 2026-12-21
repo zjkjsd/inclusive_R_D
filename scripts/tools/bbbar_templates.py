@@ -93,6 +93,10 @@ def check_inputs(nominal, alternative, np_doc):
     fake-D tilt), the nominal is form mx and the alternative another form of the same run (pd_form_shift checks the
     rest)."""
     cn = nominal['config']
+    for lab, doc in (('nominal', nominal), ('alternative', alternative)):
+        if doc['config'].get('dplus_up'):
+            raise ValueError(f'the {lab} tuning fits the study factor {bm.DPUP_PARAM} (--dplus-up, b6-dplus-diag): '
+                             'not for the SR templates')
     meta = np_doc['meta']['config']
     if meta.get('fit_model') != cn.get('fit_model') or meta.get('pd_form') != cn.get('pd_form'):
         raise ValueError(f"the NP JSON was made with fit model {meta.get('fit_model')}, form {meta.get('pd_form')}; "

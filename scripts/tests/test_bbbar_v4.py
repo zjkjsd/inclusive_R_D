@@ -301,3 +301,47 @@ def test_v4_split_and_bins():
     t2 = sp2[(sp2.parameter == 'total')].set_index(['source', 'channel']).exact
     assert np.allclose(t1, t2.loc[t1.index])
     assert sp2[sp2.parameter == 'N1'].lin_mean.notna().all()
+
+
+def test_v4_dplus_up():
+    """b6-dplus-diag (2026-12-21): a --dplus-up CC-only tuning pairs with a plain WC-only one; CC -> WC carries the
+    fitted k_dpup (and its error) to WC; WC -> CC predicts with k_dpup = 0, so a --dplus-up CC target gives the
+    same Delta as the plain CC target."""
+    c = _setup()
+    s = tt._dpup_labels(copy.deepcopy(c['s']))
+    rng = np.random.default_rng(23)                # data with half the upper-vertex D+ of the MC: k_dpup near -0.5
+    data = {}
+    for ch, by_r in s.items():
+        data[ch] = {}
+        for r, comps in by_r.items():
+            fr = []
+            for df in comps.values():
+                if df is None or not len(df):
+                    continue
+                lab = bm.dplus_upper_mask(df)
+                keep = 0.25 * (np.where(lab, 0.5, 1.0) if lab is not None else 1.0)
+                fr.append(df.loc[rng.random(len(df)) < keep, [x for x in bio.LOAD_COLUMNS if x in df]])
+            data[ch][r] = pd.concat(fr, ignore_index=True)
+    with tempfile.TemporaryDirectory() as d:
+        cc_d = c['tun'].run(s, data, tt.PRIORS, 'CCd', regions=('CC-comb',), fit_model='kinematic-3d', out_dir=d,
+                            plot_dir=d, model_table=c['mt'], plots=False, v3=False, fakeD_tilt=True,
+                            dplus_up=True)[0]
+    cc, wc = c['docs']['CC-comb'], c['docs']['WC-comb']
+    k = cc_d['parameters']['k_dpup']
+    assert -0.9 < k['value'] < -0.25 and k['error'] < 0.35, k      # -0.58 +- 0.23 (truth -0.5)
+    assert bv4.check_pair(cc_d, wc) == ('CC-comb', 'WC-comb')
+    old_wc = copy.deepcopy(wc)                     # the WC tuning of 2026-12-19: neither k_pv nor k_dpup in its list
+    old_wc['config']['fixed'] = [n for n in old_wc['config']['fixed'] if n not in ('k_pv', 'k_dpup')]
+    old_wc['config'].pop('pv_up', None)
+    old_wc['config'].pop('dplus_up', None)
+    assert bv4.check_pair(cc_d, old_wc) == ('CC-comb', 'WC-comb')
+    assert bv4.check_pair(wc, cc_d) == ('WC-comb', 'CC-comb')
+    _, _, info, _, _ = bv4.cross_predict(s, data, cc_d, wc, c['W'], one_at_a_time=False)
+    assert 'k_dpup' in info['shared_free'] and info['refit']['valid']
+    assert info['shared_values']['k_dpup'] == k['value']                # CC -> WC: the fitted value
+    rows_d, _, info_d, _, _ = bv4.cross_predict(s, data, wc, cc_d, c['W'], one_at_a_time=False)
+    assert info_d['shared_values']['k_dpup'] == 0.0 and info_d['own_shared_values']['k_dpup'] == k['value']
+    rows_p, _, _, _, _ = bv4.cross_predict(s, data, wc, cc, c['W'], one_at_a_time=False)
+    assert 'k_dpup' not in info_d['shared_free']
+    for a, b in zip(rows_d, rows_p):
+        assert a['channel'] == b['channel'] and abs(a['delta'] - b['delta']) < 1e-3 * a['sigma'], (a, b)

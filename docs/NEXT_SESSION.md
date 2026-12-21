@@ -2,9 +2,10 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-21 (k_pv implemented behind `--pv-up`, b6-dplus-code; independent design review: small reach;
-rerun scope put to the user; model-size rule). Earlier on 2026-12-21: pair-truth outputs checked (b6-pairs-run),
-design b6-dplus agreed. 2026-12-20: V4 fails, fdwin ruled out, b6-pairs written; the work runs in
+Last updated: 2026-12-21 (free upper-vertex D⁺ diagnostic k_dpup implemented behind `--dplus-up`, b6-dplus-diag;
+the analyst's rerun of k_pv and the diagnostic is next). Earlier on 2026-12-21: k_pv implemented behind `--pv-up`
+(b6-dplus-code), independent design review (small reach), model-size rule; pair-truth outputs checked
+(b6-pairs-run), design b6-dplus agreed. 2026-12-20: V4 fails, fdwin ruled out, b6-pairs written; the work runs in
 a claude.ai project with threads, see "Where to work". Earlier prompts are in the git history of this file;
 `docs/DECISIONS_LOG.md` keeps the dated record of the decisions. Replace this file when the work moves on.
 
@@ -54,9 +55,11 @@ measures P/V 0.23 +0.25 −0.19; rate-conserving inside N₂; prior −0.7 ± 0.
 **implemented and tested behind `--pv-up`** (tag `_kpv`; b6-dplus-code; norms regenerated, old numbers unchanged).
 An independent design review (2026-12-21) finds it closes only about 18 % of the V4 gap at first order (CC − WC
 −2.8 % vs g = 15.5 %), so V4 will likely still fail; PYTHIA's lower-vertex D has the same P excess; θ and k_pv are the
-natural merge at the trim stage. The scope of the analyst's rerun was put to the user on a decision card in the
-thread "Add upper-vertex D⁺ share to BBbar model" (add a one-off free upper-vertex D⁺ diagnostic, rerun k_pv as
-built, or make k_pv act on both charm mesons).
+natural merge at the trim stage. So the user chose (2026-12-21, b6-dplus-diag) to add a one-off diagnostic to the
+rerun: a free factor 1 + k_dpup on every candidate whose D is a true upper-vertex D± (no prior, never nominal,
+**implemented and tested behind `--dplus-up`**, tag `_dpup`, only with CC-comb; shared in V4, WC → CC uses 0). It
+tells whether upper-vertex D⁺ can close the V4 gap at all and how large the change must be (first order asked for
+−42 to −59 %; the measurements allow about −20 to −25 %).
 
 ---
 
@@ -68,24 +71,29 @@ built, or make k_pv act on both charm mesons).
 > not explain it. The pair-truth check (script 14, b6-pairs-run) points at too much upper-vertex D⁺ in the MC
 > (W → c̄s → D⁻ from a B̄): it fits the gap's p\*_ℓ × p\*_D shape best; mixing is excluded. The parameter k_pv
 > (P/V share of PYTHIA upper-vertex charm) is implemented behind `--pv-up` (b6-dplus-code); its expected reach is
-> small (about 18 % of the V4 gap).
+> small (about 18 % of the V4 gap). A one-off free upper-vertex D⁺ factor k_dpup (`--dplus-up`, b6-dplus-diag) is
+> the diagnostic next to it.
 >
 > Read first: `docs/README.md`; `docs/PART_B_PLAN.md` (Summary, section 13 validation ladder, V4 row; section 14);
 > `docs/BBBAR_FIT.md` sections 6.4 (V4) and 6.5 (pair truth); `docs/BBBAR_MODEL.md` sections 2.5 (why WC has a
-> different mix), 6.2, 6.5, 6.6, 6.16 and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin,
-> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, model-size.
+> different mix), 6.2, 6.5, 6.6, 6.16, 6.17 and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin,
+> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, model-size.
 >
-> Next: my choice of the rerun scope (b6-dplus-code, "Open"). If k_pv as built, I run (the three tunings can run at
-> the same time; script 13 after the two single-region ones):
-> `python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --pv-up --tag kinematic-3d_CC_run1+run2_nominal_fdtilt`,
+> Next: I run (the five tunings can run at the same time if memory allows; script 13 after its two inputs):
+> k_pv: `python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --pv-up --tag kinematic-3d_CC_run1+run2_nominal_fdtilt`,
 > the same with `--regions WC-comb` and `_WC_` in the tag, `python3 scripts/5_BBbkg_tuning.py --pd-form mx --pv-up`
 > (joint), then `python3 scripts/13_BBbkg_cross_prediction.py --cc
 > BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_fdtilt_kpv.json --wc
-> BBbkg_weights/bbbar_tuning_kinematic-3d_WC_run1+run2_nominal_fdtilt_kpv.json`, and commit the outputs. Check them
-> by V4 Δ against the earlier V4, by whether the single-region N1 and r_SL now agree, and by the fitted k_pv
-> (value, σ_post / σ_prior) in each of the three fits.
+> BBbkg_weights/bbbar_tuning_kinematic-3d_WC_run1+run2_nominal_fdtilt_kpv.json`;
+> diagnostic: `python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --dplus-up --tag kinematic-3d_CC_run1+run2_nominal_fdtilt`,
+> `python3 scripts/5_BBbkg_tuning.py --pd-form mx --dplus-up` (joint), then `python3
+> scripts/13_BBbkg_cross_prediction.py --cc BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_fdtilt_dpup.json
+> --wc BBbkg_weights/bbbar_tuning_kinematic-3d_WC_run1+run2_nominal_fdtilt.json` (the WC-only tuning of 2026-12-19),
+> and commit the outputs. Check them by V4 Δ against the earlier V4, by whether the single-region N1 and r_SL now
+> agree, by the fitted k_pv (value, σ_post / σ_prior) in each k_pv fit, and by the fitted k_dpup (value, error) in
+> the CC-only and joint fits: near −0.2 is what the measurements allow, near −0.5 or below is beyond them.
 >
-> Tests (all 166 passing 2026-12-21; run each file as its own background task, they take up to ~1 h):
+> Tests (all 169 passing 2026-12-21; run each file as its own background task, they take up to ~1 h):
 > `scripts/tests/test_bbbar_tuning.py` (~1 h), `test_bbbar_fit.py`, `test_bbbar_toys.py`, `test_bbbar_model.py`,
 > `test_bbbar_v4.py`, `test_bbbar_pairs.py` (4, ~40 s), `test_bbbar_diagnostics.py`, `test_bbbar_b2luigi.py`,
 > `test_pdg_match.py`, `test_decay_table.py`, `test_bdt_cut_optimization.py`; a fresh container needs

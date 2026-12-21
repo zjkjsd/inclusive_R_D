@@ -429,7 +429,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b6-pairs | missing-physics check before any model change (user chose it over a per-region comb norm or accepting u): MC-only script 14 splits comb + hadB in CC-comb / WC-comb by B pair (B⁰ unmixed / mixed / flavour unknown, B⁺B⁻, hadB), D vertex (lower / upper) and lepton origin (primary, τ, cascade per charm species), in p\*_ℓ × p\*_D, at the nominal point and the joint, CC and WC tunings; first-order fingerprints (mixing, cascade rate per species, upper-vertex D, B⁺B⁻, τ, primary) with the δ that would close the V4 gap; `scripts/14_BBbkg_pair_truth.py`, `scripts/tools/bbbar_pairs.py` | IMPLEMENTED 2026-12-20 | user 2026-12-20 | 8 Tuning fit |
 | b6-pairs-run | script 14 run (analyst commit d22bdbf) checked: CC above p\*_ℓ 1.3 GeV is half mixed B⁰, half upper-vertex D; no single hypothesis closes the gap at first order in total, but per (p\*_ℓ, p\*_D) bin upper-vertex D fits the shape best (δ −0.48 to −0.59; with a low-p\*_ℓ cascade-like term −0.42 to −0.51), mixing worse and excluded by χ_d; MC upper-vertex D⁺ X is above PDG (B⁺ 3.33 % at the start point vs 2.5 ± 0.54 %) while D⁰ X is not; first-order size 1.5-2σ beyond the measurement; options: upper-vertex D⁺ share parameter (recommended), per-region comb norm, carry u; user chose the D⁺ share parameter | checked 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
 | b6-dplus | design of the new parameter: k_pv, the pseudoscalar vs vector share of PYTHIA upper-vertex charm (`n2_py`), rate-conserving, weights N₂(1 + k_pv) for an upper D, N₂(1 − k_pv R) for an upper D\*; PYTHIA has upper P/V 1.36 vs BaBar 2007 0.23 +0.25 −0.19 (x/x\*); prior −0.7 ± 0.3; reach −15 to −27 % of upper-vertex D⁺; flag `--pv-up`, not nominal yet | AGREED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
-| b6-dplus-code | k_pv implemented behind `--pv-up` (tag `_kpv`): label `upv` of `n2_py` decays, weights 1 + k (P), 1 − k R (V), R from the labels 1.405 (B⁰) / 1.339 (B⁺), range (−0.999, 0.711), slope and p\*_D norms over the k-weighted cell (rate exact on the truth), start −0.7 in every rebuild; norms rerun (old numbers unchanged); code review fix (`--fix k_pv` with `--pv-up` refused); independent design review: about 18 % of the V4 gap at first order, lower vertex has the same PYTHIA P excess, θ + k_pv merge candidate; rerun scope open | IMPLEMENTED 2026-12-21 | analysis here 2026-12-21 | 8 Tuning fit |
+| b6-dplus-code | k_pv implemented behind `--pv-up` (tag `_kpv`): label `upv` of `n2_py` decays, weights 1 + k (P), 1 − k R (V), R from the labels 1.405 (B⁰) / 1.339 (B⁺), range (−0.999, 0.711), slope and p\*_D norms over the k-weighted cell (rate exact on the truth), start −0.7 in every rebuild; norms rerun (old numbers unchanged); code review fix (`--fix k_pv` with `--pv-up` refused); independent design review: about 18 % of the V4 gap at first order, lower vertex has the same PYTHIA P excess, θ + k_pv merge candidate; rerun scope: k_pv plus the diagnostic b6-dplus-diag (user 2026-12-21) | IMPLEMENTED 2026-12-21 | analysis here 2026-12-21 | 8 Tuning fit |
+| b6-dplus-diag | one-off diagnostic next to the k_pv rerun: free factor 1 + k_dpup on every BB̄ candidate whose D is a true upper-vertex D± (pair-truth label), no prior, any component with a D-side model weight; `--dplus-up` (tag `_dpup`), free only with CC-comb; shared in V4 (CC → WC uses it, WC → CC uses 0); never nominal, refused in 5b, the cut scan, the SR templates and SR weights | AGREED and IMPLEMENTED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2633,8 +2634,54 @@ same decays is 1.37 / 1.39 and the measured three-body modes are V-dominated at 
 no B⁰ flavour rule and gives WC a lever. θ and k_pv are the same kind of physics (ρ(θ, N₂) −0.56): the natural merge at
 the trim stage (model-size). Why the lower vertex is left for now: the agreed design, the measured prior (x/x\*) is
 for the upper vertex, and the both-meson form does not move the V4 gap more.
-**Open:** the scope of the analyst's rerun (put to the user 2026-12-21: add a one-off free upper-vertex D⁺ diagnostic,
-rerun k_pv as built, or make k_pv act on both charm mesons).
+**Rerun scope** (decided, user 2026-12-21 on the decision card: "Add the D⁺ diagnostic"): k_pv as built plus a
+one-off free upper-vertex D⁺ factor, b6-dplus-diag.
+
+### b6-dplus-diag: free upper-vertex D⁺ factor, a one-off diagnostic (AGREED 2026-12-21, user; IMPLEMENTED 2026-12-21)
+**Decision** (user 2026-12-21, decision card: "Add the D⁺ diagnostic" over "Rerun k_pv as built" and "k_pv on
+both charm mesons"): next to the k_pv rerun, fit a free factor on upper-vertex D⁺, to learn in the same rerun
+whether too much upper-vertex D⁺ can close the V4 gap at all, and how large the change must be.
+**Design.** Study factor `k_dpup`, not a model parameter (never in a nominal tuning, 5b or the SR templates;
+model-size): every BB̄ candidate whose D is a true D± from the upper vertex of its B (the vertex label of the pair
+truth, b6-pairs: |D_mcPDG| = 411 and sign(D_mcPDG) · sign(flavour of the D's B) > 0, flavour from
+`bbbar_pairs.side_flavor`; 'unk' not scaled) is weighted by 1 + k_dpup, in every component whose D side carries
+the model weight (comb, hadB, fakeL, ...) and any class. No prior, no rate conservation, start 0, range
+(−0.999, 4). Flag `--dplus-up` (tag suffix `_dpup`): free only in a tuning with CC-comb (CC-only, joint); refused
+without it (WC-comb alone has almost no upper-vertex D⁺ with a same-sign lepton: a flat direction).
+**V4.** k_dpup is shared like a model parameter: CC → WC applies the CC-only value and its HESSE error to WC;
+WC → CC uses 0 (a WC-only tuning never fits it). The flag is no `SAME_SETTINGS` item, so a `--dplus-up` CC-only
+tuning pairs with the existing WC-only tuning (`pv_up` must still match).
+**Expectation** (b6-pairs-run): the first-order pair-truth fit asked for −42 to −59 % of upper-vertex D⁺; the
+measured D⁺ share of upper-vertex D (0.22 / 0.23 against the MC's 0.28 / 0.31) allows about −20 to −25 %; k_pv
+gives −15 to −19 % at its prior centre (−21 to −27 % at its bound). A fitted k_dpup near −0.5 that closes V4 means
+the effect is there but larger than the measurements allow; one that does not close V4 rules upper-vertex D⁺ out
+as the main cause.
+**Reruns** (the analyst; five tunings can run at the same time): k_pv: CC-only, WC-only, joint with `--pv-up`, then
+V4 on the two `_kpv` tunings; diagnostic: CC-only and joint with `--dplus-up` (without `--pv-up`, so k_dpup
+measures the whole change), then V4 of the `_dpup` CC-only tuning against the existing WC-only tuning
+`..._WC_run1+run2_nominal_fdtilt` (2026-12-19).
+**Code** (2026-12-21). `bbbar_model.py`: parameter `k_dpup` (start 0, prior 'free'), `DPUP_PARAM`, `DPUP_COLUMNS`
+(D_mcPDG, D_b_flavor, added to `MODEL_TRUTH_COLUMNS`, so the slim tuning columns keep them), `DPUP_MIN/MAX`;
+`dplus_upper_mask` (None without its columns, D_genMotherPDG / D_genGMPDG included: the only flavour of PYTHIA B⁰
+decays); `prepare` keeps the mask, `side_weights_prepared` multiplies it into the candidate factor (with the D1
+factor) and stops when k_dpup ≠ 0 and the columns are missing; `tuned_weights` classifies again without
+D_b_flavor and refuses an SR weight of such a tuning; `pd_form_shift` refuses it. `bbbar_fit.py`: not in
+`DEFAULT_FITTED`, range (−0.999, 4). `5_BBbkg_tuning.py`: `--dplus-up`, tag `_dpup`, `dpup_fixed`, `check_options`
+(needs CC-comb, `--fix k_dpup` with it refused; options now checked before the loading too), config `dplus_up`,
+`dplus_up_form`. `bbbar_io.tuning_settings`: `dplus_up`. `bbbar_v4.py`: k_dpup dropped from the `fixed` comparison,
+`shared.setdefault(k_dpup, 0)`. 5b, 9 (cut scan) and the SR templates refuse such a tuning; 12 and 13 print it.
+**Tests.** `test_dplus_upper_label` (test_bbbar_model.py: hand cases, agreement with `pair_labels` on 5000 random
+candidates, the factor on event and side weights), `test_dplus_up` (test_bbbar_tuning.py: off = the old predictions
+also without the columns, factor 1 + k only on labelled candidates of comb, hadB, fakeL, Asimov recovery −0.4, options,
+tag, script outputs, rebuilt deviance, weights, refusals), `test_v4_dplus_up` (test_bbbar_v4.py: data with half the
+upper-vertex D⁺, fitted k_dpup −0.58 ± 0.23; pairs with a plain and a 2026-12-19-style WC tuning; CC → WC carries
+the value, WC → CC uses 0 and equals the plain CC target to 1e-3 σ). Independent code review (agent, 2026-12-21): no
+serious bug; added the genMother columns to the label's required set, the refusals in 9 and for SR weights, and the
+V4 value checks. Suite: 169 of 169 on the final code (2026-12-21; the full runs started before the review fixes, so
+the three new tests were rerun after them: 3 passed; `test_v1_toys_b2luigi` failed once because an edit of
+bbbar_model.py during the run changed the samples-cache key between its two runs, and passed alone afterwards;
+test_pdg_match, test_decay_table and test_bdt_cut_optimization import none of the changed code: their 54 passes of
+the same day stand).
 
 ### v4-split-run: V4 rerun with the split and per-bin output (checked 2026-12-20, verified)
 Analyst commit a1bc591 (2026-12-20 JST) reran script 13 with the v4-split output. The main CSV and `_terms.csv` are

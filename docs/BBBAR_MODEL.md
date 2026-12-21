@@ -1,7 +1,7 @@
 # The BBbar background model (comb + hadB)
 
-Last updated: 2026-12-21 (k_pv implemented behind `--pv-up`: parameter table, section 6.16, section 10;
-b6-dplus-code); 2026-12-21 (section 10: pair-truth result, upper-vertex D⁺ share the leading candidate, b6-pairs-run); 2026-12-20 (section 10: charge-correlated physics without a parameter, b6-pairs); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"); 2026-12-05: expected σ from the joint e + μ fit; mismatch fixes; general terms moved to `docs/README.md`
+Last updated: 2026-12-21 (study factor k_dpup behind `--dplus-up`: section 6.17, section 10, b6-dplus-diag);
+2026-12-21 (k_pv implemented behind `--pv-up`: parameter table, section 6.16, section 10; b6-dplus-code); 2026-12-21 (section 10: pair-truth result, upper-vertex D⁺ share the leading candidate, b6-pairs-run); 2026-12-20 (section 10: charge-correlated physics without a parameter, b6-pairs); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"); 2026-12-05: expected σ from the joint e + μ fit; mismatch fixes; general terms moved to `docs/README.md`
 
 **How to read this file.** It says *what the model is*: its scope, the regions and components it acts on,
 the composition of the background, the model classes, the per-line corrections c, every parameter with its
@@ -1088,6 +1088,23 @@ than that means the model is missing something (step B3, `PART_B_PLAN.md`).
   same P excess (P/V 1.37 / 1.39); left out for now (the measured prior is for the upper vertex; a both-meson form
   moves CC − WC no more). With the model-size rule, θ and k_pv are the first merge candidate at the trim stage.
 
+### 6.17 k_dpup: free upper-vertex D⁺ factor, a study, not a model parameter (b6-dplus-diag, CODED 2026-12-21 behind `--dplus-up`; record: DECISIONS_LOG.md, b6-dplus-diag)
+
+- **Why.** A one-off diagnostic next to the k_pv rerun (user 2026-12-21): can too much upper-vertex D⁺ close the
+  V4 gap at all, and how large must the change be? k_pv is limited by its prior to −15 to −27 % of upper-vertex D⁺.
+- **Label.** Per candidate (`bbbar_model.dplus_upper_mask`): the D is a true D± (|D_mcPDG| = 411) from the upper
+  vertex of its B, sign(D_mcPDG) · sign(flavour of the D's B) > 0, the flavour as in the pair truth
+  (`bbbar_pairs.side_flavor`: D_b_flavor, then the generator mother / grandmother, then the n1 rule); unknown flavour
+  = not upper. Needs D_mcPDG, D_b_flavor, D_genMotherPDG, D_genGMPDG and the D side's classes (in the slim tuning
+  columns since 2026-12-21; with k_dpup ≠ 0 a missing column stops the weights).
+- **Weight.** × (1 + k_dpup) on the labelled candidates of every component whose D side carries the model weight
+  (comb, hadB, fakeL, …), any class, as a candidate factor next to the D1 factor. No prior, no rate conservation,
+  start 0, range (−0.999, 4).
+- **Status.** Off (k_dpup = 0, fixed) unless the tuning runs with `--dplus-up` (tag `_dpup`), allowed only with
+  CC-comb among the regions (WC-comb alone: a flat direction). Never in a nominal tuning: 5b, the cut scan, the SR
+  templates, `pd_form_shift` and SR weights refuse such a tuning. In V4 it is shared like a model parameter (CC → WC
+  uses the CC-only value; WC → CC uses 0).
+
 ## 7. Truth inputs
 
 *Context.* The model can only use what the ntuples and the generator-truth files store; this section lists it
@@ -1188,7 +1205,7 @@ file, as the B → X_sγ note does.
 | Missing B2 inputs: joint comb table (D-side × ℓ-side class, exact product weight), p\*_ℓ and p\*_D per class, Σw² per mode for errors of D | PROPOSED, not decided | B2 |
 | run1 vs run2: SR r_SL share 15.0 vs 17.4 % (e) | cause unknown | B2 |
 | Charmonium-only decays in N₂ while the N₂ prior was fitted to ≥ 2 open charm (section 4.1) | recorded, no action | – |
-| Charge-correlated physics with no parameter, which sets CC-comb relative to WC-comb: B⁰ mixing as seen after selection, cascade leptons (D, D_s, Λ_c → ℓX rates and spectra are not corrected: c acts on B decay lines only), the D⁺ share from B⁰ vs B⁺ (only ε); suspected cause of the V4 failure (v4-run, v4-fdwin-run) | OPEN; pair truth checked 2026-12-21 (b6-pairs-run): mixing excluded; the leading candidate is too much upper-vertex D⁺ (MC D⁺ share of upper-vertex non-strange D 0.28 / 0.31 vs 0.22 ± 0.10 / 0.23 ± 0.05 measured, B⁰ / B⁺; N₂ cannot change the share); design agreed 2026-12-21 (b6-dplus): k_pv, the P/V share of PYTHIA upper-vertex charm (PYTHIA P/V 1.36 vs BaBar 0.23), coded behind `--pv-up` (b6-dplus-code, section 6.16); expected to close about 18 % of the V4 gap; rerun scope with the user | B6, `PART_B_PLAN.md` section 13 |
+| Charge-correlated physics with no parameter, which sets CC-comb relative to WC-comb: B⁰ mixing as seen after selection, cascade leptons (D, D_s, Λ_c → ℓX rates and spectra are not corrected: c acts on B decay lines only), the D⁺ share from B⁰ vs B⁺ (only ε); suspected cause of the V4 failure (v4-run, v4-fdwin-run) | OPEN; pair truth checked 2026-12-21 (b6-pairs-run): mixing excluded; the leading candidate is too much upper-vertex D⁺ (MC D⁺ share of upper-vertex non-strange D 0.28 / 0.31 vs 0.22 ± 0.10 / 0.23 ± 0.05 measured, B⁰ / B⁺; N₂ cannot change the share); design agreed 2026-12-21 (b6-dplus): k_pv, the P/V share of PYTHIA upper-vertex charm (PYTHIA P/V 1.36 vs BaBar 0.23), coded behind `--pv-up` (b6-dplus-code, section 6.16); expected to close about 18 % of the V4 gap; with it a one-off free upper-vertex D⁺ factor k_dpup behind `--dplus-up` (user 2026-12-21, b6-dplus-diag, section 6.17); the analyst's rerun is next | B6, `PART_B_PLAN.md` section 13 |
 | Unmeasured B⁰ ψ(3770)K\*, ψ(3770)Kπ lines probably high (S042.609) | noted; lines stay in N₂ | – |
 | Better ε prior from Belle's unpublished B⁺/B⁰ → D X numbers (arXiv:2411.14032); absolute B⁺ → D⁻D_s⁺π⁺ (removes the 30 % bridge error of the externals); LHCb thesis D(\*)D̄(\*)K\* BFs (would constrain θ) | possible improvements | – |
 | MCAmbulance lineshape weights (not a parameter of this model, section 6.14) | to do at B10 | `PART_B_PLAN.md` |

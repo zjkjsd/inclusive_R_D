@@ -327,7 +327,8 @@ def test_tuning_dry_run():
     # the default p*_D form is mx (B4-mx-nominal): the other p*_D forms' parameters are fixed
     assert doc['config']['pd_form'] == 'mx'
     assert set(doc['parameters']) == (set(bm.PARAMETERS) - {'pd_A', 'pd_p0'} - set(bm.PD_BIN_PARAMS)
-                                      - set(bm.PD_POWER_PARAMS) - {'k_pv'} | set(doc['norms']))   # k_pv: --pv-up only
+                                      - set(bm.PD_POWER_PARAMS) - {'k_pv', 'k_dpup'} | set(doc['norms']))
+    # k_pv: --pv-up only; k_dpup: --dplus-up only (b6-dplus-diag)
     assert doc['config']['joint_channels'] and doc['config']['channels'] == ['e', 'mu']
     for n in ('r_SL', 'theta_qq_CC-comb_e', 'theta_fakeTracks_mu'):
         v = doc['parameters'][n]
@@ -2150,3 +2151,149 @@ def test_pv_up():
     npd = dict(meta=dict(config=dict(fit_model=cfg['fit_model'], pd_form='mx', fakeD_tilt=True)), setups=['e+mu'])
     with pytest.raises(ValueError, match='pv_up'):
         btp.check_inputs(nomx, alt, npd)
+
+
+def _dpup_labels(s, seed=17):
+    """Synthetic truth for the upper-vertex D+- label of b6-dplus-diag, in place on every frame with a classified D
+    side (own generator: the samples stay those of before): D_mcPDG +-411 (85 %) or +-421, D_b_flavor +-D_b_abs; the
+    D is from the upper vertex for 60 % of the candidates with p*_l > 1.2 GeV and 10 % of the others (a shape of its
+    own, so that k_dpup is identifiable here)."""
+    for by_r in s.values():
+        for comps in by_r.values():
+            for df in comps.values():
+                if df is None or 'D_m_class' not in df or 'D_b_abs' not in df:
+                    continue
+                rng = np.random.default_rng(seed + len(df))
+                n = len(df)
+                sign = rng.choice([-1, 1], n)
+                d = sign * np.where(rng.random(n) < 0.85, 411, 421)
+                fast = df[bio.PL3].to_numpy(dtype=float) > 1.2 if bio.PL3 in df else np.zeros(n, dtype=bool)
+                upper = rng.random(n) < np.where(fast, 0.6, 0.1)
+                df['D_mcPDG'] = d
+                df['D_b_flavor'] = np.where(upper, sign, -sign) * df['D_b_abs'].to_numpy(dtype=np.int64)
+                for c in ('D_genMotherPDG', 'D_genGMPDG'):          # no generator chain (no D1: factor 1)
+                    if c not in df:
+                        df[c] = 0
+    return s
+
+
+def test_dplus_up():
+    """b6-dplus-diag (user 2026-12-21): the study factor k_dpup on the true upper-vertex D+- behind --dplus-up. Off
+    by default (fixed at 0, the objective as before, also without the label columns); with dplus_up it is fitted
+    with no prior in its range, weights the labelled candidates of every component with a D-side model weight by
+    1 + k_dpup and nothing else, and Asimov data with another k_dpup give it back; refused without CC-comb; the
+    tuning script writes it (config, parameters, tag _dpup), the tuning's objective follows it, per-candidate weights
+    need its columns, and 5b, the SR templates and pd_form_shift refuse such a tuning."""
+    import pytest
+    tun = _tuning()
+    s = _dpup_labels(_samples(n_comb=1500, n_hadb=400))
+    W = tf.ctx()['W']
+    e = bio.all_edges(s, regions=bio.CR_REGIONS)
+    args = (s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-2d', 1.0, (), ())
+    o_off = tun.build(*args, fakeD_tilt=True)
+    o_on = tun.build(*args, fakeD_tilt=True, dplus_up=True)
+    assert 'k_dpup' not in o_off.fitted and o_off.theta0['k_dpup'] == 0.0
+    assert 'k_dpup' not in bio.build_cr_objective(s, e, PRIORS, W).fitted
+    assert 'k_dpup' in o_on.fitted and o_on.theta0['k_dpup'] == 0.0
+    assert o_on.prior(dict(o_on.theta0, k_dpup=-0.5)) == o_on.prior(o_on.theta0)       # no prior
+    assert bf.default_limits(o_on)['k_dpup'] == (bm.DPUP_MIN, bm.DPUP_MAX) == (-0.999, 4.0)
+    # k_dpup = 0: the predictions of before, also on samples without the label columns
+    nolab = {ch: {r: {k: (x.drop(columns=['D_mcPDG', 'D_b_flavor', 'D_genMotherPDG', 'D_genGMPDG'],
+                                 errors='ignore') if x is not None else None)
+                      for k, x in comps.items()} for r, comps in by_r.items()} for ch, by_r in s.items()}
+    o_nl = tun.build(nolab, *args[1:], fakeD_tilt=True)
+    n_off, n_nl = o_off.nu(), o_nl.nu()
+    for t in o_off.terms:
+        assert np.allclose(n_off[t.name], n_nl[t.name], rtol=1e-12, atol=1e-12), t.name
+    with pytest.raises(ValueError, match='k_dpup'):                   # on without its columns: refused
+        o_nl.nu(dict(o_nl.theta0, k_dpup=0.2))
+    # the factor: 1 + k on the labelled candidates of the parts with a D side, nothing on the others
+    p0, p1 = dict(o_on.theta0), dict(o_on.theta0, k_dpup=0.3)
+    seen = set()
+    for t in o_on.terms:
+        for part in o_on.parts[t.name]:
+            r = o_on.event_weights(part, p1) / o_on.event_weights(part, p0)
+            lab = bm.dplus_upper_mask(part.df) if 'D' in part.sides else None
+            if lab is None:
+                assert np.allclose(r, 1.0, rtol=1e-12), (t.name, part.component)
+            else:
+                assert np.allclose(r[lab], 1.3, rtol=1e-12) and np.allclose(r[~lab], 1.0, rtol=1e-12)
+                if lab.any():
+                    seen.add(part.component)
+    assert {'bkg_combinatorial', 'bkg_hadronicB_secondaryL', 'bkg_fakeL'} <= seen, seen
+    # Asimov data with another k_dpup give it back
+    o = tun.build(*args, fakeD_tilt=True, dplus_up=True)
+    o.fitted = ['k_dpup', 'N1', 'N2']
+    r = bf.minuit_fit(o, o.nu(dict(o.theta0, k_dpup=-0.4)))
+    assert r['valid'] and abs(r['values']['k_dpup'] + 0.4) < 0.05 * r['errors']['k_dpup'], (r['values'], r['errors'])
+    # options and tag
+    assert tun.fake_d_tag('a', True, False, False, True) == 'a_fdtilt_dpup'
+    assert tun.fake_d_tag('a', True, False, True, True) == 'a_fdtilt_kpv_dpup'
+    assert tun.fake_d_tag('a_fdtilt_kpv_dpup', True, False, True) == 'a_fdtilt_kpv'
+    assert tun.fake_d_tag('a_fdtilt_kpv_dpup', False, False) == 'a'
+    assert tun.dpup_fixed((), False) == ('k_dpup',) and tun.dpup_fixed(('N1',), True) == ('N1',)
+    tun.check_options(['e'], ('CC-comb',), (), (), dplus_up=True)
+    tun.check_options(['e'], bio.CR_REGIONS, (), (), dplus_up=True)
+    with pytest.raises(SystemExit, match='flat'):
+        tun.check_options(['e'], ('WC-comb',), (), (), dplus_up=True)
+    with pytest.raises(SystemExit):
+        tun.check_options(['e'], bio.CR_REGIONS, ['k_dpup'], (), dplus_up=True)
+    with pytest.raises(SystemExit):                                   # no prior to drop
+        tun.check_options(['e'], bio.CR_REGIONS, (), ['k_dpup'], dplus_up=True)
+    # the tuning script
+    data = _data(s)
+    with tempfile.TemporaryDirectory() as d:
+        tun.run(s, data, PRIORS, 'dpup', out_dir=d, plot_dir=d, model_table=tf.ctx()['mt'], plots=False, v3=False,
+                fakeD_tilt=True, dplus_up=True)
+        doc = json.load(open(os.path.join(d, 'bbbar_tuning_dpup.json')))
+    cfg = doc['config']
+    assert cfg['dplus_up'] is True and 'upper vertex' in cfg['dplus_up_form'] and 'k_dpup' not in cfg['fixed']
+    assert cfg['pv_up'] is False and 'k_pv' in cfg['fixed']
+    v = doc['parameters']['k_dpup']
+    assert v['start'] == 0.0 and v['prior_sigma'] is None and v['error'] > 0
+    assert bm.DPUP_MIN <= v['value'] <= bm.DPUP_MAX
+    ts = bio.tuning_settings(doc)
+    assert ts['dplus_up'] is True and 'k_dpup' in ts['fitted'] and ts['start_over'] == {'pd_A': 0.0}
+    assert bio.tuning_settings(dict(doc, config={k: x for k, x in cfg.items() if k != 'dplus_up'}))['dplus_up'] is False
+    ot = bio.tuning_objective(s, doc, W)
+    assert 'k_dpup' in ot.fitted and ot.theta0['k_dpup'] == v['value']
+    dev = ot.deviance_terms(ot.theta0, bio.data_histograms(ot, data))
+    for tn, x in dev.items():                        # rebuilt at the start values: the tuning's deviance
+        assert abs(x - doc['terms'][tn]['deviance_after']) < 1e-6 * max(1.0, x), (tn, x, doc['terms'][tn])
+    # per-candidate weights follow the tuned k_dpup; they need its columns (without the B flavour: classified again,
+    # here no daughter lists; without D_mcPDG: refused)
+    w = bm.tuned_weights({k: x.copy() for k, x in s['e']['CC-comb'].items()}, doc, 'CC-comb', 'e',
+                         model=tf.ctx()['mt'])
+    assert all('BB_weight' in x for x in w.values())
+    with pytest.raises(KeyError):
+        bm.tuned_weights({k: x.drop(columns=['D_b_flavor'], errors='ignore') for k, x in s['e']['CC-comb'].items()},
+                         doc, 'CC-comb', 'e', model=tf.ctx()['mt'])
+    with pytest.raises(ValueError, match='k_dpup'):
+        bm.tuned_weights({k: x.drop(columns=['D_mcPDG'], errors='ignore') for k, x in s['e']['CC-comb'].items()},
+                         doc, 'CC-comb', 'e', model=tf.ctx()['mt'])
+    # not for 5b, the SR templates or the p*_D form systematic
+    spec = importlib.util.spec_from_file_location('p5b', os.path.join(ROOT, 'scripts', '5b_BBbkg_c_propagation.py'))
+    p5b = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(p5b)
+    with pytest.raises(ValueError, match='k_dpup'):
+        p5b.run_pipeline({ch: s[ch] for ch in s}, 'x', model_table=tf.ctx()['mt'], tuning=doc)
+    import bbbar_templates as btp
+    alt = dict(doc, config=dict(cfg, pd_form='bins'))
+    with pytest.raises(ValueError, match='k_dpup'):
+        bm.pd_form_shift({}, doc, alt, 'CC-comb', 'e')
+    npd = dict(meta=dict(config=dict(fit_model=cfg['fit_model'], pd_form='mx', fakeD_tilt=True)), setups=['e+mu'])
+    with pytest.raises(ValueError, match='k_dpup'):
+        btp.check_inputs(dict(doc, config=dict(cfg, pd_form='mx')), alt, npd)
+    with pytest.raises(ValueError, match='k_dpup'):                   # nor for SR weights or the cut scan (review)
+        bm.tuned_weights({}, doc, 'SR', 'e')
+    spec = importlib.util.spec_from_file_location('p9', os.path.join(ROOT, 'scripts', '9_BBbkg_cut_scan.py'))
+    p9 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(p9)
+    with pytest.raises(ValueError, match='k_dpup'):
+        p9.run(None, [], {}, doc, 'x', model_table=tf.ctx()['mt'])
+    with tempfile.TemporaryDirectory() as d:                          # 5b and 9 stop before the loading
+        path = os.path.join(d, 'bbbar_tuning_dpup.json')
+        json.dump(doc, open(path, 'w'))
+        for mod in (p5b, p9):
+            with pytest.raises(SystemExit, match='k_dpup'):
+                mod.main(['--tuning', path])

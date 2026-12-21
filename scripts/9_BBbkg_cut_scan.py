@@ -82,6 +82,8 @@ def run(make_cr_samples, cuts, sr_samples, tuning, tag, out_dir=OUT_DIR, model_t
     model_table = model_table or bm.ModelTable()
     doc = json.load(open(tuning)) if isinstance(tuning, str) else tuning
     settings = bio.tuning_settings(doc)
+    if settings['dplus_up']:                         # b6-dplus-diag: a study tuning, not for the M5 / SR use (review)
+        raise ValueError(f'the tuning fits the study factor {bm.DPUP_PARAM} (--dplus-up): not for the cut scan')
     tuned = {k: v['value'] for k, v in doc['parameters'].items()}
     source = bt.SourceModel(None, None, model_table, components_json=bt.COMMON_JSON)
     tab = bcs.scan(make_cr_samples, cuts, sr_samples, settings, tuned, model_table, source)
@@ -134,6 +136,8 @@ def main(argv=None):
     import uproot
     import utilities as util
     ts = bio.tuning_settings(args.tuning)
+    if ts['dplus_up']:                               # before the loading (b6-dplus-diag)
+        raise SystemExit(f'{args.tuning} fits the study factor {bm.DPUP_PARAM} (--dplus-up): not for the cut scan')
     base = os.path.basename(args.tuning)
     tag = args.tag or (base[len('bbbar_tuning_'):-len('.json')] if base.startswith('bbbar_tuning_') else
                        os.path.splitext(base)[0])

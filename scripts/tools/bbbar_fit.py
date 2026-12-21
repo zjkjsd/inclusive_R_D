@@ -37,7 +37,7 @@ COMPONENT_SIDES = {'bkg_combinatorial': ('D', 'ell'), 'bkg_hadronicB_secondaryL'
 # (B4-pD-mx, 2026-12-09); k_pv only with the tuning's --pv-up (b6-dplus, 2026-12-21)
 DEFAULT_FITTED = tuple(n for n in bm.PARAMETERS
                        if n not in ('nu_nonres', 'pd_p0') + bm.PD_BIN_PARAMS + bm.PD_POWER_PARAMS + bm.PD_MX_PARAMS +
-                       (bm.PV_PARAM,))
+                       (bm.PV_PARAM, bm.DPUP_PARAM))
 MODEL_CACHE = 4                    # model-parameter points whose Part histograms are kept (Objective.part_hists)
 FD_STEP = 1e-3                     # finite-difference step of the parameter derivatives (absolute)
 # fake-D p*_D tilt (wcsb-tilt, user 2026-12-18): an optional linear p*_D factor 1 + t (x - TILT_P0) on the BB fake D
@@ -778,7 +778,7 @@ def physical_limits(W, margin=LIMIT_MARGIN):
     w3 >= 0; k_etapipi: [0, 1.6), the c = 0 B+ pi pi gap rows go negative for any k < 0 and the eta rows for
     k > 2 (1 - 0.200 nu_nonres), so 1.6 keeps them >= 0 for every nu_nonres (decided 2026-12-05); a: no bound (weights stay
     positive); N1, N2, r_s, r_SL, r_bg > 0; nu_nonres [0, 1] (its prior's support); pd_A < 1, pd_p0 > 0, pd_f_i > 0;
-    k_pv (-1, 1/max R_pv) (b6-dplus)."""
+    k_pv (-1, 1/max R_pv) (b6-dplus); the study factor k_dpup (bm.DPUP_MIN, bm.DPUP_MAX) (b6-dplus-diag)."""
     lim = {n: (margin, None) for n in POSITIVE}
     tr = np.asarray(W.theta_ratio, dtype=float)
     lim['theta'] = (-1.0 + margin, (1.0 / tr.max() - margin) if (tr > 0).any() else None)
@@ -811,6 +811,7 @@ def physical_limits(W, margin=LIMIT_MARGIN):
     # k_pv (b6-dplus, 2026-12-21): P decays x (1 + k) > 0, V decays x (1 - k R_pv) > 0 for both |B|
     if getattr(W, 'pv_R', None):
         lim[bm.PV_PARAM] = (-1.0 + margin, 1.0 / max(W.pv_R.values()) - margin)
+    lim[bm.DPUP_PARAM] = (bm.DPUP_MIN, bm.DPUP_MAX)
     return lim
 
 

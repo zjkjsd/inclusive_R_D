@@ -8,10 +8,12 @@ propagated uncertainty. Design (user 2026-12-19, "implement it with the target n
   * inputs: two single-region tunings of scripts/5_BBbkg_tuning.py (--regions CC-comb, --regions WC-comb) with the
     same settings (fit model, channels, runs, p*_D form, fake-D tilt and window factor, estimator, alpha, CR cut,
     fixed parameters;
-    run order and an unset cut of older tunings do not count; kinematic-2d-plus-roe refused);
+    run order and an unset cut of older tunings do not count; kinematic-2d-plus-roe refused; the study factor k_dpup
+    of b6-dplus-diag may differ: a --dplus-up CC-only tuning pairs with a plain WC-only one);
   * per direction (source -> target): the shared parameters (every BBbar model parameter of bbbar_model.PARAMETERS,
     which set the comb + hadB prediction, and theta_fakeTracks_<ch>, shared by the regions) are held at the source
-    tuning's values; the target region's own nuisances (norm_fakeD, tilt_fakeD, theta_qq per channel: the fake D
+    tuning's values (k_dpup, b6-dplus-diag: the source's value if it fitted it, else 0, also when the target fitted
+    it); the target region's own nuisances (norm_fakeD, tilt_fakeD, theta_qq per channel: the fake D
     and the continuum, which a region tuning always fits; with the fdwin study also win_fakeD_<region>, shared by e
     and mu) are refitted on the target data, D_M window and sidebands (the sidebands pin the fake D; with fdwin the
     window fake D is free, which can take up part of a window gap), with the target tuning's objective (binning,
@@ -68,7 +70,8 @@ CRITERIA = dict(
     n_sigma=N_SIGMA,
     passed='per direction and channel (e, mu): target refit valid and |Delta| <= 2 sigma_Delta; e + mu reported',
     delta='(data - prediction) / predicted BBbar model (comb + hadB) yield, D_M-window bins in the fit mask',
-    shared='bbbar_model.PARAMETERS and theta_fakeTracks_<ch> at the source tuning values',
+    shared='bbbar_model.PARAMETERS and theta_fakeTracks_<ch> at the source tuning values (the study factor k_dpup, '
+           'b6-dplus-diag: 0 when the source did not fit it)',
     refit="the target region's norm_fakeD, tilt_fakeD, theta_qq per channel (and with the fdwin study its "
           "win_fakeD_<region>, shared by e and mu) on the target window + sidebands",
     sigma_parameters='source HESSE covariance over its free shared parameters (nu_nonres sigma 0.90), linear, '
@@ -108,7 +111,8 @@ def check_pair(source_doc, target_doc):
     def norm(ts, k):
         v = ts.get(k)
         if k == 'fixed':                         # k_pv off is in the fixed list of plain tunings from 2026-12-21 on
-            return sorted(n for n in (v or []) if n != bm.PV_PARAM or ts.get('pv_up'))   # (b6-dplus)
+            return sorted(n for n in (v or []) if (n != bm.PV_PARAM or ts.get('pv_up'))   # (b6-dplus)
+                          and n != bm.DPUP_PARAM)       # the study factor may differ (b6-dplus-diag)
         if k in ('runs', 'channels'):
             return sorted(v or [])
         if k == 'comb_cut':                      # None (tunings before b5-settings) = lgb_comb: script 13 checks both
@@ -391,6 +395,8 @@ def cross_predict(samples, data, source_doc, target_doc, W, sigma_override=None,
     eta = own_names(obj.fitted, tgt_reg)
     missing = [n for n in own_names([nm.name for nm in obj.norms], tgt_reg) if n not in eta]
     shared = {n: v for n, v in bio.tuning_settings(source_doc)['tuned'].items() if is_shared(n)}
+    # b6-dplus-diag: a source that did not fit the study factor predicts with it off, whatever the target fitted
+    shared.setdefault(bm.DPUP_PARAM, bm.PARAMETERS[bm.DPUP_PARAM]['start'])
     unknown = [n for n in list(shared) + s_names if n not in obj.theta0]
     if unknown:
         raise ValueError(f'v4: the target objective lacks the shared parameters {unknown}')

@@ -78,6 +78,9 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
     ts = None
     if tuning is not None:
         ts = bio.tuning_settings(tuning)
+        if ts['dplus_up']:
+            raise ValueError(f'the tuning fits the study factor {bm.DPUP_PARAM} (--dplus-up, b6-dplus-diag): not for '
+                             'the M5 propagation')
         missing = set(samples) - set(ts['channels'])
         if missing:
             raise ValueError(f'the tuning has no channel {sorted(missing)} (its channels: {ts["channels"]})')
@@ -236,6 +239,9 @@ def main(argv=None):
                          'nu-np): e.g. 0.90, the spread in the V1 toys of 2026-12-17')
     args = ap.parse_args(argv)
     ts = bio.tuning_settings(args.tuning)
+    if ts['dplus_up']:                               # before the loading (b6-dplus-diag: a study tuning)
+        raise SystemExit(f'{args.tuning} fits the study factor {bm.DPUP_PARAM} (--dplus-up): not for the M5 '
+                         'propagation')
     args.channels, args.runs, args.regions = ts['channels'], ts['runs'], ts['regions']
     args.separate_channels = not ts['joint_channels']
     base = os.path.basename(args.tuning)

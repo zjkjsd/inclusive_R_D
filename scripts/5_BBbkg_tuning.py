@@ -315,11 +315,15 @@ def plot_terms(obj, data, p_before, p_after, path, title='', status=None):
 
 
 PV_SUFFIX = '_kpv'             # tag suffix of a --pv-up tuning (b6-dplus, user 2026-12-21)
+DPUP_SUFFIX = '_dpup'          # tag suffix of a --dplus-up tuning (b6-dplus-diag, user 2026-12-21)
+DPUP_REGION = 'CC-comb'        # k_dpup is fitted only in a tuning with this region (flat in WC-comb alone)
 
 
-def fake_d_tag(tag, fakeD_tilt, fakeD_win, pv_up=False):
-    """The tag with the option suffixes: <...>[_fdtilt][_fdwin][_kpv], each present exactly when its option is on
-    (wcsb-tilt; fdwin study, user 2026-12-20; k_pv, b6-dplus 2026-12-21)."""
+def fake_d_tag(tag, fakeD_tilt, fakeD_win, pv_up=False, dplus_up=False):
+    """The tag with the option suffixes: <...>[_fdtilt][_fdwin][_kpv][_dpup], each present exactly when its option is
+    on (wcsb-tilt; fdwin study, user 2026-12-20; k_pv, b6-dplus 2026-12-21; k_dpup, b6-dplus-diag 2026-12-21)."""
+    if tag.endswith(DPUP_SUFFIX):
+        tag = tag[:-len(DPUP_SUFFIX)]
     if tag.endswith(PV_SUFFIX):
         tag = tag[:-len(PV_SUFFIX)]
     if tag.endswith('_fdwin'):
@@ -329,7 +333,8 @@ def fake_d_tag(tag, fakeD_tilt, fakeD_win, pv_up=False):
     elif not fakeD_tilt and tag.endswith('_fdtilt'):
         tag = tag[:-len('_fdtilt')]
     tag = tag + '_fdwin' if fakeD_win else tag
-    return tag + PV_SUFFIX if pv_up else tag
+    tag = tag + PV_SUFFIX if pv_up else tag
+    return tag + DPUP_SUFFIX if dplus_up else tag
 
 
 def pv_fixed(fix, pv_up=False):
@@ -337,9 +342,16 @@ def pv_fixed(fix, pv_up=False):
     return tuple(dict.fromkeys(tuple(fix) + (() if pv_up else (bm.PV_PARAM,))))
 
 
-def check_options(channels, regions, fix, no_prior, fakeD_tilt=False, fakeD_win=False, pv_up=False):
+def dpup_fixed(fix, dplus_up=False):
+    """`fix` plus k_dpup unless dplus_up (b6-dplus-diag, 2026-12-21: the study factor is off, at 0, unless the tuning
+    runs with --dplus-up)."""
+    return tuple(dict.fromkeys(tuple(fix) + (() if dplus_up else (bm.DPUP_PARAM,))))
+
+
+def check_options(channels, regions, fix, no_prior, fakeD_tilt=False, fakeD_win=False, pv_up=False, dplus_up=False):
     """--fix: an M2 parameter or a Norm of any of the channels; --no-prior: an M2 parameter with a prior (the
-    normsys priors are the continuum and fakeTracks measurements and stay); k_pv's prior only with --pv-up."""
+    normsys priors are the continuum and fakeTracks measurements and stay); k_pv's prior only with --pv-up;
+    --dplus-up only with CC-comb among the regions."""
     norms = {f'{k}_{r}_{c}' for r in regions for c in channels for k in ('norm_fakeD', 'theta_qq')} | \
             {f'theta_fakeTracks_{c}' for c in channels} | \
             ({f'tilt_fakeD_{r}_{c}' for r in regions for c in channels} if fakeD_tilt else set()) | \
@@ -356,6 +368,12 @@ def check_options(channels, regions, fix, no_prior, fakeD_tilt=False, fakeD_win=
     if bm.PV_PARAM in set(fix) and pv_up:            # held at its start -0.7, it would not be in the tuning's
         raise SystemExit(f'--fix {bm.PV_PARAM} with --pv-up: not supported (the held value would not reach the '
                          'per-candidate weights); without --pv-up it is fixed at 0')   # parameters (review 2026-12-21)
+    if dplus_up and DPUP_REGION not in regions:
+        raise SystemExit(f'--dplus-up needs {DPUP_REGION} among the regions: in {list(regions)} alone the upper-vertex '
+                         f'D+ factor {bm.DPUP_PARAM} is a flat direction (b6-dplus-diag)')
+    if dplus_up and bm.DPUP_PARAM in set(fix):
+        raise SystemExit(f'--fix {bm.DPUP_PARAM} with --dplus-up: drop --dplus-up (without it {bm.DPUP_PARAM} is fixed '
+                         'at 0)')
 
 
 def _shown(obj, t, nu, data):
@@ -407,15 +425,15 @@ def pd_fixed(fix, free_pd_p0=False, pd_form=None):
 
 
 def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0=False, pd_a_start=None,
-          pd_form=None, fakeD_tilt=False, fakeD_win=False, pv_up=False):
+          pd_form=None, fakeD_tilt=False, fakeD_win=False, pv_up=False, dplus_up=False):
     """The objective of one fit (options checked by check_options over all channels; names in `fix` that belong to
     another fit's channels are ignored); the p*_D parameters fixed by pd_fixed (form 'exp': pd_p0 fixed unless
     free_pd_p0, since it is not identifiable at pd_A = 0; form 'bins': the free bins); pd_A starts at
     pd_a_start_value(free_pd_p0, pd_a_start) (0 with the bins). k_pv fixed at 0 unless pv_up; with pv_up it starts at
-    its prior centre bm.PV_START (b6-dplus)."""
+    its prior centre bm.PV_START (b6-dplus). The study factor k_dpup fixed at 0 unless dplus_up (b6-dplus-diag)."""
     form = pd_form_name(pd_form, free_pd_p0)
     free_pd_p0 = form == 'exp-free'
-    fix = pv_fixed(pd_fixed(fix, free_pd_p0, form), pv_up)
+    fix = dpup_fixed(pv_fixed(pd_fixed(fix, free_pd_p0, form), pv_up), dplus_up)
     a0 = pd_a_start_value(free_pd_p0, pd_a_start) if form in ('exp', 'exp-free') else 0.0
     if free_pd_p0 and a0 == 0.0:
         raise SystemExit('--free-pd-p0 needs a non-zero pd_A start (at pd_A = 0 the fit cannot determine pd_p0)')
@@ -430,7 +448,7 @@ def build(samples, edges, priors, W, regions, fit_model, alpha, fix, no_prior, f
 def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.CR_REGIONS, fit_model='kinematic-2d',
         alpha=1.0, separate_channels=False, fix=(), no_prior=(), minos=False, toys=0, model_table=None,
         out_dir=OUT_DIR, plot_dir=PLOT_DIR, extra_config=None, plots=True, free_pd_p0=False, pd_a_start=None,
-        pd_form=None, estimator='quasi', v3=True, fakeD_tilt=False, fakeD_win=False, pv_up=False):
+        pd_form=None, estimator='quasi', v3=True, fakeD_tilt=False, fakeD_win=False, pv_up=False, dplus_up=False):
     """Everything after the loading: samples / data {channel: {region: ...}}; writes the outputs, returns the
     result dicts per fit. pd_form: one p*_D form or a list of them (B4-pD-shapes, 2026-12-09): the forms are fitted
     one after the other on the same samples and binning, each with its outputs under <tag>_<form>, plus a comparison
@@ -439,7 +457,8 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
     tuning JSON). fakeD_tilt: the fake-D p*_D tilt per region and channel (wcsb-tilt, user 2026-12-18; config
     'fakeD_tilt'). fakeD_win: a free fake-D window / sideband factor per region (fdwin study, user 2026-12-20;
     config 'fakeD_win'). pv_up: fit k_pv, the upper-vertex P/V share of PYTHIA b -> c cbar s(d) (b6-dplus, user
-    2026-12-21; config 'pv_up'); else k_pv is fixed at 0."""
+    2026-12-21; config 'pv_up'); else k_pv is fixed at 0. dplus_up: fit the study factor k_dpup on the true
+    upper-vertex D+- (b6-dplus-diag, user 2026-12-21; config 'dplus_up'; only with CC-comb); else fixed at 0."""
     forms = [pd_form] if pd_form is None or isinstance(pd_form, str) else list(pd_form)
     forms = list(dict.fromkeys(pd_form_name(f, free_pd_p0) for f in forms))
     multi = len(forms) > 1
@@ -449,7 +468,7 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
     regions = tuple(regions)
     e_all = edges or bio.all_edges(samples, open_samples, regions=regions, fit_model=fit_model)
     groups = [[ch] for ch in samples] if separate_channels else [list(samples)]
-    check_options(list(samples), regions, fix, no_prior, fakeD_tilt, fakeD_win, pv_up)
+    check_options(list(samples), regions, fix, no_prior, fakeD_tilt, fakeD_win, pv_up, dplus_up)
     results = []
     os.makedirs(out_dir, exist_ok=True)
     for chs in groups:
@@ -462,7 +481,7 @@ def run(samples, data, priors, tag, edges=None, open_samples=None, regions=bio.C
                 doc = _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regions, fit_model,
                                 alpha, fix, no_prior, minos, toys, W, out_dir, plot_dir, extra_config, plots,
                                 pd_a_start, form, estimator=estimator, v3=v3, fakeD_tilt=fakeD_tilt,
-                                fakeD_win=fakeD_win, pv_up=pv_up)
+                                fakeD_win=fakeD_win, pv_up=pv_up, dplus_up=dplus_up)
             except Exception as err:                 # noqa: BLE001  (one failing form must not stop the others)
                 if not multi:
                     raise
@@ -514,19 +533,22 @@ def write_pd_syst(tag, out_dir, nominal=PD_SYST_NOMINAL, alt=PD_SYST_ALT):
 
 def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regions, fit_model, alpha, fix, no_prior,
               minos, toys, W, out_dir, plot_dir, extra_config, plots, pd_a_start, form, estimator='quasi', v3=True,
-              fakeD_tilt=False, fakeD_win=False, pv_up=False):
+              fakeD_tilt=False, fakeD_win=False, pv_up=False, dplus_up=False):
     """One tuning of the channels chs with the p*_D form `form`: fit, outputs, plots; returns the result dict."""
     free_pd_p0 = form == 'exp-free'
-    fix = pv_fixed(pd_fixed(fix, free_pd_p0, form), pv_up)
+    fix = dpup_fixed(pv_fixed(pd_fixed(fix, free_pd_p0, form), pv_up), dplus_up)
     sub = {ch: samples[ch] for ch in chs}
     obj = build(sub, e_all, priors, W, regions, fit_model, alpha, fix, no_prior, free_pd_p0, pd_a_start, form,
-                fakeD_tilt=fakeD_tilt, fakeD_win=fakeD_win, pv_up=pv_up)
+                fakeD_tilt=fakeD_tilt, fakeD_win=fakeD_win, pv_up=pv_up, dplus_up=dplus_up)
     obj.estimator = estimator                        # bb-bias (user 2026-12-16): 'quasi' unless asked otherwise
     dat = bio.data_histograms(obj, data)
     print(f'[{label}] p*_D form {form}: fitted p*_D parameters {[n for n in obj.fitted if n in PD_ALL]}')
     if pv_up:
         print(f'[{label}] k_pv (b6-dplus): fitted {bm.PV_PARAM in obj.fitted}, start {obj.theta0[bm.PV_PARAM]}, '
               f'R_pv {W.pv_R}')
+    if dplus_up:
+        print(f'[{label}] k_dpup (b6-dplus-diag, study): fitted {bm.DPUP_PARAM in obj.fitted}, start '
+              f'{obj.theta0[bm.DPUP_PARAM]}, range {bf.physical_limits(W)[bm.DPUP_PARAM]}')
     res, table, p_fit = run_tuning(obj, dat, minos=minos, toys=toys, label=label)
     config = dict(channels=chs, joint_channels=len(chs) > 1, regions=list(regions), fit_model=fit_model,
                   alpha=alpha if fit_model == 'kinematic-2d-plus-roe' else None,
@@ -545,6 +567,11 @@ def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regi
                            f'for an upper-vertex D*+/D*0, R_pv = N_P / N_V = '
                            + ', '.join(f'{v:.4f} (|B| {b})' for b, v in sorted(W.pv_R.items()))
                            + f'; start {bm.PV_START}, prior {bm.PARAMETERS[bm.PV_PARAM]["prior"]}') if pv_up else None,
+                  dplus_up=bool(dplus_up),
+                  dplus_up_form=(f'study factor (b6-dplus-diag): x (1 + {bm.DPUP_PARAM}) on every candidate whose D is '
+                                 'a true D+- from the upper vertex of its B (bbbar_model.dplus_upper_mask), any '
+                                 f'component with a D-side model weight; no prior; start 0; range ({bm.DPUP_MIN}, '
+                                 f'{bm.DPUP_MAX})') if dplus_up else None,
                   pd_form=form, pd_bin_edges=[float(x) for x in bm.PD_BIN_EDGES[:-1]] + ['inf'],
                   d_window=bio.D_WINDOW, d_sidebands=bio.D_SIDEBANDS, mc_scale=bio.MC_SCALE,
                   mc_statistics='Barlow-Beeston-lite', fake_tracks_width=bio.FAKE_TRACKS_WIDTH,
@@ -577,7 +604,7 @@ def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regi
             # B4-target: the SR variables MissM2 x p_D_l as a check (not fitted) at the fitted parameters
             e_chk = bio.all_edges(sub, open_samples, regions=regions, fit_model=check)
             chk = build(sub, e_chk, priors, W, regions, check, alpha, fix, no_prior, free_pd_p0, pd_a_start, form,
-                        pv_up=pv_up)
+                        pv_up=pv_up, dplus_up=dplus_up)
             pdf = os.path.join(plot_dir, f'bbbar_tuning_{ftag}_check-{check}.pdf')
             plot_terms(chk, bio.data_histograms(chk, data), chk.theta0, p_fit, pdf,
                        title=f'BBbar tuning {ftag}: check in {check}, not fitted ({doc["meta"]["date"]})',
@@ -804,6 +831,10 @@ def main(argv=None):
                          'of PYTHIA b -> c cbar s(d) (cell n2_py: x (1 + k_pv) for an upper-vertex D, x (1 - k_pv R_pv) '
                          f'for a D*; prior Gaussian {bm.PV_START} +- 0.3, start at its centre); off (k_pv = 0) without '
                          'it; the tag ends in _kpv with it and never without it')
+    ap.add_argument('--dplus-up', action='store_true',
+                    help='study (b6-dplus-diag, user 2026-12-21): fit a free factor 1 + k_dpup on every candidate whose '
+                         'D is a true D+- from the upper vertex of its B (no prior; needs CC-comb among the regions); '
+                         'off (k_dpup = 0) without it; the tag ends in _dpup with it and never without it')
     ap.add_argument('--no-v3', action='store_true', help='skip the V3 monitor after the fit (v3-monitor; standalone: '
                                                           'scripts/12_BBbkg_v3_projections.py)')
     ap.add_argument('--tag', default=None, help='default: the settings tag when fit model, regions, channels and '
@@ -828,11 +859,14 @@ def main(argv=None):
                        f'{args.fit_model}_{reg}_{"+".join(args.runs)}{"_sep" if args.separate_channels else ""}')
     if args.fakeD_tilt is None:
         args.fakeD_tilt = bool(st['fakeD_tilt'])
-    tag = fake_d_tag(tag, args.fakeD_tilt, args.fakeD_win, args.pv_up)
+    tag = fake_d_tag(tag, args.fakeD_tilt, args.fakeD_win, args.pv_up, args.dplus_up)
     args.tag = tag                                  # the tag used (recorded in args for the loaders and tests)
     args.regions = tuple(args.regions)
     args.with_sr = False
     args.slim_columns = True                        # only the columns the tuning reads (memory; S1, 2026-12-08)
+    # the options before the (long) loading; run() checks them again on the loaded channels
+    check_options(args.channels, args.regions, args.fix, args.no_prior, args.fakeD_tilt, args.fakeD_win, args.pv_up,
+                  args.dplus_up)
     model_table = bm.ModelTable()
     samples, opens, data, util = _driver_5b().load_all(args, model_table, with_data=True)
     priors = bio.read_continuum_priors(args.priors, util, args.channels, regions=args.regions,
@@ -844,7 +878,7 @@ def main(argv=None):
                           settings=os.path.relpath(bio.SETTINGS_JSON, bio.ROOT)),
         plots=not args.no_plots, free_pd_p0=args.free_pd_p0, pd_a_start=args.pd_a_start,
         pd_form=args.pd_form, estimator=args.estimator, v3=not args.no_v3, fakeD_tilt=args.fakeD_tilt,
-        fakeD_win=args.fakeD_win, pv_up=args.pv_up)
+        fakeD_win=args.fakeD_win, pv_up=args.pv_up, dplus_up=args.dplus_up)
 
 
 if __name__ == '__main__':

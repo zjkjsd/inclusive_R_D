@@ -96,7 +96,7 @@ def main(argv=None):
     tag = args.tag or tag_of(args.cc)
     print(f'V4 cross-predictions: fit model {ts["fit_model"]}, p*_D form {ts["pd_form"]}, channels {ts["channels"]}, '
           f'runs {ts["runs"]}, fake-D tilt {ts["fakeD_tilt"]}, fake-D window factor {ts["fakeD_win"]}, '
-          f'k_pv fitted {ts["pv_up"]}, estimator {ts["estimator"]}')
+          f'k_pv fitted {ts["pv_up"]}, k_dpup fitted {ts["dplus_up"]} (study), estimator {ts["estimator"]}')
     import utilities as util
     for doc in docs.values():
         bio.check_comb_cut(bio.tuning_settings(doc), util)

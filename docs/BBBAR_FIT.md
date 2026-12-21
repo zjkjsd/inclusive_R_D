@@ -1,6 +1,7 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
+Last updated: 2026-12-21 (study option `--dplus-up`, k_dpup, b6-dplus-diag: section 2 option, section 6.5, command
+table); 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
 command table); 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
 **How to read this file.** It says *how the BBbar model is fitted and how its uncertainty reaches the SR*: the
@@ -286,6 +287,13 @@ Which B decays the model weights per component: `BBBAR_MODEL.md`, section 1.3.
   at the start); `tuned_weights` applies the tuned k_pv (per-candidate label `upv`); 5b records it, and
   `pd_form_shift`, script 7 and V4 refuse to pair it with a tuning without it. `--no-prior k_pv` needs `--pv-up`;
   `--fix k_pv` with `--pv-up` is refused.
+- **Study option** `--dplus-up` (k_dpup, b6-dplus-diag, 2026-12-21; a one-off diagnostic, never nominal): fits a free
+  factor 1 + k_dpup (no prior, start 0, range −0.999 … 4) on every candidate whose D is a true upper-vertex D±
+  (`BBBAR_MODEL.md`, section 6.17). Allowed only with CC-comb among the regions (CC-only, joint); without the option
+  k_dpup is fixed at 0. The JSON records `config.dplus_up` and `dplus_up_form`; the tag ends in `_dpup` (after
+  `_kpv`). In V4 it is shared like a model parameter: CC → WC uses the CC-only value and its error, WC → CC uses 0,
+  so a `--dplus-up` CC-only tuning pairs with a plain WC-only one. 5b, the cut scan (9), the SR templates (7),
+  `pd_form_shift` and SR weights refuse such a tuning; `tuned_weights` in a control region applies it (script 14).
 - A Norm may carry a **shape term** δ: a relative per-bin variance (δ ν_group)² added to the bin variance (as in
   Part A's control regions); used for qq̄.
 - Replaced: the design-time contamination priors (5 % Dℓν/D\*ℓν, 15 % Dτν/D\*τν, 30 % D\*\*τν, 50 % D\*\*ℓν +
@@ -641,7 +649,10 @@ and the CR cut; fdwin tunings refused; the tilt-nominal V4 table for the gap).
   upper-vertex D⁺ against PDG (B⁺ → D⁺X) while N₂ moves D⁰ and D⁺ together; the first-order size is 1.5-2σ beyond
   the measurement, so only a refit with a new parameter can tell. Options with the user (`DECISIONS_LOG.md`,
   b6-pairs-run). The user chose a new parameter: k_pv (b6-dplus), coded behind `--pv-up` (b6-dplus-code); expected to
-  close about 18 % of the gap at first order (independent review); the rerun scope is with the user.
+  close about 18 % of the gap at first order (independent review). With it the user chose a one-off free
+  upper-vertex D⁺ factor, k_dpup behind `--dplus-up` (b6-dplus-diag, 2026-12-21): it says whether upper-vertex D⁺ can
+  close the gap at all (first order asked for −42 to −59 %; the measurements allow about −20 to −25 %). Next: the
+  analyst's rerun of both (command table).
 
 ## 7. Outputs and use of the result
 
@@ -1133,6 +1144,7 @@ The analyst runs these scripts (they read the ntuples); commit only the listed a
 | `python3 scripts/14_BBbkg_pair_truth.py` | b6-pairs (MC only), after the tilt-nominal joint and single-region tunings and their V4 | `bbbar_pairs_<tag>.csv`, `_fingerprints.csv`, `_verdict.csv`, `_shares.csv`, `.json`, the PDF |
 | the two single-region tunings and the joint one with `--fakeD-win` (tags `..._fdtilt_fdwin`), then script 13 on the two `_fdwin` JSONs | fdwin study (2026-12-20) | as above, tags ending in `_fdwin` |
 | the two single-region tunings with `--pv-up` (same commands, tags `..._fdtilt_kpv`), the joint one `python3 scripts/5_BBbkg_tuning.py --pd-form mx --pv-up`, then script 13 on the two `_kpv` JSONs | k_pv study (b6-dplus-code, 2026-12-21; the three tunings can run at the same time) | as above, tags ending in `_kpv` |
+| the CC-only tuning with `--dplus-up` (tag `..._CC_..._fdtilt_dpup`), the joint one `python3 scripts/5_BBbkg_tuning.py --pd-form mx --dplus-up`, then script 13 with `--cc` the `_dpup` CC-only JSON and `--wc` the plain WC-only one (`..._WC_run1+run2_nominal_fdtilt.json`, 2026-12-19) | k_dpup diagnostic (b6-dplus-diag, 2026-12-21; can run at the same time as the k_pv tunings) | as above, tags ending in `_dpup` |
 | `python3 scripts/tools/bbbar_toys.py` (no ntuples) | when the c or components change | `Samples/dec/c_common_sources.json`; prints source count and toy checks |
 
 - Options of the tuning: `--channels`, `--runs`, `--regions`, `--fit-model`, `--alpha`, `--separate-channels`,

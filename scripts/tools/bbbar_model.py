@@ -562,6 +562,10 @@ PARAMETERS = {
     # off: fixed at 0 (and its prior not counted, FIT_ONLY_PRIORS) unless the tuning runs with --pv-up, which starts
     # it at the prior centre PV_START
     'k_pv':      dict(start=0.0, prior=('gauss', -0.7, 0.3)),
+    # study factor, not a model parameter (b6-dplus-diag, user 2026-12-21): x (1 + k_dpup) on every candidate whose D
+    # is a true D+- from the upper vertex of its B (dplus_upper_mask); no prior, no rate conservation; start 0 = off:
+    # fixed at 0 unless the tuning runs with --dplus-up (only with CC-comb); never in a nominal tuning, 5b or templates
+    'k_dpup':    dict(start=0.0, prior=('free',)),
 }
 PD_POWER_PARAMS = ('pd_k', 'pd_lam')
 PD_MX_PARAMS = ('pd_kt', 'pd_beta')
@@ -578,6 +582,9 @@ PV_PARAM = 'k_pv'
 PV_START = PARAMETERS[PV_PARAM]['prior'][1]   # start of a --pv-up tuning: the prior centre
 # parameters whose start (off) is not their prior centre: their prior counts only when they are fitted
 FIT_ONLY_PRIORS = (PV_PARAM,)
+DPUP_PARAM = 'k_dpup'         # b6-dplus-diag: upper-vertex D+- factor (study only)
+DPUP_COLUMNS = ('D_mcPDG', 'D_b_flavor')   # besides the class and D1 columns, the columns its label reads
+DPUP_MIN, DPUP_MAX = -0.999, 4.0           # its fit range: 1 + k_dpup from 0.001 to 5
 
 # nodes whose measured remainder feeds the non-resonant nuisance: (|B|, charm type) -> PDG id
 NONRES_NODES = {(511, 'D'): 'S042.311', (511, 'Dst'): 'S042.312',
@@ -1085,7 +1092,8 @@ class ModelWeights:
     def event_weight(self, df, params, sides=('D', 'ell'), use_c=True, d1=True):
         """Event weight of candidates classified with `classify_side` / `classify_samples`: product of
         the side weights over `sides` (comb: both; hadB: ('D',)), times the D1 factor if the columns
-        D_genMotherPDG and D_genGMPDG are present and d1 is True. The gap-shape factor (M3) uses
+        D_genMotherPDG and D_genGMPDG are present and d1 is True, and with k_dpup != 0 (b6-dplus-diag, study only)
+        times 1 + k_dpup where the D is a true upper-vertex D+- (dplus_upper_mask). The gap-shape factor (M3) uses
         ell_CMS_p on the lepton side (primary leptons only: |ell_genMotherPDG| = 511 or 521) and D_CMS_p
         on the D side, when those columns are present."""
         return self.event_weight_prepared(self.prepare(df, sides, d1=d1), params, use_c=use_c)
@@ -1099,7 +1107,8 @@ class ModelWeights:
         return w
 
     def side_weights(self, df, params, sides=('D', 'ell'), use_c=True, d1=True):
-        """The factors of `event_weight`: ({side: weight of that side's B decay}, D1 factor). The event
+        """The factors of `event_weight`: ({side: weight of that side's B decay}, candidate factor = the D1 factor
+        times the k_dpup factor of b6-dplus-diag). The event
         weight is their product. With use_c False a side's weight is its weight per unit c (M5: the c
         derivative of an event is the other sides' weights times this side's weight per unit c)."""
         return self.side_weights_prepared(self.prepare(df, sides, d1=d1), params, use_c=use_c)
@@ -1125,7 +1134,8 @@ class ModelWeights:
         masks = None
         if d1 and 'D_genMotherPDG' in df and 'D_genGMPDG' in df:
             masks = d1_masks(df['D_genMotherPDG'], df['D_genGMPDG'])
-        return PreparedEvents(tuple(sides), sa, masks, len(df))
+        dpup = dplus_upper_mask(df) if 'D' in sides else None
+        return PreparedEvents(tuple(sides), sa, masks, len(df), dpup)
 
     def side_weights_prepared(self, prep, params, use_c=True):
         """`side_weights` on a PreparedEvents."""
@@ -1133,15 +1143,21 @@ class ModelWeights:
         d1w = np.ones(prep.n)
         if prep.d1 is not None:
             d1w = np.asarray(d1_factor(*prep.d1, params), dtype=float)
+        k = params.get(DPUP_PARAM, 0.0)
+        if k != 0.0 and 'D' in prep.sides and prep.n:          # b6-dplus-diag: a candidate factor like the D1 one
+            if prep.dpup is None:
+                raise ValueError(f'{DPUP_PARAM} = {k} needs the columns {list(DPUP_COLUMNS)}, D_genMotherPDG, '
+                                 'D_genGMPDG and the D side\'s classification (b6-dplus-diag)')
+            d1w = d1w * np.where(prep.dpup, 1.0 + k, 1.0)
         return out, d1w
 
 
-MODEL_TRUTH_COLUMNS = ('ell_CMS_p', 'ell_genMotherPDG', 'D_CMS_p', 'D_genMotherPDG', 'D_genGMPDG')
+MODEL_TRUTH_COLUMNS = ('ell_CMS_p', 'ell_genMotherPDG', 'D_CMS_p', 'D_genMotherPDG', 'D_genGMPDG') + DPUP_COLUMNS
 
 
 def model_columns(sides=('D', 'ell')):
     """The columns the model weights read (`ModelWeights.prepare`): the class columns of each side and the momenta
-    and truth of the shape and D1 factors."""
+    and truth of the shape and D1 factors (and of the k_dpup label, DPUP_COLUMNS)."""
     return [f'{s_}_{c}' for s_ in sides for c in ('m_class', 'm_row', 'm_c', 'n_body', 'b_abs', 'upv')] + \
         list(MODEL_TRUTH_COLUMNS)
 
@@ -1201,6 +1217,23 @@ class PreparedEvents:
     side: dict
     d1: tuple
     n: int
+    dpup: object = None      # bool mask of the candidates with a true upper-vertex D+- (b6-dplus-diag) or None
+
+
+def dplus_upper_mask(df):
+    """b6-dplus-diag (user 2026-12-21): True where the candidate's D is a true D+- from the upper vertex of its B,
+    with the vertex label of the pair truth (bbbar_pairs.pair_labels, b6-pairs): |D_mcPDG| = 411 and
+    sign(D_mcPDG) sign(flavour of the D's B) > 0, the flavour from bbbar_pairs.side_flavor (D_b_flavor, then the
+    generator mother / grandmother, then the n1 rule); an unknown flavour is not upper. None if a column of
+    DPUP_COLUMNS, the generator mother / grandmother (the only flavour of PYTHIA B0 decays, whose b_flavor is 0) or
+    the D side's classification is missing (review 2026-12-21)."""
+    if any(c not in df for c in DPUP_COLUMNS + ('D_genMotherPDG', 'D_genGMPDG', 'D_b_abs', 'D_m_class')):
+        return None
+    import bbbar_pairs as bp
+    d = np.nan_to_num(df['D_mcPDG'].to_numpy(dtype=float), nan=0.0).astype(np.int64)
+    f = bp.side_flavor(df, 'D')
+    return (np.abs(d) == 411) & (f != 0) & (np.sign(d) * np.sign(f) > 0)
+
 
 def _select_dm(t, dm_region):
     if dm_region is None or 'dm_region' not in t:
@@ -1445,6 +1478,9 @@ def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weigh
     if norms and cfg.get('fakeD_win') and region in (cfg.get('regions') or ()):   # fdwin: WC-tight, SR unaffected
         raise ValueError('tuned_weights: a fakeD_win tuning (fdwin study) scales the fake D of the D_M window only; '
                          'per-candidate control-region weights do not know the D_M interval: not supported')
+    if region == 'SR' and cfg.get('dplus_up'):         # b6-dplus-diag: a study factor, never in the SR (review)
+        raise ValueError(f'tuned_weights: the tuning fits the study factor {DPUP_PARAM} (--dplus-up, '
+                         'b6-dplus-diag): not for the SR')
     params = dict(start_params())
     params.update(tuning.get('parameters', tuning) if isinstance(tuning, dict) else {})
     params = {k: (v['value'] if isinstance(v, dict) else v) for k, v in params.items()}
@@ -1452,10 +1488,13 @@ def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weigh
     W = ModelWeights(model)
     norm_spec = tuning.get('norms', {}) if isinstance(tuning, dict) else {}
     pv_on = params.get(PV_PARAM, 0.0) != 0.0
+    dpup_on = params.get(DPUP_PARAM, 0.0) != 0.0     # b6-dplus-diag (study): its label needs D_b_flavor
 
     def unclassified(d, sides):
-        """A side without its class columns (or, with k_pv on, without the upper-vertex label of b6-dplus)."""
-        return any(f'{s}_m_class' not in d or (pv_on and f'{s}_upv' not in d) for s in sides)
+        """A side without its class columns (or, with k_pv on, without the upper-vertex label of b6-dplus; with
+        k_dpup on, the D side without its B flavour)."""
+        return any(f'{s}_m_class' not in d or (pv_on and f'{s}_upv' not in d) or
+                   (dpup_on and s == 'D' and 'D_b_flavor' not in d) for s in sides)
 
     for comp, df in samples.items():
         if df is None or not len(df):
@@ -1507,6 +1546,10 @@ def pd_form_shift(samples, nominal, alternative, region, channel, model=None, co
     for k in PD_FORM_SAME_CONFIG:
         if cn.get(k) != ca.get(k):
             raise ValueError(f'pd_form_shift: the two tunings differ in config.{k} ({cn.get(k)} vs {ca.get(k)})')
+    for k, c in (('nominal', cn), ('alternative', ca)):
+        if c.get('dplus_up'):
+            raise ValueError(f'pd_form_shift: the {k} tuning fits the study factor {DPUP_PARAM} (--dplus-up, '
+                             'b6-dplus-diag): not for the SR templates')
     for k in ('fakeD_tilt', 'fakeD_win', 'pv_up'):     # wcsb-tilt, fdwin, b6-dplus k_pv (absent = off)
         if bool(cn.get(k, False)) != bool(ca.get(k, False)):
             raise ValueError(f"pd_form_shift: the two tunings differ in config.{k} ({cn.get(k)} vs {ca.get(k)})")
