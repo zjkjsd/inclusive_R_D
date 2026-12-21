@@ -396,13 +396,24 @@ def build_cr_objective(samples, edges, priors, W, regions=CR_REGIONS, fit_model=
                         fitted=fitted, no_prior=no_prior, start_over=start_over)
 
 
+def start_overrides(pd_a_start=0.0, pv_up=False):
+    """The start values of a tuning that differ from bbbar_model.start_params: pd_A (config pd_a_start) and, in a
+    --pv-up tuning, k_pv at its prior centre bm.PV_START (b6-dplus, 2026-12-21). The objective's Barlow-Beeston-lite
+    MC variance is built at these values, so every rebuild of a tuning's objective uses them."""
+    out = {'pd_A': float(pd_a_start or 0.0)}
+    if pv_up:
+        out[bm.PV_PARAM] = bm.PV_START
+    return out
+
+
 def tuning_settings(tuning):
     """The settings of a tuning JSON of scripts/5_BBbkg_tuning.py (path or dict) that the M5 propagation
     (5b_BBbkg_c_propagation.py) must share with it (5b-align, user 2026-12-10): fit model, regions, channels, runs,
     joint channels, alpha, no_prior, the continuum priors {(region, channel): entry}, the control-region edges
     {channel: {(region, kind, suffix): edges}} from its binning, and the fitted parameters = its free parameters but
     nu_nonres (held at its boundary in M5, section 9.2), in the order of bbbar_model.PARAMETERS and then the Norms;
-    tuned: every parameter's fitted value (the linearization point of 5b-relin)."""
+    tuned: every parameter's fitted value (the linearization point of 5b-relin); pv_up: k_pv fitted (b6-dplus;
+    start_over then holds its start bm.PV_START)."""
     doc = json.load(open(tuning)) if isinstance(tuning, str) else tuning
     cfg, binning, par = doc['config'], doc['binning'], doc['parameters']
     fit_model, regions, channels = cfg['fit_model'], tuple(cfg['regions']), list(cfg['channels'])
@@ -432,10 +443,11 @@ def tuning_settings(tuning):
                 no_prior=tuple(cfg.get('no_prior') or ()), priors=priors, cr_edges=edges,
                 fitted=physics + norms, pd_form=cfg.get('pd_form'), fixed=list(cfg.get('fixed') or []),
                 comb_cut=cfg.get('comb_cut'), tuned={k: float(v['value']) for k, v in par.items()},
-                start_over={'pd_A': float(cfg.get('pd_a_start') or 0.0)},
+                start_over=start_overrides(cfg.get('pd_a_start'), bool(cfg.get('pv_up', False))),
                 estimator=cfg.get('estimator') or 'deviance',   # tunings before 2026-12-16: the deviance (bb-bias)
                 fakeD_tilt=bool(cfg.get('fakeD_tilt', False)),  # wcsb-tilt (2026-12-18); older tunings: none
-                fakeD_win=bool(cfg.get('fakeD_win', False)))    # fdwin study (2026-12-20); older tunings: none
+                fakeD_win=bool(cfg.get('fakeD_win', False)),    # fdwin study (2026-12-20); older tunings: none
+                pv_up=bool(cfg.get('pv_up', False)))            # b6-dplus k_pv (2026-12-21); older tunings: none
 
 
 def check_comb_cut(settings, util):

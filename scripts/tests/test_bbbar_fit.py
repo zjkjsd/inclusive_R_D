@@ -79,6 +79,10 @@ def _side(rng, t, pool, n, prefix):
         out[f'{prefix}_m_c'] = t['c'].to_numpy()[r]
         out[f'{prefix}_n_body'] = t['n_daughters'].to_numpy()[r]
         out[f'{prefix}_b_abs'] = np.abs(t['mother_pdg'].to_numpy()[r])
+    # upper-vertex P/V label of the cell n2_py (b6-dplus, 2026-12-21), from its own generator so that the samples
+    # stay those of before; roughly the generator shares P : V : undetermined = 0.46 : 0.33 : 0.21
+    out[f'{prefix}_upv'] = (np.array(['P', 'V', ''], dtype=object)[np.random.default_rng(1000 + n).choice(
+        3, n, p=[0.46, 0.33, 0.21])] if pool == bm.PV_CELL else np.full(n, '', dtype=object))
     return pd.DataFrame(out)
 
 

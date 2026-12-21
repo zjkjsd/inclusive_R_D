@@ -81,7 +81,7 @@ def main(argv=None):
         sigma = {'nu_nonres': args.nu_sigma}
     tag = args.tag or tag_of(args.tuning)
     print(f'tuning {args.tuning}: fit model {ts["fit_model"]}, p*_D form {ts["pd_form"]}, regions {ts["regions"]}, '
-          f'channels {ts["channels"]}, runs {ts["runs"]}; V3 monitor {list(bv3.V3_MODELS)}')
+          f'channels {ts["channels"]}, runs {ts["runs"]}, k_pv fitted {ts["pv_up"]}; V3 monitor {list(bv3.V3_MODELS)}')
     import utilities as util
     bio.check_comb_cut(ts, util)                    # the CRs are loaded at the current cut (b5-settings)
     args.channels, args.runs, args.regions = ts['channels'], ts['runs'], tuple(ts['regions'])

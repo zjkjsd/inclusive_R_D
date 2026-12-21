@@ -132,7 +132,7 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
     if ts is not None:
         tinfo = dict(tuning=tuning if isinstance(tuning, str) else '(dict)', fit_model=fit_model,
                      pd_form=ts['pd_form'], tuning_fixed=ts['fixed'], linearize_at=linearize_at,
-                     fakeD_tilt=bool(ts['fakeD_tilt']), fakeD_win=bool(ts['fakeD_win']))
+                     fakeD_tilt=bool(ts['fakeD_tilt']), fakeD_win=bool(ts['fakeD_win']), pv_up=bool(ts['pv_up']))
     config = dict(channels=list(samples), setups=[st['channel'] for st in setups],
                   joint_channels=not separate_channels, tuning_regions=list(regions),
                   variables=list(bio.VARIABLES), binning=binning,

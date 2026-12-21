@@ -97,7 +97,7 @@ def check_inputs(nominal, alternative, np_doc):
     if meta.get('fit_model') != cn.get('fit_model') or meta.get('pd_form') != cn.get('pd_form'):
         raise ValueError(f"the NP JSON was made with fit model {meta.get('fit_model')}, form {meta.get('pd_form')}; "
                          f"the nominal tuning has {cn.get('fit_model')}, {cn.get('pd_form')} (rerun 5b --tuning)")
-    for k in ('fakeD_tilt', 'fakeD_win'):                  # wcsb-tilt, fdwin (absent = off)
+    for k in ('fakeD_tilt', 'fakeD_win', 'pv_up'):         # wcsb-tilt, fdwin, b6-dplus k_pv (absent = off)
         if bool(meta.get(k, False)) != bool(cn.get(k, False)):
             raise ValueError(f"the NP JSON was made with {k} {bool(meta.get(k, False))}, the nominal "
                              f"tuning has {bool(cn.get(k, False))} (rerun 5b --tuning)")

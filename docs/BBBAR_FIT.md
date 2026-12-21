@@ -1,6 +1,7 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
+Last updated: 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
+command table); 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
 **How to read this file.** It says *how the BBbar model is fitted and how its uncertainty reaches the SR*: the
 tuning fit (regions, terms, components, likelihood, minimizer, checks, outputs), the uncertainty of the per-line
@@ -277,6 +278,14 @@ Which B decays the model weights per component: `BBBAR_MODEL.md`, section 1.3.
   the SR is not affected); 5b records it in its NP JSON, and `pd_form_shift`, script 7 and V4 refuse to pair it with a
   tuning without it. Purpose:
   test whether the V4 failure (v4-split-run) comes from the fake-D window / sideband extrapolation.
+- **Study option** `--pv-up` (k_pv, b6-dplus-code, 2026-12-21; not nominal): fits the model parameter k_pv, the P/V
+  share of PYTHIA upper-vertex charm (`BBBAR_MODEL.md`, section 6.16), from its prior centre −0.7 (prior −0.7 ± 0.3,
+  range −0.999 … 0.711). Without it k_pv is fixed at 0 (in the config's fixed list) and its prior is not counted.
+  The JSON records `config.pv_up` and `pv_form`; the tag ends in `_kpv`. Every rebuild of the tuning's objective
+  (5b, V3, V4, toys, scans, cut scan) starts k_pv at −0.7 (`bbbar_io.tuning_settings`, the BB-lite variance is built
+  at the start); `tuned_weights` applies the tuned k_pv (per-candidate label `upv`); 5b records it, and
+  `pd_form_shift`, script 7 and V4 refuse to pair it with a tuning without it. `--no-prior k_pv` needs `--pv-up`;
+  `--fix k_pv` with `--pv-up` is refused.
 - A Norm may carry a **shape term** δ: a relative per-bin variance (δ ν_group)² added to the bin variance (as in
   Part A's control regions); used for qq̄.
 - Replaced: the design-time contamination priors (5 % Dℓν/D\*ℓν, 15 % Dτν/D\*τν, 30 % D\*\*τν, 50 % D\*\*ℓν +
@@ -631,7 +640,8 @@ and the CR cut; fdwin tunings refused; the tilt-nominal V4 table for the gap).
   −0.42 to −0.51 with a low-p\*_ℓ cascade-like term), mixing worse and excluded by χ_d. The MC has too much
   upper-vertex D⁺ against PDG (B⁺ → D⁺X) while N₂ moves D⁰ and D⁺ together; the first-order size is 1.5-2σ beyond
   the measurement, so only a refit with a new parameter can tell. Options with the user (`DECISIONS_LOG.md`,
-  b6-pairs-run).
+  b6-pairs-run). The user chose a new parameter: k_pv (b6-dplus), coded behind `--pv-up` (b6-dplus-code); expected to
+  close about 18 % of the gap at first order (independent review); the rerun scope is with the user.
 
 ## 7. Outputs and use of the result
 
@@ -1122,6 +1132,7 @@ The analyst runs these scripts (they read the ntuples); commit only the listed a
 | `python3 scripts/13_BBbkg_cross_prediction.py --cc <CC-only JSON> --wc <WC-only JSON>` | V4, after the two single-region tunings | `bbbar_v4_<tag>.csv`, `_terms.csv`, `_split.csv`, `_bins.csv`, `.json`, the PDF |
 | `python3 scripts/14_BBbkg_pair_truth.py` | b6-pairs (MC only), after the tilt-nominal joint and single-region tunings and their V4 | `bbbar_pairs_<tag>.csv`, `_fingerprints.csv`, `_verdict.csv`, `_shares.csv`, `.json`, the PDF |
 | the two single-region tunings and the joint one with `--fakeD-win` (tags `..._fdtilt_fdwin`), then script 13 on the two `_fdwin` JSONs | fdwin study (2026-12-20) | as above, tags ending in `_fdwin` |
+| the two single-region tunings with `--pv-up` (same commands, tags `..._fdtilt_kpv`), the joint one `python3 scripts/5_BBbkg_tuning.py --pd-form mx --pv-up`, then script 13 on the two `_kpv` JSONs | k_pv study (b6-dplus-code, 2026-12-21; the three tunings can run at the same time) | as above, tags ending in `_kpv` |
 | `python3 scripts/tools/bbbar_toys.py` (no ntuples) | when the c or components change | `Samples/dec/c_common_sources.json`; prints source count and toy checks |
 
 - Options of the tuning: `--channels`, `--runs`, `--regions`, `--fit-model`, `--alpha`, `--separate-channels`,

@@ -327,7 +327,7 @@ def test_tuning_dry_run():
     # the default p*_D form is mx (B4-mx-nominal): the other p*_D forms' parameters are fixed
     assert doc['config']['pd_form'] == 'mx'
     assert set(doc['parameters']) == (set(bm.PARAMETERS) - {'pd_A', 'pd_p0'} - set(bm.PD_BIN_PARAMS)
-                                      - set(bm.PD_POWER_PARAMS) | set(doc['norms']))
+                                      - set(bm.PD_POWER_PARAMS) - {'k_pv'} | set(doc['norms']))   # k_pv: --pv-up only
     assert doc['config']['joint_channels'] and doc['config']['channels'] == ['e', 'mu']
     for n in ('r_SL', 'theta_qq_CC-comb_e', 'theta_fakeTracks_mu'):
         v = doc['parameters'][n]
@@ -2040,4 +2040,113 @@ def test_fakeD_win():
     npd = dict(meta=dict(config=dict(fit_model=doc['config']['fit_model'], pd_form='mx', fakeD_tilt=True)),
                setups=['e+mu'])
     with pytest.raises(ValueError, match='fakeD_win'):
+        btp.check_inputs(nomx, alt, npd)
+
+
+def test_pv_up():
+    """b6-dplus (user 2026-12-21): k_pv, the upper-vertex P/V share of PYTHIA b -> c cbar s(d), behind --pv-up. Off by
+    default: fixed at 0, its prior not counted, the objective as before. With pv_up it is fitted from its prior
+    centre -0.7 (the Barlow-Beeston-lite variance built there), within its physical range; Asimov data with another
+    k_pv give it back; the tuning script writes it (config, parameters, closure, tag _kpv) and the tuning's objective,
+    5b, V4 and the pairing checks follow it."""
+    import pytest
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    for by_r in s.values():                         # synthetic labels with kinematics, so that k_pv is identifiable
+        for comps in by_r.values():                 # here: P = the faster half of the n2_py D, V = the slower one
+            for df in comps.values():
+                if 'D_upv' in df:
+                    cell = df['D_m_class'].to_numpy() == bm.PV_CELL
+                    df['D_upv'] = np.where(cell, np.where(df[bio.PD3].to_numpy() > 0.45, 'P', 'V'), '').astype(object)
+    W = tf.ctx()['W']
+    e = bio.all_edges(s, regions=bio.CR_REGIONS)
+    args = (s, e, PRIORS, W, bio.CR_REGIONS, 'kinematic-2d', 1.0, (), ())
+    o_off = tun.build(*args, fakeD_tilt=True)
+    o_on = tun.build(*args, fakeD_tilt=True, pv_up=True)
+    assert 'k_pv' not in o_off.fitted and o_off.theta0['k_pv'] == 0.0 and 'k_pv' not in bio.build_cr_objective(
+        s, e, PRIORS, W).fitted
+    assert 'k_pv' in o_on.fitted and o_on.theta0['k_pv'] == bm.PV_START == -0.7
+    assert o_off.prior(o_off.theta0) == o_on.prior(o_on.theta0)          # off: no prior; on at its centre: 0
+    assert abs(o_on.prior(dict(o_on.theta0, k_pv=-0.4)) - o_on.prior(o_on.theta0) - 1) < 1e-9
+    lim = bf.default_limits(o_on)['k_pv']
+    assert lim[0] == -1 + bf.LIMIT_MARGIN and abs(lim[1] - 1 / max(W.pv_R.values()) + bf.LIMIT_MARGIN) < 1e-12
+    n_off, n_on0 = o_off.nu(), o_on.nu(dict(o_on.theta0, k_pv=0.0))
+    for t in o_off.terms:                            # k_pv = 0: the predictions of before
+        assert np.allclose(n_off[t.name], n_on0[t.name], rtol=1e-12, atol=1e-12), t.name
+    n_on = o_on.nu()
+    assert any(not np.allclose(n_off[t.name], n_on[t.name]) for t in o_off.terms)
+    # Asimov data with another k_pv give it back (prior dropped, so the fit sees the data only)
+    o = tun.build(*args[:-1], ('k_pv',), fakeD_tilt=True, pv_up=True)
+    o.fitted = ['k_pv', 'N1', 'N2']
+    truth = dict(o.theta0, k_pv=-0.35)
+    r = bf.minuit_fit(o, o.nu(truth))
+    assert r['valid'] and abs(r['values']['k_pv'] + 0.35) < 0.05 * r['errors']['k_pv'], (r['values'], r['errors'])
+    # options and tag
+    assert tun.fake_d_tag('a', True, False, True) == 'a_fdtilt_kpv'
+    assert tun.fake_d_tag('a_fdtilt_kpv', True, False, True) == 'a_fdtilt_kpv'
+    assert tun.fake_d_tag('a_fdtilt_kpv', True, False) == 'a_fdtilt'
+    assert tun.fake_d_tag('a_kpv', True, True, True) == 'a_fdtilt_fdwin_kpv'
+    assert tun.fake_d_tag('a_fdtilt_fdwin_kpv', False, False) == 'a'
+    assert tun.pv_fixed((), False) == ('k_pv',) and tun.pv_fixed(('N1',), True) == ('N1',)
+    with pytest.raises(SystemExit):
+        tun.check_options(['e'], bio.CR_REGIONS, (), ['k_pv'])
+    tun.check_options(['e'], bio.CR_REGIONS, (), ['k_pv'], pv_up=True)
+    tun.check_options(['e'], bio.CR_REGIONS, ['k_pv'], ())             # redundant without --pv-up: allowed
+    with pytest.raises(SystemExit):                                      # held at -0.7, not recorded: refused
+        tun.check_options(['e'], bio.CR_REGIONS, ['k_pv'], (), pv_up=True)
+    # the tuning script
+    data = _data(s)
+    with tempfile.TemporaryDirectory() as d:
+        tun.run(s, data, PRIORS, 'kpv', out_dir=d, plot_dir=d, model_table=tf.ctx()['mt'], plots=False, v3=False,
+                fakeD_tilt=True, pv_up=True)
+        doc = json.load(open(os.path.join(d, 'bbbar_tuning_kpv.json')))
+    cfg = doc['config']
+    assert cfg['pv_up'] is True and 'R_pv' in cfg['pv_form'] and 'k_pv' not in cfg['fixed']
+    v = doc['parameters']['k_pv']
+    assert v['start'] == -0.7 and v['prior_centre'] == -0.7 and v['prior_sigma'] == 0.3 and v['error'] > 0
+    assert lim[0] <= v['value'] <= lim[1]
+    cl = doc['closure']['parameters']['k_pv']
+    assert cl['start'] == -0.7 and abs(cl['shift_over_error']) < 0.1, cl
+    ts = bio.tuning_settings(doc)
+    assert ts['pv_up'] is True and ts['start_over'] == {'pd_A': 0.0, 'k_pv': -0.7} and 'k_pv' in ts['fitted']
+    old = dict(doc, config={k: x for k, x in cfg.items() if k != 'pv_up'})
+    assert bio.tuning_settings(old)['pv_up'] is False and 'k_pv' not in bio.tuning_settings(old)['start_over']
+    ot = bio.tuning_objective(s, doc, W)
+    assert 'k_pv' in ot.fitted and ot.theta0['k_pv'] == v['value']
+    dev = ot.deviance_terms(ot.theta0, bio.data_histograms(ot, data))
+    for tn, x in dev.items():                        # rebuilt at the start values: the tuning's deviance
+        assert abs(x - doc['terms'][tn]['deviance_after']) < 1e-6 * max(1.0, x), (tn, x, doc['terms'][tn])
+    # per-candidate weights follow the tuned k_pv; without labels they classify again (here: no daughter lists)
+    w = bm.tuned_weights({k: x.copy() for k, x in s['e']['CC-comb'].items()}, doc, 'CC-comb', 'e',
+                         model=tf.ctx()['mt'])
+    assert all('BB_weight' in x for x in w.values())
+    nolab = {k: x.drop(columns=[c for c in x if c.endswith('_upv')]) for k, x in s['e']['CC-comb'].items()}
+    with pytest.raises(KeyError):
+        bm.tuned_weights(nolab, doc, 'CC-comb', 'e', model=tf.ctx()['mt'])
+    # 5b records it; V4 needs it equal in both tunings (k_pv in the fixed list alone is no difference)
+    src5b = open(os.path.join(ROOT, 'scripts', '5b_BBbkg_c_propagation.py')).read()
+    assert "pv_up=bool(ts['pv_up'])" in src5b
+    import bbbar_v4 as bv4
+    assert 'pv_up' in bv4.SAME_SETTINGS
+    cc_bins = {k: b for k, b in doc['binning'].items() if 'CC-comb' in k}
+    cc = dict(doc, config=dict(cfg, regions=['CC-comb']), binning=cc_bins)
+    wc = dict(doc, config=dict(cfg, regions=['WC-comb']),
+              binning={k.replace('CC-comb', 'WC-comb'): b for k, b in cc_bins.items()})
+    assert bv4.check_pair(cc, wc) == ('CC-comb', 'WC-comb')
+    wc_off = dict(wc, config=dict(wc['config'], pv_up=False, fixed=wc['config']['fixed'] + ['k_pv']))
+    with pytest.raises(ValueError, match='pv_up'):
+        bv4.check_pair(cc, wc_off)
+    cc_off = dict(cc, config=dict(cc['config'], pv_up=False))      # an older plain tuning: k_pv not in its fixed list
+    bv4.check_pair(cc_off, wc_off)
+    wc_fix = dict(wc, config=dict(wc['config'], fixed=wc['config']['fixed'] + ['k_pv']))   # both pv_up: k_pv counts
+    with pytest.raises(ValueError, match='fixed'):
+        bv4.check_pair(cc, wc_fix)
+    # pairing checks of the SR templates
+    import bbbar_templates as btp
+    alt = dict(doc, config=dict(cfg, pd_form='bins', pv_up=False))
+    with pytest.raises(ValueError, match='pv_up'):
+        bm.pd_form_shift({}, doc, alt, 'CC-comb', 'e')
+    nomx = dict(doc, config=dict(cfg, pd_form='mx'))
+    npd = dict(meta=dict(config=dict(fit_model=cfg['fit_model'], pd_form='mx', fakeD_tilt=True)), setups=['e+mu'])
+    with pytest.raises(ValueError, match='pv_up'):
         btp.check_inputs(nomx, alt, npd)

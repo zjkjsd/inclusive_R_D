@@ -34,9 +34,10 @@ COMPONENT_SIDES = {'bkg_combinatorial': ('D', 'ell'), 'bkg_hadronicB_secondaryL'
 # nu_nonres and pd_p0 fixed by default (pd_p0 is not identifiable at pd_A = 0; B4-pD-form, 2026-12-08); the free
 # p*_D bins only with the tuning's --pd-form bins (B4-pD-bins, 2026-12-09)
 # and the power form only with --pd-form power (B4-pD-power, 2026-12-09), the physics form only with --pd-form mx
-# (B4-pD-mx, 2026-12-09)
+# (B4-pD-mx, 2026-12-09); k_pv only with the tuning's --pv-up (b6-dplus, 2026-12-21)
 DEFAULT_FITTED = tuple(n for n in bm.PARAMETERS
-                       if n not in ('nu_nonres', 'pd_p0') + bm.PD_BIN_PARAMS + bm.PD_POWER_PARAMS + bm.PD_MX_PARAMS)
+                       if n not in ('nu_nonres', 'pd_p0') + bm.PD_BIN_PARAMS + bm.PD_POWER_PARAMS + bm.PD_MX_PARAMS +
+                       (bm.PV_PARAM,))
 MODEL_CACHE = 4                    # model-parameter points whose Part histograms are kept (Objective.part_hists)
 FD_STEP = 1e-3                     # finite-difference step of the parameter derivatives (absolute)
 # fake-D p*_D tilt (wcsb-tilt, user 2026-12-18): an optional linear p*_D factor 1 + t (x - TILT_P0) on the BB fake D
@@ -509,8 +510,8 @@ class Objective:
             p = dict(p)
             for n in self.no_prior:
                 if n in bm.PARAMETERS:
-                    p[n] = bm.PARAMETERS[n]['start']                 # the prior centre: no penalty
-        pen = bm.prior_penalty(p)
+                    p[n] = bm.prior_centre(n)                        # the prior centre: no penalty
+        pen = bm.prior_penalty(p, free=self.fitted)      # k_pv held off (at 0) adds no prior (FIT_ONLY_PRIORS)
         for nm in self.norms:
             if nm.kind == 'normsys':
                 pen += p.get(nm.name, 0.0) ** 2
@@ -776,7 +777,8 @@ def physical_limits(W, margin=LIMIT_MARGIN):
     x (1 + 0.5 k), D* lines x (1 - k S_D/(2 S_D*)); s_gap: 1 + s (w - 1) over the gap-shape maps; k_d1: w2 >= 0 and
     w3 >= 0; k_etapipi: [0, 1.6), the c = 0 B+ pi pi gap rows go negative for any k < 0 and the eta rows for
     k > 2 (1 - 0.200 nu_nonres), so 1.6 keeps them >= 0 for every nu_nonres (decided 2026-12-05); a: no bound (weights stay
-    positive); N1, N2, r_s, r_SL, r_bg > 0; nu_nonres [0, 1] (its prior's support); pd_A < 1, pd_p0 > 0, pd_f_i > 0."""
+    positive); N1, N2, r_s, r_SL, r_bg > 0; nu_nonres [0, 1] (its prior's support); pd_A < 1, pd_p0 > 0, pd_f_i > 0;
+    k_pv (-1, 1/max R_pv) (b6-dplus)."""
     lim = {n: (margin, None) for n in POSITIVE}
     tr = np.asarray(W.theta_ratio, dtype=float)
     lim['theta'] = (-1.0 + margin, (1.0 / tr.max() - margin) if (tr > 0).any() else None)
@@ -806,6 +808,9 @@ def physical_limits(W, margin=LIMIT_MARGIN):
     lim['pd_p0'] = (margin, None)
     for n in bm.PD_BIN_PARAMS:                                   # free p*_D bins: f_i > 0
         lim[n] = (margin, None)
+    # k_pv (b6-dplus, 2026-12-21): P decays x (1 + k) > 0, V decays x (1 - k R_pv) > 0 for both |B|
+    if getattr(W, 'pv_R', None):
+        lim[bm.PV_PARAM] = (-1.0 + margin, 1.0 / max(W.pv_R.values()) - margin)
     return lim
 
 

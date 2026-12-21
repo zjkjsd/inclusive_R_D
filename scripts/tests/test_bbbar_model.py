@@ -562,3 +562,156 @@ def test_pd_mx_factor():
     assert w1[2] == w0[2] and w1[3] == w0[3]
     import bbbar_fit as bf
     assert not set(bm.PD_MX_PARAMS) & set(bf.DEFAULT_FITTED)
+
+
+def test_pv_labels():
+    """b6-dplus (user 2026-12-21): the upper-vertex P/V label of PYTHIA b -> c cbar s(d) decays (cell n2_py) from
+    the 7 stored daughters: B+- by the daughter charge, B0 by the sign of the net strangeness, else the common type of
+    the two charm mesons; '' outside the cell and where undetermined."""
+    for code, s in ((321, 1), (-321, -1), (311, 1), (310, 0), (130, 0), (431, 1), (-431, -1), (10431, 1), (333, 0),
+                    (221, 0), (3122, -1), (-3122, 1), (4232, -1), (4332, -2), (531, -1), (211, 0), (22, 0), (11, 0)):
+        assert bm.strangeness(code) == s, code
+    cases = [(521, (411, -423, 311, 211, -211), 'P'),           # B+: upper = the positive charm
+             (521, (-413, 421, -311, 111, 111), 'V'),           # B-: the negative one
+             (521, (-421, 421, 211, 111), 'P'),
+             (521, (411, -423, 111), 'P'),                      # B+ by the charge, S = 0 and mixed types
+             (521, (411, -423, -321, 211, 111), 'P'),           # the charge wins over the strangeness (S < 0)
+             (511, (413, -411, -321, 211, 111), 'P'),           # S < 0: anti-B0, upper = D-
+             (511, (413, -411, 321, -211, 111), 'V'),           # S > 0: B0, upper = D*+
+             (511, (421, -423, 211, -211, 111), ''),            # S = 0, types differ: undetermined
+             (511, (421, -421, 211, -211, 111, 111), 'P'),      # S = 0, both D: P either way
+             (511, (413, -411, 310, 111, 211, -211), '')]       # K0S carries no strangeness
+    for b, codes, lab in cases:
+        r = bm.classify_lists(lst(*codes), b, model())
+        assert r['m_class'].iat[0] == bm.PV_CELL and r['upv'].iat[0] == lab, (b, codes, r[['m_class', 'upv']])
+    r = bm.classify_lists(np.vstack([lst(-411, 411), lst(431, -411, 211, 111), lst(411, 211, -211, 111)]), 511,
+                          model())                     # exclusive D+ D-, PYTHIA with a D_s, PYTHIA single charm
+    assert r['m_row'].iat[0] >= 0 and r['m_class'].tolist()[1:] == ['n2_ds_py', 'n1_py_same']
+    assert (r['upv'] == '').all()
+    out = bm.classify_side(pd.DataFrame({f'D_{b}_{i}_daughterPDG': -1 for b in (511, 521) for i in range(7)},
+                                        index=[0]), 'D', model())
+    assert out['D_upv'].iat[0] == '' and 'D_upv' in bm.model_columns()
+
+
+def test_pv_weights():
+    """b6-dplus: k_pv weights the cell n2_py by 1 + k (P), 1 - k R_pv (V), 1 (''), R_pv = N_P / N_V of the generator
+    labels; the cell's generator-level rate stays exact for any k_pv and slope a (slope and p*_D forms normalized over
+    the k_pv-weighted cell); k_pv = 0 is today's weight; its prior counts only when it is fitted or held away from 0;
+    its range keeps every weight positive; without labels or norms a non-zero k_pv stops."""
+    import json
+    import tempfile
+    import bbbar_fit as bf
+    W = weights()
+    for b in (511, 521):
+        pv = W.norms['per_b'][str(b)]['pv']
+        n = pv['n_decays']
+        assert abs(W.pv_R[b] - n['P'] / n['V']) < 1e-12
+        cell = np.asarray(W.norms['per_b'][str(b)]['n_body_counts'][bm.PV_CELL], float)
+        assert np.array_equal(sum(W.pv_n_counts[(b, t)] for t in bm.PV_TYPES), cell)
+        assert sum(n.values()) == cell.sum()
+        pdc = np.asarray(W.norms['per_b'][str(b)]['pd_counts'][bm.PV_CELL], float)
+        assert np.array_equal(sum(W.pv_pd_counts[(b, t)] for t in bm.PV_TYPES), pdc)
+        x, _ = W.pd_spectra[(b, bm.PV_CELL)]
+        for k in (-0.999, -0.7, 0.3):
+            g = W.pv_factors(b, k)
+            assert abs(sum(g[t] * n[t] for t in bm.PV_TYPES) - cell.sum()) < 1e-9 * cell.sum()
+            nn = np.arange(len(cell))
+            for a in (-0.3, 0.0, 0.4):            # sum over decays of g exp(a n) / <g exp(a n)> = N
+                tot = sum(g[t] * (W.pv_n_counts[(b, t)] * np.exp(a * nn)).sum() for t in bm.PV_TYPES)
+                assert abs(tot / W.slope_norm(b, bm.PV_CELL, a, k) - cell.sum()) < 1e-9 * cell.sum()
+            cw = W.pv_counts(W.pv_pd_counts, b, k)  # the D+- yield of the cell after k_pv, kept by every p*_D form
+            hand = sum({'P': 1 + k, 'V': 1 - k * n['P'] / n['V'], '': 1.0}[t] * np.asarray(pv['pd_counts'][t], float)
+                       for t in bm.PV_TYPES)        # the same from the norms file by hand
+            assert np.allclose(cw, hand, rtol=1e-12)
+            for f in (W.pd_shape(x, 0.6, 0.4) / W.pd_norm(b, bm.PV_CELL, 0.6, 0.4, k),
+                      W.pd_mx_factor(x, b, bm.PV_CELL, 0.9, 0.075, k),
+                      W.pd_power_factor(x, b, bm.PV_CELL, 0.5, 0.3, k)):
+                assert abs((cw * f).sum() - cw.sum()) < 1e-9 * cw.sum()
+            fb = np.array([0.8, 1.1, 1.0, 0.9, 1.0, 1.2, 1.0, 0.7])
+            assert abs(W.pd_bin_fractions(b, bm.PV_CELL, k).sum() - 1) < 1e-12
+            assert W.pd_bin_fractions(b, bm.PV_CELL, k) @ fb != W.pd_bin_fractions(b, bm.PV_CELL) @ fb
+    # per row
+    cl = pd.DataFrame(dict(m_class=['n2_py', 'n2_py', 'n2_py', 'n2_ds_py', 'n2_excl', 'n1_py_same'], m_row=[-1] * 4 + [0, -1],
+                           m_c=1.0, n_body=[4, 5, 3, 4, 3, 4], upv=['P', 'V', '', '', '', '']))
+    b = np.array([511, 521, 511, 511, 511, 521])
+    w0 = W.side_weight(cl, b, bm.start_params())
+    assert np.array_equal(w0, W.side_weight(cl.drop(columns='upv'), b, bm.start_params()))
+    w1 = W.side_weight(cl, b, bm.start_params(k_pv=-0.7))
+    assert np.allclose(w1 / w0, [0.3, 1 + 0.7 * W.pv_R[521], 1, 1, 1, 1], rtol=1e-12)
+    p = bm.start_params(k_pv=-0.7, a=0.3)
+    w2 = W.side_weight(cl, b, p)
+    w2a = W.side_weight(cl, b, bm.start_params(a=0.3))
+    for i in (0, 1, 2):                          # the slope norm of the cell changes with k_pv, the class factor not
+        bb, lab = int(b[i]), cl['upv'].iat[i]
+        exp = W.pv_factors(bb, -0.7)[lab] * np.exp(0.3 * cl['n_body'].iat[i] - W.slope_log_norm(bb, 'n2_py', 0.3, -0.7))
+        assert abs(w2[i] / p['N2'] - exp) < 1e-12
+    assert np.array_equal(w2[3:], w2a[3:])
+    ps = np.array([0.3, 1.1, 0.7, 0.5, 0.4, 0.9])      # k_pv = 0 with a p*_D form on: the weights of before
+    for over in (dict(pd_kt=0.9, pd_beta=0.075), dict(pd_A=0.5), dict(pd_f2=1.3, pd_f6=0.8)):
+        assert np.array_equal(W.side_weight(cl, b, bm.start_params(**over), pstar=ps, var='pD'),
+                              W.side_weight(cl.drop(columns='upv'), b, bm.start_params(**over), pstar=ps, var='pD'))
+    try:                                         # labels missing: stop
+        W.side_weight(cl.drop(columns='upv'), b, bm.start_params(k_pv=-0.7))
+    except ValueError as err:
+        assert 'upv' in str(err)
+    else:
+        raise AssertionError('k_pv without labels did not stop')
+    W.side_weight(cl.drop(columns='upv').iloc[3:], b[3:], bm.start_params(k_pv=-0.7))   # no n2_py: fine
+    # prior and range
+    assert bm.prior_centre('k_pv') == bm.PV_START == -0.7 and bm.PARAMETERS['k_pv']['start'] == 0.0
+    assert all(bm.prior_centre(n) == v['start'] for n, v in bm.PARAMETERS.items() if n != 'k_pv')
+    assert bm.prior_penalty(bm.start_params()) == 0.0                          # off: no prior
+    assert abs(bm.prior_penalty(bm.start_params(), free=['k_pv']) - (0.7 / 0.3) ** 2) < 1e-12
+    assert abs(bm.prior_penalty(bm.start_params(k_pv=-0.4)) - 1) < 1e-12        # held at a tuned value: counts
+    assert 'k_pv' not in bf.DEFAULT_FITTED
+    lo, hi = bf.physical_limits(W)['k_pv']
+    assert abs(lo + 1 - bf.LIMIT_MARGIN) < 1e-12 and abs(hi - 1 / max(W.pv_R.values()) + bf.LIMIT_MARGIN) < 1e-12
+    for k in (lo, hi):
+        assert (W.side_weight(cl, b, bm.start_params(k_pv=k)) > 0).all()
+    # a norms file without the pv entries (before 2026-12-21): k_pv = 0 works, k_pv != 0 stops
+    with tempfile.TemporaryDirectory() as d:
+        old = dict(W.norms, per_b={bb: {k: v for k, v in pb.items() if k != 'pv'} for bb, pb in W.norms['per_b'].items()})
+        path = os.path.join(d, 'norms.json')
+        json.dump(old, open(path, 'w'))
+        W2 = bm.ModelWeights(model(), norms_json=path)
+        assert np.array_equal(W2.side_weight(cl, b, bm.start_params()), w0) and not W2.pv_R
+        assert 'k_pv' not in bf.physical_limits(W2)
+        try:
+            W2.side_weight(cl, b, bm.start_params(k_pv=-0.7))
+        except LookupError as err:
+            assert 'pv' in str(err)
+        else:
+            raise AssertionError('k_pv without pv norms did not stop')
+
+
+def test_pv_truth():
+    """b6-dplus on the generator truth (Samples/mc_truth, 7 stored slots as in the ntuples): the labels give the
+    counts of the norms file, are right wherever determined (true upper vertex from the signed B code), and the
+    k_pv weights keep the cell's rate exactly. Needs uproot (skipped without it)."""
+    import pytest
+    uproot = pytest.importorskip('uproot')
+    W = weights()
+    for b_abs, (fname, tree) in {511: ('truth_mixed.root', 'B0'), 521: ('truth_charged.root', 'Bplus')}.items():
+        a = uproot.open(os.path.join(ROOT, 'Samples', 'mc_truth', fname))[tree].arrays(
+            ['PDG'] + [f'd{i}_PDG' for i in range(dt.N_SLOTS)], library='np')
+        d7 = np.stack([a[f'd{i}_PDG'] for i in range(dt.N_SLOTS)], axis=1).astype(np.int64)
+        res = bm.classify_lists(d7, b_abs, model())
+        cell = (res['m_class'] == bm.PV_CELL).to_numpy()
+        lab = res['upv'].to_numpy()
+        assert (lab[~cell] == '').all()
+        n = W.norms['per_b'][str(b_abs)]['pv']['n_decays']
+        assert {t: int((lab[cell] == t).sum()) for t in bm.PV_TYPES} == n
+        # truth: the upper-vertex charm has the sign of the B code
+        sgn = np.sign(a['PDG'][cell]).astype(int)[:, None]
+        dd = d7[cell]
+        up = (np.sign(dd) == sgn) & np.isin(np.abs(dd), list(bm.PV_P | bm.PV_V))
+        has_p = (up & np.isin(np.abs(dd), list(bm.PV_P))).any(axis=1)
+        has_v = (up & np.isin(np.abs(dd), list(bm.PV_V))).any(axis=1)
+        true = np.where(has_p & ~has_v, 'P', np.where(has_v & ~has_p, 'V', ''))
+        det = lab[cell] != ''
+        assert (lab[cell][det] == true[det]).mean() > 0.999
+        assert ((true != '') & det).sum() > 0.9 * (true != '').sum()
+        sub = res[cell].reset_index(drop=True)
+        for k, aa in ((-0.7, 0.0), (-0.999, 0.25), (0.5, -0.3)):
+            w = W.side_weight(sub, b_abs, bm.start_params(k_pv=k, a=aa, N2=1.0), use_c=False)
+            assert abs(w.sum() - len(sub)) < 1e-9 * len(sub), (b_abs, k, aa, w.sum(), len(sub))

@@ -390,6 +390,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | nu-bound | V1 toys: a prior with a hard bound at the generating point (nu_nonres at 1) gets its tilt and draw from the inside of the bound, like the other priors; before, its half-Gaussian centred at 0 pulled every toy down (and r_bg, r_SL, norm_fakeD μ with it) | IMPLEMENTED 2026-12-16 (analyst reruns the toys) | user 2026-12-16 | 8 Tuning fit |
 | lognormal-tilt | the toys tilt and draw a log-normal prior (r_bg) in ln x, not linearly in x: the linear tilt was unbounded as r_bg → ∞ in ~17 % of the real toys (runaway fits on the synthetic sample); toy rows record `log_priors`, 10's merge refuses older files | IMPLEMENTED 2026-12-16 | user 2026-12-16 | 8 Tuning fit |
 | work-parallel | working rule: long jobs as tracked background tasks (no sleep-and-poll); big tasks split into small independent pieces run at the same time, with agents where possible; in order only what depends on an earlier result | AGREED 2026-12-16 | user 2026-12-16 | 9 Docs/layout |
+| model-size | working rule: keep the BBbar model's parameters few, each with a good physics reason; add or tune parameters until the model works in both regions and most tests, then trim the unnecessary ones | AGREED 2026-12-21 | user 2026-12-21 | 9 Docs/layout |
 | toys-1217 | checked the V1 toys after nu-bound and lognormal-tilt (9c8c0ac): merge reproduces; V1 20 of 25 pass (was 17); nu_nonres barely constrained by the data (toy spread 0.90, not the at-limit HESSE 0.153), and r_bg's bias comes only from toys with nu_nonres below 1; small left-overs: norm_fakeD −0.15 ± 0.06 (common), k_etapipi / s_gap above their limits; V2 sideband terms unchanged | checked 2026-12-17 | analyst 2026-12-17 | 8 Tuning fit |
 | nu-np | nu_nonres (held at its bound 1 in 5b) gets its own parameter NP: linear sigma from the Fisher with nu_nonres (prior curvature from the inside), shift down by sigma with the other parameters refitted (C + v v^T = C_full); 5b --nu-sigma overrides; --validate adds a nonlinear check; the SR templates carry it | IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
 | v1-limit-rule | V1: a parameter at or near a limit is reported, not judged, by its pull; instead the SR comb + hadB yield of each SR term (linear, from the 5b NP JSON with the nu_nonres NP) must pass the pull criteria in the toys; the other parameters as before; 10 --merge --nps | AGREED and IMPLEMENTED 2026-12-17 | user 2026-12-17 | 8 Tuning fit |
@@ -427,7 +428,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | v4-fdwin-run | fdwin study run (analyst commit fc03931): the window factor does NOT close the gap; single-region N1 0.569 / 0.801 and r_SL 1.046 / 1.207 unchanged (4.2σ, 4.4σ); own window factors CC 1.00 ± 0.05, WC 0.86 ± 0.06; V4 CC → WC passes (Δ +0.008 e, +0.017 μ) only because the WC window factor refits 0.86 → 1.31; WC → CC still fails (−0.046 e, −4.1σ; −0.078 μ, −4.6σ) with the CC factor at 0.75; window deviance still +137 to +208 over own; joint tuning parks the tension in win_fakeD_CC-comb 0.84 ± 0.04; fake-D window/sideband ratio ruled out as the cause; fdwin stays a diagnostic | checked 2026-12-20 | analysis here 2026-12-20 | 8 Tuning fit |
 | b6-pairs | missing-physics check before any model change (user chose it over a per-region comb norm or accepting u): MC-only script 14 splits comb + hadB in CC-comb / WC-comb by B pair (B⁰ unmixed / mixed / flavour unknown, B⁺B⁻, hadB), D vertex (lower / upper) and lepton origin (primary, τ, cascade per charm species), in p\*_ℓ × p\*_D, at the nominal point and the joint, CC and WC tunings; first-order fingerprints (mixing, cascade rate per species, upper-vertex D, B⁺B⁻, τ, primary) with the δ that would close the V4 gap; `scripts/14_BBbkg_pair_truth.py`, `scripts/tools/bbbar_pairs.py` | IMPLEMENTED 2026-12-20 | user 2026-12-20 | 8 Tuning fit |
 | b6-pairs-run | script 14 run (analyst commit d22bdbf) checked: CC above p\*_ℓ 1.3 GeV is half mixed B⁰, half upper-vertex D; no single hypothesis closes the gap at first order in total, but per (p\*_ℓ, p\*_D) bin upper-vertex D fits the shape best (δ −0.48 to −0.59; with a low-p\*_ℓ cascade-like term −0.42 to −0.51), mixing worse and excluded by χ_d; MC upper-vertex D⁺ X is above PDG (B⁺ 3.33 % at the start point vs 2.5 ± 0.54 %) while D⁰ X is not; first-order size 1.5-2σ beyond the measurement; options: upper-vertex D⁺ share parameter (recommended), per-region comb norm, carry u; user chose the D⁺ share parameter | checked 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
-| b6-dplus | design of the new parameter: k_pv, the pseudoscalar vs vector share of PYTHIA upper-vertex charm (`n2_py`), rate-conserving, weights N₂(1 + k_pv) for an upper D, N₂(1 − k_pv R) for an upper D\*; PYTHIA has upper P/V 1.36 vs BaBar 2007 0.23 +0.25 −0.19 (x/x\*); prior −0.7 ± 0.3; reach −15 to −27 % of upper-vertex D⁺; flag `--pv-up`, not nominal yet | PROPOSED 2026-12-21 | analysis here 2026-12-21 | 8 Tuning fit |
+| b6-dplus | design of the new parameter: k_pv, the pseudoscalar vs vector share of PYTHIA upper-vertex charm (`n2_py`), rate-conserving, weights N₂(1 + k_pv) for an upper D, N₂(1 − k_pv R) for an upper D\*; PYTHIA has upper P/V 1.36 vs BaBar 2007 0.23 +0.25 −0.19 (x/x\*); prior −0.7 ± 0.3; reach −15 to −27 % of upper-vertex D⁺; flag `--pv-up`, not nominal yet | AGREED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
+| b6-dplus-code | k_pv implemented behind `--pv-up` (tag `_kpv`): label `upv` of `n2_py` decays, weights 1 + k (P), 1 − k R (V), R from the labels 1.405 (B⁰) / 1.339 (B⁺), range (−0.999, 0.711), slope and p\*_D norms over the k-weighted cell (rate exact on the truth), start −0.7 in every rebuild; norms rerun (old numbers unchanged); code review fix (`--fix k_pv` with `--pv-up` refused); independent design review: about 18 % of the V4 gap at first order, lower vertex has the same PYTHIA P excess, θ + k_pv merge candidate; rerun scope open | IMPLEMENTED 2026-12-21 | analysis here 2026-12-21 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2541,7 +2543,7 @@ rates, then rerun the single-region and joint tunings and V4 (recommended); (b) 
 (c) accept the gap and carry u. **Decision** (user 2026-12-21, decision card): (a). Next: the design of the
 parameter, shown to the user before any code (b6-dplus).
 
-### b6-dplus: P/V share of PYTHIA upper-vertex charm (k_pv), design (PROPOSED 2026-12-21)
+### b6-dplus: P/V share of PYTHIA upper-vertex charm (k_pv), design (AGREED 2026-12-21, user)
 **Context.** b6-pairs-run found too much upper-vertex D⁺ in the MC as the best first-order candidate for the V4 gap;
 the user chose a new parameter for it (2026-12-21). It sits inside N₂ (b → cc̄s), next to r_s (D_s share) and θ
 (direct-D± share of the unmeasured D(\*)D̄(\*)K\* lines).
@@ -2588,7 +2590,51 @@ BaBar 2007 = PRD 75, 072002, hep-ex/0606026, read from arXiv 2026-12-21):
 fix holds whatever V4 shows); (2) the same plus a free per-candidate upper-vertex D⁺ factor (no prior, off by
 default) as a one-off diagnostic in the same rerun, to see whether a larger cut than the measurements allow would
 close V4; (3) instead, only a per-candidate upper-vertex D⁺ scale with the PDG D⁺X prior (−0.21 ± 0.16): simpler,
-no mechanism, can reach further. Decision: open.
+no mechanism, can reach further. **Decision** (user 2026-12-21, decision card): (1), k_pv as designed. Implementation:
+b6-dplus-code.
+**Corrections** (2026-12-21, b6-dplus-code, from the implementation and an independent design review): R must come
+from the labels the weights use, not from the true type: R = 1.405 (B⁰) / 1.339 (B⁺), so the upper end of the range is
+1/1.405 − 0.001 = 0.711, not 0.73. The reach above is a rate change of upper-vertex D⁺, not of the V4 gap: at first
+order k_pv = −0.7 moves CC − WC by about −2.8 % against g = 15.5 %, about 18 % of the gap (b6-dplus-code). The
+start-point B⁺ upper D⁺X is 3.33 % without θ (b6-pairs-run) and 3.15 % with θ = −0.35 (this entry).
+
+### b6-dplus-code: k_pv implemented behind --pv-up (IMPLEMENTED 2026-12-21)
+**Code.** `bbbar_model.py`: `strangeness`, `upper_charm_type`, class column `upv` ('P', 'V', '' in `n2_py`, '' elsewhere;
+in `classify_lists`, `classify_side`, the mode tables, `model_columns`, `SideArrays`); parameter `k_pv` (start 0 = off,
+prior Gaussian −0.7 ± 0.3, `PV_START`); `prior_centre`; `prior_penalty` leaves k_pv's prior out while it is at 0 and not
+fitted (`FIT_ONLY_PRIORS`; a k_pv held at a tuned value counts); `ModelWeights` reads the 'pv' norms and weights the cell
+by 1 + k (P), 1 − k R (V), 1 (''), with the slope and every p\*_D form normalized over the k-weighted cell;
+`tuned_weights` classifies again when the labels are missing and k_pv is on. `bbbar_fit.py`: k_pv not in
+`DEFAULT_FITTED`, range (−0.999, 0.711). `bbbar_io.py`: `start_overrides`; `tuning_settings` gives `pv_up` and starts
+k_pv at −0.7 in every rebuild of a --pv-up tuning (5b, V3, V4, toys, scans, cut scan: the BB-lite variance is built at
+the start). `5_BBbkg_tuning.py`: `--pv-up` (tag suffix `_kpv`; config `pv_up`, `pv_form`); without it k_pv is in the
+fixed list; `--no-prior k_pv` needs `--pv-up`; `--fix k_pv` with `--pv-up` is refused (code review: the held −0.7
+would not reach the per-candidate weights). `pv_up` must match in V4 (`SAME_SETTINGS`; k_pv in the fixed list of a
+plain tuning is no difference), the SR templates' input check and `pd_form_shift`; 5b records it; 12 and 13 print it.
+`scripts/mc_truth/model_norms.py` writes per |B| a 'pv' entry (decays, n_body and D⁺ p\* counts per type, R).
+**Norms rerun** (2026-12-21, committed truth files): every earlier number of `bbbar_model_norms.json` unchanged (only
+`created`). `n2_py` labels B⁰: P 11906, V 8473, '' 5497 (R 1.4052); B⁺: P 8586, V 6411, '' 3121 (R 1.3393). On the
+truth (7 slots): the labels are right wherever set (B⁰ coverage 93 %); the n2_py weights sum to N to 1e-12 for k_pv
+−0.999 … 0.5 and a −0.4 … 0.3.
+**Tests.** New: `test_pv_labels`, `test_pv_weights`, `test_pv_truth` (test_bbbar_model.py), `test_pv_up`
+(test_bbbar_tuning.py: off by default, k_pv = 0 gives the old predictions, Asimov recovery −0.35, script outputs,
+tuning objective reproduces the deviance, V4 and pairing checks). Code review by an agent: one bug (above, fixed),
+two test gaps (B± charge cases, hand-built counts, k_pv = 0 with p\*_D forms on; added). Full suite: 166 of 166
+pass on the final code (2026-12-21; the full run of test_bbbar_tuning.py started before the last edits of
+check_options and test_pv_up, so test_tuning_dry_run and test_pv_up were rerun on the final code: 2 passed).
+**Independent design review** (2026-12-21, project file `reviews/k_pv_design_2026-12-21/k_pv_review.md`, not in the
+repo): prior correct; first-order yield change at k_pv = −0.7 (D_M window, raw MC, N₂ = 1): CC −3.9 %, WC −1.1 %,
+SR −4.8 %, CC − WC −2.8 % (e −2.2, μ −4.0) against g = 15.5 %: about 18 % of the gap (25 % at the bound), less at the
+tuned N₂; V4 will likely still fail, and in the WC-only fit k_pv has almost no lever (reproduced here with the
+implemented weights, `first_order_change` on the mode tables, window: CC − WC −2.77 % raw, e −2.22, μ −3.99; −3.01 %
+at the start point, c on and N₂ 0.93; −4.30 % at the bound −0.999). PYTHIA's lower-vertex P/V in the
+same decays is 1.37 / 1.39 and the measured three-body modes are V-dominated at both vertices (lower P/V 0.53 B⁺,
+0.24-0.34 B⁰); a both-meson form has the same CC − WC lever (−2.7 %), moves WC (−3.5 %) and SR (−7.4 %) more, needs
+no B⁰ flavour rule and gives WC a lever. θ and k_pv are the same kind of physics (ρ(θ, N₂) −0.56): the natural merge at
+the trim stage (model-size). Why the lower vertex is left for now: the agreed design, the measured prior (x/x\*) is
+for the upper vertex, and the both-meson form does not move the V4 gap more.
+**Open:** the scope of the analyst's rerun (put to the user 2026-12-21: add a one-off free upper-vertex D⁺ diagnostic,
+rerun k_pv as built, or make k_pv act on both charm mesons).
 
 ### v4-split-run: V4 rerun with the split and per-bin output (checked 2026-12-20, verified)
 Analyst commit a1bc591 (2026-12-20 JST) reran script 13 with the v4-split output. The main CSV and `_terms.csv` are
@@ -3105,6 +3151,14 @@ is possible and the work doesn't require to run tasks in order), we should not w
 small independent pieces (one test file or test group per task, toys in batches) run at the same time, with agents
 where the work allows; only what depends on an earlier result runs in order. The container has 4 CPU cores, so CPU
 jobs beyond 4 at once queue rather than speed up. **Now in:** NEXT_SESSION.md (working rules; also the python3 rule).
+
+### model-size: keep the model small (AGREED 2026-12-21, user)
+**Decision (user 2026-12-21, in another thread of the project).** "I want to make sure our model doesn't grow too big,
+i.e. try to keep the number of parameters small and only keep parameters for good physics reasons. We can add or tune
+parameters until the model works for both regions and most of the tests and then try to trim down the unnecessary
+parameters." **Rule.** A new parameter needs a physics reason; once the model passes V4 and most checks, a trim stage
+removes or merges what the data do not need (first candidate: θ with k_pv, b6-dplus-code; test: σ_post / σ_prior).
+**Now in:** NEXT_SESSION.md (working rules).
 
 ### lognormal-tilt: the toys' log-normal prior tilted in ln x (IMPLEMENTED 2026-12-16, user)
 **Context.** Found during nu-bound (see the paragraph there): the toys shift each prior by a linear term

@@ -13,7 +13,11 @@ slots) this writes Samples/dec/bbbar_model_norms.json with, per |B| (511, 521):
     (`pd_counts` on `pd_edges`, charm_Dplus.pCMS joined to its ancestor B by event and genParticleID),
     from which the p*_D weight (1 - A exp(-p/p0)) / <...>_cell is normalized per cell (B4-pD-norm,
     2026-12-08); `n_two_dplus`: decays of the cell with two or more D+-, where the weight follows the
-    reconstructed D+ while the normalization counts both.
+    reconstructed D+ while the normalization counts both;
+  - `pv`: in the cell n2_py (bbbar_model.PV_CELL) per upper-vertex type of `bbbar_model.upper_charm_type` ('P',
+    'V', '' undetermined) the decay count, the n_body distribution and the D+- p* counts, and R = N_P / N_V, from
+    which the k_pv weights (1 + k_pv for P, 1 - k_pv R for V) keep the cell rate exactly and the slope and p*_D forms
+    are normalized over the k_pv-weighted cell (b6-dplus, 2026-12-21). Every number written before stays as it was.
 PYTHIA decays whose 7 stored slots hold no charm while the full list has some are counted in n1_py_rest
 (the D-side rule of M2-a, `bbbar_model.apply_d_side_rule`).
 
@@ -71,13 +75,15 @@ def read_dplus(b_abs):
     return keys, a['pCMS'].astype(float)
 
 
-def pd_spectra(cls_, bkeys, dkeys, pcms, edges=PD_EDGES):
+def pd_spectra(cls_, bkeys, dkeys, pcms, edges=PD_EDGES, upv=None):
     """Per D-side PYTHIA cell: counts of D+- in bins of generated CMS momentum (each D+- once, joined to its
     ancestor B decay by event and genParticleID); decays with >= 2 D+-; D+- with a B ancestor not found among
-    the B decays (e.g. a B before mixing)."""
+    the B decays (e.g. a B before mixing). upv: the upper-vertex label per B decay; then also the counts of the cell
+    bm.PV_CELL per label (fourth return value, {label: counts}; else None)."""
     import pandas as pd
     b = pd.DataFrame(bkeys, columns=list(EVT) + ['gid'])
     b['cell'] = cls_
+    b['upv'] = '' if upv is None else upv
     b['row'] = np.arange(len(b))
     d = pd.DataFrame(dkeys, columns=list(EVT) + ['gid'])
     d['p'] = pcms
@@ -93,7 +99,33 @@ def pd_spectra(cls_, bkeys, dkeys, pcms, edges=PD_EDGES):
         counts[c] = np.histogram(x, edges)[0].astype(int).tolist()
         rows = mc['row'].unique()
         two[c] = int((mult.reindex(rows).fillna(0) >= 2).sum())
-    return counts, two, unmatched
+    if upv is None:
+        return counts, two, unmatched, None
+    pv = {}
+    for t in bm.PV_TYPES:
+        mc = m[(m['cell'] == bm.PV_CELL) & (m['upv'] == t)]
+        x = np.clip(mc['p'].to_numpy(dtype=float), edges[0], np.nextafter(edges[-1], -np.inf))
+        pv[t] = np.histogram(x, edges)[0].astype(int).tolist()
+    return counts, two, unmatched, pv
+
+
+def pv_entry(cls_, upv, n_body, pd_pv=None):
+    """The norms' 'pv' entry of one |B| (b6-dplus): per upper-vertex type of the cell bm.PV_CELL the decay count
+    and n_body distribution (and the D+- p* counts pd_pv), and R = N_P / N_V. The per-type numbers add up to the
+    cell's (checked)."""
+    cell = cls_ == bm.PV_CELL
+    lab = np.asarray(upv, dtype=object)
+    if (lab[~cell] != '').any():
+        raise ValueError(f'upper-vertex labels outside the cell {bm.PV_CELL}')
+    n = {t: int((cell & (lab == t)).sum()) for t in bm.PV_TYPES}
+    if sum(n.values()) != int(cell.sum()):
+        raise ValueError(f'upper-vertex labels {sorted(set(lab[cell]))}: not all of {bm.PV_TYPES}')
+    out = {'R': n['P'] / n['V'], 'n_decays': n,
+           'n_body_counts': {t: np.bincount(n_body[cell & (lab == t)], minlength=dt.N_SLOTS + 1).tolist()
+                             for t in bm.PV_TYPES}}
+    if pd_pv is not None:
+        out['pd_counts'] = pd_pv
+    return out
 
 
 def compute(model=None):
@@ -121,13 +153,24 @@ def compute(model=None):
                                 for c in CELLS}
         u, k = np.unique(cls_, return_counts=True)
         per['class_rates'] = {str(a): int(b) / n for a, b in zip(u, k)}
+        upv = res['upv'].to_numpy().astype(object)
         dp = read_dplus(b_abs)
+        pd_pv = None
         if dp is not None:
-            counts, two, unmatched = pd_spectra(cls_, bkeys, *dp)
+            counts, two, unmatched, pd_pv = pd_spectra(cls_, bkeys, *dp, upv=upv)
             per['pd_counts'] = counts
             per['n_two_dplus'] = two
             per['n_dplus_unmatched'] = unmatched
             out['pd_edges'] = PD_EDGES.tolist()
+            if sum(sum(v) for v in pd_pv.values()) != sum(counts[bm.PV_CELL]):
+                raise ValueError(f'|B| = {b_abs}: the per-type D+- counts of {bm.PV_CELL} do not add up to the cell')
+            if sum(counts[bm.PV_CELL]) < bm.PD_MIN_COUNTS:
+                raise ValueError(f'|B| = {b_abs}: {bm.PV_CELL} has fewer than {bm.PD_MIN_COUNTS} generated D+- (the '
+                                 'k_pv-weighted p*_D norm needs the cell\'s own spectrum)')
+        per['pv'] = pv_entry(cls_, upv, n_body, pd_pv)
+        if np.sum([per['pv']['n_body_counts'][t] for t in bm.PV_TYPES], axis=0).tolist() != \
+                per['n_body_counts'][bm.PV_CELL]:
+            raise ValueError(f'|B| = {b_abs}: the per-type n_body counts of {bm.PV_CELL} do not add up to the cell')
         out['per_b'][str(b_abs)] = per
     return out
 
@@ -137,7 +180,8 @@ def main():
     with open(OUT, 'w') as f:
         json.dump(out, f, indent=1)
     for b, per in out['per_b'].items():
-        print(f'|B| = {b}: {per["n_decays"]} decays, R = {per["R"]:.4f}, D-side rule {per["n_d_side_rule"]}')
+        print(f'|B| = {b}: {per["n_decays"]} decays, R = {per["R"]:.4f}, D-side rule {per["n_d_side_rule"]}, '
+              f'{bm.PV_CELL} upper-vertex types {per["pv"]["n_decays"]}, R_pv = N_P / N_V = {per["pv"]["R"]:.4f}')
     print(f'wrote {OUT}')
 
 

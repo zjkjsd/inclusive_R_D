@@ -61,8 +61,8 @@ COMB_HADB = tuple(bf.COMPONENT_SIDES)
 AT_LIMIT_TOL = 1e-3            # a refitted nuisance within this of a limit is held there in the propagation
 DECISION = 'v4-xpred (user 2026-12-19)'
 DISTANCES_CSV = os.path.join(bio.ROOT, 'csv_output', 'bbbar_composition_distances.csv')
-SAME_SETTINGS = ('fit_model', 'channels', 'runs', 'joint_channels', 'pd_form', 'fakeD_tilt', 'fakeD_win', 'estimator',
-                 'alpha', 'comb_cut', 'fixed')
+SAME_SETTINGS = ('fit_model', 'channels', 'runs', 'joint_channels', 'pd_form', 'fakeD_tilt', 'fakeD_win', 'pv_up',
+                 'estimator', 'alpha', 'comb_cut', 'fixed')
 NOT_FOR_V4 = ('kinematic-2d-plus-roe',)   # study model: every event enters twice (M6.3)
 CRITERIA = dict(
     n_sigma=N_SIGMA,
@@ -107,7 +107,9 @@ def check_pair(source_doc, target_doc):
 
     def norm(ts, k):
         v = ts.get(k)
-        if k in ('runs', 'fixed', 'channels'):
+        if k == 'fixed':                         # k_pv off is in the fixed list of plain tunings from 2026-12-21 on
+            return sorted(n for n in (v or []) if n != bm.PV_PARAM or ts.get('pv_up'))   # (b6-dplus)
+        if k in ('runs', 'channels'):
             return sorted(v or [])
         if k == 'comb_cut':                      # None (tunings before b5-settings) = lgb_comb: script 13 checks both
             return None if v is None else bio.normalize_cut(v)   # against the current cut (check_comb_cut)

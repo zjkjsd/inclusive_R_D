@@ -2,8 +2,9 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-21 (pair-truth outputs checked, b6-pairs-run: too much upper-vertex D⁺ is the leading
-candidate; the user chose a new parameter; design b6-dplus proposed). 2026-12-20: V4 fails, fdwin ruled out, b6-pairs written; the work runs in
+Last updated: 2026-12-21 (k_pv implemented behind `--pv-up`, b6-dplus-code; independent design review: small reach;
+rerun scope put to the user; model-size rule). Earlier on 2026-12-21: pair-truth outputs checked (b6-pairs-run),
+design b6-dplus agreed. 2026-12-20: V4 fails, fdwin ruled out, b6-pairs written; the work runs in
 a claude.ai project with threads, see "Where to work". Earlier prompts are in the git history of this file;
 `docs/DECISIONS_LOG.md` keeps the dated record of the decisions. Replace this file when the work moves on.
 
@@ -29,8 +30,9 @@ What to keep in mind in the project:
   asks.
 - Each thread runs in a fresh container: `pip install iminuit uproot lightgbm matplotlib scipy pytest uncertainties`
   before the tests; for the b2luigi tests also `pip install --no-deps "b2luigi>=1.3.0"` and
-  `pip install parse colorama cachetools webdavclient3 typer shellingham xrootd` (a plain `pip install b2luigi`
-  fails on Python 3.13: its tenacity pin pulls an old luigi that does not build).
+  `pip install parse colorama cachetools webdavclient3 typer shellingham xrootd luigi` (a plain `pip install b2luigi`
+  fails on Python 3.13: its tenacity pin pulls an old luigi that does not build; luigi 3.8.1 alone installs fine).
+  `pip install pdg` gives the PDG 2026 database offline.
 How to use it: one thread per step of the plan; start a thread with "continue Part B, read docs/NEXT_SESSION.md";
 results and questions come back in that thread; ask the coordinator (project chat) for a new thread when the topic
 changes. If you go back to Claude Code, this file works unchanged as its opening prompt (copy the block below).
@@ -46,11 +48,15 @@ p\*_ℓ; fitted per (p\*_ℓ, p\*_D) bin, **too much upper-vertex D⁺ in the MC
 −59 % at first order, plus a smaller low-p\*_ℓ cascade-like term), mixing is worse and excluded by χ_d. The MC's D⁺
 share of upper-vertex non-strange D is 0.28 / 0.31 (B⁰ / B⁺) against 0.22 ± 0.10 / 0.23 ± 0.05 measured (PDG 2026
 B⁺ → D⁺X 2.5 ± 0.54 %), and N₂ moves D⁰ and D⁺ together; the first-order size is 1.5-2σ beyond the measurement.
-The user chose a new parameter (2026-12-21). Its design (b6-dplus, PROPOSED, waiting for the user's OK in the
-project thread "Add upper-vertex D⁺ share to BBbar model"): k_pv, the pseudoscalar vs vector share of PYTHIA's
-upper-vertex charm (`n2_py`): PYTHIA makes an upper D 57 % of the time (P/V 1.36) where BaBar 2007 measures P/V
-0.23 +0.25 −0.19; rate-conserving inside N₂; prior −0.7 ± 0.3; it lowers upper-vertex D⁺ by 15-27 %, about half
-of what the first-order pair truth asked for. Behind a flag (`--pv-up`, tag `_kpv`) until its V4 is checked.
+The user chose a new parameter and agreed its design (2026-12-21, b6-dplus): k_pv, the pseudoscalar vs vector share
+of PYTHIA's upper-vertex charm (`n2_py`): PYTHIA makes an upper D 57 % of the time (P/V 1.36) where BaBar 2007
+measures P/V 0.23 +0.25 −0.19; rate-conserving inside N₂; prior −0.7 ± 0.3, range (−0.999, 0.711). It is
+**implemented and tested behind `--pv-up`** (tag `_kpv`; b6-dplus-code; norms regenerated, old numbers unchanged).
+An independent design review (2026-12-21) finds it closes only about 18 % of the V4 gap at first order (CC − WC
+−2.8 % vs g = 15.5 %), so V4 will likely still fail; PYTHIA's lower-vertex D has the same P excess; θ and k_pv are the
+natural merge at the trim stage. The scope of the analyst's rerun was put to the user on a decision card in the
+thread "Add upper-vertex D⁺ share to BBbar model" (add a one-off free upper-vertex D⁺ diagnostic, rerun k_pv as
+built, or make k_pv act on both charm mesons).
 
 ---
 
@@ -60,19 +66,26 @@ of what the first-order pair truth asked for. Behind a flag (`--pv-up`, tag `_kp
 > the SR templates (7), the toys (10, 10b), scans (11), V3 (12) and V4 (13) are done; the nominal tuning is
 > `..._nominal_fdtilt`. V4 fails (CC-comb and WC-comb want different N1 and r_SL); a free fake-D window factor did
 > not explain it. The pair-truth check (script 14, b6-pairs-run) points at too much upper-vertex D⁺ in the MC
-> (W → c̄s → D⁻ from a B̄): it fits the gap's p\*_ℓ × p\*_D shape best; mixing is excluded.
+> (W → c̄s → D⁻ from a B̄): it fits the gap's p\*_ℓ × p\*_D shape best; mixing is excluded. The parameter k_pv
+> (P/V share of PYTHIA upper-vertex charm) is implemented behind `--pv-up` (b6-dplus-code); its expected reach is
+> small (about 18 % of the V4 gap).
 >
 > Read first: `docs/README.md`; `docs/PART_B_PLAN.md` (Summary, section 13 validation ladder, V4 row; section 14);
 > `docs/BBBAR_FIT.md` sections 6.4 (V4) and 6.5 (pair truth); `docs/BBBAR_MODEL.md` sections 2.5 (why WC has a
-> different mix), 6.2, 6.5, 6.6 and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin, v4-fdwin-run,
-> b6-pairs, b6-pairs-run, b6-dplus.
+> different mix), 6.2, 6.5, 6.6, 6.16 and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin,
+> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, model-size.
 >
-> Next: my OK on the design b6-dplus (DECISIONS_LOG; options 1-3 there). Then implement and test it, rerun
-> `scripts/mc_truth/model_norms.py` on the committed truth files, and give me the commands to rerun the CC-only,
-> WC-only and joint tunings and V4 with `--pv-up`. Judge it by V4 Δ, by whether the single-region N1 and r_SL now
-> agree, and by the fitted k_pv against its prior.
+> Next: my choice of the rerun scope (b6-dplus-code, "Open"). If k_pv as built, I run (the three tunings can run at
+> the same time; script 13 after the two single-region ones):
+> `python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --pv-up --tag kinematic-3d_CC_run1+run2_nominal_fdtilt`,
+> the same with `--regions WC-comb` and `_WC_` in the tag, `python3 scripts/5_BBbkg_tuning.py --pd-form mx --pv-up`
+> (joint), then `python3 scripts/13_BBbkg_cross_prediction.py --cc
+> BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_fdtilt_kpv.json --wc
+> BBbkg_weights/bbbar_tuning_kinematic-3d_WC_run1+run2_nominal_fdtilt_kpv.json`, and commit the outputs. Check them
+> by V4 Δ against the earlier V4, by whether the single-region N1 and r_SL now agree, and by the fitted k_pv
+> (value, σ_post / σ_prior) in each of the three fits.
 >
-> Tests (all passing 2026-12-20; run each file as its own background task, they take up to ~1 h):
+> Tests (all 166 passing 2026-12-21; run each file as its own background task, they take up to ~1 h):
 > `scripts/tests/test_bbbar_tuning.py` (~1 h), `test_bbbar_fit.py`, `test_bbbar_toys.py`, `test_bbbar_model.py`,
 > `test_bbbar_v4.py`, `test_bbbar_pairs.py` (4, ~40 s), `test_bbbar_diagnostics.py`, `test_bbbar_b2luigi.py`,
 > `test_pdg_match.py`, `test_decay_table.py`, `test_bdt_cut_optimization.py`; a fresh container needs
@@ -80,6 +93,9 @@ of what the first-order pair truth asked for. Behind a flag (`--pv-up`, tag `_kp
 >
 > How I want to work:
 > - Explain in plain words first and keep messages short; give details when I ask.
+> - Model size (user, 2026-12-21; DECISIONS_LOG model-size): keep the number of model parameters small and keep only
+>   parameters with a good physics reason. Add or tune parameters until the model works for both regions and most
+>   of the tests, then trim the unnecessary ones.
 > - PDF files made for me use the US Letter page size.
 > - Histograms and diagnostics (rule MERGE-20, 2026-12-06): merge adjacent bins until the statistical error of what is
 >   shown is at most 20 %; decide from the errors (counts), never from the values; keep the fine bins in the CSV;

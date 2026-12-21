@@ -107,7 +107,18 @@ GROUPS = ['measured hadronic', 'N1 exclusive', 'N1 PYTHIA same', 'N1 PYTHIA othe
 DEFAULT_SCOPE = {'bkg_combinatorial': ('D', 'ell'), 'bkg_hadronicB_secondaryL': ('D',)}
 
 OUT_COLUMNS = ['m_class', 'm_row', 'm_c', 'm_sigma_c', 'm_param', 'm_draw', 'gen_class', 'list_state',
-               'b_flavor', 'n_charm', 'n_charmonium', 'flavor_ambiguous', 'n_body']
+               'b_flavor', 'n_charm', 'n_charmonium', 'flavor_ambiguous', 'n_body', 'upv']
+
+# Upper-vertex P/V label of PYTHIA b -> c cbar s(d) decays (b6-dplus, user 2026-12-21; column 'upv' of the class
+# outputs): in the cell PV_CELL, 'P' if the upper-vertex non-strange charm meson among the 7 stored daughters is a
+# pseudoscalar D (D+, D0), 'V' if a vector D* (D*+, D*0), '' otherwise (other classes, no such meson in the 7 slots,
+# or the type undetermined). Upper = the charm of a B (b-bar; positive codes), the anticharm of an anti-B. k_pv
+# (ModelWeights) weights the cell by type.
+PV_CELL = 'n2_py'
+PV_P = frozenset({411, 421})
+PV_V = frozenset({413, 423})
+PV_TYPES = ('P', 'V', '')
+NO_STRANGENESS = frozenset({130, 310})        # K0L, K0S: no definite strangeness
 
 
 # --------------------------------------------------------------------------------------------
@@ -243,6 +254,49 @@ def _pythia_class(daughters, b_abs, n_charm, n_cc, is_sl, pdl):
     return 'charmless_py'
 
 
+def strangeness(code):
+    """Strangeness S of a hadron from its PDG code (an s quark counts -1, an anti-s +1). Mesons: one s or anti-s
+    among the two quark digits (K: q1 = 3, D_s: q1 = 4 give S = sign(code), B_s: q1 = 5 gives -sign(code)); s sbar
+    (phi, eta) 0. Baryons: -(number of s among the three quark digits) x sign(code). The radial / orbital digits
+    above 10^4 are dropped (10431 -> 431). 0 for K0S / K0L (NO_STRANGENESS), leptons, photons, gauge bosons and
+    codes below 100."""
+    a = abs(int(code))
+    if a < 100 or a in NO_STRANGENESS:
+        return 0
+    sg = 1 if code > 0 else -1
+    m = a % 10000
+    if m < 1000:                                    # meson: quark digits hundreds and tens
+        q1, q2 = (m // 100) % 10, (m // 10) % 10
+        if (q1 == 3) == (q2 == 3):                  # no s, or s sbar
+            return 0
+        return -sg if q1 == 5 else sg
+    q = ((m // 1000) % 10, (m // 100) % 10, (m // 10) % 10)
+    return -sg * sum(x == 3 for x in q)
+
+
+def upper_charm_type(daughters, b_flavor=0):
+    """P/V label of the upper-vertex charm of a PYTHIA b -> c cbar s(d) decay (b6-dplus, 2026-12-21): 'P' (D+, D0),
+    'V' (D*+, D*0) or '' (undetermined).
+
+    daughters : signed PDG codes of the stored daughters (EMPTY slots ignored). b_flavor : the signed B code if
+    known (B+-: the daughter charge, decay_table.classify_decays), else 0. Upper = the charm (positive code) of a B
+    (b-bar), the anticharm (negative code) of an anti-B. Without a known flavor (B0 PYTHIA lists) the sign of the
+    net strangeness of the daughters gives it (the W's s-bar goes with the upper c: S > 0 for a B); if that is 0 too,
+    the common type of the charm mesons when both signs are present and all have one type. '' when the upper side
+    holds no D / D*, or D and D* both."""
+    d = [int(x) for x in daughters if int(x) != dt.EMPTY]
+    pv = PV_P | PV_V
+    pos = {'P' if x in PV_P else 'V' for x in d if x > 0 and x in pv}
+    neg = {'P' if -x in PV_P else 'V' for x in d if x < 0 and -x in pv}
+    s = int(np.sign(b_flavor))
+    if s == 0:
+        s = int(np.sign(sum(strangeness(x) for x in d)))
+    if s == 0:
+        return next(iter(pos)) if len(pos) == 1 and pos == neg else ''
+    up = pos if s > 0 else neg
+    return next(iter(up)) if len(up) == 1 else ''
+
+
 def _flavor_mean(model, b_abs, key, pos_p, pos_m):
     """(c, sigma_c) of a flavor-ambiguous decay (same daughter order listed in both blocks): the
     BF-weighted mean of the B and anti-B rows, the decay coming from either flavor in proportion to its
@@ -283,6 +337,7 @@ def classify_lists(d, b_abs, model=None):
       gen_class, list_state, b_flavor, n_charm, n_charmonium, flavor_ambiguous, n_body : from
                   `decay_table.classify_decays` (charm counts and n_body are lower bounds if
                   list_state > 0).
+      upv       : in the cell PV_CELL the upper-vertex P/V label (`upper_charm_type`), else ''.
     """
     model = model or ModelTable()
     d = np.asarray(d)
@@ -325,13 +380,14 @@ def classify_lists(d, b_abs, model=None):
             cls_ = _pythia_class(raw, b_abs, int(r.at[i, 'n_charm']), int(r.at[i, 'n_charmonium']),
                                  bool(r.at[i, 'is_sl']), model.modes.pdl)
             c, s, draw = 1.0, np.nan, CLASSES[cls_][1]
+        upv = upper_charm_type(raw, int(r.at[i, 'b_flavor'])) if cls_ == PV_CELL else ''
         param = CLASSES[cls_][0]
         if param == 'one':
             c = 1.0
         elif param == 'zero':
             c = 0.0
-        recs.append((cls_, pos, c, s, param, draw))
-    u = pd.DataFrame(recs, columns=['m_class', 'm_row', 'm_c', 'm_sigma_c', 'm_param', 'm_draw'])
+        recs.append((cls_, pos, c, s, param, draw, upv))
+    u = pd.DataFrame(recs, columns=['m_class', 'm_row', 'm_c', 'm_sigma_c', 'm_param', 'm_draw', 'upv'])
     for col in ('gen_class', 'list_state', 'b_flavor', 'n_charm', 'n_charmonium', 'flavor_ambiguous', 'n_body'):
         u[col] = r[col].to_numpy()
     return u.iloc[inverse].reset_index(drop=True)[OUT_COLUMNS]
@@ -341,7 +397,7 @@ def _no_b_frame(n):
     return pd.DataFrame({'m_class': ['no_b'] * n, 'm_row': -1, 'm_c': 1.0, 'm_sigma_c': np.nan,
                          'm_param': 'one', 'm_draw': 'no', 'gen_class': 0, 'list_state': 0,
                          'b_flavor': 0, 'n_charm': 0, 'n_charmonium': 0, 'flavor_ambiguous': False,
-                         'n_body': 0})
+                         'n_body': 0, 'upv': ''})
 
 
 def apply_d_side_rule(res):
@@ -500,6 +556,12 @@ PARAMETERS = {
     # beta > 0 = a lighter X than PYTHIA; kt = beta = 0 = no correction; fixed unless --pd-form mx
     'pd_kt':     dict(start=0.0, prior=('free',)),
     'pd_beta':   dict(start=0.0, prior=('free',)),                 # 1/GeV^2
+    # upper-vertex P/V share of PYTHIA b -> c cbar s(d) (b6-dplus, user 2026-12-21): in the cell PV_CELL x (1 + k_pv)
+    # for an upper-vertex D (P), x (1 - k_pv R_pv) for an upper-vertex D* (V), R_pv = N_P / N_V at generator level
+    # (rate of the cell kept). Prior from BaBar 2007 (hep-ex/0606026) x / x* and the inclusive D+ X / D0 X. Start 0 =
+    # off: fixed at 0 (and its prior not counted, FIT_ONLY_PRIORS) unless the tuning runs with --pv-up, which starts
+    # it at the prior centre PV_START
+    'k_pv':      dict(start=0.0, prior=('gauss', -0.7, 0.3)),
 }
 PD_POWER_PARAMS = ('pd_k', 'pd_lam')
 PD_MX_PARAMS = ('pd_kt', 'pd_beta')
@@ -512,6 +574,10 @@ PD_BIN_PARAMS = tuple(f'pd_f{i + 1}' for i in range(len(PD_BIN_EDGES) - 1))
 PD_BIN_REF = 'pd_f5'          # 0.8-1.0 GeV, fixed at 1: the per-cell normalization removes the overall scale of f
 PD_MIN_COUNTS = 200           # a cell with fewer generated D+- is normalized on the pooled spectrum (see pd_norm)
 MVN_PRIOR = dict(names=('N2', 'r_s'), mu=(0.93, 1.00), sigma=(0.13, 0.25), rho=-0.6)
+PV_PARAM = 'k_pv'
+PV_START = PARAMETERS[PV_PARAM]['prior'][1]   # start of a --pv-up tuning: the prior centre
+# parameters whose start (off) is not their prior centre: their prior counts only when they are fitted
+FIT_ONLY_PRIORS = (PV_PARAM,)
 
 # nodes whose measured remainder feeds the non-resonant nuisance: (|B|, charm type) -> PDG id
 NONRES_NODES = {(511, 'D'): 'S042.311', (511, 'Dst'): 'S042.312',
@@ -536,10 +602,29 @@ def neutral_params(**over):
     return p
 
 
-def prior_penalty(params):
-    """-2 ln(prior) up to a constant (chi2 form), summed over all parameters."""
+def prior_centre(name):
+    """The value of a parameter at which its own prior adds nothing: the Gaussian mean, the log-normal median, 0 of
+    the half-Gaussian, the MVN mean; the start value of a free parameter. Equal to the start value for every parameter
+    but those of FIT_ONLY_PRIORS (k_pv)."""
+    if name in MVN_PRIOR['names']:
+        return MVN_PRIOR['mu'][MVN_PRIOR['names'].index(name)]
+    pr = PARAMETERS[name]['prior']
+    if pr[0] in ('gauss', 'lognormal'):
+        return pr[1]
+    if pr[0] == 'halfgauss':
+        return 0.0
+    return PARAMETERS[name]['start']
+
+
+def prior_penalty(params, free=None):
+    """-2 ln(prior) up to a constant (chi2 form), summed over all parameters. The prior of a FIT_ONLY_PRIORS
+    parameter (k_pv, whose start 0 = off is not its prior centre) is left out while the parameter is off: at its start
+    value and not in free (the fitted parameters; None: none). A fitted one, or one held at another value (a --pv-up
+    tuning's k_pv in V4), counts like every other prior."""
     pen = 0.0
     for name, spec in PARAMETERS.items():
+        if name in FIT_ONLY_PRIORS and params[name] == spec['start'] and (free is None or name not in free):
+            continue
         kind, x = spec['prior'][0], params[name]
         if kind == 'gauss':
             pen += ((x - spec['prior'][1]) / spec['prior'][2]) ** 2
@@ -603,7 +688,51 @@ class ModelWeights:
                          for b, v in self.norms['per_b'].items() for c, n in v['n_body_counts'].items()}
         self.pd_spectra = self._pd_spectra()
         self._pd_frac = {}
+        self.pv_R, self.pv_n_counts, self.pv_pd_counts = self._pv_constants()
         self._row_constants(nodes_csv or pm.DEFAULT_NODES_CSV)
+
+    # -- upper-vertex P/V share (b6-dplus, 2026-12-21) -----------------------------------------
+    def _pv_constants(self):
+        """(R_pv {|B|: N_P / N_V}, n_body counts {(|B|, type)}, D+- p* counts {(|B|, type)}) of the cell PV_CELL per
+        upper-vertex type (PV_TYPES), from the norms file's 'pv' entries; empty dicts if it has none (written before
+        2026-12-21: k_pv must then stay 0)."""
+        if not all('pv' in v for v in self.norms['per_b'].values()):
+            return {}, {}, {}
+        R, nb, pdc = {}, {}, {}
+        for b, v in self.norms['per_b'].items():
+            pv = v['pv']
+            R[int(b)] = float(pv['R'])
+            for t in PV_TYPES:
+                nb[(int(b), t)] = np.asarray(pv['n_body_counts'][t], dtype=float)
+                if 'pd_counts' in pv:
+                    pdc[(int(b), t)] = np.asarray(pv['pd_counts'][t], dtype=float)
+        return R, nb, pdc
+
+    def _check_pv(self):
+        if not self.pv_R:
+            raise LookupError('bbbar_model_norms.json has no pv entries (k_pv, b6-dplus): rerun '
+                              'scripts/mc_truth/model_norms.py on the truth files (2026-12-21)')
+
+    def pv_factors(self, b_abs, k_pv):
+        """{upper-vertex type: factor} of the cell PV_CELL: 1 + k_pv (P), 1 - k_pv R_pv (V), 1 (''). The cell's
+        generator-level rate sum_t g_t N_t equals N exactly (R_pv = N_P / N_V)."""
+        self._check_pv()
+        return {'P': 1.0 + k_pv, 'V': 1.0 - k_pv * self.pv_R[b_abs], '': 1.0}
+
+    def pv_counts(self, table, b_abs, k_pv):
+        """sum over the upper-vertex types of factor x counts (table: pv_n_counts or pv_pd_counts): the cell's
+        counts after the k_pv weights, over which the slope and the p*_D forms are normalized."""
+        g = self.pv_factors(b_abs, k_pv)
+        if (b_abs, 'P') not in table:
+            raise LookupError('bbbar_model_norms.json has no per-type counts of the cell for k_pv: rerun '
+                              'scripts/mc_truth/model_norms.py (2026-12-21)')
+        return sum(g[t] * table[(b_abs, t)] for t in PV_TYPES)
+
+    def pv_label_factor(self, labels, b_abs, k_pv):
+        """Per-decay k_pv factor of rows of the cell PV_CELL from their 'upv' labels."""
+        g = self.pv_factors(b_abs, k_pv)
+        lab = np.asarray(labels)
+        return np.where(lab == 'P', g['P'], np.where(lab == 'V', g['V'], 1.0))
 
     # -- p*_D shape normalization (B4-pD-norm) --------------------------------------------------
     def _pd_spectra(self):
@@ -626,9 +755,14 @@ class ModelWeights:
             out[(b, c)] = (x, cnt)
         return out
 
-    def pd_bin_fractions(self, b_abs, cell):
-        """Generated D+- fraction of the cell in each PD_BIN_EDGES bin (from the spectrum used by pd_norm)."""
+    def pd_bin_fractions(self, b_abs, cell, k_pv=0.0):
+        """Generated D+- fraction of the cell in each PD_BIN_EDGES bin (from the spectrum used by pd_norm; in the
+        cell PV_CELL with k_pv != 0 the k_pv-weighted spectrum, not cached)."""
         k = (b_abs, cell)
+        if k_pv != 0.0 and cell == PV_CELL:
+            x, cnt = self._pd_spectrum(b_abs, cell, k_pv)
+            i = np.searchsorted(np.asarray(PD_BIN_EDGES), x, side='right') - 1
+            return np.bincount(i, weights=cnt, minlength=len(PD_BIN_PARAMS)) / cnt.sum()
         if k not in self._pd_frac:
             if not self.pd_spectra:
                 raise LookupError('bbbar_model_norms.json has no pd_counts: rerun scripts/mc_truth/model_norms.py on '
@@ -651,10 +785,16 @@ class ModelWeights:
         m = v.max()
         return float(m + np.log((cnt[ok] * np.exp(v - m)).sum() / tot))
 
-    def _pd_spectrum(self, b_abs, cell):
+    def _pd_spectrum(self, b_abs, cell, k_pv=0.0):
+        """(bin centres, counts) of the generated D+- p* of the cell; in the cell PV_CELL with k_pv != 0 the counts
+        weighted by the k_pv factors of their decays' upper-vertex type (the cell's own spectrum, never a pooled
+        fallback: model_norms checks that it has enough entries)."""
         if not self.pd_spectra:
             raise LookupError('bbbar_model_norms.json has no pd_counts: rerun scripts/mc_truth/model_norms.py on the '
                               'truth files with pCMS (2026-12-08)')
+        if k_pv != 0.0 and cell == PV_CELL:
+            x, _ = self.pd_spectra[(b_abs, cell)]
+            return x, self.pv_counts(self.pv_pd_counts, b_abs, k_pv)
         return self.pd_spectra[(b_abs, cell)]
 
     def pd_power_log_shape(self, pstar, k, lam):
@@ -662,23 +802,23 @@ class ModelWeights:
         x = np.maximum(np.asarray(pstar, dtype=float), PD_POWER_PMIN)
         return k * np.log(x) - lam * x
 
-    def pd_power_log_norm(self, b_abs, cell, k, lam):
+    def pd_power_log_norm(self, b_abs, cell, k, lam, k_pv=0.0):
         """log <p^k exp(-lam p)> over the generated D+- spectrum of the cell (B4-pD-norm spectra), in log space."""
-        x, cnt = self._pd_spectrum(b_abs, cell)
+        x, cnt = self._pd_spectrum(b_abs, cell, k_pv)
         return self._log_mean_exp(self.pd_power_log_shape(x, k, lam), cnt)
 
-    def pd_power_factor(self, pstar, b_abs, cell, k, lam):
+    def pd_power_factor(self, pstar, b_abs, cell, k, lam, k_pv=0.0):
         """Normalized power-form factor p^k exp(-lam p) / <...>_cell, computed in log space (no inf / inf)."""
-        return np.exp(self.pd_power_log_shape(pstar, k, lam) - self.pd_power_log_norm(b_abs, cell, k, lam))
+        return np.exp(self.pd_power_log_shape(pstar, k, lam) - self.pd_power_log_norm(b_abs, cell, k, lam, k_pv))
 
     def pd_power_shape(self, pstar, k, lam):
         """Unnormalized power-form factor p^k exp(-lam p) = exp(k ln p - lam p), p floored at PD_POWER_PMIN."""
         return np.exp(self.pd_power_log_shape(pstar, k, lam))
 
-    def pd_power_norm(self, b_abs, cell, k, lam):
+    def pd_power_norm(self, b_abs, cell, k, lam, k_pv=0.0):
         """<p^k exp(-lam p)> over the generated D+- spectrum of the cell (B4-pD-norm spectra)."""
         with np.errstate(over='ignore'):
-            return float(np.exp(self.pd_power_log_norm(b_abs, cell, k, lam)))
+            return float(np.exp(self.pd_power_log_norm(b_abs, cell, k, lam, k_pv)))
 
     @staticmethod
     def pd_mx2(pstar):
@@ -692,37 +832,35 @@ class ModelWeights:
         x = np.maximum(np.asarray(pstar, dtype=float), PD_POWER_PMIN)
         return kt * np.log(x) - beta * (self.pd_mx2(x) - self.pd_mx2(0.0))
 
-    def pd_mx_log_norm(self, b_abs, cell, kt, beta):
+    def pd_mx_log_norm(self, b_abs, cell, kt, beta, k_pv=0.0):
         """log <p^kt exp(-beta m_X^2)> over the generated D+- spectrum of the cell (B4-pD-norm spectra), in log space."""
-        x, cnt = self._pd_spectrum(b_abs, cell)
+        x, cnt = self._pd_spectrum(b_abs, cell, k_pv)
         return self._log_mean_exp(self.pd_mx_log_shape(x, kt, beta), cnt)
 
-    def pd_mx_factor(self, pstar, b_abs, cell, kt, beta):
+    def pd_mx_factor(self, pstar, b_abs, cell, kt, beta, k_pv=0.0):
         """Normalized physics-form factor p^kt exp(-beta m_X^2) / <...>_cell, computed in log space (no inf / inf)."""
-        return np.exp(self.pd_mx_log_shape(pstar, kt, beta) - self.pd_mx_log_norm(b_abs, cell, kt, beta))
+        return np.exp(self.pd_mx_log_shape(pstar, kt, beta) - self.pd_mx_log_norm(b_abs, cell, kt, beta, k_pv))
 
     def pd_mx_shape(self, pstar, kt, beta):
         """Unnormalized physics-form factor p^kt exp(-beta m_X^2), written as exp(kt ln p - beta (m_X^2 - m_X^2(p=0)))
         (the constant cancels in the normalization and keeps the exponent small); p floored at PD_POWER_PMIN."""
         return np.exp(self.pd_mx_log_shape(pstar, kt, beta))
 
-    def pd_mx_norm(self, b_abs, cell, kt, beta):
+    def pd_mx_norm(self, b_abs, cell, kt, beta, k_pv=0.0):
         """<p^kt exp(-beta m_X^2)> over the generated D+- spectrum of the cell (B4-pD-norm spectra)."""
         with np.errstate(over='ignore'):
-            return float(np.exp(self.pd_mx_log_norm(b_abs, cell, kt, beta)))
+            return float(np.exp(self.pd_mx_log_norm(b_abs, cell, kt, beta, k_pv)))
 
     def pd_shape(self, pstar, A, p0):
         """Unnormalized p*_D factor 1 - A exp(-p/p0) (NaN momenta: 1; side_weight then applies no factor at all)."""
         pstar = np.asarray(pstar, dtype=float)
         return 1.0 - A * np.exp(-np.where(np.isfinite(pstar), pstar, np.inf) / p0)
 
-    def pd_norm(self, b_abs, cell, A, p0):
+    def pd_norm(self, b_abs, cell, A, p0, k_pv=0.0):
         """<1 - A exp(-p/p0)> over the generated D+- spectrum of the cell (rate conservation of the D+- yield per
-        cell; in decays with two D+- the per-decay rate is conserved only on average)."""
-        if not self.pd_spectra:
-            raise LookupError('bbbar_model_norms.json has no pd_counts: rerun scripts/mc_truth/model_norms.py on the '
-                              'truth files with pCMS (2026-12-08)')
-        x, cnt = self.pd_spectra[(b_abs, cell)]
+        cell; in decays with two D+- the per-decay rate is conserved only on average). In the cell PV_CELL with
+        k_pv != 0 over the k_pv-weighted spectrum."""
+        x, cnt = self._pd_spectrum(b_abs, cell, k_pv)
         return float((cnt * self.pd_shape(x, A, p0)).sum() / cnt.sum())
 
     # -- constants per row of the PDG table ---------------------------------------------------
@@ -797,18 +935,22 @@ class ModelWeights:
         self.gap_shape_key = np.array(keys, dtype=object)
 
     # -- slope normalization --------------------------------------------------------------------
-    def slope_log_norm(self, b_abs, cell, a):
+    def slope_log_norm(self, b_abs, cell, a, k_pv=0.0):
         """log <exp(a n)> of a PYTHIA cell at generator level (7-slot n, as in the ntuples), computed in log space
         over the filled slots only: finite for any finite a (slope-norm, 2026-12-13; before, exp(a n) overflowed
-        for a > ~118 and an empty slot gave 0 x inf = NaN)."""
-        cnt = self.n_counts[(b_abs, cell)]
+        for a > ~118 and an empty slot gave 0 x inf = NaN). In the cell PV_CELL with k_pv != 0: <g exp(a n)> with g
+        the k_pv factor of each decay's upper-vertex type (sum g N = N), so the cell rate stays exact (b6-dplus)."""
+        if k_pv != 0.0 and cell == PV_CELL:
+            cnt = self.pv_counts(self.pv_n_counts, b_abs, k_pv)
+        else:
+            cnt = self.n_counts[(b_abs, cell)]
         return self._log_mean_exp(a * np.arange(len(cnt)), cnt)
 
-    def slope_norm(self, b_abs, cell, a):
+    def slope_norm(self, b_abs, cell, a, k_pv=0.0):
         """<exp(a n)> of a PYTHIA cell at generator level (7-slot n, as in the ntuples); may be inf for huge a,
         the weights use slope_log_norm."""
         with np.errstate(over='ignore'):
-            return float(np.exp(self.slope_log_norm(b_abs, cell, a)))
+            return float(np.exp(self.slope_log_norm(b_abs, cell, a, k_pv)))
 
     # -- gap shape (M3) ------------------------------------------------------------------------
     def gap_shape_ratio(self, key, var, pstar):
@@ -846,7 +988,7 @@ class ModelWeights:
         """Weight of one B decay per row.
 
         classes : DataFrame with the columns m_class, m_row, m_c, n_body (unprefixed; e.g. the output of
-                  `classify_lists`, or `classify_side` with the prefix stripped).
+                  `classify_lists`, or `classify_side` with the prefix stripped), and upv (needed for k_pv != 0).
         b_abs : array or scalar, 511 / 521 (0: weight 1).
         params : dict (see `start_params`). use_c : False sets every c to 1 (raw MC; masked lines stay 0
                   only through their class parameter 'zero').
@@ -856,7 +998,7 @@ class ModelWeights:
                   need per-candidate momenta, so the mode tables cannot evaluate them; both conserve the rates).
         """
         sa = SideArrays(classes['m_class'], classes['m_row'], classes['m_c'], classes['n_body'], b_abs,
-                        pstar=pstar, var=var)
+                        pstar=pstar, var=var, upv=classes['upv'] if 'upv' in classes else None)
         return self.side_weight_arrays(sa, params, use_c)
 
     def side_weight_arrays(self, sa, params, use_c=True):
@@ -875,7 +1017,12 @@ class ModelWeights:
         w[m('n2_theta_direct')] *= p['N2'] * (1 + p['theta'])
         mr = m('n2_theta_rest')
         w[mr] *= p['N2'] * (1 - p['theta'] * self.theta_ratio[rr[mr]])
-        # PYTHIA cells: c = 1; class factors x slope exp(a n) / <exp(a n)>_cell
+        # PYTHIA cells: c = 1; class factors x slope exp(a n) / <exp(a n)>_cell; in the cell PV_CELL also the
+        # upper-vertex P/V factor of k_pv, the slope and p*_D norms then over the k_pv-weighted cell (b6-dplus)
+        kpv = p.get(PV_PARAM, 0.0)
+        if kpv != 0.0 and sa.upv is None and sa.mask(PV_CELL).any():
+            raise ValueError(f'{PV_PARAM} = {kpv} needs the upper-vertex labels: classify the candidates again '
+                             f"(bbbar_model.classify_side adds '<side>_upv', 2026-12-21)")
         for cell, fac in (('n1_py_same', p['N1'] * (1 - p['eps'])),
                           ('n1_py_other', None),
                           ('n1_py_rest', p['N1']),
@@ -887,27 +1034,31 @@ class ModelWeights:
                 if s2 is None:
                     continue
                 f = fac if fac is not None else p['N1'] * (1 + p['eps'] * self.R[bb])
-                slope = np.exp(p['a'] * nb[s2] - self.slope_log_norm(bb, cell, p['a'])) if p['a'] else 1.0
+                kc = kpv if cell == PV_CELL else 0.0
+                slope = np.exp(p['a'] * nb[s2] - self.slope_log_norm(bb, cell, p['a'], kc)) if p['a'] else 1.0
                 w[s2] = f * slope
+                if kc != 0.0:                           # upper-vertex P/V share (k_pv)
+                    w[s2] *= self.pv_label_factor(sa.upv[s2], bb, kc)
                 if sa.var == 'pD' and sa.pstar is not None and cell in PD_CELLS and p.get('pd_A', 0.0) != 0.0:
                     A, p0 = p['pd_A'], p['pd_p0']
                     x = sa.pstar[s2]
-                    w[s2] *= np.where(np.isfinite(x), self.pd_shape(x, A, p0) / self.pd_norm(bb, cell, A, p0), 1.0)
+                    w[s2] *= np.where(np.isfinite(x), self.pd_shape(x, A, p0) / self.pd_norm(bb, cell, A, p0, kc),
+                                      1.0)
                 if sa.var == 'pD' and sa.pstar is not None and cell in PD_CELLS:
                     fbin = np.array([p.get(n, 1.0) for n in PD_BIN_PARAMS], dtype=float)
                     if (fbin != 1.0).any():             # free p*_D bins (F3): f_i / <f>_cell
                         x = sa.pstar[s2]
-                        gbin = fbin[sa.pd_bin[s2]] / float(self.pd_bin_fractions(bb, cell) @ fbin)
+                        gbin = fbin[sa.pd_bin[s2]] / float(self.pd_bin_fractions(bb, cell, kc) @ fbin)
                         w[s2] *= np.where(np.isfinite(x), gbin, 1.0)
                     k_, lam_ = p.get('pd_k', 0.0), p.get('pd_lam', 0.0)
                     if k_ != 0.0 or lam_ != 0.0:          # power form (a): p^k exp(-lam p) / <...>_cell
                         x = sa.pstar[s2]
-                        gpow = self.pd_power_factor(np.nan_to_num(x, nan=1.0), bb, cell, k_, lam_)
+                        gpow = self.pd_power_factor(np.nan_to_num(x, nan=1.0), bb, cell, k_, lam_, kc)
                         w[s2] *= np.where(np.isfinite(x), gpow, 1.0)
                     kt_, be_ = p.get('pd_kt', 0.0), p.get('pd_beta', 0.0)
                     if kt_ != 0.0 or be_ != 0.0:          # physics form: p^kt exp(-beta m_X^2) / <...>_cell
                         x = sa.pstar[s2]
-                        gmx = self.pd_mx_factor(np.nan_to_num(x, nan=1.0), bb, cell, kt_, be_)
+                        gmx = self.pd_mx_factor(np.nan_to_num(x, nan=1.0), bb, cell, kt_, be_, kc)
                         w[s2] *= np.where(np.isfinite(x), gmx, 1.0)
         w[m('sl_rsl', 'sl_tau_rsl')] *= p['r_SL']
         w[m('sl_broad', 'sl_tau_broad')] *= p['r_bg']
@@ -955,7 +1106,8 @@ class ModelWeights:
 
     def prepare(self, df, sides=('D', 'ell'), d1=True):
         """The arrays the weights need, taken from the candidates `df` once (S1 speed-up, 2026-12-08): per side a
-        SideArrays (classes, rows, c, n_body, |B|, momentum for the shape factors), and the D1 masks. Evaluate with
+        SideArrays (classes, rows, c, n_body, |B|, momentum for the shape factors, upper-vertex P/V label if the
+        '<side>_upv' column is there), and the D1 masks. Evaluate with
         `event_weight_prepared` / `side_weights_prepared`; later changes of df are not seen."""
         sa = {}
         for s_ in sides:
@@ -967,8 +1119,9 @@ class ModelWeights:
                     pstar[~prim] = np.nan
             elif s_ == 'D' and 'D_CMS_p' in df:
                 pstar, var = df['D_CMS_p'].to_numpy(dtype=float), 'pD'
+            upv = df[f'{s_}_upv'].to_numpy() if f'{s_}_upv' in df else None
             sa[s_] = SideArrays(df[f'{s_}_m_class'], df[f'{s_}_m_row'], df[f'{s_}_m_c'], df[f'{s_}_n_body'],
-                                df[f'{s_}_b_abs'].to_numpy(), pstar=pstar, var=var)
+                                df[f'{s_}_b_abs'].to_numpy(), pstar=pstar, var=var, upv=upv)
         masks = None
         if d1 and 'D_genMotherPDG' in df and 'D_genGMPDG' in df:
             masks = d1_masks(df['D_genMotherPDG'], df['D_genGMPDG'])
@@ -989,7 +1142,7 @@ MODEL_TRUTH_COLUMNS = ('ell_CMS_p', 'ell_genMotherPDG', 'D_CMS_p', 'D_genMotherP
 def model_columns(sides=('D', 'ell')):
     """The columns the model weights read (`ModelWeights.prepare`): the class columns of each side and the momenta
     and truth of the shape and D1 factors."""
-    return [f'{s_}_{c}' for s_ in sides for c in ('m_class', 'm_row', 'm_c', 'n_body', 'b_abs')] + \
+    return [f'{s_}_{c}' for s_ in sides for c in ('m_class', 'm_row', 'm_c', 'n_body', 'b_abs', 'upv')] + \
         list(MODEL_TRUTH_COLUMNS)
 
 
@@ -1007,11 +1160,12 @@ def d1_factor(d1, via, params):
 
 
 class SideArrays:
-    """One side's B decays as arrays (classes, PDG-table rows, c, n_body, |B|, momentum), with the class masks
-    computed once on first use (S1 speed-up, 2026-12-08)."""
+    """One side's B decays as arrays (classes, PDG-table rows, c, n_body, |B|, momentum, upper-vertex P/V label or
+    None), with the class masks computed once on first use (S1 speed-up, 2026-12-08)."""
 
-    def __init__(self, cls_, row, c, nb, b, pstar=None, var='pl'):
+    def __init__(self, cls_, row, c, nb, b, pstar=None, var='pl', upv=None):
         self.cls_ = np.asarray(cls_)
+        self.upv = None if upv is None else np.asarray(upv, dtype=object)
         self.row = np.asarray(row, dtype=int)
         self.c = np.asarray(c, dtype=float)
         self.nb = np.asarray(nb, dtype=int)
@@ -1297,6 +1451,12 @@ def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weigh
     model = model or ModelTable()
     W = ModelWeights(model)
     norm_spec = tuning.get('norms', {}) if isinstance(tuning, dict) else {}
+    pv_on = params.get(PV_PARAM, 0.0) != 0.0
+
+    def unclassified(d, sides):
+        """A side without its class columns (or, with k_pv on, without the upper-vertex label of b6-dplus)."""
+        return any(f'{s}_m_class' not in d or (pv_on and f'{s}_upv' not in d) for s in sides)
+
     for comp, df in samples.items():
         if df is None or not len(df):
             continue
@@ -1304,14 +1464,14 @@ def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weigh
         if region == 'SR':
             sides = sr_sides(comp)
             if sides:
-                if any(f'{s}_m_class' not in df for s in sides):
+                if unclassified(df, sides):
                     classify_samples({comp: df}, model, scope={comp: sides})
                 w = W.event_weight(df, params, sides=sides)
         else:
             for rows, sides, group in cr_sides(comp, df):
                 if sides is not None:
                     sub = df[rows]
-                    if any(f'{s}_m_class' not in sub for s in sides):
+                    if unclassified(sub, sides):
                         res = {comp: sub.copy()}
                         classify_samples(res, model, scope={comp: sides})
                         sub = res[comp]
@@ -1347,7 +1507,7 @@ def pd_form_shift(samples, nominal, alternative, region, channel, model=None, co
     for k in PD_FORM_SAME_CONFIG:
         if cn.get(k) != ca.get(k):
             raise ValueError(f'pd_form_shift: the two tunings differ in config.{k} ({cn.get(k)} vs {ca.get(k)})')
-    for k in ('fakeD_tilt', 'fakeD_win'):              # wcsb-tilt, fdwin (absent = off)
+    for k in ('fakeD_tilt', 'fakeD_win', 'pv_up'):     # wcsb-tilt, fdwin, b6-dplus k_pv (absent = off)
         if bool(cn.get(k, False)) != bool(ca.get(k, False)):
             raise ValueError(f"pd_form_shift: the two tunings differ in config.{k} ({cn.get(k)} vs {ca.get(k)})")
     if nom.get('binning') != alt.get('binning'):

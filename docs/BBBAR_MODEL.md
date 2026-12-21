@@ -1,6 +1,7 @@
 # The BBbar background model (comb + hadB)
 
-Last updated: 2026-12-21 (section 10: pair-truth result, upper-vertex D⁺ share the leading candidate, b6-pairs-run); 2026-12-20 (section 10: charge-correlated physics without a parameter, b6-pairs); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"); 2026-12-05: expected σ from the joint e + μ fit; mismatch fixes; general terms moved to `docs/README.md`
+Last updated: 2026-12-21 (k_pv implemented behind `--pv-up`: parameter table, section 6.16, section 10;
+b6-dplus-code); 2026-12-21 (section 10: pair-truth result, upper-vertex D⁺ share the leading candidate, b6-pairs-run); 2026-12-20 (section 10: charge-correlated physics without a parameter, b6-pairs); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"); 2026-12-05: expected σ from the joint e + μ fit; mismatch fixes; general terms moved to `docs/README.md`
 
 **How to read this file.** It says *what the model is*: its scope, the regions and components it acts on,
 the composition of the background, the model classes, the per-line corrections c, every parameter with its
@@ -63,6 +64,7 @@ fluctuations) on the joint e + μ setup (point M6.3; `BBbkg_weights/bbbar_tuning
 | s_gap (`s_gap`) | gap decay shape: phase space (0) to resonant (1) | `sl_gap_eta`, `sl_gap_pipi` | 0 ± 1 | −0.052 … 1.145 | 0.095 | Belle II resonant gap model (toy maps) | DONE (M3) | 6.12 |
 | charmless, X_uℓν, X_s, D_s(\*)Kℓν | fixed weights, no parameter | `charmless_*`, `xu_lnu`, `sl_dsk`, ... | fixed | – | – | – | DONE | 6.13 |
 | FF, lineshape | not a BBbar parameter: global HAMMER + MCAmbulance weights at B10 | every SL B decay | – | – | – | point 4.8 | AGREED | 6.14 |
+| k_pv (`k_pv`) | pseudoscalar vs vector share of the upper-vertex D of PYTHIA b → cc̄s(d): × (1 + k) upper D⁺/D⁰, × (1 − k R) upper D\*⁺/D\*⁰ | `n2_py` (label `upv`) | −0.7 ± 0.3; off (0, fixed) unless `--pv-up` | −0.999 … 0.711 | – (not yet fitted) | BaBar 2007 x/x\* and inclusive D⁺X / D⁰X | CODED 2026-12-21 (study flag, b6-dplus-code) | 6.16 |
 | p\*_D shape (A, p₀) | soft-D suppression 1 − A exp(−p\*_D/p₀) of D-side PYTHIA decays, reconstructed `D_CMS_p` (B4-pD, B4-pD-form) | `*_py` (D side) | A free, p₀ fixed 0.4 GeV | – | A < 1; p₀ > 0 | – | CODED 2026-12-08 (B4-code) | 6.14 |
 
 Values in code: `PARAMETERS` and `MVN_PRIOR` in `scripts/tools/bbbar_model.py`; fit ranges:
@@ -1064,6 +1066,28 @@ the toys (section 5.5).
 Within their priors the parameters move ≈ 10 % of the yield at first order; a data/MC difference much larger
 than that means the model is missing something (step B3, `PART_B_PLAN.md`).
 
+### 6.16 k_pv: P/V share of PYTHIA upper-vertex charm (b6-dplus, CODED 2026-12-21 behind `--pv-up`; record: DECISIONS_LOG.md, b6-dplus, b6-dplus-code)
+
+- **Why.** The V4 gap (CC-comb and WC-comb want different N₁ and r_SL) is matched best by too much upper-vertex D⁺
+  in the MC (b6-pairs-run). In PYTHIA b → cc̄s(d) (`n2_py`, decay-file lines 2147-2148, 3957-3958, 5512-5513,
+  7055-7056) the charm of the W is a pseudoscalar D 57 % of the time (P/V 1.36 B⁰, 1.34 B⁺); BaBar 2007 (PRD 75,
+  072002) measures x/x\* = 0.23 +0.25 −0.19 for the upper-vertex D⁻ X / D\*⁻ X of B⁻.
+- **Label.** Column `upv` of the class outputs: in `n2_py` 'P' if the upper-vertex non-strange charm meson among the
+  7 stored daughters is a D⁺ or D⁰, 'V' if a D\*⁺ or D\*⁰, '' otherwise (no such meson, or undetermined). Upper =
+  the charm (positive codes) of a B, the anticharm of a B̄. B± from the daughter charge; B⁰ from the sign of the net
+  strangeness of the daughters (K⁰_S / K⁰_L count 0), else the common type of the two charm mesons. On the truth
+  the label is right wherever set; 93 % of B⁰ and all B⁺ decays with an upper D get one.
+- **Weight.** N₂ (1 + k_pv) for P, N₂ (1 − k_pv R) for V, N₂ for '', R = N_P / N_V of the labels at generator level
+  (1.405 B⁰, 1.339 B⁺; `Samples/dec/bbbar_model_norms.json`, 'pv'), so the cell's rate is kept exactly; the slope a
+  and the p\*_D forms are normalized over the k-weighted cell. θ, r_s, N₁, ε are untouched.
+- **Prior and range.** Gaussian −0.7 ± 0.3 (x/x\* alone: best at −1, 1σ [−1, −0.30]; inclusive D⁺ share: −0.95,
+  [−1, −0.40]; spin counting −0.57). Range (−0.999, 0.711 = 1/R_B⁰ − 0.001).
+- **Status.** Off (k_pv = 0, fixed, its prior not counted) unless the tuning runs with `--pv-up` (tag `_kpv`), which
+  starts it at −0.7. Expected reach (independent review, first order at −0.7): CC −3.9 %, WC −1.1 %, SR −4.8 %,
+  CC − WC −2.8 % against the V4 gap 15.5 %, about 18 % of it. PYTHIA's lower-vertex D of the same decays has the
+  same P excess (P/V 1.37 / 1.39); left out for now (the measured prior is for the upper vertex; a both-meson form
+  moves CC − WC no more). With the model-size rule, θ and k_pv are the first merge candidate at the trim stage.
+
 ## 7. Truth inputs
 
 *Context.* The model can only use what the ntuples and the generator-truth files store; this section lists it
@@ -1081,7 +1105,9 @@ and its limits.
   (χ_d ≈ 0.186), so the stored B is the flavor at decay. Analysis `scripts/mc_truth/truth_analysis.py`, summary
   `csv_output/truth_b_decays_summary.csv` (refreshed 2026-11-28 with current c).
 - **Generator constants:** `scripts/mc_truth/model_norms.py` → `Samples/dec/bbbar_model_norms.json` (R, n_body
-  counts per PYTHIA cell and |B|, class rates); `scripts/mc_truth/gap_shape_toy.py` →
+  counts per PYTHIA cell and |B|, class rates, generated D± p\* per D-side cell, and since 2026-12-21 the 'pv' entry
+  of k_pv: per upper-vertex type of `n2_py` the decays, n_body and D± p\* counts, R = N_P / N_V; rerun 2026-12-21,
+  earlier numbers unchanged); `scripts/mc_truth/gap_shape_toy.py` →
   `Samples/dec/bbbar_gap_shape_maps.json` (200,000 events per sample; 0.1 GeV bins merged to ≥ 1000 phase-space
   events); node remainders from `csv_output/b_mode_pdg_nodes.csv`.
 - **Limits:** 7 non-photon daughters in 3.5-6.5 % of comb candidates (a hidden 8th could be a second charm hadron);
@@ -1100,7 +1126,7 @@ and its limits.
 | File | Content | Status |
 |---|---|---|
 | `scripts/tools/bbbar_model.py` | M1 classes, M2 weights, M3 gap-shape factor, B2 composition, CR/SR scope, `tuned_weights` | DONE |
-| `Samples/dec/bbbar_model_norms.json` | R, n_body counts, class rates (from `scripts/mc_truth/model_norms.py`) | DONE |
+| `Samples/dec/bbbar_model_norms.json` | R, n_body counts, class rates, p\*_D spectra, k_pv 'pv' entry (from `scripts/mc_truth/model_norms.py`; rerun 2026-12-21) | DONE |
 | `Samples/dec/bbbar_gap_shape_maps.json` | toy gap-shape maps (from `scripts/mc_truth/gap_shape_toy.py`) | DONE (toy; to be replaced) |
 | `csv_output/bbbar_composition_{shares,distances,leverage}.csv` | B2 outputs (`python3 scripts/tools/bbbar_model.py`) | DONE (rerun 2026-12-02) |
 | `scripts/tests/test_bbbar_model.py` | 16 tests | pass |
@@ -1162,7 +1188,7 @@ file, as the B → X_sγ note does.
 | Missing B2 inputs: joint comb table (D-side × ℓ-side class, exact product weight), p\*_ℓ and p\*_D per class, Σw² per mode for errors of D | PROPOSED, not decided | B2 |
 | run1 vs run2: SR r_SL share 15.0 vs 17.4 % (e) | cause unknown | B2 |
 | Charmonium-only decays in N₂ while the N₂ prior was fitted to ≥ 2 open charm (section 4.1) | recorded, no action | – |
-| Charge-correlated physics with no parameter, which sets CC-comb relative to WC-comb: B⁰ mixing as seen after selection, cascade leptons (D, D_s, Λ_c → ℓX rates and spectra are not corrected: c acts on B decay lines only), the D⁺ share from B⁰ vs B⁺ (only ε); suspected cause of the V4 failure (v4-run, v4-fdwin-run) | OPEN; pair truth checked 2026-12-21 (b6-pairs-run): mixing excluded; the leading candidate is too much upper-vertex D⁺ (MC D⁺ share of upper-vertex non-strange D 0.28 / 0.31 vs 0.22 ± 0.10 / 0.23 ± 0.05 measured, B⁰ / B⁺; N₂ cannot change the share); design proposed 2026-12-21 (b6-dplus): k_pv, the P/V share of PYTHIA upper-vertex charm (PYTHIA P/V 1.36 vs BaBar 0.23) | B6, `PART_B_PLAN.md` section 13 |
+| Charge-correlated physics with no parameter, which sets CC-comb relative to WC-comb: B⁰ mixing as seen after selection, cascade leptons (D, D_s, Λ_c → ℓX rates and spectra are not corrected: c acts on B decay lines only), the D⁺ share from B⁰ vs B⁺ (only ε); suspected cause of the V4 failure (v4-run, v4-fdwin-run) | OPEN; pair truth checked 2026-12-21 (b6-pairs-run): mixing excluded; the leading candidate is too much upper-vertex D⁺ (MC D⁺ share of upper-vertex non-strange D 0.28 / 0.31 vs 0.22 ± 0.10 / 0.23 ± 0.05 measured, B⁰ / B⁺; N₂ cannot change the share); design agreed 2026-12-21 (b6-dplus): k_pv, the P/V share of PYTHIA upper-vertex charm (PYTHIA P/V 1.36 vs BaBar 0.23), coded behind `--pv-up` (b6-dplus-code, section 6.16); expected to close about 18 % of the V4 gap; rerun scope with the user | B6, `PART_B_PLAN.md` section 13 |
 | Unmeasured B⁰ ψ(3770)K\*, ψ(3770)Kπ lines probably high (S042.609) | noted; lines stay in N₂ | – |
 | Better ε prior from Belle's unpublished B⁺/B⁰ → D X numbers (arXiv:2411.14032); absolute B⁺ → D⁻D_s⁺π⁺ (removes the 30 % bridge error of the externals); LHCb thesis D(\*)D̄(\*)K\* BFs (would constrain θ) | possible improvements | – |
 | MCAmbulance lineshape weights (not a parameter of this model, section 6.14) | to do at B10 | `PART_B_PLAN.md` |
