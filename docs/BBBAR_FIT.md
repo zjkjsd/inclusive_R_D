@@ -1,6 +1,6 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
+Last updated: 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
 `--dplus-up`, k_dpup, b6-dplus-diag: section 2 option, section 6.5, command table); 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
 command table); 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
@@ -1124,12 +1124,12 @@ Both questions are answered from the expected covariance, without fitting data.
   real check is the rerun.
 - **Quantity.** σ_B/B = √(gᵀ C g)/B_SR, C from the Fisher matrix of the fit on MC (Asimov) with contamination
   nuisances and MC statistics, g = ∂(SR comb + hadB yield)/∂θ. This is exactly the M5 parameter block per SR
-  term (section 10.3; g from J_θ,SR). Only MC enters. The B7 target adds the transfer term u × D and is in
-  `PART_B_PLAN.md` (B7). Note: the design review wrote "the Fisher matrix of the CC-comb fit"; the agreed fit is
+  term (section 10.3; g from J_θ,SR). Only MC enters. The B7 target adds the transfer term u × D (both computed by
+  `scripts/9_BBbkg_cut_scan.py`, b7-transfer) and is in `PART_B_PLAN.md` (B7). Note: the design review wrote "the Fisher matrix of the CC-comb fit"; the agreed fit is
   joint CC-comb + WC-comb (M6.3).
 - **Inputs available now:** the committed 5b JSON holds the joint Fisher matrix and C (`setups[0].fisher`,
   22 × 22). Options in the code: `--fix`, `--no-prior` (tuning), `Objective(no_prior=..., fitted=...)`. A diagnostic
-  of 4.1: the Fisher run with the leading 20-50 BFs as constrained NPs. No dedicated B4/B7 script exists yet.
+  of 4.1: the Fisher run with the leading 20-50 BFs as constrained NPs. No dedicated B4 script exists yet; B7: script 9.
 - **Next** (plan 2026-12-04): B4 Use A from the committed 5b Fisher matrix. The parameter questions B4 must answer
   are listed in `BBBAR_MODEL.md`, section 10.
 - B7 use of the tool, with its statistics (PROPOSED, design review I8): `PART_B_PLAN.md` (B7).

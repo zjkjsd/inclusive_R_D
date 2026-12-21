@@ -1,6 +1,7 @@
 # Part B plan: BBbar background control regions and the BBbar background model
 
-Last updated: 2026-12-21 (summary, B6 row, V4 row, section 15 and history: V4 non-closure carried as u × D, user
+Last updated: 2026-12-21 (B7 started: section 9 target, D over all classes, u × D in the scan tool; section 15;
+b7-transfer); 2026-12-21 (summary, B6 row, V4 row, section 15 and history: V4 non-closure carried as u × D, user
 decision, b6-dplus-run; next B7); 2026-12-21 (k_pv and diagnostic rerun checked, upper-vertex D⁺ ruled out,
 b6-dplus-run); 2026-12-21 (free upper-vertex D⁺ diagnostic k_dpup behind `--dplus-up`, b6-dplus-diag); 2026-12-21 (summary, V4 row and history: k_pv coded behind `--pv-up`, b6-dplus-code; model-size rule);
 2026-12-21 (summary and V4 row: pair-truth result b6-pairs-run); 2026-12-20 (summary, big picture and V4 brought up to date: fdwin ruled out, pair-truth check b6-pairs); 2026-12-06 (rerun checked, B3 diagnostics designed, SR never unblinded); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
@@ -44,7 +45,8 @@ and item ids I1-I13 refer to the design-time review; their records are in `DECIS
   (4.1σ / 4.4σ) and V4 fails as before. **Decision** (user 2026-12-21): carry the V4 gap as the planned transfer
   term u × D (u ≈ 0.8-1.0 e, 1.1-1.5 μ from the nominal V4; with D(CC-comb, SR) 0.068 / 0.084 about 6-7 % e,
   9-12 % μ of the SR comb + hadB) and keep the nominal model. **Next:** B7, the CC-comb cut optimization with
-  σ_B/B + u × D (section 9); the exact u (per channel or e + μ, which direction) is decided there. Model size (user, 2026-12-21): parameters only with a
+  σ_B/B + u × D (section 9); STARTED 2026-12-21 (b7-transfer): the scan tool gives u × D per cut, the analyst's scan
+  is next, u (one number 0.96 PROPOSED) and linear vs quadrature are with the user. Model size (user, 2026-12-21): parameters only with a
   physics reason; once the model works in both regions, trim (first candidate: θ with k_pv). The SR data are never
   unblinded (`DECISIONS_LOG.md`, SR-blind).
 - **What is not started.** The model choice at B6 (waits for V4), the final tuning B8, the WC-tight check B9
@@ -64,7 +66,7 @@ at B8, one more iteration from B6. Step contents are PROPOSED unless marked.
 | B4 | Fisher model design (Use A): which parameters free, with prior, merged or fixed | MC only; committed 5b Fisher matrix | parameter list | method AGREED; next | section 6 |
 | B5 | settings of the tuning (fit model, regions, free/constrained/fixed, mask) | B4; tuning code | settings | code DONE (M6); settings to decide | section 7 |
 | B6 | pre-tuning at the baseline CC-comb: models simple → complex, cross-predictions, choice of model, u | MC + data; C1 done | chosen model, u, class set of D | model: the tilt nominal (V1, V2 passed, V3 31 of 40 documented, V4 FAILED); the V4 non-closure carried as u × D, u ≈ 0.8-1.5 (user 2026-12-21, b6-dplus-run); exact u at B7 | section 8 |
-| B7 | CC-comb cut optimization (Use B): the cut that best predicts SR comb + hadB | MC only (+ fakeD, continuum measurements) | new CC-comb cut | not started; target AGREED in principle | section 9 |
+| B7 | CC-comb cut optimization (Use B): the cut that best predicts SR comb + hadB | MC only (+ fakeD, continuum measurements) | new CC-comb cut | STARTED 2026-12-21: u × D in the scan tool (b7-transfer); analyst's scan next; u and the combination OPEN | section 9 |
 | B8 | final tuning in the new CC-comb | MC + data | weights + covariance = SR prior | not started | section 10 |
 | B9 | WC-tight check of the frozen model | MC + data | pass / fail | not started | section 11 |
 | B10 | hand-over to the SR: replace Part A's comb placeholder, NPs in pyhf, re-check the SR optimum | B8 output; SR fit | SR templates and NPs | not started; to-do list collected | section 12 |
@@ -336,10 +338,11 @@ result replaces the combinatorial placeholder of Part A.
   σ_B/B + u × D, with σ_B/B = √(gᵀCg)/B_SR. Linear vs quadrature combination of the two terms: OPEN, decide at
   B7 (section 15). The first part is the expected SR uncertainty from the fit on MC (formula
   and inputs: `BBBAR_FIT.md`, section 12; the fit is the joint CC-comb + WC-comb one). The transfer term is
-  σ_transfer = u × D(CC-comb, SR), D over the classes the chosen model does not float (`BBBAR_MODEL.md`,
-  section 3.3). u is calibrated at B6: a cross-prediction that misses by Δ gives u = Δ / D, with the same D
-  definition, so its arbitrary parts cancel. Composition differences the model resolves cost precision, not
-  bias; unresolved ones enter the transfer term.
+  σ_transfer = u × D(CC-comb, SR), D over all classes (set `all`, the one of the u of b6-dplus-run; until 2026-12-21
+  this text said "the classes the chosen model does not float", but the V4 gap is N1 + r_SL, which are floated;
+  b7-transfer; `BBBAR_MODEL.md`, section 3.3). u is calibrated at B6: a cross-prediction that misses by Δ gives u = Δ / D,
+  with the same D definition, so its arbitrary parts cancel.
+- **u** (PROPOSED 2026-12-21, b7-transfer; OPEN): one number for e and μ, 0.96 ± 0.14 (V4, e + μ, CC → WC).
 - **MC only** (AGREED): data enter only through the fakeD (D_M sidebands) and continuum (off-resonance)
   measurements at the candidate cut; CC-comb data are not looked at while the cut is chosen.
 - **Statistics** (PROPOSED, I8): optimize on run2 MC scaled to 490/fb, with the template statistics of
@@ -354,12 +357,17 @@ result replaces the combinatorial placeholder of Part A.
   BDT once, PID once; per grid cut (CC-comb and WC-comb alike, I9) BCS, classification, the tuning objective with the
   nominal settings at the nominal tuned values (Asimov), automatic binning on MC, the SR objective, `propagate`:
   σ_B/B of the SR window comb + hadB yield, parameter block √(gᵀCg)/B and c block, per channel and together. Left
-  out: u × D (u deferred), new continuum priors (5a at the chosen cut), the I8 luminosity scaling. Outputs
+  out: new continuum priors (5a at the chosen cut), the I8 luminosity scaling. Outputs
   `BBbkg_weights/bbbar_cutscan_<tag>.csv`, `.json`.
 - **All four BDT outputs** (cutscan-sig, DONE 2026-12-12): `--sig-max` / `--sig-min` add `sig_prob < S` /
   `sig_prob > s`, 'none' = no cut, so the scan decides whether a sig_prob cut helps (on the expected σ, MC only).
   Default SR veto `and not (lgb_tight)`: removes nothing for K ≥ 0.48, keeps SR candidates out of the CR for a
   looser comb cut or a band near the SR edge.
+- **Transfer term in the tool** (b7-transfer, IMPLEMENTED 2026-12-21): per cut D(CC-comb at the cut, SR) with its MC
+  error, u × D, and the target as a linear sum and in quadrature; `--u`, `--combine`. `--from-csv <scan CSVs>` ranks a
+  finished scan again for another u or combination, without ntuples. First look from the committed tables: D falls
+  from 7.1 to 5.5 % for `sig_prob` ≥ 0.1 (e 6.8 → 4.6, μ 8.4 → 8.1), so the scan of 2026-12-12 ("no sig_prob cut
+  helps", σ_B/B only) has to be redone.
 - **After the cut:** put the chosen cut string into `comb_cut` of `scripts/tools/bbbar_settings.json` (with a new
   `tag`); rerun `scripts/5a_continuum_priors.py` for the new cut (the continuum priors are stale
   otherwise); fakeD needs no separate step (free in the fit).
@@ -486,7 +494,7 @@ check, B10 list) are kept there; this table lists only those with no step-sectio
 | Notebooks to `tuned_weights` (`6_Plot_BBbkg_{e,mu}_{run1,run2}`, `5_Plot_WC_e_run1`, `3_Plot_norm_e_run1` still plot the old `BB_weight`) | after a usable tuning | B1 |
 | Validation ladder V1-V5 | AGREED 2026-12-13 (section 13) | before B6 |
 | B7 target: σ_B/B and u × D combined linearly or in quadrature (section 9) | OPEN | B7 |
-| u from V4 (b6-dplus-run decision, 2026-12-21): per channel or e + μ, CC → WC, WC → CC, the larger or the mean, and its error | OPEN | B7 |
+| u from V4 (b6-dplus-run decision, 2026-12-21): per channel or e + μ, CC → WC, WC → CC, the larger or the mean, and its error | OPEN; one number 0.96 PROPOSED 2026-12-21 (b7-transfer) | B7 |
 | `ANALYSIS_CONTEXT.md` (and the August slides) still define the old BDT sideband (`combinatorial_prob>0.6, ...`) | to update | – |
 | File layout of the design (I12): notebook 8 (MC only, writes the CC-comb definition), the tuning script, a validation notebook 9 | AGREED in principle; notebooks 8 and 9 do not exist; the model lives in `scripts/tools/` (piece 5) | B5-B9 |
 

@@ -1017,6 +1017,15 @@ def test_cut_scan():
     assert loose['B_SR'] == tighter['B_SR']                                     # the SR does not depend on the cut
     bad = tab[tab.cut == 'combinatorial_prob>2']
     assert len(bad) == 1 and bad.error.iloc[0]
+    # b7-transfer: D(CC-comb at the cut, SR) and the target in the output, u from the driver's default
+    shares = bcs.sr_class_shares(sr)
+    want = bcs.distance_columns(select(cuts[0][1]), shares)
+    for ch in ('e', 'mu', 'all'):
+        r = ok[(ok.cut == cuts[0][1]) & (ok.channel == ch)].iloc[0]
+        assert abs(r['D_all'] - want[ch]['D_all']) < 1e-12 and abs(r['transfer'] - s9.U * r['D_all']) < 1e-12
+    assert np.allclose(ok.target_linear, ok.sigma_tot + ok.transfer)
+    assert np.allclose(ok.target_quadrature, np.hypot(ok.sigma_tot, ok.transfer))
+    assert meta['transfer']['u'] == s9.U and meta['transfer']['class_set'] == 'all' and 'u x D' not in meta['left_out']
     # sigma_sr against its formula on a hand-made propagation result
     rng = np.random.default_rng(3)
     C = np.diag([0.04, 0.09])
@@ -1033,6 +1042,105 @@ def test_cut_scan():
     assert abs(rows['e']['sigma_par'] - np.sqrt(g @ C @ g) / 30.0) < 1e-12
     assert abs(rows['e']['sigma_c'] - np.sqrt((d['D'][:2].sum(axis=0) ** 2).sum()) / 30.0) < 1e-12
     assert abs(rows['e+mu']['B_SR'] - 60.0) < 1e-12
+
+
+def _as_tables(cr, channels, region):
+    """Candidates as the classified decay-mode tables of step B2 (bbbar_model.load_classified): the reference
+    definition of D (bbbar_model.composition, distance)."""
+    out = {}
+    for ch in channels:
+        for comp, lab, sides in (('bkg_combinatorial', 'comb', ('D', 'ell')), ('bkg_hadronicB_secondaryL', 'hadB', ('D',))):
+            df = cr[ch][comp].query(bio.D_WINDOW)
+            for side in sides:
+                t = pd.DataFrame(dict(sum_w=df[bio.BASE_COL], m_c=df[f'{side}_m_c'], m_class=df[f'{side}_m_class']))
+                out[(region, lab, side, 0, f'run1_{ch}_{region}')] = t[t.m_class != 'no_b']
+    return out
+
+
+def test_cut_scan_transfer():
+    """b7-transfer (2026-12-21): D(CC-comb at a cut, SR) computed from the candidates equals the step B2 definition
+    (bbbar_model.composition + distance) for every class set and channel, sides without an ancestor B left out; its
+    MC error and the noise level agree with a bootstrap; the target adds u x D linearly and in quadrature, with one u
+    or one per channel; the driver ranks finished CSVs without samples."""
+    import contextlib
+    import io
+    import pytest
+    import bbbar_cutscan as bcs
+    s = _samples(n_comb=3000, n_hadb=800)
+    cr = {ch: {'CC-comb': s[ch]['CC-comb']} for ch in s}
+    sr = {ch: tf._cr_samples(None, 'SR', seed, n_comb=2500, n_hadb=900) for ch, seed in (('e', 61), ('mu', 62))}
+    rng = np.random.default_rng(7)
+    for by in [cr[ch]['CC-comb'] for ch in cr] + [sr[ch] for ch in sr]:
+        for comp in ('bkg_combinatorial', 'bkg_hadronicB_secondaryL'):
+            df = by[comp]
+            df[bio.BASE_COL] = 0.25 * rng.uniform(0.7, 1.3, len(df))                 # PID-like weights
+        df = by['bkg_combinatorial']
+        df.loc[df.index[::50], 'ell_m_class'] = 'no_b'                               # not in the B2 tables
+    got = bcs.distance_columns(cr, bcs.sr_class_shares(sr))
+    comp = bm.composition({**_as_tables({ch: cr[ch]['CC-comb'] for ch in cr}, cr, 'CC-comb'),
+                           **_as_tables(sr, sr, 'SR')})
+    for ch in ('e', 'mu', 'all'):
+        for cs in bm.CLASS_SETS:
+            assert abs(got[ch][f'D_{cs}'] - bm.distance(comp, 'CC-comb', 'SR', cs, ch)) < 1e-12
+        assert got[ch]['D_all'] >= got[ch]['D_no_model'] > 0
+    # the MC error of D and its noise level against a bootstrap of the candidates
+    base = {'x': cr['e']['CC-comb'], 'y': sr['e']}
+    f0 = {k: bcs.class_shares([v])[0] for k, v in base.items()}
+    ds, d2 = [], []
+    keys = ('bkg_combinatorial', 'bkg_hadronicB_secondaryL')
+    for _ in range(300):
+        f = {}
+        for k, v in base.items():
+            f[k] = bcs.class_shares([{c: v[c].iloc[rng.integers(0, len(v[c]), len(v[c]))] for c in keys}])[0]
+        ds.append(np.sqrt(((f['x'] - f['y']) ** 2).sum()))
+        d2.append((((f['x'] - f0['x']) - (f['y'] - f0['y'])) ** 2).sum())
+    assert abs(np.std(ds) / got['e']['D_err_all'] - 1) < 0.2
+    assert abs(np.sqrt(np.mean(d2)) / got['e']['D_noise_all'] - 1) < 0.1
+    # an unknown class is an error, not a silent zero
+    broken = dict(cr['e']['CC-comb'], bkg_combinatorial=cr['e']['CC-comb']['bkg_combinatorial'].assign(D_m_class='xx'))
+    with pytest.raises(ValueError, match='unknown model classes'):
+        bcs.class_shares([broken])
+    # the target: one u, or one per channel (the 'all' row is then the B_SR-weighted sum)
+    tab = pd.DataFrame([dict(cut=c, channel=ch, B_SR=b, sigma_tot=sig, D_all=d, D_err_all=0.001, fakeD_max=0.15,
+                             continuum_max=0.5, comb_min=0.5, sig_min=lo, sig_max=np.nan, error='')
+                        for c, lo, sig, ds_ in (('A', np.nan, 0.010, (0.08, 0.10, 0.085)), ('B', 0.1, 0.030, (0.06, 0.09, 0.07)))
+                        for ch, b, d in zip(('e', 'mu', 'all'), (300.0, 100.0, 400.0), ds_)]
+                       + [dict(cut='C', channel='all', error='ValueError: x')])
+    one = bcs.add_target(tab, 0.5).set_index(['cut', 'channel'])
+    assert abs(one.loc[('A', 'all'), 'target_linear'] - (0.010 + 0.5 * 0.085)) < 1e-12
+    assert abs(one.loc[('B', 'mu'), 'target_quadrature'] - np.hypot(0.030, 0.045)) < 1e-12
+    two = bcs.add_target(tab, dict(e=1.0, mu=2.0)).set_index(['cut', 'channel'])
+    assert abs(two.loc[('A', 'mu'), 'transfer'] - 0.20) < 1e-12
+    assert abs(two.loc[('A', 'all'), 'transfer'] - (300 * 0.08 + 100 * 0.20) / 400) < 1e-12
+    assert np.isnan(two.loc[('C', 'all'), 'transfer']) and 'transfer' not in tab
+    with pytest.raises(ValueError, match='u is missing'):
+        bcs.add_target(tab, dict(e=1.0))
+    with pytest.raises(ValueError, match='rerun script 9'):
+        bcs.add_target(tab.drop(columns='D_all'), 1.0)
+    best = {k: r['cut'] for k, r in bcs.best_cuts(bcs.add_target(tab, 1.0)).items()}
+    assert best == dict(sigma_tot='A', target_quadrature='B', target_linear='A')     # the combination can matter
+    # the driver on finished CSVs: parts of a grid, one with a repeated cut
+    spec = importlib.util.spec_from_file_location('s9t', os.path.join(ROOT, 'scripts', '9_BBbkg_cut_scan.py'))
+    s9 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s9)
+    with tempfile.TemporaryDirectory() as d:
+        a, b = os.path.join(d, 'a.csv'), os.path.join(d, 'b.csv')
+        tab.to_csv(a, index=False)
+        tab[tab.cut == 'A'].to_csv(b, index=False)
+        for u, combine, first in (('1', 'quadrature', 'B'), ('1', 'linear', 'A')):
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                s9.main(['--from-csv', a, b, '--u', u, '--combine', combine])
+            out = buf.getvalue()
+            assert f'sorted by target_{combine}' in out and f'smallest target_{combine}' in out
+            assert out.split(f'smallest target_{combine}')[1].splitlines()[0].endswith(f'at {first}')
+            assert out.count('check at the current cut') == 3
+        assert sorted(os.listdir(d)) == ['a.csv', 'b.csv']                          # writes nothing
+        with pytest.raises(SystemExit):
+            s9.main(['--from-csv', a, '--u', '1', '2', '3'])
+    assert s9.u_of([1.0, 2.0], ['e', 'mu']) == dict(e=1.0, mu=2.0) and s9.u_of([1.0], ['e', 'mu']) == 1.0
+    with pytest.raises(SystemExit):
+        s9.main([])
 
 
 def test_b5_settings():

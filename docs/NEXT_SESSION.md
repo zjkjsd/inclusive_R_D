@@ -2,7 +2,8 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-21 (the user chose to carry the V4 gap as the transfer term u × D and keep the nominal model,
+Last updated: 2026-12-21 (B7 started: u × D in the cut scan, b7-transfer; the analyst's scan and two decisions are
+next). Earlier on 2026-12-21 (the user chose to carry the V4 gap as the transfer term u × D and keep the nominal model,
 b6-dplus-run; next B7). Earlier on 2026-12-21: rerun of k_pv and the upper-vertex D⁺ diagnostic checked
 (b6-dplus-run: upper-vertex D⁺ ruled out, V4 still fails). Earlier on 2026-12-21: diagnostic k_dpup implemented
 behind `--dplus-up` (b6-dplus-diag); k_pv implemented behind `--pv-up`
@@ -70,6 +71,19 @@ N1 / r_SL tension stays at 4.1σ / 4.4σ and all four V4 rows still fail (CC →
 nominal model stays (tilt nominal; k_pv and k_dpup off behind their flags). u from the nominal V4: 0.97 / 0.82 (e),
 1.07 / 1.45 (μ), CC → WC / WC → CC; with D(CC-comb, SR) 0.068 / 0.084 that is about 6-7 % (e) and 9-12 % (μ) of the
 SR comb + hadB. Next: B7.
+**B7 started 2026-12-21 (b7-transfer).** The cut scan (script 9) now gives D(CC-comb at the cut, SR), u × D and the
+target (linear sum and quadrature) per cut; `--from-csv` ranks a finished scan for another u or combination without
+ntuples. D is over all classes, as in the u of b6-dplus-run (the other class sets would favor the opposite cut).
+Waiting for: (1) the user's choice of u (card 2026-12-21; one number 0.96 recommended), then (2) linear or quadrature;
+(3) the analyst's scan, two commands that can run in parallel (each loads all CC and WC MC; one after the other if
+memory is short):
+
+    python3 scripts/9_BBbkg_cut_scan.py --tuning BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_fdtilt.json --fakeD 0.15 --continuum 0.5 --comb 0.2 0.3 0.4 0.5 0.6 --sig-min none 0.05 0.1 0.15 0.2 0.3 --tag b7_comb-sig
+    python3 scripts/9_BBbkg_cut_scan.py --tuning BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_fdtilt.json --fakeD 0.1 0.15 0.2 --continuum 0.1 0.2 0.5 --comb 0.5 --sig-min none 0.1 --tag b7_fakeD-cont
+
+When they are committed, check first that D at the current cut agrees with the step B2 table (printed at the end), then
+rank both together: `python3 scripts/9_BBbkg_cut_scan.py --from-csv BBbkg_weights/bbbar_cutscan_b7_comb-sig.csv
+BBbkg_weights/bbbar_cutscan_b7_fakeD-cont.csv --u 0.96 --combine quadrature`.
 
 ---
 
@@ -89,15 +103,15 @@ SR comb + hadB. Next: B7.
 > sections 14 and 15);
 > `docs/BBBAR_FIT.md` sections 6.4 (V4) and 6.5 (pair truth); `docs/BBBAR_MODEL.md` sections 2.5 (why WC has a
 > different mix), 6.2, 6.5, 6.6, 6.16, 6.17 and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin,
-> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, b6-dplus-run, model-size.
+> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, b6-dplus-run, b7-transfer, model-size.
 >
-> Next: step B7, the CC-comb cut optimization (PART_B_PLAN.md section 9; the cut-scan tool exists,
-> `scripts/9_BBbkg_cut_scan.py`, B7 target σ_B/B + u × D). First put to me: which u from V4 (per channel or e + μ;
-> CC → WC, WC → CC, the larger or the mean; its error) and whether σ_B/B and u × D add linearly or in quadrature
-> (both OPEN in section 15); then what the cut scan needs to add u × D, and the commands. k_pv stays behind
-> `--pv-up` until the trim stage.
+> Next: step B7, the CC-comb cut optimization (PART_B_PLAN.md section 9; DECISIONS_LOG b7-transfer). The cut scan
+> (`scripts/9_BBbkg_cut_scan.py`) computes σ_B/B, D(CC-comb, SR) and u × D per cut. Check the two scan outputs
+> `BBbkg_weights/bbbar_cutscan_b7_comb-sig.csv` and `..._b7_fakeD-cont.csv` if they are committed (commands above),
+> and settle with me, one at a time, whatever is still OPEN in section 15: u (one number 0.96 recommended), linear sum
+> or quadrature, then the cut. k_pv stays behind `--pv-up` until the trim stage.
 >
-> Tests (all 169 passing 2026-12-21; run each file as its own background task, they take up to ~1 h):
+> Tests (169 passing 2026-12-21, then `test_cut_scan_transfer` added: 170; run each file as its own background task, they take up to ~1 h):
 > `scripts/tests/test_bbbar_tuning.py` (~1 h), `test_bbbar_fit.py`, `test_bbbar_toys.py`, `test_bbbar_model.py`,
 > `test_bbbar_v4.py`, `test_bbbar_pairs.py` (4, ~40 s), `test_bbbar_diagnostics.py`, `test_bbbar_b2luigi.py`,
 > `test_pdg_match.py`, `test_decay_table.py`, `test_bdt_cut_optimization.py`; a fresh container needs

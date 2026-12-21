@@ -1,6 +1,6 @@
 # The BBbar background model (comb + hadB)
 
-Last updated: 2026-12-21 (sections 6.16, 6.17, 10: rerun result, upper-vertex D⁺ ruled out; V4 gap carried as
+Last updated: 2026-12-21 (section 3.3: D over all classes for u × D, b7-transfer); 2026-12-21 (sections 6.16, 6.17, 10: rerun result, upper-vertex D⁺ ruled out; V4 gap carried as
 u × D, user; b6-dplus-run);
 2026-12-21 (study factor k_dpup behind `--dplus-up`: section 6.17, section 10, b6-dplus-diag);
 2026-12-21 (k_pv implemented behind `--pv-up`: parameter table, section 6.16, section 10; b6-dplus-code); 2026-12-21 (section 10: pair-truth result, upper-vertex D⁺ share the leading candidate, b6-pairs-run); 2026-12-20 (section 10: charge-correlated physics without a parameter, b6-pairs); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"); 2026-12-05: expected σ from the joint e + μ fit; mismatch fixes; general terms moved to `docs/README.md`
@@ -433,7 +433,9 @@ comb + hadB yield to that of CC-comb.
 D(X, Y) = √Σ_c (f_X,c − f_Y,c)², f_X,c = share of region X's whole comb + hadB yield in class c, at the finest
 class level (`bbbar_model.CLASSES`), both B decays of comb, nominal c, D_M window, not renormalized inside a set.
 Class sets (`CLASS_SETS`): `all`; `no_N1N2` (classes not scaled by N₁ or N₂); `no_model` (classes without any
-model parameter: almost only measured lines, whose σ_c the toys cover). The set is fixed at B6 with the model.
+model parameter: almost only measured lines, whose σ_c the toys cover). The transfer term uses `all` (b7-transfer,
+2026-12-21), the set of the u of b6-dplus-run: the V4 gap sits in N1 and r_SL, whose classes the other sets drop. The
+cut scan (script 9) computes the same D from the candidates at every cut.
 
 | Set (%, 16 tables, window, 2026-12-02) | SR–CC-comb | CC-comb–WC-comb | SR–WC-comb | SR–WC-tight | CC-comb–WC-tight | WC-tight–WC-comb |
 |---|---|---|---|---|---|---|

@@ -432,6 +432,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b6-dplus-code | k_pv implemented behind `--pv-up` (tag `_kpv`): label `upv` of `n2_py` decays, weights 1 + k (P), 1 − k R (V), R from the labels 1.405 (B⁰) / 1.339 (B⁺), range (−0.999, 0.711), slope and p\*_D norms over the k-weighted cell (rate exact on the truth), start −0.7 in every rebuild; norms rerun (old numbers unchanged); code review fix (`--fix k_pv` with `--pv-up` refused); independent design review: about 18 % of the V4 gap at first order, lower vertex has the same PYTHIA P excess, θ + k_pv merge candidate; rerun scope: k_pv plus the diagnostic b6-dplus-diag (user 2026-12-21) | IMPLEMENTED 2026-12-21 | analysis here 2026-12-21 | 8 Tuning fit |
 | b6-dplus-diag | one-off diagnostic next to the k_pv rerun: free factor 1 + k_dpup on every BB̄ candidate whose D is a true upper-vertex D± (pair-truth label), no prior, any component with a D-side model weight; `--dplus-up` (tag `_dpup`), free only with CC-comb; shared in V4 (CC → WC uses it, WC → CC uses 0); never nominal, refused in 5b, the cut scan, the SR templates and SR weights | AGREED and IMPLEMENTED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
 | b6-dplus-run | rerun checked (analyst commit b132bd2): k_pv CC −0.11 ± 0.19, WC −0.64 ± 0.21, joint −0.56 ± 0.16; N1 / r_SL tension unchanged (4.1σ / 4.4σ); V4 still fails (CC → WC +15 %, WC → CC −12 to −19 %); diagnostic k_dpup CC-only +0.45 ± 0.16 (wants more upper-vertex D⁺), joint −0.19 ± 0.06, CC → WC worse (+21 %): upper-vertex D⁺ ruled out as the cause of the V4 gap; k_pv improves the joint deviance by 13; decision: carry the gap as the transfer term u × D (u ≈ 0.8-1.5 from the nominal V4), nominal model unchanged, next B7 | CHECKED and AGREED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
+| b7-transfer | B7 starts: the cut scan (script 9) now gives, per cut, D(CC-comb at the cut, SR) with its MC error, u × D, and the target as a linear sum and in quadrature; `--from-csv` ranks a finished scan for another u or combination without ntuples; D over all classes (the set of the b6-dplus-run numbers); first look with the committed tables: `sig_prob` ≥ 0.1 lowers D(all) 7.1 → 5.5 %, but raises D(no_model) 1.7 → 2.7 %; u proposed: one number, 0.96; linear vs quadrature still to be put to the user | code IMPLEMENTED 2026-12-21; u and combination OPEN | analysis here 2026-12-21 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2683,6 +2684,46 @@ the three new tests were rerun after them: 3 passed; `test_v1_toys_b2luigi` fail
 bbbar_model.py during the run changed the samples-cache key between its two runs, and passed alone afterwards;
 test_pdg_match, test_decay_table and test_bdt_cut_optimization import none of the changed code: their 54 passes of
 the same day stand).
+
+### b7-transfer: the transfer term u × D in the cut scan (IMPLEMENTED 2026-12-21; u and the combination OPEN)
+**Context.** B7 chooses the CC-comb cut that predicts the SR comb + hadB yield best. The scan tool (cutscan, 2026-12-12)
+gave only σ_B/B (1.6-2.0 % over the grid of 2026-12-17), which rewards statistics. The V4 gap is carried as u × D
+(b6-dplus-run, user 2026-12-21), 6-12 %, so D mostly decides the cut and must be known at every candidate cut.
+**Facts** (from the committed files, 2026-12-21).
+- **u.** The four per-channel V4 values (class set `all`) are 0.97 ± 0.14 / 1.07 ± 0.19 (CC → WC, e / μ) and 0.82 ± 0.17
+  / 1.45 ± 0.30 (WC → CC); their weighted mean is 1.00 with χ² 3.5 for 3 (correlations ignored), so they agree with one
+  number. e + μ: 0.96 ± 0.14 (CC → WC), 0.95 ± 0.19 (WC → CC).
+- **D per `sig_prob` bin** (the 16 decay-mode tables, D_M window, %; the CC-comb candidates of today's cut and BCS, so
+  only a first look; bootstrap error 0.1-0.3):
+
+  | CC-comb candidates | all: e / μ / e + μ | no_N1N2: e + μ | no_model: e + μ |
+  |---|---|---|---|
+  | today's cut | 6.8 / 8.4 / 7.1 | 2.3 | 1.7 |
+  | `sig_prob` ≥ 0.1 (37 % of the yield) | 4.6 / 8.1 / 5.5 | 4.2 | 2.7 |
+  | `sig_prob` ≥ 0.3 (7 %) | 4.7 / 8.6 / 5.7 | 4.8 | 3.8 |
+
+  So the class set decides the direction: `all` favors a cut closer to the SR (mostly in e), the other two sets do not.
+- **Check of the class set.** Moving the shared parameters from the CC-only to the WC-only tuned values (first order,
+  `bbbar_model.first_order_change`) changes the yield ratio SR / CC-comb by −5.1 % at today's cut, −4.5 % for `sig_prob`
+  ≥ 0.1, −5.6 % for ≥ 0.3 and −5.5 % for < 0.1 (e + μ), and WC-comb / CC-comb by +13.1 %. The ratio of the two shifts (0.39) is close to
+  that of the distances for `all` (7.1 / 16.3 = 0.43) and `no_model` (0.37), not `no_N1N2` (0.16); for `sig_prob`
+  ≥ 0.1 the shift falls as D(all) does, but less (−12 % against −22 %), and for ≥ 0.3 it does not fall at all. The real
+  gain of a `sig_prob` cut is therefore probably smaller than u × D says.
+- Relative to the joint tuning, the CC-only and WC-only tunings predict −3.7 % and +10.6 % for the SR comb + hadB
+  (first order, e + μ): half the spread is 7.2 %, the size of u × D (6.8 % with u = 0.96).
+**Raised.** PART_B_PLAN.md, section 9, defined D "over the classes the chosen model does not float", while the numbers of
+b6-dplus-run use all classes. The V4 gap is N1 + r_SL (v4-split-run), which are floated, so a D without their classes does
+not see it. The code and the plan now use `all`; the scan writes the other sets too. Told to the user 2026-12-21.
+**Done.** `scripts/tools/bbbar_cutscan.py`: `class_shares`, `distance`, `distance_columns` (the B2.6 definition computed
+from the candidates at each cut, with its MC-statistics error `D_err` and `D_noise`, the D that statistics alone would
+give), `add_target`, `best_cuts`. `scripts/9_BBbkg_cut_scan.py`: `--u` (one number or e μ), `--combine quadrature|linear`,
+`--from-csv` (rank finished scans without samples; several parts of a grid allowed); at the current cut it prints D next
+to the step B2 table as a check. σ_B/B is unchanged. **Tests.** `test_cut_scan_transfer` (new: equal to
+`bbbar_model.distance` to 1e-12, D_err and D_noise against a bootstrap, both combinations, `--from-csv`), `test_cut_scan`
+extended; the tests that import script 9 or its module pass (3); the rest of the suite does not use them and was not rerun.
+**Open, for the user.** (1) u: one number 0.96 (recommended), per channel CC → WC 0.97 / 1.07, or per channel the larger
+0.97 / 1.45 (card 2026-12-21); (2) linear sum or quadrature. Neither needs a new ntuple run. **Next:** the analyst's scan
+(commands in NEXT_SESSION.md). **Now in:** PART_B_PLAN.md, 9 and 15; BBBAR_MODEL.md, 3.3.
 
 ### b6-dplus-run: k_pv and the upper-vertex D⁺ diagnostic rerun; upper-vertex D⁺ ruled out (checked 2026-12-21)
 Analyst commit b132bd2 ran the five tunings (`--pv-up`: CC-only, WC-only, joint; `--dplus-up`: CC-only, joint) and
