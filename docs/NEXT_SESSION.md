@@ -27,7 +27,9 @@ What to keep in mind in the project:
   (user, 2026-12-20: "you can push to the branch that this work has been using"); tell a new thread so if it
   asks.
 - Each thread runs in a fresh container: `pip install iminuit uproot lightgbm matplotlib scipy pytest uncertainties`
-  before the tests.
+  before the tests; for the b2luigi tests also `pip install --no-deps "b2luigi>=1.3.0"` and
+  `pip install parse colorama cachetools webdavclient3 typer shellingham xrootd` (a plain `pip install b2luigi`
+  fails on Python 3.13: its tenacity pin pulls an old luigi that does not build).
 How to use it: one thread per step of the plan; start a thread with "continue Part B, read docs/NEXT_SESSION.md";
 results and questions come back in that thread; ask the coordinator (project chat) for a new thread when the topic
 changes. If you go back to Claude Code, this file works unchanged as its opening prompt (copy the block below).

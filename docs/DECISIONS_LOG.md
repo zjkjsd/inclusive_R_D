@@ -2487,6 +2487,10 @@ hypothesis is a candidate only if its needed δ is plausible for what is known a
 - Full suite 2026-12-20 (each test file in parallel, fresh container, after the review fixes): 161 passed, 1 failed:
   `test_bbbar_tuning.py::test_profile_scans` needs b2luigi, which would not install here (luigi wheel build fails;
   `test_bbbar_b2luigi.py` skips without it). Not related to this change; it passed on 2026-12-19 with b2luigi.
+  Cause (2026-12-21): the container has Python 3.13 and luigi 3.8.1 (needs tenacity ≥ 9); b2luigi 1.3.0 pins
+  tenacity < 9, so pip backtracks to an old luigi whose setup.py fails on Python 3.13. Installed instead with
+  `pip install --no-deps "b2luigi>=1.3.0"` plus `parse colorama cachetools webdavclient3 typer shellingham xrootd`:
+  `test_profile_scans` and `test_bbbar_b2luigi.py` (3 tests, not skipped) then pass, so the suite is 165 of 165.
 
 ### v4-split-run: V4 rerun with the split and per-bin output (checked 2026-12-20, verified)
 Analyst commit a1bc591 (2026-12-20 JST) reran script 13 with the v4-split output. The main CSV and `_terms.csv` are
