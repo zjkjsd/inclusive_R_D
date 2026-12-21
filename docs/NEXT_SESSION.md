@@ -2,8 +2,9 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-20 (V4 fails, fdwin ruled out, pair-truth check b6-pairs written; the work now runs in a
-claude.ai project with threads, see "Where to work"). Earlier prompts are in the git history of this file;
+Last updated: 2026-12-21 (pair-truth outputs checked, b6-pairs-run: too much upper-vertex D⁺ is the leading
+candidate; the B6 choice is with the user). 2026-12-20: V4 fails, fdwin ruled out, b6-pairs written; the work runs in
+a claude.ai project with threads, see "Where to work". Earlier prompts are in the git history of this file;
 `docs/DECISIONS_LOG.md` keeps the dated record of the decisions. Replace this file when the work moves on.
 
 ## Where to work: claude.ai project (recommended) or Claude Code
@@ -34,22 +35,21 @@ How to use it: one thread per step of the plan; start a thread with "continue Pa
 results and questions come back in that thread; ask the coordinator (project chat) for a new thread when the topic
 changes. If you go back to Claude Code, this file works unchanged as its opening prompt (copy the block below).
 
-**State when this prompt was written (2026-12-20).** All work is on `claude/tender-meitner-g5nvri` (no PR).
+**State when this prompt was written (2026-12-21).** All work is on `claude/tender-meitner-g5nvri` (no PR).
 The nominal tuning is the fake-D-tilt one, `BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_fdtilt.json`
 (mx p\*_D form, quasi-likelihood). Ladder: V1 PASSED, V2 passed, V3 31 of 40 with every failure documented,
 **V4 FAILS**: CC-comb alone and WC-comb alone want N1 0.57 vs 0.80 and r_SL 1.05 vs 1.21 (4-5σ), each predicting the
-other region's comb + hadB 13-21 % wrong (v4-run, v4-split-run). The fdwin study (a free fake-D window / sideband
-factor per region) does not close it (v4-fdwin-run): the tension is in the comb + hadB model. The user chose to look
-for missing physics first (b6-pairs): `scripts/14_BBbkg_pair_truth.py` (MC only) splits comb + hadB by B pair
-(mixed / unmixed B⁰, B⁺B⁻, hadB), D vertex and lepton origin, and gives each hypothesis's first-order fingerprint
-and the δ it needs to close the V4 gap. Written and tested 2026-12-20; **the analyst runs it next**:
-
-```bash
-python3 scripts/14_BBbkg_pair_truth.py
-```
-
-and commits `BBbkg_weights/bbbar_pairs_kinematic-3d_run1+run2_nominal_fdtilt*` (csv, json) and
-`Notebooks/Plotting/plots/bbbar_tuning/bbbar_pairs_kinematic-3d_run1+run2_nominal_fdtilt.pdf`.
+other region's comb + hadB 13-21 % wrong (v4-run, v4-split-run); a free fake-D window factor does not close it
+(v4-fdwin-run). The pair-truth check (`scripts/14_BBbkg_pair_truth.py`, analyst commit d22bdbf) was checked on
+2026-12-21 (b6-pairs-run): CC above p\*_ℓ 1.3 GeV is half mixed B⁰, half upper-vertex D; the V4 gap rises with
+p\*_ℓ; fitted per (p\*_ℓ, p\*_D) bin, **too much upper-vertex D⁺ in the MC** matches the gap's shape best (−42 to
+−59 % at first order, plus a smaller low-p\*_ℓ cascade-like term), mixing is worse and excluded by χ_d. The MC's D⁺
+share of upper-vertex non-strange D is 0.28 / 0.31 (B⁰ / B⁺) against 0.22 ± 0.10 / 0.23 ± 0.05 measured (PDG 2026
+B⁺ → D⁺X 2.5 ± 0.54 %), and N₂ moves D⁰ and D⁺ together; the first-order size is 1.5-2σ beyond the measurement.
+**Waiting for the user's choice at B6** (decision card in the project thread "Diagnose V4 gap from pair-truth
+outputs"): (a) a new parameter for the D⁺ share of upper-vertex non-strange D, rate-conserving against upper-vertex
+D⁰, prior from PDG / BaBar 2007, then the analyst reruns the single-region and joint tunings and V4 (recommended);
+(b) a per-region comb normalization; (c) accept the gap and carry u.
 
 ---
 
@@ -58,19 +58,20 @@ and commits `BBbkg_weights/bbbar_pairs_kinematic-3d_run1+run2_nominal_fdtilt*` (
 > `claude/tender-meitner-g5nvri`. The model, the tuning (`scripts/5_BBbkg_tuning.py`), the σ_c propagation (5b),
 > the SR templates (7), the toys (10, 10b), scans (11), V3 (12) and V4 (13) are done; the nominal tuning is
 > `..._nominal_fdtilt`. V4 fails (CC-comb and WC-comb want different N1 and r_SL); a free fake-D window factor did
-> not explain it. I am running `scripts/14_BBbkg_pair_truth.py` (b6-pairs) to find which charge-correlated physics
-> (B⁰ mixing after selection, cascade leptons per charm species, upper-vertex D, B⁺B⁻ share) the model misses.
+> not explain it. The pair-truth check (script 14, b6-pairs-run) points at too much upper-vertex D⁺ in the MC
+> (W → c̄s → D⁻ from a B̄): it fits the gap's p\*_ℓ × p\*_D shape best; mixing is excluded.
 >
 > Read first: `docs/README.md`; `docs/PART_B_PLAN.md` (Summary, section 13 validation ladder, V4 row; section 14);
 > `docs/BBBAR_FIT.md` sections 6.4 (V4) and 6.5 (pair truth); `docs/BBBAR_MODEL.md` sections 2.5 (why WC has a
-> different mix) and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin, v4-fdwin-run, b6-pairs.
+> different mix), 6.2, 6.5, 6.6 and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin, v4-fdwin-run,
+> b6-pairs, b6-pairs-run.
 >
-> Next: when I say the pair-truth outputs are committed, check them: the shares (does CC above p\*_ℓ ≈ 1.2 GeV come
-> mostly from mixed B⁰ pairs or from upper-vertex D?), the fingerprints and `_verdict.csv` (which hypothesis has a
-> plausible needed δ, with the share of B⁰ pairs of unknown flavour in mind; first order only, V4's Δ is after the
-> target-nuisance refit), and the PDF. Then propose the model change at B6 (a new parameter for the hypothesis that
-> passes, with its prior from measurements, checked against PDG / HFLAV) or, if none passes, the per-region comb
-> normalization or carrying u. Each option with my decision first.
+> Next: my choice at B6 (options in DECISIONS_LOG b6-pairs-run). If (a): design the D⁺-share parameter of
+> upper-vertex non-strange D first (which classes and lines it acts on, how it is rate-conserving against
+> upper-vertex D⁰, its overlap with θ, its prior from PDG B⁺ → D⁺X / D⁰X and BaBar 2007 B⁰ → D⁺X checked against the
+> source, and the per-candidate inputs it needs from the ntuples), show me the design, implement and test it after
+> my OK, then give me the commands to rerun the CC-only, WC-only and joint tunings and V4. Judge it by V4 Δ, by
+> whether the single-region N1 and r_SL now agree, and by the fitted share against its prior.
 >
 > Tests (all passing 2026-12-20; run each file as its own background task, they take up to ~1 h):
 > `scripts/tests/test_bbbar_tuning.py` (~1 h), `test_bbbar_fit.py`, `test_bbbar_toys.py`, `test_bbbar_model.py`,

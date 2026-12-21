@@ -426,6 +426,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | fdwin | study option `--fakeD-win` of script 5: a free factor win_fakeD_<region> (one per region, shared by e and μ, no prior) on the BB fake D of the D_M window terms only, i.e. a free fake-D window / sideband ratio per region; threaded through tuning_settings, V3, V4 (own nuisance of the target, setting must match), 5b, the pairing checks; tuned_weights refuses it in the control regions; analyst reruns the single-region and joint tunings with it and script 13 | IMPLEMENTED 2026-12-20 | user 2026-12-20 | 8 Tuning fit |
 | v4-fdwin-run | fdwin study run (analyst commit fc03931): the window factor does NOT close the gap; single-region N1 0.569 / 0.801 and r_SL 1.046 / 1.207 unchanged (4.2σ, 4.4σ); own window factors CC 1.00 ± 0.05, WC 0.86 ± 0.06; V4 CC → WC passes (Δ +0.008 e, +0.017 μ) only because the WC window factor refits 0.86 → 1.31; WC → CC still fails (−0.046 e, −4.1σ; −0.078 μ, −4.6σ) with the CC factor at 0.75; window deviance still +137 to +208 over own; joint tuning parks the tension in win_fakeD_CC-comb 0.84 ± 0.04; fake-D window/sideband ratio ruled out as the cause; fdwin stays a diagnostic | checked 2026-12-20 | analysis here 2026-12-20 | 8 Tuning fit |
 | b6-pairs | missing-physics check before any model change (user chose it over a per-region comb norm or accepting u): MC-only script 14 splits comb + hadB in CC-comb / WC-comb by B pair (B⁰ unmixed / mixed / flavour unknown, B⁺B⁻, hadB), D vertex (lower / upper) and lepton origin (primary, τ, cascade per charm species), in p\*_ℓ × p\*_D, at the nominal point and the joint, CC and WC tunings; first-order fingerprints (mixing, cascade rate per species, upper-vertex D, B⁺B⁻, τ, primary) with the δ that would close the V4 gap; `scripts/14_BBbkg_pair_truth.py`, `scripts/tools/bbbar_pairs.py` | IMPLEMENTED 2026-12-20 | user 2026-12-20 | 8 Tuning fit |
+| b6-pairs-run | script 14 run (analyst commit d22bdbf) checked: CC above p\*_ℓ 1.3 GeV is half mixed B⁰, half upper-vertex D; no single hypothesis closes the gap at first order in total, but per (p\*_ℓ, p\*_D) bin upper-vertex D fits the shape best (δ −0.48 to −0.59; with a low-p\*_ℓ cascade-like term −0.42 to −0.51), mixing worse and excluded by χ_d; MC upper-vertex D⁺ X is above PDG (B⁺ 3.33 % at the start point vs 2.5 ± 0.54 %) while D⁰ X is not; first-order size 1.5-2σ beyond the measurement; options: upper-vertex D⁺ share parameter (recommended), per-region comb norm, carry u | checked 2026-12-21 | analysis here 2026-12-21 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2491,6 +2492,52 @@ hypothesis is a candidate only if its needed δ is plausible for what is known a
   tenacity < 9, so pip backtracks to an old luigi whose setup.py fails on Python 3.13. Installed instead with
   `pip install --no-deps "b2luigi>=1.3.0"` plus `parse colorama cachetools webdavclient3 typer shellingham xrootd`:
   `test_profile_scans` then passes (and `test_bbbar_b2luigi.py`, 3 of 3), so the suite is 162 of 162.
+
+### b6-pairs-run: pair truth checked; too much upper-vertex D⁺ is the best first-order candidate (checked 2026-12-21)
+Analyst commit d22bdbf ran `python3 scripts/14_BBbkg_pair_truth.py` (tag `kinematic-3d_run1+run2_nominal_fdtilt`;
+weight sets nominal, joint, CC, WC; V4 gap g = 0.155 all, 0.145 e, 0.183 μ, reproduced from the V4 table). All
+outputs present; PDF 3 pages, US Letter. Checked 2026-12-21 from the committed CSVs.
+- **Shares** (D_M window, comb + hadB; nominal and joint alike): CC above p\*_ℓ 1.3 GeV is half mixed B⁰ (45-51 %)
+  and half upper-vertex D (42-50 %: B⁺B⁻ 27-32 %, unmixed B⁰ 15-20 %), cascade ≤ 9 %; below 0.9 GeV CC is cascade
+  54-63 % plus hadB 20-31 %. WC above 1.3 GeV is unmixed B⁰ 64-70 % and B⁺B⁻ 27-32 %, lower vertex, mixed ≤ 2 %;
+  below 0.9 GeV cascade 38-59 %, τ / other 10-30 %. No primary lepton has an unknown B⁰ flavour; unknown-flavour B⁰
+  pairs (cascade side) are 5-11 % of CC, 1-5 % of WC. The shares alone cannot tell mixing from upper-vertex D.
+- **Verdict** (totals, first order): no single hypothesis has a plausible needed δ. Mixing −53 to −100 %,
+  upper-vertex D −60 to −103 %, cascade (all) −33 to −57 %, D⁺ cascade −54 to −94 %, hadB −70 to −182 %, B⁺B⁻
+  +165 % or more (sign unstable), τ ≥ +780 %; primary (r_SL-like reference) +34 to +56 %.
+- **Shape** (added in this check, from `_fingerprints.csv`, the main table and the V4 `_bins.csv`): the gap rises
+  with p\*_ℓ, g = 0.07-0.12 below 0.9 GeV and 0.17-0.23 above 0.9 GeV (window, e and μ). Per p\*_ℓ bin the needed δ is
+  stable only for upper-vertex D (−0.29 to −0.57 at p\*_ℓ ≥ 1.3 GeV), mixing (−0.24 to −0.42 there) and, below
+  0.9 GeV, cascade (all −0.20 to −0.29); each has the wrong sign or no lever elsewhere. Weighted least squares of g
+  per (p\*_ℓ, p\*_D) window bin (97 bins, e + μ, σ from var_cross of both directions, bins taken as independent, so
+  χ² is indicative) against (d_WC − d_CC) of each hypothesis: χ² 889 with none; upper-vertex D alone 276-301
+  (δ −0.48 to −0.59 over the four weight sets), mixing alone 402-450 (−0.31 to −0.33); upper-vertex D + cascade
+  (all) 156-169 (−0.42 to −0.51 and −0.27 / −0.28), mixing + cascade 245-304; with mixing and upper-vertex D both
+  free, mixing goes to −0.08 to −0.10 and upper-vertex D stays at −0.40 to −0.48. So the p\*_D shape picks
+  upper-vertex D over mixing. The second, low-p\*_ℓ term is not identified: cascade (all, D⁰ or D⁺) and primary
+  (+0.31 to +0.33) fit equally well; it may be the tunings' N1 / r_SL response rather than a second effect. The
+  split of upper-vertex D into its B⁺B⁻, B⁰ and hadB parts is not determined (shapes strongly correlated).
+- **Against measurements** (PDG 2026 via the `pdg` API: B⁺ → D⁺X 2.5 ± 0.54 % S041.382, B⁰ → D⁺X < 3.9 % S042.292
+  (BaBar 2007 2.3 ± 1.1), B⁺ → D⁰X 8.6 ± 0.7 % S041.380, B⁰ → D⁰X 8.1 ± 1.5 % S042.290; χ_d 0.1849 ± 0.0010
+  S042CHD). Upper-vertex D⁺ X of the model from generator truth (`Samples/mc_truth`, the decomposition of
+  `BBBAR_MODEL.md` section 6.5: measured lines + N₂ (unmeasured + PYTHIA, D_s class × r_s); θ and a not applied),
+  B⁰ / B⁺: 3.26 / 3.50 % with c, 3.10 / 3.33 at the start point, 2.79 / 3.03 (CC tuning), 2.41 / 2.67 (WC), 2.31 /
+  2.57 (joint); upper-vertex D⁰ X 7.88 / 7.58 at the start point, 6.24 / 6.11 joint (N₂ 0.58). The MC's D⁺ share of
+  upper-vertex non-strange D is 0.28 / 0.31 against 0.22 ± 0.10 / 0.23 ± 0.05 measured. Halving upper-vertex D⁺ from
+  the start point gives 1.7 % for B⁺ (1.5σ below PDG); from the joint point 1.3 % (2.2σ below). Mixing at −30 % is
+  excluded (χ_d known to 0.5 %).
+- **Reading**: the best candidate is too much upper-vertex D⁺ (W → c̄s → D⁻ from a B̄) in the MC: the right sign in
+  every bin, the right p\*_ℓ and p\*_D shape, and the direction of the known MC excess in B⁺ → D⁺X (+2σ,
+  `BBBAR_MODEL.md` section 6.2). N₂ cannot fix it: it scales upper-vertex D⁰ with D⁺ (the joint fit's N₂ 0.58,
+  −2.7σ from its prior, brings D⁺ X near PDG but D⁰ X 3.5σ below). The first-order size (about −45 to −55 % of the
+  tuned rate) is 1.5-2σ beyond the measurement, and V4's Δ is after the target-nuisance refit while the fingerprints
+  are not; only a refit with the parameter can tell whether it closes V4.
+- Raised, not changed: `bbbar_pairs.CHI_D` = 0.1858 (PDG 2024) vs 0.1849 ± 0.0010 in PDG 2026 (changes the mixing
+  fingerprint by 0.7 %, immaterial); on page 1 of the PDF the legend covers the low-p\*_ℓ bars of CC-comb e.
+**Options put to the user** (2026-12-21): (a) a new parameter for the D⁺ share of upper-vertex non-strange D,
+rate-conserving against upper-vertex D⁰ (N₂ keeps the wrong-sign D total), prior from the PDG / BaBar D⁺X and D⁰X
+rates, then rerun the single-region and joint tunings and V4 (recommended); (b) a per-region comb normalization;
+(c) accept the gap and carry u. Decision: open.
 
 ### v4-split-run: V4 rerun with the split and per-bin output (checked 2026-12-20, verified)
 Analyst commit a1bc591 (2026-12-20 JST) reran script 13 with the v4-split output. The main CSV and `_terms.csv` are

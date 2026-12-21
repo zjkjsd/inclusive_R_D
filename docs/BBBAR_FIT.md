@@ -1,6 +1,6 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
+Last updated: 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
 **How to read this file.** It says *how the BBbar model is fitted and how its uncertainty reaches the SR*: the
 tuning fit (regions, terms, components, likelihood, minimizer, checks, outputs), the uncertainty of the per-line
@@ -625,6 +625,13 @@ and the CR cut; fdwin tunings refused; the tilt-nominal V4 table for the gap).
   (not scaled by the mixing fingerprint). A hypothesis is a candidate only if its needed δ is plausible for that rate.
 - Also `_shares.csv`, `.json`, PDF `Notebooks/Plotting/plots/bbbar_tuning/bbbar_pairs_<tag>.pdf` (US Letter: shares
   vs p\*_ℓ, fingerprints vs p\*_ℓ, verdict). `--from-csv <table>` re-derives everything in seconds.
+- **Result** (b6-pairs-run, checked 2026-12-21): CC above p\*_ℓ 1.3 GeV is half mixed B⁰, half upper-vertex D. In
+  total no single hypothesis closes the gap at a plausible δ. The gap rises with p\*_ℓ (0.07-0.12 below 0.9 GeV,
+  0.17-0.23 above); fitted per (p\*_ℓ, p\*_D) bin, upper-vertex D matches the shape best (δ −0.48 to −0.59 alone,
+  −0.42 to −0.51 with a low-p\*_ℓ cascade-like term), mixing worse and excluded by χ_d. The MC has too much
+  upper-vertex D⁺ against PDG (B⁺ → D⁺X) while N₂ moves D⁰ and D⁺ together; the first-order size is 1.5-2σ beyond
+  the measurement, so only a refit with a new parameter can tell. Options with the user (`DECISIONS_LOG.md`,
+  b6-pairs-run).
 
 ## 7. Outputs and use of the result
 
