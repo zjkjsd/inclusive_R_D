@@ -1,7 +1,7 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-21 (study option `--dplus-up`, k_dpup, b6-dplus-diag: section 2 option, section 6.5, command
-table); 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
+Last updated: 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run); 2026-12-21 (study option
+`--dplus-up`, k_dpup, b6-dplus-diag: section 2 option, section 6.5, command table); 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
 command table); 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
 **How to read this file.** It says *how the BBbar model is fitted and how its uncertainty reaches the SR*: the
@@ -651,8 +651,12 @@ and the CR cut; fdwin tunings refused; the tilt-nominal V4 table for the gap).
   b6-pairs-run). The user chose a new parameter: k_pv (b6-dplus), coded behind `--pv-up` (b6-dplus-code); expected to
   close about 18 % of the gap at first order (independent review). With it the user chose a one-off free
   upper-vertex D⁺ factor, k_dpup behind `--dplus-up` (b6-dplus-diag, 2026-12-21): it says whether upper-vertex D⁺ can
-  close the gap at all (first order asked for −42 to −59 %; the measurements allow about −20 to −25 %). Next: the
-  analyst's rerun of both (command table).
+  close the gap at all (first order asked for −42 to −59 %; the measurements allow about −20 to −25 %).
+  **Result** (b6-dplus-run, 2026-12-21): k_pv CC −0.11 ± 0.19, WC −0.64 ± 0.21, joint −0.56 ± 0.16; N1 / r_SL tension
+  unchanged (4.1σ / 4.4σ); V4 CC → WC +15.3 / +14.9 %, WC → CC −11.9 / −18.9 % (e / μ), all four rows fail. k_dpup
+  CC-only +0.45 ± 0.16 (more upper-vertex D⁺, not less), joint −0.19 ± 0.06; its CC → WC is worse (+21 / +22 %). So
+  upper-vertex D⁺ is not the cause: the first-order pair-truth lead does not survive the refit. How to go on is with
+  the user (accept the gap as the transfer term u × D, one more diagnostic, or per-region N1 / r_SL).
 
 ## 7. Outputs and use of the result
 

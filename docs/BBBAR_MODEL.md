@@ -1,6 +1,7 @@
 # The BBbar background model (comb + hadB)
 
-Last updated: 2026-12-21 (study factor k_dpup behind `--dplus-up`: section 6.17, section 10, b6-dplus-diag);
+Last updated: 2026-12-21 (sections 6.16, 6.17, 10: rerun result, upper-vertex D⁺ ruled out, b6-dplus-run);
+2026-12-21 (study factor k_dpup behind `--dplus-up`: section 6.17, section 10, b6-dplus-diag);
 2026-12-21 (k_pv implemented behind `--pv-up`: parameter table, section 6.16, section 10; b6-dplus-code); 2026-12-21 (section 10: pair-truth result, upper-vertex D⁺ share the leading candidate, b6-pairs-run); 2026-12-20 (section 10: charge-correlated physics without a parameter, b6-pairs); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"); 2026-12-05: expected σ from the joint e + μ fit; mismatch fixes; general terms moved to `docs/README.md`
 
 **How to read this file.** It says *what the model is*: its scope, the regions and components it acts on,
@@ -1087,6 +1088,9 @@ than that means the model is missing something (step B3, `PART_B_PLAN.md`).
   CC − WC −2.8 % against the V4 gap 15.5 %, about 18 % of it. PYTHIA's lower-vertex D of the same decays has the
   same P excess (P/V 1.37 / 1.39); left out for now (the measured prior is for the upper vertex; a both-meson form
   moves CC − WC no more). With the model-size rule, θ and k_pv are the first merge candidate at the trim stage.
+- **Result** (b6-dplus-run, 2026-12-21): CC-only −0.11 ± 0.19, WC-only −0.64 ± 0.21, joint −0.56 ± 0.16 (WC and
+  joint agree with the prior; the joint deviance falls by 13), but the V4 gap and the N1 / r_SL tension are
+  unchanged. Stays behind its flag; a trim-stage question.
 
 ### 6.17 k_dpup: free upper-vertex D⁺ factor, a study, not a model parameter (b6-dplus-diag, CODED 2026-12-21 behind `--dplus-up`; record: DECISIONS_LOG.md, b6-dplus-diag)
 
@@ -1104,6 +1108,8 @@ than that means the model is missing something (step B3, `PART_B_PLAN.md`).
   CC-comb among the regions (WC-comb alone: a flat direction). Never in a nominal tuning: 5b, the cut scan, the SR
   templates, `pd_form_shift` and SR weights refuse such a tuning. In V4 it is shared like a model parameter (CC → WC
   uses the CC-only value; WC → CC uses 0).
+- **Result** (b6-dplus-run, 2026-12-21): CC-only +0.45 ± 0.16 (more upper-vertex D⁺), joint −0.19 ± 0.06; CC → WC
+  worse (+21 % instead of +16 %). Upper-vertex D⁺ is not what splits CC-comb and WC-comb.
 
 ## 7. Truth inputs
 
@@ -1205,7 +1211,7 @@ file, as the B → X_sγ note does.
 | Missing B2 inputs: joint comb table (D-side × ℓ-side class, exact product weight), p\*_ℓ and p\*_D per class, Σw² per mode for errors of D | PROPOSED, not decided | B2 |
 | run1 vs run2: SR r_SL share 15.0 vs 17.4 % (e) | cause unknown | B2 |
 | Charmonium-only decays in N₂ while the N₂ prior was fitted to ≥ 2 open charm (section 4.1) | recorded, no action | – |
-| Charge-correlated physics with no parameter, which sets CC-comb relative to WC-comb: B⁰ mixing as seen after selection, cascade leptons (D, D_s, Λ_c → ℓX rates and spectra are not corrected: c acts on B decay lines only), the D⁺ share from B⁰ vs B⁺ (only ε); suspected cause of the V4 failure (v4-run, v4-fdwin-run) | OPEN; pair truth checked 2026-12-21 (b6-pairs-run): mixing excluded; the leading candidate is too much upper-vertex D⁺ (MC D⁺ share of upper-vertex non-strange D 0.28 / 0.31 vs 0.22 ± 0.10 / 0.23 ± 0.05 measured, B⁰ / B⁺; N₂ cannot change the share); design agreed 2026-12-21 (b6-dplus): k_pv, the P/V share of PYTHIA upper-vertex charm (PYTHIA P/V 1.36 vs BaBar 0.23), coded behind `--pv-up` (b6-dplus-code, section 6.16); expected to close about 18 % of the V4 gap; with it a one-off free upper-vertex D⁺ factor k_dpup behind `--dplus-up` (user 2026-12-21, b6-dplus-diag, section 6.17); the analyst's rerun is next | B6, `PART_B_PLAN.md` section 13 |
+| Charge-correlated physics with no parameter, which sets CC-comb relative to WC-comb: B⁰ mixing as seen after selection, cascade leptons (D, D_s, Λ_c → ℓX rates and spectra are not corrected: c acts on B decay lines only), the D⁺ share from B⁰ vs B⁺ (only ε); suspected cause of the V4 failure (v4-run, v4-fdwin-run) | OPEN; pair truth checked 2026-12-21 (b6-pairs-run): mixing excluded; the leading candidate is too much upper-vertex D⁺ (MC D⁺ share of upper-vertex non-strange D 0.28 / 0.31 vs 0.22 ± 0.10 / 0.23 ± 0.05 measured, B⁰ / B⁺; N₂ cannot change the share); design agreed 2026-12-21 (b6-dplus): k_pv, the P/V share of PYTHIA upper-vertex charm (PYTHIA P/V 1.36 vs BaBar 0.23), coded behind `--pv-up` (b6-dplus-code, section 6.16); expected to close about 18 % of the V4 gap; with it a one-off free upper-vertex D⁺ factor k_dpup behind `--dplus-up` (user 2026-12-21, b6-dplus-diag, section 6.17); rerun checked 2026-12-21 (b6-dplus-run): upper-vertex D⁺ ruled out (CC alone wants +45 %), k_pv leaves V4 failing; how to go on with the user | B6, `PART_B_PLAN.md` section 13 |
 | Unmeasured B⁰ ψ(3770)K\*, ψ(3770)Kπ lines probably high (S042.609) | noted; lines stay in N₂ | – |
 | Better ε prior from Belle's unpublished B⁺/B⁰ → D X numbers (arXiv:2411.14032); absolute B⁺ → D⁻D_s⁺π⁺ (removes the 30 % bridge error of the externals); LHCb thesis D(\*)D̄(\*)K\* BFs (would constrain θ) | possible improvements | – |
 | MCAmbulance lineshape weights (not a parameter of this model, section 6.14) | to do at B10 | `PART_B_PLAN.md` |

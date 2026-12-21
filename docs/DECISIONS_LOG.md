@@ -431,6 +431,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b6-dplus | design of the new parameter: k_pv, the pseudoscalar vs vector share of PYTHIA upper-vertex charm (`n2_py`), rate-conserving, weights N₂(1 + k_pv) for an upper D, N₂(1 − k_pv R) for an upper D\*; PYTHIA has upper P/V 1.36 vs BaBar 2007 0.23 +0.25 −0.19 (x/x\*); prior −0.7 ± 0.3; reach −15 to −27 % of upper-vertex D⁺; flag `--pv-up`, not nominal yet | AGREED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
 | b6-dplus-code | k_pv implemented behind `--pv-up` (tag `_kpv`): label `upv` of `n2_py` decays, weights 1 + k (P), 1 − k R (V), R from the labels 1.405 (B⁰) / 1.339 (B⁺), range (−0.999, 0.711), slope and p\*_D norms over the k-weighted cell (rate exact on the truth), start −0.7 in every rebuild; norms rerun (old numbers unchanged); code review fix (`--fix k_pv` with `--pv-up` refused); independent design review: about 18 % of the V4 gap at first order, lower vertex has the same PYTHIA P excess, θ + k_pv merge candidate; rerun scope: k_pv plus the diagnostic b6-dplus-diag (user 2026-12-21) | IMPLEMENTED 2026-12-21 | analysis here 2026-12-21 | 8 Tuning fit |
 | b6-dplus-diag | one-off diagnostic next to the k_pv rerun: free factor 1 + k_dpup on every BB̄ candidate whose D is a true upper-vertex D± (pair-truth label), no prior, any component with a D-side model weight; `--dplus-up` (tag `_dpup`), free only with CC-comb; shared in V4 (CC → WC uses it, WC → CC uses 0); never nominal, refused in 5b, the cut scan, the SR templates and SR weights | AGREED and IMPLEMENTED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
+| b6-dplus-run | rerun checked (analyst commit b132bd2): k_pv CC −0.11 ± 0.19, WC −0.64 ± 0.21, joint −0.56 ± 0.16; N1 / r_SL tension unchanged (4.1σ / 4.4σ); V4 still fails (CC → WC +15 %, WC → CC −12 to −19 %); diagnostic k_dpup CC-only +0.45 ± 0.16 (wants more upper-vertex D⁺), joint −0.19 ± 0.06, CC → WC worse (+21 %): upper-vertex D⁺ ruled out as the cause of the V4 gap; k_pv improves the joint deviance by 13 | CHECKED 2026-12-21 | analysis here 2026-12-21 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2682,6 +2683,41 @@ the three new tests were rerun after them: 3 passed; `test_v1_toys_b2luigi` fail
 bbbar_model.py during the run changed the samples-cache key between its two runs, and passed alone afterwards;
 test_pdg_match, test_decay_table and test_bdt_cut_optimization import none of the changed code: their 54 passes of
 the same day stand).
+
+### b6-dplus-run: k_pv and the upper-vertex D⁺ diagnostic rerun; upper-vertex D⁺ ruled out (checked 2026-12-21)
+Analyst commit b132bd2 ran the five tunings (`--pv-up`: CC-only, WC-only, joint; `--dplus-up`: CC-only, joint) and
+script 13 twice (k_pv pair; `_dpup` CC-only against the WC-only tuning of 2026-12-19). All outputs present; every
+fit valid and usable, Asimov closures pass (k_pv and k_dpup HESSE / expected 1.000); at the limit as before
+(nu_nonres; k_etapipi in WC and joint). Checked 2026-12-21 from the committed JSON and CSV files; Δ recomputed from
+n_data, pred and pred_model (agree to 1e-15), region tensions from the fitted values and HESSE errors.
+- **k_pv** (prior −0.7 ± 0.3): CC-only −0.11 ± 0.19 (2.0σ from the prior, σ_post / σ_prior 0.63), WC-only
+  −0.64 ± 0.21 (0.71), joint −0.56 ± 0.16 (0.54); CC − WC 0.52 ± 0.28. The single-region tension is unchanged:
+  N1 0.567 ± 0.037 vs 0.800 ± 0.042 (4.1σ; 4.3σ before), r_SL 1.046 ± 0.021 vs 1.188 ± 0.024 (4.4σ; 4.7σ before).
+  The joint fit improves (Barlow-Beeston-lite deviance 1868.0 → 1855.1, mostly the WC window; N₂ 0.58 → 0.66, closer
+  to its prior). V4: CC → WC +15.3 / +14.9 % (e / μ; was +15.7 / +15.5), WC → CC −11.9 / −18.9 % (was −13.3 /
+  −21.0); 6.5 / 5.2 / −4.3 / −4.2σ: all four rows still fail. The independent review's first-order estimate (about
+  18 % of the gap) was right in size; WC has more lever on k_pv than it expected.
+- **k_dpup** (diagnostic, no prior): CC-only **+0.45 ± 0.16** (2.9σ above 0: CC wants *more* upper-vertex D⁺, not
+  less; its deviance falls by 16 with N₂ 0.80 → 0.60, r_s 0.94 → 1.25, θ −0.18 → −0.45, a −0.23 → −0.04 moving with
+  it); joint **−0.19 ± 0.06** (−2.9σ; about the −20 to −25 % the measured D⁺ share allows; deviance −4). CC-only vs
+  WC-only (plain): N1 0.619 vs 0.808 (3.2σ), r_SL 1.011 vs 1.196 (5.4σ). V4: CC → WC +21.1 / +22.1 % (7.8 / 6.6σ,
+  worse than +15.7 / +15.5); WC → CC unchanged (−13.3 / −21.0 %, k_dpup = 0 from the WC source, the `_dpup` CC
+  target gives the nominal result to 1e-5, as designed).
+- **V3** of the new fits: joint k_pv 9 of 40 terms fail (as nominal), joint k_dpup 8; single-region 4 of 20 each.
+- **Reading.** Too much upper-vertex D⁺ in the MC is *not* what splits CC-comb and WC-comb: given the rest of the
+  model, CC alone pulls the free upper-vertex D⁺ factor the other way, and the CC → WC prediction gets worse. The
+  pair-truth lead (first order, b6-pairs-run) does not survive the refit, where N₂, r_s, θ and a respond. k_pv is a
+  physics-motivated improvement of the joint fit (WC and joint agree with BaBar's x/x\*) but does nothing for V4.
+  Three added freedoms (fdwin, k_pv, k_dpup) now leave the N1 / r_SL tension at about 4σ each.
+**Options put to the user** (2026-12-21, decision card), how to go on with the failed V4:
+(1) accept the gap as the planned transfer term (section 12 of PART_B_PLAN.md: u = Δ / D; from the nominal V4
+u ≈ 0.8-1.0 (e) and 1.1-1.5 (μ) with D(CC-comb, WC-comb) 0.16 / 0.15, times D(CC-comb, SR) 0.068 / 0.084, about
+6-7 % (e) and 9-12 % (μ) of the SR comb + hadB yield), keep the nominal model and go on to B7 / B8 (recommended: three
+added freedoms did not move the tension, and the plan foresees this path); (2) one more one-off diagnostic, a free
+factor on cascade leptons (the second, low-p\*_ℓ term of the pair truth), CC-only and joint, as k_dpup; (3) split N1
+and r_SL per region (fits both, but two parameters without a physics reason, against model-size). k_pv stays behind
+its flag (it does not help V4; whether its joint-fit gain earns it a place is a trim-stage question, model-size).
+**Decision:** pending.
 
 ### v4-split-run: V4 rerun with the split and per-bin output (checked 2026-12-20, verified)
 Analyst commit a1bc591 (2026-12-20 JST) reran script 13 with the v4-split output. The main CSV and `_terms.csv` are

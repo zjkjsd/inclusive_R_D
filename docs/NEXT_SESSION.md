@@ -2,8 +2,9 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-21 (free upper-vertex D⁺ diagnostic k_dpup implemented behind `--dplus-up`, b6-dplus-diag;
-the analyst's rerun of k_pv and the diagnostic is next). Earlier on 2026-12-21: k_pv implemented behind `--pv-up`
+Last updated: 2026-12-21 (rerun of k_pv and the upper-vertex D⁺ diagnostic checked, b6-dplus-run: upper-vertex D⁺
+ruled out, V4 still fails; how to go on put to the user). Earlier on 2026-12-21: diagnostic k_dpup implemented
+behind `--dplus-up` (b6-dplus-diag); k_pv implemented behind `--pv-up`
 (b6-dplus-code), independent design review (small reach), model-size rule; pair-truth outputs checked
 (b6-pairs-run), design b6-dplus agreed. 2026-12-20: V4 fails, fdwin ruled out, b6-pairs written; the work runs in
 a claude.ai project with threads, see "Where to work". Earlier prompts are in the git history of this file;
@@ -60,6 +61,13 @@ rerun: a free factor 1 + k_dpup on every candidate whose D is a true upper-verte
 **implemented and tested behind `--dplus-up`**, tag `_dpup`, only with CC-comb; shared in V4, WC → CC uses 0). It
 tells whether upper-vertex D⁺ can close the V4 gap at all and how large the change must be (first order asked for
 −42 to −59 %; the measurements allow about −20 to −25 %).
+**Rerun checked 2026-12-21 (b6-dplus-run, analyst commit b132bd2): upper-vertex D⁺ is ruled out.** CC alone pulls
+the free factor the other way (k_dpup +0.45 ± 0.16; joint −0.19 ± 0.06) and its CC → WC prediction gets worse
+(+21 % instead of +16 %). k_pv: CC −0.11 ± 0.19, WC −0.64 ± 0.21, joint −0.56 ± 0.16 (joint deviance −13), but the
+N1 / r_SL tension stays at 4.1σ / 4.4σ and all four V4 rows still fail (CC → WC +15 %, WC → CC −12 / −19 %). The
+user was asked how to go on (DECISIONS_LOG b6-dplus-run): accept the gap as the planned transfer term u × D (about
+6-7 % e, 9-12 % μ of the SR comb + hadB; recommended), one more diagnostic on cascade leptons, or per-region N1 and
+r_SL.
 
 ---
 
@@ -71,27 +79,19 @@ tells whether upper-vertex D⁺ can close the V4 gap at all and how large the ch
 > not explain it. The pair-truth check (script 14, b6-pairs-run) points at too much upper-vertex D⁺ in the MC
 > (W → c̄s → D⁻ from a B̄): it fits the gap's p\*_ℓ × p\*_D shape best; mixing is excluded. The parameter k_pv
 > (P/V share of PYTHIA upper-vertex charm) is implemented behind `--pv-up` (b6-dplus-code); its expected reach is
-> small (about 18 % of the V4 gap). A one-off free upper-vertex D⁺ factor k_dpup (`--dplus-up`, b6-dplus-diag) is
-> the diagnostic next to it.
+> small (about 18 % of the V4 gap). A one-off free upper-vertex D⁺ factor k_dpup (`--dplus-up`, b6-dplus-diag)
+> was run next to it; the rerun (b6-dplus-run) rules upper-vertex D⁺ out and V4 still fails.
 >
 > Read first: `docs/README.md`; `docs/PART_B_PLAN.md` (Summary, section 13 validation ladder, V4 row; section 14);
 > `docs/BBBAR_FIT.md` sections 6.4 (V4) and 6.5 (pair truth); `docs/BBBAR_MODEL.md` sections 2.5 (why WC has a
 > different mix), 6.2, 6.5, 6.6, 6.16, 6.17 and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin,
-> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, model-size.
+> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, b6-dplus-run, model-size.
 >
-> Next: I run (the five tunings can run at the same time if memory allows; script 13 after its two inputs):
-> k_pv: `python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --pv-up --tag kinematic-3d_CC_run1+run2_nominal_fdtilt`,
-> the same with `--regions WC-comb` and `_WC_` in the tag, `python3 scripts/5_BBbkg_tuning.py --pd-form mx --pv-up`
-> (joint), then `python3 scripts/13_BBbkg_cross_prediction.py --cc
-> BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_fdtilt_kpv.json --wc
-> BBbkg_weights/bbbar_tuning_kinematic-3d_WC_run1+run2_nominal_fdtilt_kpv.json`;
-> diagnostic: `python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --dplus-up --tag kinematic-3d_CC_run1+run2_nominal_fdtilt`,
-> `python3 scripts/5_BBbkg_tuning.py --pd-form mx --dplus-up` (joint), then `python3
-> scripts/13_BBbkg_cross_prediction.py --cc BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_fdtilt_dpup.json
-> --wc BBbkg_weights/bbbar_tuning_kinematic-3d_WC_run1+run2_nominal_fdtilt.json` (the WC-only tuning of 2026-12-19),
-> and commit the outputs. Check them by V4 Δ against the earlier V4, by whether the single-region N1 and r_SL now
-> agree, by the fitted k_pv (value, σ_post / σ_prior) in each k_pv fit, and by the fitted k_dpup (value, error) in
-> the CC-only and joint fits: near −0.2 is what the measurements allow, near −0.5 or below is beyond them.
+> Next: my choice of how to go on with the failed V4 (b6-dplus-run, "Options"): (1) accept the gap as the planned
+> transfer term u × D and go on to B7 / B8 with the nominal model (recommended there), (2) one more one-off
+> diagnostic, a free factor on cascade leptons, or (3) per-region N1 and r_SL. k_pv stays behind `--pv-up` until the
+> trim stage. The rerun commands of k_pv and the diagnostic are in DECISIONS_LOG b6-dplus-diag and BBBAR_FIT.md's
+> command table.
 >
 > Tests (all 169 passing 2026-12-21; run each file as its own background task, they take up to ~1 h):
 > `scripts/tests/test_bbbar_tuning.py` (~1 h), `test_bbbar_fit.py`, `test_bbbar_toys.py`, `test_bbbar_model.py`,
