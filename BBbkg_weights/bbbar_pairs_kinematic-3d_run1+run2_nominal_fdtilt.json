@@ -1,0 +1,48 @@
+{
+ "script": "14_BBbkg_pair_truth.py",
+ "date": "2026-12-21",
+ "runs": [
+  "run1",
+  "run2"
+ ],
+ "channels": [
+  "e",
+  "mu"
+ ],
+ "tunings": {
+  "joint": "/gpfs/home/belle/zhangboy/inclusive_R_D/BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_fdtilt.json",
+  "CC": "/gpfs/home/belle/zhangboy/inclusive_R_D/BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_fdtilt.json",
+  "WC": "/gpfs/home/belle/zhangboy/inclusive_R_D/BBbkg_weights/bbbar_tuning_kinematic-3d_WC_run1+run2_nominal_fdtilt.json"
+ },
+ "v4": "/gpfs/home/belle/zhangboy/inclusive_R_D/BBbkg_weights/bbbar_v4_kinematic-3d_xpred_run1+run2_nominal_fdtilt.csv",
+ "comb_cut": "fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5",
+ "v4_gap": {
+  "all": 0.155507442161377,
+  "e": 0.1452713484606481,
+  "mu": 0.18261037117228407
+ },
+ "delta": 0.1,
+ "chi_d": 0.1858,
+ "pl_edges": [
+  0.0,
+  0.2,
+  0.4,
+  0.6,
+  0.9,
+  1.3,
+  1.7,
+  2.1,
+  3.0
+ ],
+ "pd_edges": [
+  0.0,
+  0.2,
+  0.4,
+  0.6,
+  0.8,
+  1.0,
+  1.3,
+  1.7,
+  3.0
+ ]
+}

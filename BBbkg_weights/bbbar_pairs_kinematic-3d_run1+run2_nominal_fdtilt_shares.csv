@@ -1,0 +1,2913 @@
+weights,region,channel,il,share,group,d_vertex,pl
+CC,CC-comb,e,1,0.004195208606157136,"unmixed B0, primary",all,0.2-0.4
+CC,CC-comb,e,2,0.007156193930441429,"unmixed B0, primary",all,0.4-0.6
+CC,CC-comb,e,3,0.022647044213656032,"unmixed B0, primary",all,0.6-0.9
+CC,CC-comb,e,4,0.09364750277882102,"unmixed B0, primary",all,0.9-1.3
+CC,CC-comb,e,5,0.18457998477840173,"unmixed B0, primary",all,1.3-1.7
+CC,CC-comb,e,6,0.20616281312286228,"unmixed B0, primary",all,1.7-2.1
+CC,CC-comb,e,7,0.18957720583228876,"unmixed B0, primary",all,2.1-3
+CC,CC-comb,mu,2,0.006389490930799195,"unmixed B0, primary",all,0.4-0.6
+CC,CC-comb,mu,3,0.02666364652495458,"unmixed B0, primary",all,0.6-0.9
+CC,CC-comb,mu,4,0.09986346120346956,"unmixed B0, primary",all,0.9-1.3
+CC,CC-comb,mu,5,0.18653168959729818,"unmixed B0, primary",all,1.3-1.7
+CC,CC-comb,mu,6,0.2083522574309574,"unmixed B0, primary",all,1.7-2.1
+CC,CC-comb,mu,7,0.21063802796005016,"unmixed B0, primary",all,2.1-3
+CC,WC-comb,e,1,0.08310984959658031,"unmixed B0, primary",all,0.2-0.4
+CC,WC-comb,e,2,0.14666494824935322,"unmixed B0, primary",all,0.4-0.6
+CC,WC-comb,e,3,0.337046527070375,"unmixed B0, primary",all,0.6-0.9
+CC,WC-comb,e,4,0.6352740571878475,"unmixed B0, primary",all,0.9-1.3
+CC,WC-comb,e,5,0.7615223480963321,"unmixed B0, primary",all,1.3-1.7
+CC,WC-comb,e,6,0.7733656670070593,"unmixed B0, primary",all,1.7-2.1
+CC,WC-comb,e,7,0.792980395175669,"unmixed B0, primary",all,2.1-3
+CC,WC-comb,mu,2,0.19497995536626414,"unmixed B0, primary",all,0.4-0.6
+CC,WC-comb,mu,3,0.38610424950745237,"unmixed B0, primary",all,0.6-0.9
+CC,WC-comb,mu,4,0.6479027162908431,"unmixed B0, primary",all,0.9-1.3
+CC,WC-comb,mu,5,0.7675305918727839,"unmixed B0, primary",all,1.3-1.7
+CC,WC-comb,mu,6,0.7806366256641827,"unmixed B0, primary",all,1.7-2.1
+CC,WC-comb,mu,7,0.7745259719622719,"unmixed B0, primary",all,2.1-3
+WC,CC-comb,e,1,0.0027029951675497884,"unmixed B0, primary",all,0.2-0.4
+WC,CC-comb,e,2,0.004885067062152801,"unmixed B0, primary",all,0.4-0.6
+WC,CC-comb,e,3,0.017688937634106526,"unmixed B0, primary",all,0.6-0.9
+WC,CC-comb,e,4,0.0773838451103503,"unmixed B0, primary",all,0.9-1.3
+WC,CC-comb,e,5,0.156596246661898,"unmixed B0, primary",all,1.3-1.7
+WC,CC-comb,e,6,0.17567423372894556,"unmixed B0, primary",all,1.7-2.1
+WC,CC-comb,e,7,0.17050400429801518,"unmixed B0, primary",all,2.1-3
+WC,CC-comb,mu,2,0.005550156588411698,"unmixed B0, primary",all,0.4-0.6
+WC,CC-comb,mu,3,0.02040167808320388,"unmixed B0, primary",all,0.6-0.9
+WC,CC-comb,mu,4,0.0821487567489886,"unmixed B0, primary",all,0.9-1.3
+WC,CC-comb,mu,5,0.15933970653554935,"unmixed B0, primary",all,1.3-1.7
+WC,CC-comb,mu,6,0.17888240606497838,"unmixed B0, primary",all,1.7-2.1
+WC,CC-comb,mu,7,0.17879760588237623,"unmixed B0, primary",all,2.1-3
+WC,WC-comb,e,1,0.06856981437022203,"unmixed B0, primary",all,0.2-0.4
+WC,WC-comb,e,2,0.13430601665415434,"unmixed B0, primary",all,0.4-0.6
+WC,WC-comb,e,3,0.3327608721986316,"unmixed B0, primary",all,0.6-0.9
+WC,WC-comb,e,4,0.6263796634746677,"unmixed B0, primary",all,0.9-1.3
+WC,WC-comb,e,5,0.7363300566603553,"unmixed B0, primary",all,1.3-1.7
+WC,WC-comb,e,6,0.7492897663838579,"unmixed B0, primary",all,1.7-2.1
+WC,WC-comb,e,7,0.7614234660210232,"unmixed B0, primary",all,2.1-3
+WC,WC-comb,mu,2,0.19162251934247573,"unmixed B0, primary",all,0.4-0.6
+WC,WC-comb,mu,3,0.37535179382572786,"unmixed B0, primary",all,0.6-0.9
+WC,WC-comb,mu,4,0.6371582442103393,"unmixed B0, primary",all,0.9-1.3
+WC,WC-comb,mu,5,0.7430657536794417,"unmixed B0, primary",all,1.3-1.7
+WC,WC-comb,mu,6,0.753964910491948,"unmixed B0, primary",all,1.7-2.1
+WC,WC-comb,mu,7,0.7507622666462274,"unmixed B0, primary",all,2.1-3
+joint,CC-comb,e,1,0.0031377073089558644,"unmixed B0, primary",all,0.2-0.4
+joint,CC-comb,e,2,0.005270227923026366,"unmixed B0, primary",all,0.4-0.6
+joint,CC-comb,e,3,0.01746250272659959,"unmixed B0, primary",all,0.6-0.9
+joint,CC-comb,e,4,0.07539441217071699,"unmixed B0, primary",all,0.9-1.3
+joint,CC-comb,e,5,0.15381958389527314,"unmixed B0, primary",all,1.3-1.7
+joint,CC-comb,e,6,0.17433353500726229,"unmixed B0, primary",all,1.7-2.1
+joint,CC-comb,e,7,0.16905035235916796,"unmixed B0, primary",all,2.1-3
+joint,CC-comb,mu,2,0.004633012421319265,"unmixed B0, primary",all,0.4-0.6
+joint,CC-comb,mu,3,0.02088150934964872,"unmixed B0, primary",all,0.6-0.9
+joint,CC-comb,mu,4,0.08041744197251353,"unmixed B0, primary",all,0.9-1.3
+joint,CC-comb,mu,5,0.1572568167221126,"unmixed B0, primary",all,1.3-1.7
+joint,CC-comb,mu,6,0.17934365671076716,"unmixed B0, primary",all,1.7-2.1
+joint,CC-comb,mu,7,0.17953023994550454,"unmixed B0, primary",all,2.1-3
+joint,WC-comb,e,1,0.07136208565779115,"unmixed B0, primary",all,0.2-0.4
+joint,WC-comb,e,2,0.13487091848153965,"unmixed B0, primary",all,0.4-0.6
+joint,WC-comb,e,3,0.3121222064225519,"unmixed B0, primary",all,0.6-0.9
+joint,WC-comb,e,4,0.5722360703288322,"unmixed B0, primary",all,0.9-1.3
+joint,WC-comb,e,5,0.6742571072028946,"unmixed B0, primary",all,1.3-1.7
+joint,WC-comb,e,6,0.6855346519544838,"unmixed B0, primary",all,1.7-2.1
+joint,WC-comb,e,7,0.6997414715523591,"unmixed B0, primary",all,2.1-3
+joint,WC-comb,mu,2,0.17807187226996968,"unmixed B0, primary",all,0.4-0.6
+joint,WC-comb,mu,3,0.35438181025736026,"unmixed B0, primary",all,0.6-0.9
+joint,WC-comb,mu,4,0.581813134145902,"unmixed B0, primary",all,0.9-1.3
+joint,WC-comb,mu,5,0.6803079401737672,"unmixed B0, primary",all,1.3-1.7
+joint,WC-comb,mu,6,0.6927427030405661,"unmixed B0, primary",all,1.7-2.1
+joint,WC-comb,mu,7,0.6917648824493495,"unmixed B0, primary",all,2.1-3
+nominal,CC-comb,e,1,0.00400315322971065,"unmixed B0, primary",all,0.2-0.4
+nominal,CC-comb,e,2,0.007246226630332485,"unmixed B0, primary",all,0.4-0.6
+nominal,CC-comb,e,3,0.021617322238247978,"unmixed B0, primary",all,0.6-0.9
+nominal,CC-comb,e,4,0.07978809732767066,"unmixed B0, primary",all,0.9-1.3
+nominal,CC-comb,e,5,0.149832670804098,"unmixed B0, primary",all,1.3-1.7
+nominal,CC-comb,e,6,0.1704583052786737,"unmixed B0, primary",all,1.7-2.1
+nominal,CC-comb,e,7,0.17350142806481497,"unmixed B0, primary",all,2.1-3
+nominal,CC-comb,mu,2,0.009008229985025307,"unmixed B0, primary",all,0.4-0.6
+nominal,CC-comb,mu,3,0.024161419527787425,"unmixed B0, primary",all,0.6-0.9
+nominal,CC-comb,mu,4,0.08374144376967443,"unmixed B0, primary",all,0.9-1.3
+nominal,CC-comb,mu,5,0.15387048573427237,"unmixed B0, primary",all,1.3-1.7
+nominal,CC-comb,mu,6,0.17387285844495026,"unmixed B0, primary",all,1.7-2.1
+nominal,CC-comb,mu,7,0.19473285506164806,"unmixed B0, primary",all,2.1-3
+nominal,WC-comb,e,1,0.09713328126129983,"unmixed B0, primary",all,0.2-0.4
+nominal,WC-comb,e,2,0.15430616227129007,"unmixed B0, primary",all,0.4-0.6
+nominal,WC-comb,e,3,0.3266932824159166,"unmixed B0, primary",all,0.6-0.9
+nominal,WC-comb,e,4,0.5517837509976242,"unmixed B0, primary",all,0.9-1.3
+nominal,WC-comb,e,5,0.639061752738218,"unmixed B0, primary",all,1.3-1.7
+nominal,WC-comb,e,6,0.6488325040404036,"unmixed B0, primary",all,1.7-2.1
+nominal,WC-comb,e,7,0.6542310738962756,"unmixed B0, primary",all,2.1-3
+nominal,WC-comb,mu,2,0.2039252754408887,"unmixed B0, primary",all,0.4-0.6
+nominal,WC-comb,mu,3,0.349225396696704,"unmixed B0, primary",all,0.6-0.9
+nominal,WC-comb,mu,4,0.5600197293535992,"unmixed B0, primary",all,0.9-1.3
+nominal,WC-comb,mu,5,0.6472466498935331,"unmixed B0, primary",all,1.3-1.7
+nominal,WC-comb,mu,6,0.6547514157356078,"unmixed B0, primary",all,1.7-2.1
+nominal,WC-comb,mu,7,0.6585200200556897,"unmixed B0, primary",all,2.1-3
+CC,CC-comb,e,1,0.0,"unmixed B0, primary",lower,0.2-0.4
+CC,CC-comb,e,2,0.0,"unmixed B0, primary",lower,0.4-0.6
+CC,CC-comb,e,3,0.0,"unmixed B0, primary",lower,0.6-0.9
+CC,CC-comb,e,4,0.0,"unmixed B0, primary",lower,0.9-1.3
+CC,CC-comb,e,5,0.0,"unmixed B0, primary",lower,1.3-1.7
+CC,CC-comb,e,6,0.0,"unmixed B0, primary",lower,1.7-2.1
+CC,CC-comb,e,7,0.0,"unmixed B0, primary",lower,2.1-3
+CC,CC-comb,mu,2,0.0,"unmixed B0, primary",lower,0.4-0.6
+CC,CC-comb,mu,3,0.0,"unmixed B0, primary",lower,0.6-0.9
+CC,CC-comb,mu,4,0.0,"unmixed B0, primary",lower,0.9-1.3
+CC,CC-comb,mu,5,7.185290016590833e-05,"unmixed B0, primary",lower,1.3-1.7
+CC,CC-comb,mu,6,0.0,"unmixed B0, primary",lower,1.7-2.1
+CC,CC-comb,mu,7,0.0,"unmixed B0, primary",lower,2.1-3
+CC,WC-comb,e,1,0.08310984959658031,"unmixed B0, primary",lower,0.2-0.4
+CC,WC-comb,e,2,0.14666494824935322,"unmixed B0, primary",lower,0.4-0.6
+CC,WC-comb,e,3,0.337046527070375,"unmixed B0, primary",lower,0.6-0.9
+CC,WC-comb,e,4,0.6352740571878475,"unmixed B0, primary",lower,0.9-1.3
+CC,WC-comb,e,5,0.7615223480963321,"unmixed B0, primary",lower,1.3-1.7
+CC,WC-comb,e,6,0.7733656670070593,"unmixed B0, primary",lower,1.7-2.1
+CC,WC-comb,e,7,0.792980395175669,"unmixed B0, primary",lower,2.1-3
+CC,WC-comb,mu,2,0.19497995536626414,"unmixed B0, primary",lower,0.4-0.6
+CC,WC-comb,mu,3,0.38610424950745237,"unmixed B0, primary",lower,0.6-0.9
+CC,WC-comb,mu,4,0.6479027162908431,"unmixed B0, primary",lower,0.9-1.3
+CC,WC-comb,mu,5,0.7675305918727839,"unmixed B0, primary",lower,1.3-1.7
+CC,WC-comb,mu,6,0.7806366256641827,"unmixed B0, primary",lower,1.7-2.1
+CC,WC-comb,mu,7,0.7745259719622719,"unmixed B0, primary",lower,2.1-3
+WC,CC-comb,e,1,0.0,"unmixed B0, primary",lower,0.2-0.4
+WC,CC-comb,e,2,0.0,"unmixed B0, primary",lower,0.4-0.6
+WC,CC-comb,e,3,0.0,"unmixed B0, primary",lower,0.6-0.9
+WC,CC-comb,e,4,0.0,"unmixed B0, primary",lower,0.9-1.3
+WC,CC-comb,e,5,0.0,"unmixed B0, primary",lower,1.3-1.7
+WC,CC-comb,e,6,0.0,"unmixed B0, primary",lower,1.7-2.1
+WC,CC-comb,e,7,0.0,"unmixed B0, primary",lower,2.1-3
+WC,CC-comb,mu,2,0.0,"unmixed B0, primary",lower,0.4-0.6
+WC,CC-comb,mu,3,0.0,"unmixed B0, primary",lower,0.6-0.9
+WC,CC-comb,mu,4,0.0,"unmixed B0, primary",lower,0.9-1.3
+WC,CC-comb,mu,5,6.57171819065725e-05,"unmixed B0, primary",lower,1.3-1.7
+WC,CC-comb,mu,6,0.0,"unmixed B0, primary",lower,1.7-2.1
+WC,CC-comb,mu,7,0.0,"unmixed B0, primary",lower,2.1-3
+WC,WC-comb,e,1,0.06856981437022203,"unmixed B0, primary",lower,0.2-0.4
+WC,WC-comb,e,2,0.13430601665415434,"unmixed B0, primary",lower,0.4-0.6
+WC,WC-comb,e,3,0.3327608721986316,"unmixed B0, primary",lower,0.6-0.9
+WC,WC-comb,e,4,0.6263796634746677,"unmixed B0, primary",lower,0.9-1.3
+WC,WC-comb,e,5,0.7363300566603553,"unmixed B0, primary",lower,1.3-1.7
+WC,WC-comb,e,6,0.7492897663838579,"unmixed B0, primary",lower,1.7-2.1
+WC,WC-comb,e,7,0.7614234660210232,"unmixed B0, primary",lower,2.1-3
+WC,WC-comb,mu,2,0.19162251934247573,"unmixed B0, primary",lower,0.4-0.6
+WC,WC-comb,mu,3,0.37535179382572786,"unmixed B0, primary",lower,0.6-0.9
+WC,WC-comb,mu,4,0.6371582442103393,"unmixed B0, primary",lower,0.9-1.3
+WC,WC-comb,mu,5,0.7430657536794417,"unmixed B0, primary",lower,1.3-1.7
+WC,WC-comb,mu,6,0.753964910491948,"unmixed B0, primary",lower,1.7-2.1
+WC,WC-comb,mu,7,0.7507622666462274,"unmixed B0, primary",lower,2.1-3
+joint,CC-comb,e,1,0.0,"unmixed B0, primary",lower,0.2-0.4
+joint,CC-comb,e,2,0.0,"unmixed B0, primary",lower,0.4-0.6
+joint,CC-comb,e,3,0.0,"unmixed B0, primary",lower,0.6-0.9
+joint,CC-comb,e,4,0.0,"unmixed B0, primary",lower,0.9-1.3
+joint,CC-comb,e,5,0.0,"unmixed B0, primary",lower,1.3-1.7
+joint,CC-comb,e,6,0.0,"unmixed B0, primary",lower,1.7-2.1
+joint,CC-comb,e,7,0.0,"unmixed B0, primary",lower,2.1-3
+joint,CC-comb,mu,2,0.0,"unmixed B0, primary",lower,0.4-0.6
+joint,CC-comb,mu,3,0.0,"unmixed B0, primary",lower,0.6-0.9
+joint,CC-comb,mu,4,0.0,"unmixed B0, primary",lower,0.9-1.3
+joint,CC-comb,mu,5,7.02441343208811e-05,"unmixed B0, primary",lower,1.3-1.7
+joint,CC-comb,mu,6,0.0,"unmixed B0, primary",lower,1.7-2.1
+joint,CC-comb,mu,7,0.0,"unmixed B0, primary",lower,2.1-3
+joint,WC-comb,e,1,0.07136208565779115,"unmixed B0, primary",lower,0.2-0.4
+joint,WC-comb,e,2,0.13487091848153965,"unmixed B0, primary",lower,0.4-0.6
+joint,WC-comb,e,3,0.3121222064225519,"unmixed B0, primary",lower,0.6-0.9
+joint,WC-comb,e,4,0.5722360703288322,"unmixed B0, primary",lower,0.9-1.3
+joint,WC-comb,e,5,0.6742571072028946,"unmixed B0, primary",lower,1.3-1.7
+joint,WC-comb,e,6,0.6855346519544838,"unmixed B0, primary",lower,1.7-2.1
+joint,WC-comb,e,7,0.6997414715523591,"unmixed B0, primary",lower,2.1-3
+joint,WC-comb,mu,2,0.17807187226996968,"unmixed B0, primary",lower,0.4-0.6
+joint,WC-comb,mu,3,0.35438181025736026,"unmixed B0, primary",lower,0.6-0.9
+joint,WC-comb,mu,4,0.581813134145902,"unmixed B0, primary",lower,0.9-1.3
+joint,WC-comb,mu,5,0.6803079401737672,"unmixed B0, primary",lower,1.3-1.7
+joint,WC-comb,mu,6,0.6927427030405661,"unmixed B0, primary",lower,1.7-2.1
+joint,WC-comb,mu,7,0.6917648824493495,"unmixed B0, primary",lower,2.1-3
+nominal,CC-comb,e,1,0.0,"unmixed B0, primary",lower,0.2-0.4
+nominal,CC-comb,e,2,0.0,"unmixed B0, primary",lower,0.4-0.6
+nominal,CC-comb,e,3,0.0,"unmixed B0, primary",lower,0.6-0.9
+nominal,CC-comb,e,4,0.0,"unmixed B0, primary",lower,0.9-1.3
+nominal,CC-comb,e,5,0.0,"unmixed B0, primary",lower,1.3-1.7
+nominal,CC-comb,e,6,0.0,"unmixed B0, primary",lower,1.7-2.1
+nominal,CC-comb,e,7,0.0,"unmixed B0, primary",lower,2.1-3
+nominal,CC-comb,mu,2,0.0,"unmixed B0, primary",lower,0.4-0.6
+nominal,CC-comb,mu,3,0.0,"unmixed B0, primary",lower,0.6-0.9
+nominal,CC-comb,mu,4,0.0,"unmixed B0, primary",lower,0.9-1.3
+nominal,CC-comb,mu,5,3.171266146061856e-05,"unmixed B0, primary",lower,1.3-1.7
+nominal,CC-comb,mu,6,0.0,"unmixed B0, primary",lower,1.7-2.1
+nominal,CC-comb,mu,7,0.0,"unmixed B0, primary",lower,2.1-3
+nominal,WC-comb,e,1,0.09713328126129983,"unmixed B0, primary",lower,0.2-0.4
+nominal,WC-comb,e,2,0.15430616227129007,"unmixed B0, primary",lower,0.4-0.6
+nominal,WC-comb,e,3,0.3266932824159166,"unmixed B0, primary",lower,0.6-0.9
+nominal,WC-comb,e,4,0.5517837509976242,"unmixed B0, primary",lower,0.9-1.3
+nominal,WC-comb,e,5,0.639061752738218,"unmixed B0, primary",lower,1.3-1.7
+nominal,WC-comb,e,6,0.6488325040404036,"unmixed B0, primary",lower,1.7-2.1
+nominal,WC-comb,e,7,0.6542310738962756,"unmixed B0, primary",lower,2.1-3
+nominal,WC-comb,mu,2,0.2039252754408887,"unmixed B0, primary",lower,0.4-0.6
+nominal,WC-comb,mu,3,0.349225396696704,"unmixed B0, primary",lower,0.6-0.9
+nominal,WC-comb,mu,4,0.5600197293535992,"unmixed B0, primary",lower,0.9-1.3
+nominal,WC-comb,mu,5,0.6472466498935331,"unmixed B0, primary",lower,1.3-1.7
+nominal,WC-comb,mu,6,0.6547514157356078,"unmixed B0, primary",lower,1.7-2.1
+nominal,WC-comb,mu,7,0.6585200200556897,"unmixed B0, primary",lower,2.1-3
+CC,CC-comb,e,1,0.004195208606157136,"unmixed B0, primary",upper,0.2-0.4
+CC,CC-comb,e,2,0.007156193930441429,"unmixed B0, primary",upper,0.4-0.6
+CC,CC-comb,e,3,0.022647044213656032,"unmixed B0, primary",upper,0.6-0.9
+CC,CC-comb,e,4,0.09364750277882102,"unmixed B0, primary",upper,0.9-1.3
+CC,CC-comb,e,5,0.18457998477840173,"unmixed B0, primary",upper,1.3-1.7
+CC,CC-comb,e,6,0.20616281312286228,"unmixed B0, primary",upper,1.7-2.1
+CC,CC-comb,e,7,0.18957720583228876,"unmixed B0, primary",upper,2.1-3
+CC,CC-comb,mu,2,0.006389490930799195,"unmixed B0, primary",upper,0.4-0.6
+CC,CC-comb,mu,3,0.02666364652495458,"unmixed B0, primary",upper,0.6-0.9
+CC,CC-comb,mu,4,0.09986346120346956,"unmixed B0, primary",upper,0.9-1.3
+CC,CC-comb,mu,5,0.1864598366971323,"unmixed B0, primary",upper,1.3-1.7
+CC,CC-comb,mu,6,0.2083522574309574,"unmixed B0, primary",upper,1.7-2.1
+CC,CC-comb,mu,7,0.21063802796005016,"unmixed B0, primary",upper,2.1-3
+CC,WC-comb,e,1,0.0,"unmixed B0, primary",upper,0.2-0.4
+CC,WC-comb,e,2,0.0,"unmixed B0, primary",upper,0.4-0.6
+CC,WC-comb,e,3,0.0,"unmixed B0, primary",upper,0.6-0.9
+CC,WC-comb,e,4,0.0,"unmixed B0, primary",upper,0.9-1.3
+CC,WC-comb,e,5,0.0,"unmixed B0, primary",upper,1.3-1.7
+CC,WC-comb,e,6,0.0,"unmixed B0, primary",upper,1.7-2.1
+CC,WC-comb,e,7,0.0,"unmixed B0, primary",upper,2.1-3
+CC,WC-comb,mu,2,0.0,"unmixed B0, primary",upper,0.4-0.6
+CC,WC-comb,mu,3,0.0,"unmixed B0, primary",upper,0.6-0.9
+CC,WC-comb,mu,4,0.0,"unmixed B0, primary",upper,0.9-1.3
+CC,WC-comb,mu,5,0.0,"unmixed B0, primary",upper,1.3-1.7
+CC,WC-comb,mu,6,0.0,"unmixed B0, primary",upper,1.7-2.1
+CC,WC-comb,mu,7,0.0,"unmixed B0, primary",upper,2.1-3
+WC,CC-comb,e,1,0.0027029951675497884,"unmixed B0, primary",upper,0.2-0.4
+WC,CC-comb,e,2,0.004885067062152801,"unmixed B0, primary",upper,0.4-0.6
+WC,CC-comb,e,3,0.017688937634106526,"unmixed B0, primary",upper,0.6-0.9
+WC,CC-comb,e,4,0.0773838451103503,"unmixed B0, primary",upper,0.9-1.3
+WC,CC-comb,e,5,0.156596246661898,"unmixed B0, primary",upper,1.3-1.7
+WC,CC-comb,e,6,0.17567423372894556,"unmixed B0, primary",upper,1.7-2.1
+WC,CC-comb,e,7,0.17050400429801518,"unmixed B0, primary",upper,2.1-3
+WC,CC-comb,mu,2,0.005550156588411698,"unmixed B0, primary",upper,0.4-0.6
+WC,CC-comb,mu,3,0.02040167808320388,"unmixed B0, primary",upper,0.6-0.9
+WC,CC-comb,mu,4,0.0821487567489886,"unmixed B0, primary",upper,0.9-1.3
+WC,CC-comb,mu,5,0.15927398935364276,"unmixed B0, primary",upper,1.3-1.7
+WC,CC-comb,mu,6,0.17888240606497838,"unmixed B0, primary",upper,1.7-2.1
+WC,CC-comb,mu,7,0.17879760588237623,"unmixed B0, primary",upper,2.1-3
+WC,WC-comb,e,1,0.0,"unmixed B0, primary",upper,0.2-0.4
+WC,WC-comb,e,2,0.0,"unmixed B0, primary",upper,0.4-0.6
+WC,WC-comb,e,3,0.0,"unmixed B0, primary",upper,0.6-0.9
+WC,WC-comb,e,4,0.0,"unmixed B0, primary",upper,0.9-1.3
+WC,WC-comb,e,5,0.0,"unmixed B0, primary",upper,1.3-1.7
+WC,WC-comb,e,6,0.0,"unmixed B0, primary",upper,1.7-2.1
+WC,WC-comb,e,7,0.0,"unmixed B0, primary",upper,2.1-3
+WC,WC-comb,mu,2,0.0,"unmixed B0, primary",upper,0.4-0.6
+WC,WC-comb,mu,3,0.0,"unmixed B0, primary",upper,0.6-0.9
+WC,WC-comb,mu,4,0.0,"unmixed B0, primary",upper,0.9-1.3
+WC,WC-comb,mu,5,0.0,"unmixed B0, primary",upper,1.3-1.7
+WC,WC-comb,mu,6,0.0,"unmixed B0, primary",upper,1.7-2.1
+WC,WC-comb,mu,7,0.0,"unmixed B0, primary",upper,2.1-3
+joint,CC-comb,e,1,0.0031377073089558644,"unmixed B0, primary",upper,0.2-0.4
+joint,CC-comb,e,2,0.005270227923026366,"unmixed B0, primary",upper,0.4-0.6
+joint,CC-comb,e,3,0.01746250272659959,"unmixed B0, primary",upper,0.6-0.9
+joint,CC-comb,e,4,0.07539441217071699,"unmixed B0, primary",upper,0.9-1.3
+joint,CC-comb,e,5,0.15381958389527314,"unmixed B0, primary",upper,1.3-1.7
+joint,CC-comb,e,6,0.17433353500726229,"unmixed B0, primary",upper,1.7-2.1
+joint,CC-comb,e,7,0.16905035235916796,"unmixed B0, primary",upper,2.1-3
+joint,CC-comb,mu,2,0.004633012421319265,"unmixed B0, primary",upper,0.4-0.6
+joint,CC-comb,mu,3,0.02088150934964872,"unmixed B0, primary",upper,0.6-0.9
+joint,CC-comb,mu,4,0.08041744197251353,"unmixed B0, primary",upper,0.9-1.3
+joint,CC-comb,mu,5,0.15718657258779176,"unmixed B0, primary",upper,1.3-1.7
+joint,CC-comb,mu,6,0.17934365671076716,"unmixed B0, primary",upper,1.7-2.1
+joint,CC-comb,mu,7,0.17953023994550454,"unmixed B0, primary",upper,2.1-3
+joint,WC-comb,e,1,0.0,"unmixed B0, primary",upper,0.2-0.4
+joint,WC-comb,e,2,0.0,"unmixed B0, primary",upper,0.4-0.6
+joint,WC-comb,e,3,0.0,"unmixed B0, primary",upper,0.6-0.9
+joint,WC-comb,e,4,0.0,"unmixed B0, primary",upper,0.9-1.3
+joint,WC-comb,e,5,0.0,"unmixed B0, primary",upper,1.3-1.7
+joint,WC-comb,e,6,0.0,"unmixed B0, primary",upper,1.7-2.1
+joint,WC-comb,e,7,0.0,"unmixed B0, primary",upper,2.1-3
+joint,WC-comb,mu,2,0.0,"unmixed B0, primary",upper,0.4-0.6
+joint,WC-comb,mu,3,0.0,"unmixed B0, primary",upper,0.6-0.9
+joint,WC-comb,mu,4,0.0,"unmixed B0, primary",upper,0.9-1.3
+joint,WC-comb,mu,5,0.0,"unmixed B0, primary",upper,1.3-1.7
+joint,WC-comb,mu,6,0.0,"unmixed B0, primary",upper,1.7-2.1
+joint,WC-comb,mu,7,0.0,"unmixed B0, primary",upper,2.1-3
+nominal,CC-comb,e,1,0.00400315322971065,"unmixed B0, primary",upper,0.2-0.4
+nominal,CC-comb,e,2,0.007246226630332485,"unmixed B0, primary",upper,0.4-0.6
+nominal,CC-comb,e,3,0.021617322238247978,"unmixed B0, primary",upper,0.6-0.9
+nominal,CC-comb,e,4,0.07978809732767066,"unmixed B0, primary",upper,0.9-1.3
+nominal,CC-comb,e,5,0.149832670804098,"unmixed B0, primary",upper,1.3-1.7
+nominal,CC-comb,e,6,0.1704583052786737,"unmixed B0, primary",upper,1.7-2.1
+nominal,CC-comb,e,7,0.17350142806481497,"unmixed B0, primary",upper,2.1-3
+nominal,CC-comb,mu,2,0.009008229985025307,"unmixed B0, primary",upper,0.4-0.6
+nominal,CC-comb,mu,3,0.024161419527787425,"unmixed B0, primary",upper,0.6-0.9
+nominal,CC-comb,mu,4,0.08374144376967443,"unmixed B0, primary",upper,0.9-1.3
+nominal,CC-comb,mu,5,0.15383877307281177,"unmixed B0, primary",upper,1.3-1.7
+nominal,CC-comb,mu,6,0.17387285844495026,"unmixed B0, primary",upper,1.7-2.1
+nominal,CC-comb,mu,7,0.19473285506164806,"unmixed B0, primary",upper,2.1-3
+nominal,WC-comb,e,1,0.0,"unmixed B0, primary",upper,0.2-0.4
+nominal,WC-comb,e,2,0.0,"unmixed B0, primary",upper,0.4-0.6
+nominal,WC-comb,e,3,0.0,"unmixed B0, primary",upper,0.6-0.9
+nominal,WC-comb,e,4,0.0,"unmixed B0, primary",upper,0.9-1.3
+nominal,WC-comb,e,5,0.0,"unmixed B0, primary",upper,1.3-1.7
+nominal,WC-comb,e,6,0.0,"unmixed B0, primary",upper,1.7-2.1
+nominal,WC-comb,e,7,0.0,"unmixed B0, primary",upper,2.1-3
+nominal,WC-comb,mu,2,0.0,"unmixed B0, primary",upper,0.4-0.6
+nominal,WC-comb,mu,3,0.0,"unmixed B0, primary",upper,0.6-0.9
+nominal,WC-comb,mu,4,0.0,"unmixed B0, primary",upper,0.9-1.3
+nominal,WC-comb,mu,5,0.0,"unmixed B0, primary",upper,1.3-1.7
+nominal,WC-comb,mu,6,0.0,"unmixed B0, primary",upper,1.7-2.1
+nominal,WC-comb,mu,7,0.0,"unmixed B0, primary",upper,2.1-3
+CC,CC-comb,e,1,0.0,"unmixed B0, primary",unk,0.2-0.4
+CC,CC-comb,e,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+CC,CC-comb,e,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+CC,CC-comb,e,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+CC,CC-comb,e,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+CC,CC-comb,e,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+CC,CC-comb,e,7,0.0,"unmixed B0, primary",unk,2.1-3
+CC,CC-comb,mu,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+CC,CC-comb,mu,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+CC,CC-comb,mu,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+CC,CC-comb,mu,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+CC,CC-comb,mu,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+CC,CC-comb,mu,7,0.0,"unmixed B0, primary",unk,2.1-3
+CC,WC-comb,e,1,0.0,"unmixed B0, primary",unk,0.2-0.4
+CC,WC-comb,e,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+CC,WC-comb,e,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+CC,WC-comb,e,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+CC,WC-comb,e,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+CC,WC-comb,e,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+CC,WC-comb,e,7,0.0,"unmixed B0, primary",unk,2.1-3
+CC,WC-comb,mu,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+CC,WC-comb,mu,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+CC,WC-comb,mu,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+CC,WC-comb,mu,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+CC,WC-comb,mu,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+CC,WC-comb,mu,7,0.0,"unmixed B0, primary",unk,2.1-3
+WC,CC-comb,e,1,0.0,"unmixed B0, primary",unk,0.2-0.4
+WC,CC-comb,e,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+WC,CC-comb,e,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+WC,CC-comb,e,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+WC,CC-comb,e,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+WC,CC-comb,e,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+WC,CC-comb,e,7,0.0,"unmixed B0, primary",unk,2.1-3
+WC,CC-comb,mu,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+WC,CC-comb,mu,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+WC,CC-comb,mu,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+WC,CC-comb,mu,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+WC,CC-comb,mu,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+WC,CC-comb,mu,7,0.0,"unmixed B0, primary",unk,2.1-3
+WC,WC-comb,e,1,0.0,"unmixed B0, primary",unk,0.2-0.4
+WC,WC-comb,e,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+WC,WC-comb,e,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+WC,WC-comb,e,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+WC,WC-comb,e,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+WC,WC-comb,e,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+WC,WC-comb,e,7,0.0,"unmixed B0, primary",unk,2.1-3
+WC,WC-comb,mu,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+WC,WC-comb,mu,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+WC,WC-comb,mu,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+WC,WC-comb,mu,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+WC,WC-comb,mu,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+WC,WC-comb,mu,7,0.0,"unmixed B0, primary",unk,2.1-3
+joint,CC-comb,e,1,0.0,"unmixed B0, primary",unk,0.2-0.4
+joint,CC-comb,e,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+joint,CC-comb,e,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+joint,CC-comb,e,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+joint,CC-comb,e,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+joint,CC-comb,e,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+joint,CC-comb,e,7,0.0,"unmixed B0, primary",unk,2.1-3
+joint,CC-comb,mu,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+joint,CC-comb,mu,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+joint,CC-comb,mu,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+joint,CC-comb,mu,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+joint,CC-comb,mu,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+joint,CC-comb,mu,7,0.0,"unmixed B0, primary",unk,2.1-3
+joint,WC-comb,e,1,0.0,"unmixed B0, primary",unk,0.2-0.4
+joint,WC-comb,e,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+joint,WC-comb,e,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+joint,WC-comb,e,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+joint,WC-comb,e,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+joint,WC-comb,e,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+joint,WC-comb,e,7,0.0,"unmixed B0, primary",unk,2.1-3
+joint,WC-comb,mu,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+joint,WC-comb,mu,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+joint,WC-comb,mu,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+joint,WC-comb,mu,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+joint,WC-comb,mu,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+joint,WC-comb,mu,7,0.0,"unmixed B0, primary",unk,2.1-3
+nominal,CC-comb,e,1,0.0,"unmixed B0, primary",unk,0.2-0.4
+nominal,CC-comb,e,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+nominal,CC-comb,e,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+nominal,CC-comb,e,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+nominal,CC-comb,e,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+nominal,CC-comb,e,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+nominal,CC-comb,e,7,0.0,"unmixed B0, primary",unk,2.1-3
+nominal,CC-comb,mu,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+nominal,CC-comb,mu,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+nominal,CC-comb,mu,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+nominal,CC-comb,mu,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+nominal,CC-comb,mu,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+nominal,CC-comb,mu,7,0.0,"unmixed B0, primary",unk,2.1-3
+nominal,WC-comb,e,1,0.0,"unmixed B0, primary",unk,0.2-0.4
+nominal,WC-comb,e,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+nominal,WC-comb,e,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+nominal,WC-comb,e,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+nominal,WC-comb,e,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+nominal,WC-comb,e,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+nominal,WC-comb,e,7,0.0,"unmixed B0, primary",unk,2.1-3
+nominal,WC-comb,mu,2,0.0,"unmixed B0, primary",unk,0.4-0.6
+nominal,WC-comb,mu,3,0.0,"unmixed B0, primary",unk,0.6-0.9
+nominal,WC-comb,mu,4,0.0,"unmixed B0, primary",unk,0.9-1.3
+nominal,WC-comb,mu,5,0.0,"unmixed B0, primary",unk,1.3-1.7
+nominal,WC-comb,mu,6,0.0,"unmixed B0, primary",unk,1.7-2.1
+nominal,WC-comb,mu,7,0.0,"unmixed B0, primary",unk,2.1-3
+CC,CC-comb,e,1,0.011236832014769804,"mixed B0, primary",all,0.2-0.4
+CC,CC-comb,e,2,0.019146212168158372,"mixed B0, primary",all,0.4-0.6
+CC,CC-comb,e,3,0.05529125009653002,"mixed B0, primary",all,0.6-0.9
+CC,CC-comb,e,4,0.22178393943572045,"mixed B0, primary",all,0.9-1.3
+CC,CC-comb,e,5,0.4166521110421672,"mixed B0, primary",all,1.3-1.7
+CC,CC-comb,e,6,0.4305034826653139,"mixed B0, primary",all,1.7-2.1
+CC,CC-comb,e,7,0.4602616846798973,"mixed B0, primary",all,2.1-3
+CC,CC-comb,mu,2,0.031351364164112674,"mixed B0, primary",all,0.4-0.6
+CC,CC-comb,mu,3,0.06515293040568124,"mixed B0, primary",all,0.6-0.9
+CC,CC-comb,mu,4,0.23103693435306297,"mixed B0, primary",all,0.9-1.3
+CC,CC-comb,mu,5,0.4132205954804574,"mixed B0, primary",all,1.3-1.7
+CC,CC-comb,mu,6,0.43133686042457886,"mixed B0, primary",all,1.7-2.1
+CC,CC-comb,mu,7,0.45252691487517666,"mixed B0, primary",all,2.1-3
+CC,WC-comb,e,1,0.002170481027608398,"mixed B0, primary",all,0.2-0.4
+CC,WC-comb,e,2,0.00401296211899026,"mixed B0, primary",all,0.4-0.6
+CC,WC-comb,e,3,0.010765358835438723,"mixed B0, primary",all,0.6-0.9
+CC,WC-comb,e,4,0.018295106277747674,"mixed B0, primary",all,0.9-1.3
+CC,WC-comb,e,5,0.024220928046073304,"mixed B0, primary",all,1.3-1.7
+CC,WC-comb,e,6,0.025264831013103443,"mixed B0, primary",all,1.7-2.1
+CC,WC-comb,e,7,0.02470236509530746,"mixed B0, primary",all,2.1-3
+CC,WC-comb,mu,2,0.0027121490879350187,"mixed B0, primary",all,0.4-0.6
+CC,WC-comb,mu,3,0.010925214420625877,"mixed B0, primary",all,0.6-0.9
+CC,WC-comb,mu,4,0.017105777132988324,"mixed B0, primary",all,0.9-1.3
+CC,WC-comb,mu,5,0.021896982278539007,"mixed B0, primary",all,1.3-1.7
+CC,WC-comb,mu,6,0.023061707812872378,"mixed B0, primary",all,1.7-2.1
+CC,WC-comb,mu,7,0.02320830521950184,"mixed B0, primary",all,2.1-3
+WC,CC-comb,e,1,0.009359958558086747,"mixed B0, primary",all,0.2-0.4
+WC,CC-comb,e,2,0.01768600921164641,"mixed B0, primary",all,0.4-0.6
+WC,CC-comb,e,3,0.05722871510577833,"mixed B0, primary",all,0.6-0.9
+WC,CC-comb,e,4,0.24959558081522176,"mixed B0, primary",all,0.9-1.3
+WC,CC-comb,e,5,0.4719510773860937,"mixed B0, primary",all,1.3-1.7
+WC,CC-comb,e,6,0.4952122714810327,"mixed B0, primary",all,1.7-2.1
+WC,CC-comb,e,7,0.5217688821054275,"mixed B0, primary",all,2.1-3
+WC,CC-comb,mu,2,0.029128807191606463,"mixed B0, primary",all,0.4-0.6
+WC,CC-comb,mu,3,0.0678831610629894,"mixed B0, primary",all,0.6-0.9
+WC,CC-comb,mu,4,0.25799438716598433,"mixed B0, primary",all,0.9-1.3
+WC,CC-comb,mu,5,0.467925794669773,"mixed B0, primary",all,1.3-1.7
+WC,CC-comb,mu,6,0.49776689387478573,"mixed B0, primary",all,1.7-2.1
+WC,CC-comb,mu,7,0.5099802170832419,"mixed B0, primary",all,2.1-3
+WC,WC-comb,e,1,0.001416924172460218,"mixed B0, primary",all,0.2-0.4
+WC,WC-comb,e,2,0.0035067993941516862,"mixed B0, primary",all,0.4-0.6
+WC,WC-comb,e,3,0.007965911393604776,"mixed B0, primary",all,0.6-0.9
+WC,WC-comb,e,4,0.013951896282592694,"mixed B0, primary",all,0.9-1.3
+WC,WC-comb,e,5,0.01803448879663882,"mixed B0, primary",all,1.3-1.7
+WC,WC-comb,e,6,0.01913975263868599,"mixed B0, primary",all,1.7-2.1
+WC,WC-comb,e,7,0.01727494774534192,"mixed B0, primary",all,2.1-3
+WC,WC-comb,mu,2,0.002438000627778846,"mixed B0, primary",all,0.4-0.6
+WC,WC-comb,mu,3,0.008660829618791043,"mixed B0, primary",all,0.6-0.9
+WC,WC-comb,mu,4,0.013291068847106761,"mixed B0, primary",all,0.9-1.3
+WC,WC-comb,mu,5,0.016294047621998767,"mixed B0, primary",all,1.3-1.7
+WC,WC-comb,mu,6,0.017459094166784945,"mixed B0, primary",all,1.7-2.1
+WC,WC-comb,mu,7,0.01690884863012056,"mixed B0, primary",all,2.1-3
+joint,CC-comb,e,1,0.010551084365235202,"mixed B0, primary",all,0.2-0.4
+joint,CC-comb,e,2,0.01790048451038672,"mixed B0, primary",all,0.4-0.6
+joint,CC-comb,e,3,0.05456664244272238,"mixed B0, primary",all,0.6-0.9
+joint,CC-comb,e,4,0.2331060407110385,"mixed B0, primary",all,0.9-1.3
+joint,CC-comb,e,5,0.4555795995328515,"mixed B0, primary",all,1.3-1.7
+joint,CC-comb,e,6,0.4787645949357804,"mixed B0, primary",all,1.7-2.1
+joint,CC-comb,e,7,0.5115408577935496,"mixed B0, primary",all,2.1-3
+joint,CC-comb,mu,2,0.026632541157535747,"mixed B0, primary",all,0.4-0.6
+joint,CC-comb,mu,3,0.0650407497651399,"mixed B0, primary",all,0.6-0.9
+joint,CC-comb,mu,4,0.237814319425526,"mixed B0, primary",all,0.9-1.3
+joint,CC-comb,mu,5,0.45179982083979153,"mixed B0, primary",all,1.3-1.7
+joint,CC-comb,mu,6,0.4827547429617678,"mixed B0, primary",all,1.7-2.1
+joint,CC-comb,mu,7,0.492172652496257,"mixed B0, primary",all,2.1-3
+joint,WC-comb,e,1,0.0015163448611896395,"mixed B0, primary",all,0.2-0.4
+joint,WC-comb,e,2,0.0027247970640836474,"mixed B0, primary",all,0.4-0.6
+joint,WC-comb,e,3,0.00838188976680603,"mixed B0, primary",all,0.6-0.9
+joint,WC-comb,e,4,0.013028641967389247,"mixed B0, primary",all,0.9-1.3
+joint,WC-comb,e,5,0.016733690709215644,"mixed B0, primary",all,1.3-1.7
+joint,WC-comb,e,6,0.017726504651290248,"mixed B0, primary",all,1.7-2.1
+joint,WC-comb,e,7,0.016676729202035664,"mixed B0, primary",all,2.1-3
+joint,WC-comb,mu,2,0.0025535440506417187,"mixed B0, primary",all,0.4-0.6
+joint,WC-comb,mu,3,0.0081929917849397,"mixed B0, primary",all,0.6-0.9
+joint,WC-comb,mu,4,0.012206836260043239,"mixed B0, primary",all,0.9-1.3
+joint,WC-comb,mu,5,0.015425429521412818,"mixed B0, primary",all,1.3-1.7
+joint,WC-comb,mu,6,0.01609319655596159,"mixed B0, primary",all,1.7-2.1
+joint,WC-comb,mu,7,0.016429471092250222,"mixed B0, primary",all,2.1-3
+nominal,CC-comb,e,1,0.01583916984921696,"mixed B0, primary",all,0.2-0.4
+nominal,CC-comb,e,2,0.025607146587901333,"mixed B0, primary",all,0.4-0.6
+nominal,CC-comb,e,3,0.06692377810697023,"mixed B0, primary",all,0.6-0.9
+nominal,CC-comb,e,4,0.2493677655700319,"mixed B0, primary",all,0.9-1.3
+nominal,CC-comb,e,5,0.46106910651824706,"mixed B0, primary",all,1.3-1.7
+nominal,CC-comb,e,6,0.4991304400925905,"mixed B0, primary",all,1.7-2.1
+nominal,CC-comb,e,7,0.5114098882084832,"mixed B0, primary",all,2.1-3
+nominal,CC-comb,mu,2,0.03318066591318595,"mixed B0, primary",all,0.4-0.6
+nominal,CC-comb,mu,3,0.07913641968719838,"mixed B0, primary",all,0.6-0.9
+nominal,CC-comb,mu,4,0.25818077623048086,"mixed B0, primary",all,0.9-1.3
+nominal,CC-comb,mu,5,0.45635055794934526,"mixed B0, primary",all,1.3-1.7
+nominal,CC-comb,mu,6,0.5000884390046496,"mixed B0, primary",all,1.7-2.1
+nominal,CC-comb,mu,7,0.48993390404797404,"mixed B0, primary",all,2.1-3
+nominal,WC-comb,e,1,0.0034095365588153433,"mixed B0, primary",all,0.2-0.4
+nominal,WC-comb,e,2,0.004466968110121321,"mixed B0, primary",all,0.4-0.6
+nominal,WC-comb,e,3,0.010402929810815533,"mixed B0, primary",all,0.6-0.9
+nominal,WC-comb,e,4,0.015297775463899375,"mixed B0, primary",all,0.9-1.3
+nominal,WC-comb,e,5,0.01854750232028446,"mixed B0, primary",all,1.3-1.7
+nominal,WC-comb,e,6,0.019818876208103887,"mixed B0, primary",all,1.7-2.1
+nominal,WC-comb,e,7,0.015614169239474604,"mixed B0, primary",all,2.1-3
+nominal,WC-comb,mu,2,0.0034112084316891226,"mixed B0, primary",all,0.4-0.6
+nominal,WC-comb,mu,3,0.01004779920141032,"mixed B0, primary",all,0.6-0.9
+nominal,WC-comb,mu,4,0.014407454055199253,"mixed B0, primary",all,0.9-1.3
+nominal,WC-comb,mu,5,0.017751192329322357,"mixed B0, primary",all,1.3-1.7
+nominal,WC-comb,mu,6,0.017574669525082878,"mixed B0, primary",all,1.7-2.1
+nominal,WC-comb,mu,7,0.017766121002826256,"mixed B0, primary",all,2.1-3
+CC,CC-comb,e,1,0.011236832014769804,"mixed B0, primary",lower,0.2-0.4
+CC,CC-comb,e,2,0.019146212168158372,"mixed B0, primary",lower,0.4-0.6
+CC,CC-comb,e,3,0.05529125009653002,"mixed B0, primary",lower,0.6-0.9
+CC,CC-comb,e,4,0.22178393943572045,"mixed B0, primary",lower,0.9-1.3
+CC,CC-comb,e,5,0.4166521110421672,"mixed B0, primary",lower,1.3-1.7
+CC,CC-comb,e,6,0.4305034826653139,"mixed B0, primary",lower,1.7-2.1
+CC,CC-comb,e,7,0.4602616846798973,"mixed B0, primary",lower,2.1-3
+CC,CC-comb,mu,2,0.031351364164112674,"mixed B0, primary",lower,0.4-0.6
+CC,CC-comb,mu,3,0.06515293040568124,"mixed B0, primary",lower,0.6-0.9
+CC,CC-comb,mu,4,0.23103693435306297,"mixed B0, primary",lower,0.9-1.3
+CC,CC-comb,mu,5,0.4132205954804574,"mixed B0, primary",lower,1.3-1.7
+CC,CC-comb,mu,6,0.43133686042457886,"mixed B0, primary",lower,1.7-2.1
+CC,CC-comb,mu,7,0.45252691487517666,"mixed B0, primary",lower,2.1-3
+CC,WC-comb,e,1,0.0,"mixed B0, primary",lower,0.2-0.4
+CC,WC-comb,e,2,0.0,"mixed B0, primary",lower,0.4-0.6
+CC,WC-comb,e,3,0.0,"mixed B0, primary",lower,0.6-0.9
+CC,WC-comb,e,4,0.0,"mixed B0, primary",lower,0.9-1.3
+CC,WC-comb,e,5,0.0,"mixed B0, primary",lower,1.3-1.7
+CC,WC-comb,e,6,0.0,"mixed B0, primary",lower,1.7-2.1
+CC,WC-comb,e,7,0.0,"mixed B0, primary",lower,2.1-3
+CC,WC-comb,mu,2,0.0,"mixed B0, primary",lower,0.4-0.6
+CC,WC-comb,mu,3,0.0,"mixed B0, primary",lower,0.6-0.9
+CC,WC-comb,mu,4,0.0,"mixed B0, primary",lower,0.9-1.3
+CC,WC-comb,mu,5,8.85569795335735e-06,"mixed B0, primary",lower,1.3-1.7
+CC,WC-comb,mu,6,0.0,"mixed B0, primary",lower,1.7-2.1
+CC,WC-comb,mu,7,3.2511697018870574e-05,"mixed B0, primary",lower,2.1-3
+WC,CC-comb,e,1,0.009359958558086747,"mixed B0, primary",lower,0.2-0.4
+WC,CC-comb,e,2,0.01768600921164641,"mixed B0, primary",lower,0.4-0.6
+WC,CC-comb,e,3,0.05722871510577833,"mixed B0, primary",lower,0.6-0.9
+WC,CC-comb,e,4,0.24959558081522176,"mixed B0, primary",lower,0.9-1.3
+WC,CC-comb,e,5,0.4719510773860937,"mixed B0, primary",lower,1.3-1.7
+WC,CC-comb,e,6,0.4952122714810327,"mixed B0, primary",lower,1.7-2.1
+WC,CC-comb,e,7,0.5217688821054275,"mixed B0, primary",lower,2.1-3
+WC,CC-comb,mu,2,0.029128807191606463,"mixed B0, primary",lower,0.4-0.6
+WC,CC-comb,mu,3,0.0678831610629894,"mixed B0, primary",lower,0.6-0.9
+WC,CC-comb,mu,4,0.25799438716598433,"mixed B0, primary",lower,0.9-1.3
+WC,CC-comb,mu,5,0.467925794669773,"mixed B0, primary",lower,1.3-1.7
+WC,CC-comb,mu,6,0.49776689387478573,"mixed B0, primary",lower,1.7-2.1
+WC,CC-comb,mu,7,0.5099802170832419,"mixed B0, primary",lower,2.1-3
+WC,WC-comb,e,1,0.0,"mixed B0, primary",lower,0.2-0.4
+WC,WC-comb,e,2,0.0,"mixed B0, primary",lower,0.4-0.6
+WC,WC-comb,e,3,0.0,"mixed B0, primary",lower,0.6-0.9
+WC,WC-comb,e,4,0.0,"mixed B0, primary",lower,0.9-1.3
+WC,WC-comb,e,5,0.0,"mixed B0, primary",lower,1.3-1.7
+WC,WC-comb,e,6,0.0,"mixed B0, primary",lower,1.7-2.1
+WC,WC-comb,e,7,0.0,"mixed B0, primary",lower,2.1-3
+WC,WC-comb,mu,2,0.0,"mixed B0, primary",lower,0.4-0.6
+WC,WC-comb,mu,3,0.0,"mixed B0, primary",lower,0.6-0.9
+WC,WC-comb,mu,4,0.0,"mixed B0, primary",lower,0.9-1.3
+WC,WC-comb,mu,5,7.432703581996862e-06,"mixed B0, primary",lower,1.3-1.7
+WC,WC-comb,mu,6,0.0,"mixed B0, primary",lower,1.7-2.1
+WC,WC-comb,mu,7,5.838237468637019e-05,"mixed B0, primary",lower,2.1-3
+joint,CC-comb,e,1,0.010551084365235202,"mixed B0, primary",lower,0.2-0.4
+joint,CC-comb,e,2,0.01790048451038672,"mixed B0, primary",lower,0.4-0.6
+joint,CC-comb,e,3,0.05456664244272238,"mixed B0, primary",lower,0.6-0.9
+joint,CC-comb,e,4,0.2331060407110385,"mixed B0, primary",lower,0.9-1.3
+joint,CC-comb,e,5,0.4555795995328515,"mixed B0, primary",lower,1.3-1.7
+joint,CC-comb,e,6,0.4787645949357804,"mixed B0, primary",lower,1.7-2.1
+joint,CC-comb,e,7,0.5115408577935496,"mixed B0, primary",lower,2.1-3
+joint,CC-comb,mu,2,0.026632541157535747,"mixed B0, primary",lower,0.4-0.6
+joint,CC-comb,mu,3,0.0650407497651399,"mixed B0, primary",lower,0.6-0.9
+joint,CC-comb,mu,4,0.237814319425526,"mixed B0, primary",lower,0.9-1.3
+joint,CC-comb,mu,5,0.45179982083979153,"mixed B0, primary",lower,1.3-1.7
+joint,CC-comb,mu,6,0.4827547429617678,"mixed B0, primary",lower,1.7-2.1
+joint,CC-comb,mu,7,0.492172652496257,"mixed B0, primary",lower,2.1-3
+joint,WC-comb,e,1,0.0,"mixed B0, primary",lower,0.2-0.4
+joint,WC-comb,e,2,0.0,"mixed B0, primary",lower,0.4-0.6
+joint,WC-comb,e,3,0.0,"mixed B0, primary",lower,0.6-0.9
+joint,WC-comb,e,4,0.0,"mixed B0, primary",lower,0.9-1.3
+joint,WC-comb,e,5,0.0,"mixed B0, primary",lower,1.3-1.7
+joint,WC-comb,e,6,0.0,"mixed B0, primary",lower,1.7-2.1
+joint,WC-comb,e,7,0.0,"mixed B0, primary",lower,2.1-3
+joint,WC-comb,mu,2,0.0,"mixed B0, primary",lower,0.4-0.6
+joint,WC-comb,mu,3,0.0,"mixed B0, primary",lower,0.6-0.9
+joint,WC-comb,mu,4,0.0,"mixed B0, primary",lower,0.9-1.3
+joint,WC-comb,mu,5,9.628452511168491e-06,"mixed B0, primary",lower,1.3-1.7
+joint,WC-comb,mu,6,0.0,"mixed B0, primary",lower,1.7-2.1
+joint,WC-comb,mu,7,4.8062003813941636e-05,"mixed B0, primary",lower,2.1-3
+nominal,CC-comb,e,1,0.01583916984921696,"mixed B0, primary",lower,0.2-0.4
+nominal,CC-comb,e,2,0.025607146587901333,"mixed B0, primary",lower,0.4-0.6
+nominal,CC-comb,e,3,0.06692377810697023,"mixed B0, primary",lower,0.6-0.9
+nominal,CC-comb,e,4,0.2493677655700319,"mixed B0, primary",lower,0.9-1.3
+nominal,CC-comb,e,5,0.46106910651824706,"mixed B0, primary",lower,1.3-1.7
+nominal,CC-comb,e,6,0.4991304400925905,"mixed B0, primary",lower,1.7-2.1
+nominal,CC-comb,e,7,0.5114098882084832,"mixed B0, primary",lower,2.1-3
+nominal,CC-comb,mu,2,0.03318066591318595,"mixed B0, primary",lower,0.4-0.6
+nominal,CC-comb,mu,3,0.07913641968719838,"mixed B0, primary",lower,0.6-0.9
+nominal,CC-comb,mu,4,0.25818077623048086,"mixed B0, primary",lower,0.9-1.3
+nominal,CC-comb,mu,5,0.45635055794934526,"mixed B0, primary",lower,1.3-1.7
+nominal,CC-comb,mu,6,0.5000884390046496,"mixed B0, primary",lower,1.7-2.1
+nominal,CC-comb,mu,7,0.48993390404797404,"mixed B0, primary",lower,2.1-3
+nominal,WC-comb,e,1,0.0,"mixed B0, primary",lower,0.2-0.4
+nominal,WC-comb,e,2,0.0,"mixed B0, primary",lower,0.4-0.6
+nominal,WC-comb,e,3,0.0,"mixed B0, primary",lower,0.6-0.9
+nominal,WC-comb,e,4,0.0,"mixed B0, primary",lower,0.9-1.3
+nominal,WC-comb,e,5,0.0,"mixed B0, primary",lower,1.3-1.7
+nominal,WC-comb,e,6,0.0,"mixed B0, primary",lower,1.7-2.1
+nominal,WC-comb,e,7,0.0,"mixed B0, primary",lower,2.1-3
+nominal,WC-comb,mu,2,0.0,"mixed B0, primary",lower,0.4-0.6
+nominal,WC-comb,mu,3,0.0,"mixed B0, primary",lower,0.6-0.9
+nominal,WC-comb,mu,4,0.0,"mixed B0, primary",lower,0.9-1.3
+nominal,WC-comb,mu,5,2.0058720192168526e-05,"mixed B0, primary",lower,1.3-1.7
+nominal,WC-comb,mu,6,0.0,"mixed B0, primary",lower,1.7-2.1
+nominal,WC-comb,mu,7,0.0003580495725128955,"mixed B0, primary",lower,2.1-3
+CC,CC-comb,e,1,0.0,"mixed B0, primary",upper,0.2-0.4
+CC,CC-comb,e,2,0.0,"mixed B0, primary",upper,0.4-0.6
+CC,CC-comb,e,3,0.0,"mixed B0, primary",upper,0.6-0.9
+CC,CC-comb,e,4,0.0,"mixed B0, primary",upper,0.9-1.3
+CC,CC-comb,e,5,0.0,"mixed B0, primary",upper,1.3-1.7
+CC,CC-comb,e,6,0.0,"mixed B0, primary",upper,1.7-2.1
+CC,CC-comb,e,7,0.0,"mixed B0, primary",upper,2.1-3
+CC,CC-comb,mu,2,0.0,"mixed B0, primary",upper,0.4-0.6
+CC,CC-comb,mu,3,0.0,"mixed B0, primary",upper,0.6-0.9
+CC,CC-comb,mu,4,0.0,"mixed B0, primary",upper,0.9-1.3
+CC,CC-comb,mu,5,0.0,"mixed B0, primary",upper,1.3-1.7
+CC,CC-comb,mu,6,0.0,"mixed B0, primary",upper,1.7-2.1
+CC,CC-comb,mu,7,0.0,"mixed B0, primary",upper,2.1-3
+CC,WC-comb,e,1,0.002170481027608398,"mixed B0, primary",upper,0.2-0.4
+CC,WC-comb,e,2,0.00401296211899026,"mixed B0, primary",upper,0.4-0.6
+CC,WC-comb,e,3,0.010765358835438723,"mixed B0, primary",upper,0.6-0.9
+CC,WC-comb,e,4,0.018295106277747674,"mixed B0, primary",upper,0.9-1.3
+CC,WC-comb,e,5,0.024220928046073304,"mixed B0, primary",upper,1.3-1.7
+CC,WC-comb,e,6,0.025264831013103443,"mixed B0, primary",upper,1.7-2.1
+CC,WC-comb,e,7,0.02470236509530746,"mixed B0, primary",upper,2.1-3
+CC,WC-comb,mu,2,0.0027121490879350187,"mixed B0, primary",upper,0.4-0.6
+CC,WC-comb,mu,3,0.010925214420625877,"mixed B0, primary",upper,0.6-0.9
+CC,WC-comb,mu,4,0.017105777132988324,"mixed B0, primary",upper,0.9-1.3
+CC,WC-comb,mu,5,0.02188812658058565,"mixed B0, primary",upper,1.3-1.7
+CC,WC-comb,mu,6,0.023061707812872378,"mixed B0, primary",upper,1.7-2.1
+CC,WC-comb,mu,7,0.023175793522482967,"mixed B0, primary",upper,2.1-3
+WC,CC-comb,e,1,0.0,"mixed B0, primary",upper,0.2-0.4
+WC,CC-comb,e,2,0.0,"mixed B0, primary",upper,0.4-0.6
+WC,CC-comb,e,3,0.0,"mixed B0, primary",upper,0.6-0.9
+WC,CC-comb,e,4,0.0,"mixed B0, primary",upper,0.9-1.3
+WC,CC-comb,e,5,0.0,"mixed B0, primary",upper,1.3-1.7
+WC,CC-comb,e,6,0.0,"mixed B0, primary",upper,1.7-2.1
+WC,CC-comb,e,7,0.0,"mixed B0, primary",upper,2.1-3
+WC,CC-comb,mu,2,0.0,"mixed B0, primary",upper,0.4-0.6
+WC,CC-comb,mu,3,0.0,"mixed B0, primary",upper,0.6-0.9
+WC,CC-comb,mu,4,0.0,"mixed B0, primary",upper,0.9-1.3
+WC,CC-comb,mu,5,0.0,"mixed B0, primary",upper,1.3-1.7
+WC,CC-comb,mu,6,0.0,"mixed B0, primary",upper,1.7-2.1
+WC,CC-comb,mu,7,0.0,"mixed B0, primary",upper,2.1-3
+WC,WC-comb,e,1,0.001416924172460218,"mixed B0, primary",upper,0.2-0.4
+WC,WC-comb,e,2,0.0035067993941516862,"mixed B0, primary",upper,0.4-0.6
+WC,WC-comb,e,3,0.007965911393604776,"mixed B0, primary",upper,0.6-0.9
+WC,WC-comb,e,4,0.013951896282592694,"mixed B0, primary",upper,0.9-1.3
+WC,WC-comb,e,5,0.01803448879663882,"mixed B0, primary",upper,1.3-1.7
+WC,WC-comb,e,6,0.01913975263868599,"mixed B0, primary",upper,1.7-2.1
+WC,WC-comb,e,7,0.01727494774534192,"mixed B0, primary",upper,2.1-3
+WC,WC-comb,mu,2,0.002438000627778846,"mixed B0, primary",upper,0.4-0.6
+WC,WC-comb,mu,3,0.008660829618791043,"mixed B0, primary",upper,0.6-0.9
+WC,WC-comb,mu,4,0.013291068847106761,"mixed B0, primary",upper,0.9-1.3
+WC,WC-comb,mu,5,0.01628661491841677,"mixed B0, primary",upper,1.3-1.7
+WC,WC-comb,mu,6,0.017459094166784945,"mixed B0, primary",upper,1.7-2.1
+WC,WC-comb,mu,7,0.01685046625543419,"mixed B0, primary",upper,2.1-3
+joint,CC-comb,e,1,0.0,"mixed B0, primary",upper,0.2-0.4
+joint,CC-comb,e,2,0.0,"mixed B0, primary",upper,0.4-0.6
+joint,CC-comb,e,3,0.0,"mixed B0, primary",upper,0.6-0.9
+joint,CC-comb,e,4,0.0,"mixed B0, primary",upper,0.9-1.3
+joint,CC-comb,e,5,0.0,"mixed B0, primary",upper,1.3-1.7
+joint,CC-comb,e,6,0.0,"mixed B0, primary",upper,1.7-2.1
+joint,CC-comb,e,7,0.0,"mixed B0, primary",upper,2.1-3
+joint,CC-comb,mu,2,0.0,"mixed B0, primary",upper,0.4-0.6
+joint,CC-comb,mu,3,0.0,"mixed B0, primary",upper,0.6-0.9
+joint,CC-comb,mu,4,0.0,"mixed B0, primary",upper,0.9-1.3
+joint,CC-comb,mu,5,0.0,"mixed B0, primary",upper,1.3-1.7
+joint,CC-comb,mu,6,0.0,"mixed B0, primary",upper,1.7-2.1
+joint,CC-comb,mu,7,0.0,"mixed B0, primary",upper,2.1-3
+joint,WC-comb,e,1,0.0015163448611896395,"mixed B0, primary",upper,0.2-0.4
+joint,WC-comb,e,2,0.0027247970640836474,"mixed B0, primary",upper,0.4-0.6
+joint,WC-comb,e,3,0.00838188976680603,"mixed B0, primary",upper,0.6-0.9
+joint,WC-comb,e,4,0.013028641967389247,"mixed B0, primary",upper,0.9-1.3
+joint,WC-comb,e,5,0.016733690709215644,"mixed B0, primary",upper,1.3-1.7
+joint,WC-comb,e,6,0.017726504651290248,"mixed B0, primary",upper,1.7-2.1
+joint,WC-comb,e,7,0.016676729202035664,"mixed B0, primary",upper,2.1-3
+joint,WC-comb,mu,2,0.0025535440506417187,"mixed B0, primary",upper,0.4-0.6
+joint,WC-comb,mu,3,0.0081929917849397,"mixed B0, primary",upper,0.6-0.9
+joint,WC-comb,mu,4,0.012206836260043239,"mixed B0, primary",upper,0.9-1.3
+joint,WC-comb,mu,5,0.01541580106890165,"mixed B0, primary",upper,1.3-1.7
+joint,WC-comb,mu,6,0.01609319655596159,"mixed B0, primary",upper,1.7-2.1
+joint,WC-comb,mu,7,0.01638140908843628,"mixed B0, primary",upper,2.1-3
+nominal,CC-comb,e,1,0.0,"mixed B0, primary",upper,0.2-0.4
+nominal,CC-comb,e,2,0.0,"mixed B0, primary",upper,0.4-0.6
+nominal,CC-comb,e,3,0.0,"mixed B0, primary",upper,0.6-0.9
+nominal,CC-comb,e,4,0.0,"mixed B0, primary",upper,0.9-1.3
+nominal,CC-comb,e,5,0.0,"mixed B0, primary",upper,1.3-1.7
+nominal,CC-comb,e,6,0.0,"mixed B0, primary",upper,1.7-2.1
+nominal,CC-comb,e,7,0.0,"mixed B0, primary",upper,2.1-3
+nominal,CC-comb,mu,2,0.0,"mixed B0, primary",upper,0.4-0.6
+nominal,CC-comb,mu,3,0.0,"mixed B0, primary",upper,0.6-0.9
+nominal,CC-comb,mu,4,0.0,"mixed B0, primary",upper,0.9-1.3
+nominal,CC-comb,mu,5,0.0,"mixed B0, primary",upper,1.3-1.7
+nominal,CC-comb,mu,6,0.0,"mixed B0, primary",upper,1.7-2.1
+nominal,CC-comb,mu,7,0.0,"mixed B0, primary",upper,2.1-3
+nominal,WC-comb,e,1,0.0034095365588153433,"mixed B0, primary",upper,0.2-0.4
+nominal,WC-comb,e,2,0.004466968110121321,"mixed B0, primary",upper,0.4-0.6
+nominal,WC-comb,e,3,0.010402929810815533,"mixed B0, primary",upper,0.6-0.9
+nominal,WC-comb,e,4,0.015297775463899375,"mixed B0, primary",upper,0.9-1.3
+nominal,WC-comb,e,5,0.01854750232028446,"mixed B0, primary",upper,1.3-1.7
+nominal,WC-comb,e,6,0.019818876208103887,"mixed B0, primary",upper,1.7-2.1
+nominal,WC-comb,e,7,0.015614169239474604,"mixed B0, primary",upper,2.1-3
+nominal,WC-comb,mu,2,0.0034112084316891226,"mixed B0, primary",upper,0.4-0.6
+nominal,WC-comb,mu,3,0.01004779920141032,"mixed B0, primary",upper,0.6-0.9
+nominal,WC-comb,mu,4,0.014407454055199253,"mixed B0, primary",upper,0.9-1.3
+nominal,WC-comb,mu,5,0.01773113360913019,"mixed B0, primary",upper,1.3-1.7
+nominal,WC-comb,mu,6,0.017574669525082878,"mixed B0, primary",upper,1.7-2.1
+nominal,WC-comb,mu,7,0.01740807143031336,"mixed B0, primary",upper,2.1-3
+CC,CC-comb,e,1,0.0,"mixed B0, primary",unk,0.2-0.4
+CC,CC-comb,e,2,0.0,"mixed B0, primary",unk,0.4-0.6
+CC,CC-comb,e,3,0.0,"mixed B0, primary",unk,0.6-0.9
+CC,CC-comb,e,4,0.0,"mixed B0, primary",unk,0.9-1.3
+CC,CC-comb,e,5,0.0,"mixed B0, primary",unk,1.3-1.7
+CC,CC-comb,e,6,0.0,"mixed B0, primary",unk,1.7-2.1
+CC,CC-comb,e,7,0.0,"mixed B0, primary",unk,2.1-3
+CC,CC-comb,mu,2,0.0,"mixed B0, primary",unk,0.4-0.6
+CC,CC-comb,mu,3,0.0,"mixed B0, primary",unk,0.6-0.9
+CC,CC-comb,mu,4,0.0,"mixed B0, primary",unk,0.9-1.3
+CC,CC-comb,mu,5,0.0,"mixed B0, primary",unk,1.3-1.7
+CC,CC-comb,mu,6,0.0,"mixed B0, primary",unk,1.7-2.1
+CC,CC-comb,mu,7,0.0,"mixed B0, primary",unk,2.1-3
+CC,WC-comb,e,1,0.0,"mixed B0, primary",unk,0.2-0.4
+CC,WC-comb,e,2,0.0,"mixed B0, primary",unk,0.4-0.6
+CC,WC-comb,e,3,0.0,"mixed B0, primary",unk,0.6-0.9
+CC,WC-comb,e,4,0.0,"mixed B0, primary",unk,0.9-1.3
+CC,WC-comb,e,5,0.0,"mixed B0, primary",unk,1.3-1.7
+CC,WC-comb,e,6,0.0,"mixed B0, primary",unk,1.7-2.1
+CC,WC-comb,e,7,0.0,"mixed B0, primary",unk,2.1-3
+CC,WC-comb,mu,2,0.0,"mixed B0, primary",unk,0.4-0.6
+CC,WC-comb,mu,3,0.0,"mixed B0, primary",unk,0.6-0.9
+CC,WC-comb,mu,4,0.0,"mixed B0, primary",unk,0.9-1.3
+CC,WC-comb,mu,5,0.0,"mixed B0, primary",unk,1.3-1.7
+CC,WC-comb,mu,6,0.0,"mixed B0, primary",unk,1.7-2.1
+CC,WC-comb,mu,7,0.0,"mixed B0, primary",unk,2.1-3
+WC,CC-comb,e,1,0.0,"mixed B0, primary",unk,0.2-0.4
+WC,CC-comb,e,2,0.0,"mixed B0, primary",unk,0.4-0.6
+WC,CC-comb,e,3,0.0,"mixed B0, primary",unk,0.6-0.9
+WC,CC-comb,e,4,0.0,"mixed B0, primary",unk,0.9-1.3
+WC,CC-comb,e,5,0.0,"mixed B0, primary",unk,1.3-1.7
+WC,CC-comb,e,6,0.0,"mixed B0, primary",unk,1.7-2.1
+WC,CC-comb,e,7,0.0,"mixed B0, primary",unk,2.1-3
+WC,CC-comb,mu,2,0.0,"mixed B0, primary",unk,0.4-0.6
+WC,CC-comb,mu,3,0.0,"mixed B0, primary",unk,0.6-0.9
+WC,CC-comb,mu,4,0.0,"mixed B0, primary",unk,0.9-1.3
+WC,CC-comb,mu,5,0.0,"mixed B0, primary",unk,1.3-1.7
+WC,CC-comb,mu,6,0.0,"mixed B0, primary",unk,1.7-2.1
+WC,CC-comb,mu,7,0.0,"mixed B0, primary",unk,2.1-3
+WC,WC-comb,e,1,0.0,"mixed B0, primary",unk,0.2-0.4
+WC,WC-comb,e,2,0.0,"mixed B0, primary",unk,0.4-0.6
+WC,WC-comb,e,3,0.0,"mixed B0, primary",unk,0.6-0.9
+WC,WC-comb,e,4,0.0,"mixed B0, primary",unk,0.9-1.3
+WC,WC-comb,e,5,0.0,"mixed B0, primary",unk,1.3-1.7
+WC,WC-comb,e,6,0.0,"mixed B0, primary",unk,1.7-2.1
+WC,WC-comb,e,7,0.0,"mixed B0, primary",unk,2.1-3
+WC,WC-comb,mu,2,0.0,"mixed B0, primary",unk,0.4-0.6
+WC,WC-comb,mu,3,0.0,"mixed B0, primary",unk,0.6-0.9
+WC,WC-comb,mu,4,0.0,"mixed B0, primary",unk,0.9-1.3
+WC,WC-comb,mu,5,0.0,"mixed B0, primary",unk,1.3-1.7
+WC,WC-comb,mu,6,0.0,"mixed B0, primary",unk,1.7-2.1
+WC,WC-comb,mu,7,0.0,"mixed B0, primary",unk,2.1-3
+joint,CC-comb,e,1,0.0,"mixed B0, primary",unk,0.2-0.4
+joint,CC-comb,e,2,0.0,"mixed B0, primary",unk,0.4-0.6
+joint,CC-comb,e,3,0.0,"mixed B0, primary",unk,0.6-0.9
+joint,CC-comb,e,4,0.0,"mixed B0, primary",unk,0.9-1.3
+joint,CC-comb,e,5,0.0,"mixed B0, primary",unk,1.3-1.7
+joint,CC-comb,e,6,0.0,"mixed B0, primary",unk,1.7-2.1
+joint,CC-comb,e,7,0.0,"mixed B0, primary",unk,2.1-3
+joint,CC-comb,mu,2,0.0,"mixed B0, primary",unk,0.4-0.6
+joint,CC-comb,mu,3,0.0,"mixed B0, primary",unk,0.6-0.9
+joint,CC-comb,mu,4,0.0,"mixed B0, primary",unk,0.9-1.3
+joint,CC-comb,mu,5,0.0,"mixed B0, primary",unk,1.3-1.7
+joint,CC-comb,mu,6,0.0,"mixed B0, primary",unk,1.7-2.1
+joint,CC-comb,mu,7,0.0,"mixed B0, primary",unk,2.1-3
+joint,WC-comb,e,1,0.0,"mixed B0, primary",unk,0.2-0.4
+joint,WC-comb,e,2,0.0,"mixed B0, primary",unk,0.4-0.6
+joint,WC-comb,e,3,0.0,"mixed B0, primary",unk,0.6-0.9
+joint,WC-comb,e,4,0.0,"mixed B0, primary",unk,0.9-1.3
+joint,WC-comb,e,5,0.0,"mixed B0, primary",unk,1.3-1.7
+joint,WC-comb,e,6,0.0,"mixed B0, primary",unk,1.7-2.1
+joint,WC-comb,e,7,0.0,"mixed B0, primary",unk,2.1-3
+joint,WC-comb,mu,2,0.0,"mixed B0, primary",unk,0.4-0.6
+joint,WC-comb,mu,3,0.0,"mixed B0, primary",unk,0.6-0.9
+joint,WC-comb,mu,4,0.0,"mixed B0, primary",unk,0.9-1.3
+joint,WC-comb,mu,5,0.0,"mixed B0, primary",unk,1.3-1.7
+joint,WC-comb,mu,6,0.0,"mixed B0, primary",unk,1.7-2.1
+joint,WC-comb,mu,7,0.0,"mixed B0, primary",unk,2.1-3
+nominal,CC-comb,e,1,0.0,"mixed B0, primary",unk,0.2-0.4
+nominal,CC-comb,e,2,0.0,"mixed B0, primary",unk,0.4-0.6
+nominal,CC-comb,e,3,0.0,"mixed B0, primary",unk,0.6-0.9
+nominal,CC-comb,e,4,0.0,"mixed B0, primary",unk,0.9-1.3
+nominal,CC-comb,e,5,0.0,"mixed B0, primary",unk,1.3-1.7
+nominal,CC-comb,e,6,0.0,"mixed B0, primary",unk,1.7-2.1
+nominal,CC-comb,e,7,0.0,"mixed B0, primary",unk,2.1-3
+nominal,CC-comb,mu,2,0.0,"mixed B0, primary",unk,0.4-0.6
+nominal,CC-comb,mu,3,0.0,"mixed B0, primary",unk,0.6-0.9
+nominal,CC-comb,mu,4,0.0,"mixed B0, primary",unk,0.9-1.3
+nominal,CC-comb,mu,5,0.0,"mixed B0, primary",unk,1.3-1.7
+nominal,CC-comb,mu,6,0.0,"mixed B0, primary",unk,1.7-2.1
+nominal,CC-comb,mu,7,0.0,"mixed B0, primary",unk,2.1-3
+nominal,WC-comb,e,1,0.0,"mixed B0, primary",unk,0.2-0.4
+nominal,WC-comb,e,2,0.0,"mixed B0, primary",unk,0.4-0.6
+nominal,WC-comb,e,3,0.0,"mixed B0, primary",unk,0.6-0.9
+nominal,WC-comb,e,4,0.0,"mixed B0, primary",unk,0.9-1.3
+nominal,WC-comb,e,5,0.0,"mixed B0, primary",unk,1.3-1.7
+nominal,WC-comb,e,6,0.0,"mixed B0, primary",unk,1.7-2.1
+nominal,WC-comb,e,7,0.0,"mixed B0, primary",unk,2.1-3
+nominal,WC-comb,mu,2,0.0,"mixed B0, primary",unk,0.4-0.6
+nominal,WC-comb,mu,3,0.0,"mixed B0, primary",unk,0.6-0.9
+nominal,WC-comb,mu,4,0.0,"mixed B0, primary",unk,0.9-1.3
+nominal,WC-comb,mu,5,0.0,"mixed B0, primary",unk,1.3-1.7
+nominal,WC-comb,mu,6,0.0,"mixed B0, primary",unk,1.7-2.1
+nominal,WC-comb,mu,7,0.0,"mixed B0, primary",unk,2.1-3
+CC,CC-comb,e,1,0.007197457234592162,"B+B-, primary",all,0.2-0.4
+CC,CC-comb,e,2,0.011207095247058471,"B+B-, primary",all,0.4-0.6
+CC,CC-comb,e,3,0.03805024645159224,"B+B-, primary",all,0.6-0.9
+CC,CC-comb,e,4,0.1518482480758541,"B+B-, primary",all,0.9-1.3
+CC,CC-comb,e,5,0.28417795677673563,"B+B-, primary",all,1.3-1.7
+CC,CC-comb,e,6,0.33973388726942777,"B+B-, primary",all,1.7-2.1
+CC,CC-comb,e,7,0.31318990304263117,"B+B-, primary",all,2.1-3
+CC,CC-comb,mu,2,0.012836596106663323,"B+B-, primary",all,0.4-0.6
+CC,CC-comb,mu,3,0.04593978118174982,"B+B-, primary",all,0.6-0.9
+CC,CC-comb,mu,4,0.16018156928761731,"B+B-, primary",all,0.9-1.3
+CC,CC-comb,mu,5,0.2952471983409925,"B+B-, primary",all,1.3-1.7
+CC,CC-comb,mu,6,0.3362172540805717,"B+B-, primary",all,1.7-2.1
+CC,CC-comb,mu,7,0.31703814193282237,"B+B-, primary",all,2.1-3
+CC,WC-comb,e,1,0.017110563555534856,"B+B-, primary",all,0.2-0.4
+CC,WC-comb,e,2,0.033626916574959934,"B+B-, primary",all,0.4-0.6
+CC,WC-comb,e,3,0.07488422257416123,"B+B-, primary",all,0.6-0.9
+CC,WC-comb,e,4,0.14394192342500187,"B+B-, primary",all,0.9-1.3
+CC,WC-comb,e,5,0.17866001407341023,"B+B-, primary",all,1.3-1.7
+CC,WC-comb,e,6,0.193035897593648,"B+B-, primary",all,1.7-2.1
+CC,WC-comb,e,7,0.17487164547116477,"B+B-, primary",all,2.1-3
+CC,WC-comb,mu,2,0.0396906173599771,"B+B-, primary",all,0.4-0.6
+CC,WC-comb,mu,3,0.08025986383389233,"B+B-, primary",all,0.6-0.9
+CC,WC-comb,mu,4,0.153978846248228,"B+B-, primary",all,0.9-1.3
+CC,WC-comb,mu,5,0.1779341745276822,"B+B-, primary",all,1.3-1.7
+CC,WC-comb,mu,6,0.18823661952833098,"B+B-, primary",all,1.7-2.1
+CC,WC-comb,mu,7,0.18765070115334836,"B+B-, primary",all,2.1-3
+WC,CC-comb,e,1,0.005989297136576793,"B+B-, primary",all,0.2-0.4
+WC,CC-comb,e,2,0.009087788346936892,"B+B-, primary",all,0.4-0.6
+WC,CC-comb,e,3,0.031347698329405,"B+B-, primary",all,0.6-0.9
+WC,CC-comb,e,4,0.13760376883806397,"B+B-, primary",all,0.9-1.3
+WC,CC-comb,e,5,0.2586672190974405,"B+B-, primary",all,1.3-1.7
+WC,CC-comb,e,6,0.3060923391322795,"B+B-, primary",all,1.7-2.1
+WC,CC-comb,e,7,0.2710834367577051,"B+B-, primary",all,2.1-3
+WC,CC-comb,mu,2,0.009103380517470453,"B+B-, primary",all,0.4-0.6
+WC,CC-comb,mu,3,0.03974469330988585,"B+B-, primary",all,0.6-0.9
+WC,CC-comb,mu,4,0.14443960056011995,"B+B-, primary",all,0.9-1.3
+WC,CC-comb,mu,5,0.2671160584648699,"B+B-, primary",all,1.3-1.7
+WC,CC-comb,mu,6,0.3009844208172336,"B+B-, primary",all,1.7-2.1
+WC,CC-comb,mu,7,0.2944309094306692,"B+B-, primary",all,2.1-3
+WC,WC-comb,e,1,0.02036105972463026,"B+B-, primary",all,0.2-0.4
+WC,WC-comb,e,2,0.04095160070987561,"B+B-, primary",all,0.4-0.6
+WC,WC-comb,e,3,0.09244600840742548,"B+B-, primary",all,0.6-0.9
+WC,WC-comb,e,4,0.17764260015050315,"B+B-, primary",all,0.9-1.3
+WC,WC-comb,e,5,0.21386649032550048,"B+B-, primary",all,1.3-1.7
+WC,WC-comb,e,6,0.22469034045726521,"B+B-, primary",all,1.7-2.1
+WC,WC-comb,e,7,0.21389446319341826,"B+B-, primary",all,2.1-3
+WC,WC-comb,mu,2,0.04103321156759239,"B+B-, primary",all,0.4-0.6
+WC,WC-comb,mu,3,0.10059532085219727,"B+B-, primary",all,0.6-0.9
+WC,WC-comb,mu,4,0.18605095904219948,"B+B-, primary",all,0.9-1.3
+WC,WC-comb,mu,5,0.21143559723827066,"B+B-, primary",all,1.3-1.7
+WC,WC-comb,mu,6,0.22125319594690826,"B+B-, primary",all,1.7-2.1
+WC,WC-comb,mu,7,0.22194945551641213,"B+B-, primary",all,2.1-3
+joint,CC-comb,e,1,0.00586739501387423,"B+B-, primary",all,0.2-0.4
+joint,CC-comb,e,2,0.009300646739251735,"B+B-, primary",all,0.4-0.6
+joint,CC-comb,e,3,0.034644523054522154,"B+B-, primary",all,0.6-0.9
+joint,CC-comb,e,4,0.13699060117103395,"B+B-, primary",all,0.9-1.3
+joint,CC-comb,e,5,0.2674964229788712,"B+B-, primary",all,1.3-1.7
+joint,CC-comb,e,6,0.32163672337989785,"B+B-, primary",all,1.7-2.1
+joint,CC-comb,e,7,0.28061839357651325,"B+B-, primary",all,2.1-3
+joint,CC-comb,mu,2,0.009751482300372347,"B+B-, primary",all,0.4-0.6
+joint,CC-comb,mu,3,0.039961989129193985,"B+B-, primary",all,0.6-0.9
+joint,CC-comb,mu,4,0.14739724329937895,"B+B-, primary",all,0.9-1.3
+joint,CC-comb,mu,5,0.27673367105159075,"B+B-, primary",all,1.3-1.7
+joint,CC-comb,mu,6,0.3137189499234274,"B+B-, primary",all,1.7-2.1
+joint,CC-comb,mu,7,0.3107820356239341,"B+B-, primary",all,2.1-3
+joint,WC-comb,e,1,0.02780602431313687,"B+B-, primary",all,0.2-0.4
+joint,WC-comb,e,2,0.05390840026579673,"B+B-, primary",all,0.4-0.6
+joint,WC-comb,e,3,0.1199981938672107,"B+B-, primary",all,0.6-0.9
+joint,WC-comb,e,4,0.22820182649281706,"B+B-, primary",all,0.9-1.3
+joint,WC-comb,e,5,0.27620020022101877,"B+B-, primary",all,1.3-1.7
+joint,WC-comb,e,6,0.2896475426941021,"B+B-, primary",all,1.7-2.1
+joint,WC-comb,e,7,0.27617384989744087,"B+B-, primary",all,2.1-3
+joint,WC-comb,mu,2,0.07670861403485464,"B+B-, primary",all,0.4-0.6
+joint,WC-comb,mu,3,0.13086301910168754,"B+B-, primary",all,0.6-0.9
+joint,WC-comb,mu,4,0.24006727260337477,"B+B-, primary",all,0.9-1.3
+joint,WC-comb,mu,5,0.2739685743302081,"B+B-, primary",all,1.3-1.7
+joint,WC-comb,mu,6,0.28361738180982643,"B+B-, primary",all,1.7-2.1
+joint,WC-comb,mu,7,0.28086622310478593,"B+B-, primary",all,2.1-3
+nominal,CC-comb,e,1,0.008656048218504256,"B+B-, primary",all,0.2-0.4
+nominal,CC-comb,e,2,0.012857243414764635,"B+B-, primary",all,0.4-0.6
+nominal,CC-comb,e,3,0.03714595588278286,"B+B-, primary",all,0.6-0.9
+nominal,CC-comb,e,4,0.14168851838232002,"B+B-, primary",all,0.9-1.3
+nominal,CC-comb,e,5,0.2682112630736974,"B+B-, primary",all,1.3-1.7
+nominal,CC-comb,e,6,0.3043471285367778,"B+B-, primary",all,1.7-2.1
+nominal,CC-comb,e,7,0.2742657963946478,"B+B-, primary",all,2.1-3
+nominal,CC-comb,mu,2,0.01235126751759091,"B+B-, primary",all,0.4-0.6
+nominal,CC-comb,mu,3,0.04866676945296026,"B+B-, primary",all,0.6-0.9
+nominal,CC-comb,mu,4,0.14942361354495154,"B+B-, primary",all,0.9-1.3
+nominal,CC-comb,mu,5,0.27442720959992895,"B+B-, primary",all,1.3-1.7
+nominal,CC-comb,mu,6,0.30174150074537864,"B+B-, primary",all,1.7-2.1
+nominal,CC-comb,mu,7,0.2961790689258362,"B+B-, primary",all,2.1-3
+nominal,WC-comb,e,1,0.03817642049103855,"B+B-, primary",all,0.2-0.4
+nominal,WC-comb,e,2,0.07292428362910497,"B+B-, primary",all,0.4-0.6
+nominal,WC-comb,e,3,0.13878315840939406,"B+B-, primary",all,0.6-0.9
+nominal,WC-comb,e,4,0.25461215598320175,"B+B-, primary",all,0.9-1.3
+nominal,WC-comb,e,5,0.30756606932416214,"B+B-, primary",all,1.3-1.7
+nominal,WC-comb,e,6,0.3234536384417763,"B+B-, primary",all,1.7-2.1
+nominal,WC-comb,e,7,0.31853617273737417,"B+B-, primary",all,2.1-3
+nominal,WC-comb,mu,2,0.06937404314805522,"B+B-, primary",all,0.4-0.6
+nominal,WC-comb,mu,3,0.16038441404907194,"B+B-, primary",all,0.6-0.9
+nominal,WC-comb,mu,4,0.26319597327311595,"B+B-, primary",all,0.9-1.3
+nominal,WC-comb,mu,5,0.3029094560960886,"B+B-, primary",all,1.3-1.7
+nominal,WC-comb,mu,6,0.319289500164925,"B+B-, primary",all,1.7-2.1
+nominal,WC-comb,mu,7,0.30991844424707504,"B+B-, primary",all,2.1-3
+CC,CC-comb,e,1,0.0,"B+B-, primary",lower,0.2-0.4
+CC,CC-comb,e,2,0.0,"B+B-, primary",lower,0.4-0.6
+CC,CC-comb,e,3,0.0,"B+B-, primary",lower,0.6-0.9
+CC,CC-comb,e,4,0.0,"B+B-, primary",lower,0.9-1.3
+CC,CC-comb,e,5,0.0,"B+B-, primary",lower,1.3-1.7
+CC,CC-comb,e,6,0.0,"B+B-, primary",lower,1.7-2.1
+CC,CC-comb,e,7,0.0,"B+B-, primary",lower,2.1-3
+CC,CC-comb,mu,2,0.0,"B+B-, primary",lower,0.4-0.6
+CC,CC-comb,mu,3,0.0,"B+B-, primary",lower,0.6-0.9
+CC,CC-comb,mu,4,0.0,"B+B-, primary",lower,0.9-1.3
+CC,CC-comb,mu,5,0.0,"B+B-, primary",lower,1.3-1.7
+CC,CC-comb,mu,6,0.0,"B+B-, primary",lower,1.7-2.1
+CC,CC-comb,mu,7,0.0,"B+B-, primary",lower,2.1-3
+CC,WC-comb,e,1,0.01710427509295321,"B+B-, primary",lower,0.2-0.4
+CC,WC-comb,e,2,0.033603289310804724,"B+B-, primary",lower,0.4-0.6
+CC,WC-comb,e,3,0.07484557500316535,"B+B-, primary",lower,0.6-0.9
+CC,WC-comb,e,4,0.14386150912035633,"B+B-, primary",lower,0.9-1.3
+CC,WC-comb,e,5,0.17855881932096296,"B+B-, primary",lower,1.3-1.7
+CC,WC-comb,e,6,0.19293633882402622,"B+B-, primary",lower,1.7-2.1
+CC,WC-comb,e,7,0.174684210995088,"B+B-, primary",lower,2.1-3
+CC,WC-comb,mu,2,0.0396906173599771,"B+B-, primary",lower,0.4-0.6
+CC,WC-comb,mu,3,0.08019423541608092,"B+B-, primary",lower,0.6-0.9
+CC,WC-comb,mu,4,0.15386712049016799,"B+B-, primary",lower,0.9-1.3
+CC,WC-comb,mu,5,0.17782158333634498,"B+B-, primary",lower,1.3-1.7
+CC,WC-comb,mu,6,0.18812909617279894,"B+B-, primary",lower,1.7-2.1
+CC,WC-comb,mu,7,0.1874888365499516,"B+B-, primary",lower,2.1-3
+WC,CC-comb,e,1,0.0,"B+B-, primary",lower,0.2-0.4
+WC,CC-comb,e,2,0.0,"B+B-, primary",lower,0.4-0.6
+WC,CC-comb,e,3,0.0,"B+B-, primary",lower,0.6-0.9
+WC,CC-comb,e,4,0.0,"B+B-, primary",lower,0.9-1.3
+WC,CC-comb,e,5,0.0,"B+B-, primary",lower,1.3-1.7
+WC,CC-comb,e,6,0.0,"B+B-, primary",lower,1.7-2.1
+WC,CC-comb,e,7,0.0,"B+B-, primary",lower,2.1-3
+WC,CC-comb,mu,2,0.0,"B+B-, primary",lower,0.4-0.6
+WC,CC-comb,mu,3,0.0,"B+B-, primary",lower,0.6-0.9
+WC,CC-comb,mu,4,0.0,"B+B-, primary",lower,0.9-1.3
+WC,CC-comb,mu,5,0.0,"B+B-, primary",lower,1.3-1.7
+WC,CC-comb,mu,6,0.0,"B+B-, primary",lower,1.7-2.1
+WC,CC-comb,mu,7,0.0,"B+B-, primary",lower,2.1-3
+WC,WC-comb,e,1,0.020294443499336463,"B+B-, primary",lower,0.2-0.4
+WC,WC-comb,e,2,0.040885243040292764,"B+B-, primary",lower,0.4-0.6
+WC,WC-comb,e,3,0.0922572020213131,"B+B-, primary",lower,0.6-0.9
+WC,WC-comb,e,4,0.17732389049019048,"B+B-, primary",lower,0.9-1.3
+WC,WC-comb,e,5,0.21344200088660845,"B+B-, primary",lower,1.3-1.7
+WC,WC-comb,e,6,0.22428058365375186,"B+B-, primary",lower,1.7-2.1
+WC,WC-comb,e,7,0.21306611150913468,"B+B-, primary",lower,2.1-3
+WC,WC-comb,mu,2,0.04103321156759239,"B+B-, primary",lower,0.4-0.6
+WC,WC-comb,mu,3,0.10003740337748335,"B+B-, primary",lower,0.6-0.9
+WC,WC-comb,mu,4,0.18541968777801673,"B+B-, primary",lower,0.9-1.3
+WC,WC-comb,mu,5,0.21092562137919788,"B+B-, primary",lower,1.3-1.7
+WC,WC-comb,mu,6,0.22079679905532126,"B+B-, primary",lower,1.7-2.1
+WC,WC-comb,mu,7,0.22134151039453653,"B+B-, primary",lower,2.1-3
+joint,CC-comb,e,1,0.0,"B+B-, primary",lower,0.2-0.4
+joint,CC-comb,e,2,0.0,"B+B-, primary",lower,0.4-0.6
+joint,CC-comb,e,3,0.0,"B+B-, primary",lower,0.6-0.9
+joint,CC-comb,e,4,0.0,"B+B-, primary",lower,0.9-1.3
+joint,CC-comb,e,5,0.0,"B+B-, primary",lower,1.3-1.7
+joint,CC-comb,e,6,0.0,"B+B-, primary",lower,1.7-2.1
+joint,CC-comb,e,7,0.0,"B+B-, primary",lower,2.1-3
+joint,CC-comb,mu,2,0.0,"B+B-, primary",lower,0.4-0.6
+joint,CC-comb,mu,3,0.0,"B+B-, primary",lower,0.6-0.9
+joint,CC-comb,mu,4,0.0,"B+B-, primary",lower,0.9-1.3
+joint,CC-comb,mu,5,0.0,"B+B-, primary",lower,1.3-1.7
+joint,CC-comb,mu,6,0.0,"B+B-, primary",lower,1.7-2.1
+joint,CC-comb,mu,7,0.0,"B+B-, primary",lower,2.1-3
+joint,WC-comb,e,1,0.027792850624311766,"B+B-, primary",lower,0.2-0.4
+joint,WC-comb,e,2,0.05380722949304787,"B+B-, primary",lower,0.4-0.6
+joint,WC-comb,e,3,0.11978846752379911,"B+B-, primary",lower,0.6-0.9
+joint,WC-comb,e,4,0.2277649616045942,"B+B-, primary",lower,0.9-1.3
+joint,WC-comb,e,5,0.27569012345656585,"B+B-, primary",lower,1.3-1.7
+joint,WC-comb,e,6,0.28915030039615236,"B+B-, primary",lower,1.7-2.1
+joint,WC-comb,e,7,0.2752170997582737,"B+B-, primary",lower,2.1-3
+joint,WC-comb,mu,2,0.07670861403485464,"B+B-, primary",lower,0.4-0.6
+joint,WC-comb,mu,3,0.13065012879162025,"B+B-, primary",lower,0.6-0.9
+joint,WC-comb,mu,4,0.23953537637929206,"B+B-, primary",lower,0.9-1.3
+joint,WC-comb,mu,5,0.27342801449728976,"B+B-, primary",lower,1.3-1.7
+joint,WC-comb,mu,6,0.2830918617282093,"B+B-, primary",lower,1.7-2.1
+joint,WC-comb,mu,7,0.28005536988482355,"B+B-, primary",lower,2.1-3
+nominal,CC-comb,e,1,0.0,"B+B-, primary",lower,0.2-0.4
+nominal,CC-comb,e,2,0.0,"B+B-, primary",lower,0.4-0.6
+nominal,CC-comb,e,3,0.0,"B+B-, primary",lower,0.6-0.9
+nominal,CC-comb,e,4,0.0,"B+B-, primary",lower,0.9-1.3
+nominal,CC-comb,e,5,0.0,"B+B-, primary",lower,1.3-1.7
+nominal,CC-comb,e,6,0.0,"B+B-, primary",lower,1.7-2.1
+nominal,CC-comb,e,7,0.0,"B+B-, primary",lower,2.1-3
+nominal,CC-comb,mu,2,0.0,"B+B-, primary",lower,0.4-0.6
+nominal,CC-comb,mu,3,0.0,"B+B-, primary",lower,0.6-0.9
+nominal,CC-comb,mu,4,0.0,"B+B-, primary",lower,0.9-1.3
+nominal,CC-comb,mu,5,0.0,"B+B-, primary",lower,1.3-1.7
+nominal,CC-comb,mu,6,0.0,"B+B-, primary",lower,1.7-2.1
+nominal,CC-comb,mu,7,0.0,"B+B-, primary",lower,2.1-3
+nominal,WC-comb,e,1,0.037363032383174816,"B+B-, primary",lower,0.2-0.4
+nominal,WC-comb,e,2,0.07255856885740404,"B+B-, primary",lower,0.4-0.6
+nominal,WC-comb,e,3,0.1380951110444886,"B+B-, primary",lower,0.6-0.9
+nominal,WC-comb,e,4,0.25297381297989435,"B+B-, primary",lower,0.9-1.3
+nominal,WC-comb,e,5,0.3055041679793365,"B+B-, primary",lower,1.3-1.7
+nominal,WC-comb,e,6,0.3212710129086873,"B+B-, primary",lower,1.7-2.1
+nominal,WC-comb,e,7,0.31557716073713915,"B+B-, primary",lower,2.1-3
+nominal,WC-comb,mu,2,0.06937404314805522,"B+B-, primary",lower,0.4-0.6
+nominal,WC-comb,mu,3,0.15979811681469883,"B+B-, primary",lower,0.6-0.9
+nominal,WC-comb,mu,4,0.2612619117388632,"B+B-, primary",lower,0.9-1.3
+nominal,WC-comb,mu,5,0.3004435169418564,"B+B-, primary",lower,1.3-1.7
+nominal,WC-comb,mu,6,0.3172803191503046,"B+B-, primary",lower,1.7-2.1
+nominal,WC-comb,mu,7,0.3055917016568273,"B+B-, primary",lower,2.1-3
+CC,CC-comb,e,1,0.007197457234592162,"B+B-, primary",upper,0.2-0.4
+CC,CC-comb,e,2,0.011207095247058471,"B+B-, primary",upper,0.4-0.6
+CC,CC-comb,e,3,0.03805024645159224,"B+B-, primary",upper,0.6-0.9
+CC,CC-comb,e,4,0.1518482480758541,"B+B-, primary",upper,0.9-1.3
+CC,CC-comb,e,5,0.28417795677673563,"B+B-, primary",upper,1.3-1.7
+CC,CC-comb,e,6,0.33973388726942777,"B+B-, primary",upper,1.7-2.1
+CC,CC-comb,e,7,0.31318990304263117,"B+B-, primary",upper,2.1-3
+CC,CC-comb,mu,2,0.012836596106663323,"B+B-, primary",upper,0.4-0.6
+CC,CC-comb,mu,3,0.04593978118174982,"B+B-, primary",upper,0.6-0.9
+CC,CC-comb,mu,4,0.16018156928761731,"B+B-, primary",upper,0.9-1.3
+CC,CC-comb,mu,5,0.2952471983409925,"B+B-, primary",upper,1.3-1.7
+CC,CC-comb,mu,6,0.3362172540805717,"B+B-, primary",upper,1.7-2.1
+CC,CC-comb,mu,7,0.31703814193282237,"B+B-, primary",upper,2.1-3
+CC,WC-comb,e,1,6.28846258164469e-06,"B+B-, primary",upper,0.2-0.4
+CC,WC-comb,e,2,2.3627264155209838e-05,"B+B-, primary",upper,0.4-0.6
+CC,WC-comb,e,3,3.864757099588974e-05,"B+B-, primary",upper,0.6-0.9
+CC,WC-comb,e,4,8.041430464553442e-05,"B+B-, primary",upper,0.9-1.3
+CC,WC-comb,e,5,0.00010119475244728339,"B+B-, primary",upper,1.3-1.7
+CC,WC-comb,e,6,9.955876962178535e-05,"B+B-, primary",upper,1.7-2.1
+CC,WC-comb,e,7,0.00018743447607676194,"B+B-, primary",upper,2.1-3
+CC,WC-comb,mu,2,0.0,"B+B-, primary",upper,0.4-0.6
+CC,WC-comb,mu,3,6.562841781142404e-05,"B+B-, primary",upper,0.6-0.9
+CC,WC-comb,mu,4,0.00011172575806000744,"B+B-, primary",upper,0.9-1.3
+CC,WC-comb,mu,5,0.00011259119133718667,"B+B-, primary",upper,1.3-1.7
+CC,WC-comb,mu,6,0.00010752335553204248,"B+B-, primary",upper,1.7-2.1
+CC,WC-comb,mu,7,0.0001618646033967557,"B+B-, primary",upper,2.1-3
+WC,CC-comb,e,1,0.005989297136576793,"B+B-, primary",upper,0.2-0.4
+WC,CC-comb,e,2,0.009087788346936892,"B+B-, primary",upper,0.4-0.6
+WC,CC-comb,e,3,0.031347698329405,"B+B-, primary",upper,0.6-0.9
+WC,CC-comb,e,4,0.13760376883806397,"B+B-, primary",upper,0.9-1.3
+WC,CC-comb,e,5,0.2586672190974405,"B+B-, primary",upper,1.3-1.7
+WC,CC-comb,e,6,0.3060923391322795,"B+B-, primary",upper,1.7-2.1
+WC,CC-comb,e,7,0.2710834367577051,"B+B-, primary",upper,2.1-3
+WC,CC-comb,mu,2,0.009103380517470453,"B+B-, primary",upper,0.4-0.6
+WC,CC-comb,mu,3,0.03974469330988585,"B+B-, primary",upper,0.6-0.9
+WC,CC-comb,mu,4,0.14443960056011995,"B+B-, primary",upper,0.9-1.3
+WC,CC-comb,mu,5,0.2671160584648699,"B+B-, primary",upper,1.3-1.7
+WC,CC-comb,mu,6,0.3009844208172336,"B+B-, primary",upper,1.7-2.1
+WC,CC-comb,mu,7,0.2944309094306692,"B+B-, primary",upper,2.1-3
+WC,WC-comb,e,1,6.661622529379508e-05,"B+B-, primary",upper,0.2-0.4
+WC,WC-comb,e,2,6.63576695828463e-05,"B+B-, primary",upper,0.4-0.6
+WC,WC-comb,e,3,0.00018880638611237048,"B+B-, primary",upper,0.6-0.9
+WC,WC-comb,e,4,0.0003187096603126788,"B+B-, primary",upper,0.9-1.3
+WC,WC-comb,e,5,0.0004244894388920121,"B+B-, primary",upper,1.3-1.7
+WC,WC-comb,e,6,0.0004097568035133699,"B+B-, primary",upper,1.7-2.1
+WC,WC-comb,e,7,0.0008283516842835853,"B+B-, primary",upper,2.1-3
+WC,WC-comb,mu,2,0.0,"B+B-, primary",upper,0.4-0.6
+WC,WC-comb,mu,3,0.000557917474713924,"B+B-, primary",upper,0.6-0.9
+WC,WC-comb,mu,4,0.00063127126418274,"B+B-, primary",upper,0.9-1.3
+WC,WC-comb,mu,5,0.000509975859072772,"B+B-, primary",upper,1.3-1.7
+WC,WC-comb,mu,6,0.0004563968915869675,"B+B-, primary",upper,1.7-2.1
+WC,WC-comb,mu,7,0.0006079451218756057,"B+B-, primary",upper,2.1-3
+joint,CC-comb,e,1,0.00586739501387423,"B+B-, primary",upper,0.2-0.4
+joint,CC-comb,e,2,0.009300646739251735,"B+B-, primary",upper,0.4-0.6
+joint,CC-comb,e,3,0.034644523054522154,"B+B-, primary",upper,0.6-0.9
+joint,CC-comb,e,4,0.13699060117103395,"B+B-, primary",upper,0.9-1.3
+joint,CC-comb,e,5,0.2674964229788712,"B+B-, primary",upper,1.3-1.7
+joint,CC-comb,e,6,0.32163672337989785,"B+B-, primary",upper,1.7-2.1
+joint,CC-comb,e,7,0.28061839357651325,"B+B-, primary",upper,2.1-3
+joint,CC-comb,mu,2,0.009751482300372347,"B+B-, primary",upper,0.4-0.6
+joint,CC-comb,mu,3,0.039961989129193985,"B+B-, primary",upper,0.6-0.9
+joint,CC-comb,mu,4,0.14739724329937895,"B+B-, primary",upper,0.9-1.3
+joint,CC-comb,mu,5,0.27673367105159075,"B+B-, primary",upper,1.3-1.7
+joint,CC-comb,mu,6,0.3137189499234274,"B+B-, primary",upper,1.7-2.1
+joint,CC-comb,mu,7,0.3107820356239341,"B+B-, primary",upper,2.1-3
+joint,WC-comb,e,1,1.317368882510206e-05,"B+B-, primary",upper,0.2-0.4
+joint,WC-comb,e,2,0.0001011707727488523,"B+B-, primary",upper,0.4-0.6
+joint,WC-comb,e,3,0.0002097263434115766,"B+B-, primary",upper,0.6-0.9
+joint,WC-comb,e,4,0.0004368648882228621,"B+B-, primary",upper,0.9-1.3
+joint,WC-comb,e,5,0.0005100767644528936,"B+B-, primary",upper,1.3-1.7
+joint,WC-comb,e,6,0.0004972422979497144,"B+B-, primary",upper,1.7-2.1
+joint,WC-comb,e,7,0.0009567501391672071,"B+B-, primary",upper,2.1-3
+joint,WC-comb,mu,2,0.0,"B+B-, primary",upper,0.4-0.6
+joint,WC-comb,mu,3,0.00021289031006732252,"B+B-, primary",upper,0.6-0.9
+joint,WC-comb,mu,4,0.0005318962240827133,"B+B-, primary",upper,0.9-1.3
+joint,WC-comb,mu,5,0.0005405598329183929,"B+B-, primary",upper,1.3-1.7
+joint,WC-comb,mu,6,0.0005255200816171694,"B+B-, primary",upper,1.7-2.1
+joint,WC-comb,mu,7,0.0008108532199623295,"B+B-, primary",upper,2.1-3
+nominal,CC-comb,e,1,0.008656048218504256,"B+B-, primary",upper,0.2-0.4
+nominal,CC-comb,e,2,0.012857243414764635,"B+B-, primary",upper,0.4-0.6
+nominal,CC-comb,e,3,0.03714595588278286,"B+B-, primary",upper,0.6-0.9
+nominal,CC-comb,e,4,0.14168851838232002,"B+B-, primary",upper,0.9-1.3
+nominal,CC-comb,e,5,0.2682112630736974,"B+B-, primary",upper,1.3-1.7
+nominal,CC-comb,e,6,0.3043471285367778,"B+B-, primary",upper,1.7-2.1
+nominal,CC-comb,e,7,0.2742657963946478,"B+B-, primary",upper,2.1-3
+nominal,CC-comb,mu,2,0.01235126751759091,"B+B-, primary",upper,0.4-0.6
+nominal,CC-comb,mu,3,0.04866676945296026,"B+B-, primary",upper,0.6-0.9
+nominal,CC-comb,mu,4,0.14942361354495154,"B+B-, primary",upper,0.9-1.3
+nominal,CC-comb,mu,5,0.27442720959992895,"B+B-, primary",upper,1.3-1.7
+nominal,CC-comb,mu,6,0.30174150074537864,"B+B-, primary",upper,1.7-2.1
+nominal,CC-comb,mu,7,0.2961790689258362,"B+B-, primary",upper,2.1-3
+nominal,WC-comb,e,1,0.0008133881078637375,"B+B-, primary",upper,0.2-0.4
+nominal,WC-comb,e,2,0.0003657147717009292,"B+B-, primary",upper,0.4-0.6
+nominal,WC-comb,e,3,0.0006880473649054441,"B+B-, primary",upper,0.6-0.9
+nominal,WC-comb,e,4,0.001638343003307415,"B+B-, primary",upper,0.9-1.3
+nominal,WC-comb,e,5,0.0020619013448256603,"B+B-, primary",upper,1.3-1.7
+nominal,WC-comb,e,6,0.0021826255330890092,"B+B-, primary",upper,1.7-2.1
+nominal,WC-comb,e,7,0.0029590120002350537,"B+B-, primary",upper,2.1-3
+nominal,WC-comb,mu,2,0.0,"B+B-, primary",upper,0.4-0.6
+nominal,WC-comb,mu,3,0.0005862972343731463,"B+B-, primary",upper,0.6-0.9
+nominal,WC-comb,mu,4,0.0019340615342527201,"B+B-, primary",upper,0.9-1.3
+nominal,WC-comb,mu,5,0.002465939154232171,"B+B-, primary",upper,1.3-1.7
+nominal,WC-comb,mu,6,0.002009181014620459,"B+B-, primary",upper,1.7-2.1
+nominal,WC-comb,mu,7,0.004326742590247737,"B+B-, primary",upper,2.1-3
+CC,CC-comb,e,1,0.0,"B+B-, primary",unk,0.2-0.4
+CC,CC-comb,e,2,0.0,"B+B-, primary",unk,0.4-0.6
+CC,CC-comb,e,3,0.0,"B+B-, primary",unk,0.6-0.9
+CC,CC-comb,e,4,0.0,"B+B-, primary",unk,0.9-1.3
+CC,CC-comb,e,5,0.0,"B+B-, primary",unk,1.3-1.7
+CC,CC-comb,e,6,0.0,"B+B-, primary",unk,1.7-2.1
+CC,CC-comb,e,7,0.0,"B+B-, primary",unk,2.1-3
+CC,CC-comb,mu,2,0.0,"B+B-, primary",unk,0.4-0.6
+CC,CC-comb,mu,3,0.0,"B+B-, primary",unk,0.6-0.9
+CC,CC-comb,mu,4,0.0,"B+B-, primary",unk,0.9-1.3
+CC,CC-comb,mu,5,0.0,"B+B-, primary",unk,1.3-1.7
+CC,CC-comb,mu,6,0.0,"B+B-, primary",unk,1.7-2.1
+CC,CC-comb,mu,7,0.0,"B+B-, primary",unk,2.1-3
+CC,WC-comb,e,1,0.0,"B+B-, primary",unk,0.2-0.4
+CC,WC-comb,e,2,0.0,"B+B-, primary",unk,0.4-0.6
+CC,WC-comb,e,3,0.0,"B+B-, primary",unk,0.6-0.9
+CC,WC-comb,e,4,0.0,"B+B-, primary",unk,0.9-1.3
+CC,WC-comb,e,5,0.0,"B+B-, primary",unk,1.3-1.7
+CC,WC-comb,e,6,0.0,"B+B-, primary",unk,1.7-2.1
+CC,WC-comb,e,7,0.0,"B+B-, primary",unk,2.1-3
+CC,WC-comb,mu,2,0.0,"B+B-, primary",unk,0.4-0.6
+CC,WC-comb,mu,3,0.0,"B+B-, primary",unk,0.6-0.9
+CC,WC-comb,mu,4,0.0,"B+B-, primary",unk,0.9-1.3
+CC,WC-comb,mu,5,0.0,"B+B-, primary",unk,1.3-1.7
+CC,WC-comb,mu,6,0.0,"B+B-, primary",unk,1.7-2.1
+CC,WC-comb,mu,7,0.0,"B+B-, primary",unk,2.1-3
+WC,CC-comb,e,1,0.0,"B+B-, primary",unk,0.2-0.4
+WC,CC-comb,e,2,0.0,"B+B-, primary",unk,0.4-0.6
+WC,CC-comb,e,3,0.0,"B+B-, primary",unk,0.6-0.9
+WC,CC-comb,e,4,0.0,"B+B-, primary",unk,0.9-1.3
+WC,CC-comb,e,5,0.0,"B+B-, primary",unk,1.3-1.7
+WC,CC-comb,e,6,0.0,"B+B-, primary",unk,1.7-2.1
+WC,CC-comb,e,7,0.0,"B+B-, primary",unk,2.1-3
+WC,CC-comb,mu,2,0.0,"B+B-, primary",unk,0.4-0.6
+WC,CC-comb,mu,3,0.0,"B+B-, primary",unk,0.6-0.9
+WC,CC-comb,mu,4,0.0,"B+B-, primary",unk,0.9-1.3
+WC,CC-comb,mu,5,0.0,"B+B-, primary",unk,1.3-1.7
+WC,CC-comb,mu,6,0.0,"B+B-, primary",unk,1.7-2.1
+WC,CC-comb,mu,7,0.0,"B+B-, primary",unk,2.1-3
+WC,WC-comb,e,1,0.0,"B+B-, primary",unk,0.2-0.4
+WC,WC-comb,e,2,0.0,"B+B-, primary",unk,0.4-0.6
+WC,WC-comb,e,3,0.0,"B+B-, primary",unk,0.6-0.9
+WC,WC-comb,e,4,0.0,"B+B-, primary",unk,0.9-1.3
+WC,WC-comb,e,5,0.0,"B+B-, primary",unk,1.3-1.7
+WC,WC-comb,e,6,0.0,"B+B-, primary",unk,1.7-2.1
+WC,WC-comb,e,7,0.0,"B+B-, primary",unk,2.1-3
+WC,WC-comb,mu,2,0.0,"B+B-, primary",unk,0.4-0.6
+WC,WC-comb,mu,3,0.0,"B+B-, primary",unk,0.6-0.9
+WC,WC-comb,mu,4,0.0,"B+B-, primary",unk,0.9-1.3
+WC,WC-comb,mu,5,0.0,"B+B-, primary",unk,1.3-1.7
+WC,WC-comb,mu,6,0.0,"B+B-, primary",unk,1.7-2.1
+WC,WC-comb,mu,7,0.0,"B+B-, primary",unk,2.1-3
+joint,CC-comb,e,1,0.0,"B+B-, primary",unk,0.2-0.4
+joint,CC-comb,e,2,0.0,"B+B-, primary",unk,0.4-0.6
+joint,CC-comb,e,3,0.0,"B+B-, primary",unk,0.6-0.9
+joint,CC-comb,e,4,0.0,"B+B-, primary",unk,0.9-1.3
+joint,CC-comb,e,5,0.0,"B+B-, primary",unk,1.3-1.7
+joint,CC-comb,e,6,0.0,"B+B-, primary",unk,1.7-2.1
+joint,CC-comb,e,7,0.0,"B+B-, primary",unk,2.1-3
+joint,CC-comb,mu,2,0.0,"B+B-, primary",unk,0.4-0.6
+joint,CC-comb,mu,3,0.0,"B+B-, primary",unk,0.6-0.9
+joint,CC-comb,mu,4,0.0,"B+B-, primary",unk,0.9-1.3
+joint,CC-comb,mu,5,0.0,"B+B-, primary",unk,1.3-1.7
+joint,CC-comb,mu,6,0.0,"B+B-, primary",unk,1.7-2.1
+joint,CC-comb,mu,7,0.0,"B+B-, primary",unk,2.1-3
+joint,WC-comb,e,1,0.0,"B+B-, primary",unk,0.2-0.4
+joint,WC-comb,e,2,0.0,"B+B-, primary",unk,0.4-0.6
+joint,WC-comb,e,3,0.0,"B+B-, primary",unk,0.6-0.9
+joint,WC-comb,e,4,0.0,"B+B-, primary",unk,0.9-1.3
+joint,WC-comb,e,5,0.0,"B+B-, primary",unk,1.3-1.7
+joint,WC-comb,e,6,0.0,"B+B-, primary",unk,1.7-2.1
+joint,WC-comb,e,7,0.0,"B+B-, primary",unk,2.1-3
+joint,WC-comb,mu,2,0.0,"B+B-, primary",unk,0.4-0.6
+joint,WC-comb,mu,3,0.0,"B+B-, primary",unk,0.6-0.9
+joint,WC-comb,mu,4,0.0,"B+B-, primary",unk,0.9-1.3
+joint,WC-comb,mu,5,0.0,"B+B-, primary",unk,1.3-1.7
+joint,WC-comb,mu,6,0.0,"B+B-, primary",unk,1.7-2.1
+joint,WC-comb,mu,7,0.0,"B+B-, primary",unk,2.1-3
+nominal,CC-comb,e,1,0.0,"B+B-, primary",unk,0.2-0.4
+nominal,CC-comb,e,2,0.0,"B+B-, primary",unk,0.4-0.6
+nominal,CC-comb,e,3,0.0,"B+B-, primary",unk,0.6-0.9
+nominal,CC-comb,e,4,0.0,"B+B-, primary",unk,0.9-1.3
+nominal,CC-comb,e,5,0.0,"B+B-, primary",unk,1.3-1.7
+nominal,CC-comb,e,6,0.0,"B+B-, primary",unk,1.7-2.1
+nominal,CC-comb,e,7,0.0,"B+B-, primary",unk,2.1-3
+nominal,CC-comb,mu,2,0.0,"B+B-, primary",unk,0.4-0.6
+nominal,CC-comb,mu,3,0.0,"B+B-, primary",unk,0.6-0.9
+nominal,CC-comb,mu,4,0.0,"B+B-, primary",unk,0.9-1.3
+nominal,CC-comb,mu,5,0.0,"B+B-, primary",unk,1.3-1.7
+nominal,CC-comb,mu,6,0.0,"B+B-, primary",unk,1.7-2.1
+nominal,CC-comb,mu,7,0.0,"B+B-, primary",unk,2.1-3
+nominal,WC-comb,e,1,0.0,"B+B-, primary",unk,0.2-0.4
+nominal,WC-comb,e,2,0.0,"B+B-, primary",unk,0.4-0.6
+nominal,WC-comb,e,3,0.0,"B+B-, primary",unk,0.6-0.9
+nominal,WC-comb,e,4,0.0,"B+B-, primary",unk,0.9-1.3
+nominal,WC-comb,e,5,0.0,"B+B-, primary",unk,1.3-1.7
+nominal,WC-comb,e,6,0.0,"B+B-, primary",unk,1.7-2.1
+nominal,WC-comb,e,7,0.0,"B+B-, primary",unk,2.1-3
+nominal,WC-comb,mu,2,0.0,"B+B-, primary",unk,0.4-0.6
+nominal,WC-comb,mu,3,0.0,"B+B-, primary",unk,0.6-0.9
+nominal,WC-comb,mu,4,0.0,"B+B-, primary",unk,0.9-1.3
+nominal,WC-comb,mu,5,0.0,"B+B-, primary",unk,1.3-1.7
+nominal,WC-comb,mu,6,0.0,"B+B-, primary",unk,1.7-2.1
+nominal,WC-comb,mu,7,0.0,"B+B-, primary",unk,2.1-3
+CC,CC-comb,e,1,0.0,"B0 flavour unknown, primary",all,0.2-0.4
+CC,CC-comb,e,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+CC,CC-comb,e,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+CC,CC-comb,e,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+CC,CC-comb,e,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+CC,CC-comb,e,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+CC,CC-comb,e,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+CC,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+CC,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+CC,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+CC,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+CC,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+CC,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+CC,WC-comb,e,1,0.0,"B0 flavour unknown, primary",all,0.2-0.4
+CC,WC-comb,e,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+CC,WC-comb,e,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+CC,WC-comb,e,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+CC,WC-comb,e,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+CC,WC-comb,e,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+CC,WC-comb,e,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+CC,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+CC,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+CC,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+CC,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+CC,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+CC,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+WC,CC-comb,e,1,0.0,"B0 flavour unknown, primary",all,0.2-0.4
+WC,CC-comb,e,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+WC,CC-comb,e,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+WC,CC-comb,e,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+WC,CC-comb,e,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+WC,CC-comb,e,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+WC,CC-comb,e,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+WC,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+WC,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+WC,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+WC,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+WC,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+WC,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+WC,WC-comb,e,1,0.0,"B0 flavour unknown, primary",all,0.2-0.4
+WC,WC-comb,e,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+WC,WC-comb,e,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+WC,WC-comb,e,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+WC,WC-comb,e,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+WC,WC-comb,e,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+WC,WC-comb,e,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+WC,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+WC,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+WC,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+WC,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+WC,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+WC,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+joint,CC-comb,e,1,0.0,"B0 flavour unknown, primary",all,0.2-0.4
+joint,CC-comb,e,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+joint,CC-comb,e,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+joint,CC-comb,e,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+joint,CC-comb,e,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+joint,CC-comb,e,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+joint,CC-comb,e,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+joint,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+joint,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+joint,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+joint,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+joint,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+joint,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+joint,WC-comb,e,1,0.0,"B0 flavour unknown, primary",all,0.2-0.4
+joint,WC-comb,e,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+joint,WC-comb,e,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+joint,WC-comb,e,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+joint,WC-comb,e,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+joint,WC-comb,e,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+joint,WC-comb,e,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+joint,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+joint,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+joint,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+joint,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+joint,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+joint,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+nominal,CC-comb,e,1,0.0,"B0 flavour unknown, primary",all,0.2-0.4
+nominal,CC-comb,e,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+nominal,CC-comb,e,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+nominal,CC-comb,e,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+nominal,CC-comb,e,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+nominal,CC-comb,e,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+nominal,CC-comb,e,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+nominal,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+nominal,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+nominal,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+nominal,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+nominal,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+nominal,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+nominal,WC-comb,e,1,0.0,"B0 flavour unknown, primary",all,0.2-0.4
+nominal,WC-comb,e,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+nominal,WC-comb,e,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+nominal,WC-comb,e,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+nominal,WC-comb,e,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+nominal,WC-comb,e,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+nominal,WC-comb,e,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+nominal,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",all,0.4-0.6
+nominal,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",all,0.6-0.9
+nominal,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",all,0.9-1.3
+nominal,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",all,1.3-1.7
+nominal,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",all,1.7-2.1
+nominal,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",all,2.1-3
+CC,CC-comb,e,1,0.0,"B0 flavour unknown, primary",lower,0.2-0.4
+CC,CC-comb,e,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+CC,CC-comb,e,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+CC,CC-comb,e,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+CC,CC-comb,e,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+CC,CC-comb,e,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+CC,CC-comb,e,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+CC,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+CC,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+CC,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+CC,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+CC,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+CC,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+CC,WC-comb,e,1,0.0,"B0 flavour unknown, primary",lower,0.2-0.4
+CC,WC-comb,e,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+CC,WC-comb,e,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+CC,WC-comb,e,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+CC,WC-comb,e,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+CC,WC-comb,e,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+CC,WC-comb,e,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+CC,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+CC,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+CC,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+CC,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+CC,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+CC,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+WC,CC-comb,e,1,0.0,"B0 flavour unknown, primary",lower,0.2-0.4
+WC,CC-comb,e,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+WC,CC-comb,e,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+WC,CC-comb,e,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+WC,CC-comb,e,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+WC,CC-comb,e,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+WC,CC-comb,e,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+WC,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+WC,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+WC,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+WC,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+WC,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+WC,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+WC,WC-comb,e,1,0.0,"B0 flavour unknown, primary",lower,0.2-0.4
+WC,WC-comb,e,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+WC,WC-comb,e,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+WC,WC-comb,e,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+WC,WC-comb,e,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+WC,WC-comb,e,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+WC,WC-comb,e,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+WC,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+WC,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+WC,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+WC,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+WC,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+WC,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+joint,CC-comb,e,1,0.0,"B0 flavour unknown, primary",lower,0.2-0.4
+joint,CC-comb,e,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+joint,CC-comb,e,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+joint,CC-comb,e,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+joint,CC-comb,e,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+joint,CC-comb,e,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+joint,CC-comb,e,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+joint,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+joint,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+joint,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+joint,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+joint,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+joint,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+joint,WC-comb,e,1,0.0,"B0 flavour unknown, primary",lower,0.2-0.4
+joint,WC-comb,e,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+joint,WC-comb,e,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+joint,WC-comb,e,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+joint,WC-comb,e,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+joint,WC-comb,e,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+joint,WC-comb,e,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+joint,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+joint,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+joint,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+joint,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+joint,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+joint,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+nominal,CC-comb,e,1,0.0,"B0 flavour unknown, primary",lower,0.2-0.4
+nominal,CC-comb,e,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+nominal,CC-comb,e,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+nominal,CC-comb,e,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+nominal,CC-comb,e,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+nominal,CC-comb,e,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+nominal,CC-comb,e,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+nominal,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+nominal,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+nominal,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+nominal,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+nominal,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+nominal,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+nominal,WC-comb,e,1,0.0,"B0 flavour unknown, primary",lower,0.2-0.4
+nominal,WC-comb,e,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+nominal,WC-comb,e,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+nominal,WC-comb,e,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+nominal,WC-comb,e,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+nominal,WC-comb,e,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+nominal,WC-comb,e,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+nominal,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",lower,0.4-0.6
+nominal,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",lower,0.6-0.9
+nominal,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",lower,0.9-1.3
+nominal,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",lower,1.3-1.7
+nominal,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",lower,1.7-2.1
+nominal,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",lower,2.1-3
+CC,CC-comb,e,1,0.0,"B0 flavour unknown, primary",upper,0.2-0.4
+CC,CC-comb,e,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+CC,CC-comb,e,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+CC,CC-comb,e,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+CC,CC-comb,e,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+CC,CC-comb,e,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+CC,CC-comb,e,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+CC,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+CC,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+CC,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+CC,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+CC,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+CC,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+CC,WC-comb,e,1,0.0,"B0 flavour unknown, primary",upper,0.2-0.4
+CC,WC-comb,e,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+CC,WC-comb,e,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+CC,WC-comb,e,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+CC,WC-comb,e,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+CC,WC-comb,e,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+CC,WC-comb,e,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+CC,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+CC,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+CC,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+CC,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+CC,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+CC,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+WC,CC-comb,e,1,0.0,"B0 flavour unknown, primary",upper,0.2-0.4
+WC,CC-comb,e,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+WC,CC-comb,e,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+WC,CC-comb,e,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+WC,CC-comb,e,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+WC,CC-comb,e,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+WC,CC-comb,e,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+WC,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+WC,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+WC,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+WC,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+WC,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+WC,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+WC,WC-comb,e,1,0.0,"B0 flavour unknown, primary",upper,0.2-0.4
+WC,WC-comb,e,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+WC,WC-comb,e,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+WC,WC-comb,e,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+WC,WC-comb,e,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+WC,WC-comb,e,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+WC,WC-comb,e,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+WC,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+WC,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+WC,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+WC,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+WC,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+WC,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+joint,CC-comb,e,1,0.0,"B0 flavour unknown, primary",upper,0.2-0.4
+joint,CC-comb,e,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+joint,CC-comb,e,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+joint,CC-comb,e,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+joint,CC-comb,e,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+joint,CC-comb,e,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+joint,CC-comb,e,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+joint,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+joint,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+joint,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+joint,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+joint,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+joint,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+joint,WC-comb,e,1,0.0,"B0 flavour unknown, primary",upper,0.2-0.4
+joint,WC-comb,e,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+joint,WC-comb,e,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+joint,WC-comb,e,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+joint,WC-comb,e,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+joint,WC-comb,e,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+joint,WC-comb,e,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+joint,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+joint,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+joint,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+joint,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+joint,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+joint,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+nominal,CC-comb,e,1,0.0,"B0 flavour unknown, primary",upper,0.2-0.4
+nominal,CC-comb,e,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+nominal,CC-comb,e,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+nominal,CC-comb,e,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+nominal,CC-comb,e,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+nominal,CC-comb,e,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+nominal,CC-comb,e,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+nominal,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+nominal,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+nominal,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+nominal,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+nominal,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+nominal,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+nominal,WC-comb,e,1,0.0,"B0 flavour unknown, primary",upper,0.2-0.4
+nominal,WC-comb,e,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+nominal,WC-comb,e,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+nominal,WC-comb,e,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+nominal,WC-comb,e,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+nominal,WC-comb,e,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+nominal,WC-comb,e,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+nominal,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",upper,0.4-0.6
+nominal,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",upper,0.6-0.9
+nominal,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",upper,0.9-1.3
+nominal,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",upper,1.3-1.7
+nominal,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",upper,1.7-2.1
+nominal,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",upper,2.1-3
+CC,CC-comb,e,1,0.0,"B0 flavour unknown, primary",unk,0.2-0.4
+CC,CC-comb,e,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+CC,CC-comb,e,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+CC,CC-comb,e,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+CC,CC-comb,e,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+CC,CC-comb,e,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+CC,CC-comb,e,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+CC,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+CC,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+CC,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+CC,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+CC,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+CC,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+CC,WC-comb,e,1,0.0,"B0 flavour unknown, primary",unk,0.2-0.4
+CC,WC-comb,e,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+CC,WC-comb,e,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+CC,WC-comb,e,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+CC,WC-comb,e,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+CC,WC-comb,e,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+CC,WC-comb,e,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+CC,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+CC,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+CC,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+CC,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+CC,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+CC,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+WC,CC-comb,e,1,0.0,"B0 flavour unknown, primary",unk,0.2-0.4
+WC,CC-comb,e,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+WC,CC-comb,e,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+WC,CC-comb,e,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+WC,CC-comb,e,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+WC,CC-comb,e,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+WC,CC-comb,e,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+WC,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+WC,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+WC,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+WC,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+WC,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+WC,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+WC,WC-comb,e,1,0.0,"B0 flavour unknown, primary",unk,0.2-0.4
+WC,WC-comb,e,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+WC,WC-comb,e,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+WC,WC-comb,e,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+WC,WC-comb,e,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+WC,WC-comb,e,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+WC,WC-comb,e,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+WC,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+WC,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+WC,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+WC,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+WC,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+WC,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+joint,CC-comb,e,1,0.0,"B0 flavour unknown, primary",unk,0.2-0.4
+joint,CC-comb,e,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+joint,CC-comb,e,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+joint,CC-comb,e,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+joint,CC-comb,e,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+joint,CC-comb,e,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+joint,CC-comb,e,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+joint,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+joint,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+joint,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+joint,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+joint,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+joint,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+joint,WC-comb,e,1,0.0,"B0 flavour unknown, primary",unk,0.2-0.4
+joint,WC-comb,e,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+joint,WC-comb,e,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+joint,WC-comb,e,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+joint,WC-comb,e,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+joint,WC-comb,e,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+joint,WC-comb,e,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+joint,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+joint,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+joint,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+joint,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+joint,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+joint,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+nominal,CC-comb,e,1,0.0,"B0 flavour unknown, primary",unk,0.2-0.4
+nominal,CC-comb,e,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+nominal,CC-comb,e,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+nominal,CC-comb,e,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+nominal,CC-comb,e,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+nominal,CC-comb,e,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+nominal,CC-comb,e,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+nominal,CC-comb,mu,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+nominal,CC-comb,mu,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+nominal,CC-comb,mu,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+nominal,CC-comb,mu,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+nominal,CC-comb,mu,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+nominal,CC-comb,mu,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+nominal,WC-comb,e,1,0.0,"B0 flavour unknown, primary",unk,0.2-0.4
+nominal,WC-comb,e,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+nominal,WC-comb,e,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+nominal,WC-comb,e,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+nominal,WC-comb,e,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+nominal,WC-comb,e,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+nominal,WC-comb,e,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+nominal,WC-comb,mu,2,0.0,"B0 flavour unknown, primary",unk,0.4-0.6
+nominal,WC-comb,mu,3,0.0,"B0 flavour unknown, primary",unk,0.6-0.9
+nominal,WC-comb,mu,4,0.0,"B0 flavour unknown, primary",unk,0.9-1.3
+nominal,WC-comb,mu,5,0.0,"B0 flavour unknown, primary",unk,1.3-1.7
+nominal,WC-comb,mu,6,0.0,"B0 flavour unknown, primary",unk,1.7-2.1
+nominal,WC-comb,mu,7,0.0,"B0 flavour unknown, primary",unk,2.1-3
+CC,CC-comb,e,1,0.4985334908641794,"comb, cascade",all,0.2-0.4
+CC,CC-comb,e,2,0.5543792447297549,"comb, cascade",all,0.4-0.6
+CC,CC-comb,e,3,0.5546447584725654,"comb, cascade",all,0.6-0.9
+CC,CC-comb,e,4,0.3544908646800787,"comb, cascade",all,0.9-1.3
+CC,CC-comb,e,5,0.0766702790200215,"comb, cascade",all,1.3-1.7
+CC,CC-comb,e,6,0.011180311817598869,"comb, cascade",all,1.7-2.1
+CC,CC-comb,e,7,0.00820498363692162,"comb, cascade",all,2.1-3
+CC,CC-comb,mu,2,0.5612861873553653,"comb, cascade",all,0.4-0.6
+CC,CC-comb,mu,3,0.5508298272112143,"comb, cascade",all,0.6-0.9
+CC,CC-comb,mu,4,0.33863421975016234,"comb, cascade",all,0.9-1.3
+CC,CC-comb,mu,5,0.07199150874295947,"comb, cascade",all,1.3-1.7
+CC,CC-comb,mu,6,0.01468218918889313,"comb, cascade",all,1.7-2.1
+CC,CC-comb,mu,7,0.0048038694991091955,"comb, cascade",all,2.1-3
+CC,WC-comb,e,1,0.4805727300842368,"comb, cascade",all,0.2-0.4
+CC,WC-comb,e,2,0.5635342819121761,"comb, cascade",all,0.4-0.6
+CC,WC-comb,e,3,0.41534782241082147,"comb, cascade",all,0.6-0.9
+CC,WC-comb,e,4,0.12257033301289301,"comb, cascade",all,0.9-1.3
+CC,WC-comb,e,5,0.015509742285141192,"comb, cascade",all,1.3-1.7
+CC,WC-comb,e,6,0.0018042511266483812,"comb, cascade",all,1.7-2.1
+CC,WC-comb,e,7,0.001419002014828544,"comb, cascade",all,2.1-3
+CC,WC-comb,mu,2,0.6240011124209816,"comb, cascade",all,0.4-0.6
+CC,WC-comb,mu,3,0.40642005696248357,"comb, cascade",all,0.6-0.9
+CC,WC-comb,mu,4,0.11981987929464556,"comb, cascade",all,0.9-1.3
+CC,WC-comb,mu,5,0.015967960028748732,"comb, cascade",all,1.3-1.7
+CC,WC-comb,mu,6,0.0033909155893623293,"comb, cascade",all,1.7-2.1
+CC,WC-comb,mu,7,0.005360986787200667,"comb, cascade",all,2.1-3
+WC,CC-comb,e,1,0.5504110283199896,"comb, cascade",all,0.2-0.4
+WC,CC-comb,e,2,0.6235738216452257,"comb, cascade",all,0.4-0.6
+WC,CC-comb,e,3,0.615929570625246,"comb, cascade",all,0.6-0.9
+WC,CC-comb,e,4,0.37807879521233795,"comb, cascade",all,0.9-1.3
+WC,CC-comb,e,5,0.07738342520976436,"comb, cascade",all,1.3-1.7
+WC,CC-comb,e,6,0.011459437147184046,"comb, cascade",all,1.7-2.1
+WC,CC-comb,e,7,0.008581599253831736,"comb, cascade",all,2.1-3
+WC,CC-comb,mu,2,0.6324393878930359,"comb, cascade",all,0.4-0.6
+WC,CC-comb,mu,3,0.6086139551271067,"comb, cascade",all,0.6-0.9
+WC,CC-comb,mu,4,0.36273673751313235,"comb, cascade",all,0.9-1.3
+WC,CC-comb,mu,5,0.07442754057633569,"comb, cascade",all,1.3-1.7
+WC,CC-comb,mu,6,0.013911007150048832,"comb, cascade",all,1.7-2.1
+WC,CC-comb,mu,7,0.004528136908290899,"comb, cascade",all,2.1-3
+WC,WC-comb,e,1,0.47524997714809875,"comb, cascade",all,0.2-0.4
+WC,WC-comb,e,2,0.5609180718454363,"comb, cascade",all,0.4-0.6
+WC,WC-comb,e,3,0.3998750673267394,"comb, cascade",all,0.6-0.9
+WC,WC-comb,e,4,0.10508714771812096,"comb, cascade",all,0.9-1.3
+WC,WC-comb,e,5,0.012725305600895442,"comb, cascade",all,1.3-1.7
+WC,WC-comb,e,6,0.0013341459647421075,"comb, cascade",all,1.7-2.1
+WC,WC-comb,e,7,0.0011441769020970611,"comb, cascade",all,2.1-3
+WC,WC-comb,mu,2,0.6133031177315986,"comb, cascade",all,0.4-0.6
+WC,WC-comb,mu,3,0.38886639343895385,"comb, cascade",all,0.6-0.9
+WC,WC-comb,mu,4,0.10247266538795893,"comb, cascade",all,0.9-1.3
+WC,WC-comb,mu,5,0.013242209246064542,"comb, cascade",all,1.3-1.7
+WC,WC-comb,mu,6,0.003028954453455903,"comb, cascade",all,1.7-2.1
+WC,WC-comb,mu,7,0.0037946735938899213,"comb, cascade",all,2.1-3
+joint,CC-comb,e,1,0.5356376333766804,"comb, cascade",all,0.2-0.4
+joint,CC-comb,e,2,0.6110350808330717,"comb, cascade",all,0.4-0.6
+joint,CC-comb,e,3,0.6083412469912302,"comb, cascade",all,0.6-0.9
+joint,CC-comb,e,4,0.3908133870337825,"comb, cascade",all,0.9-1.3
+joint,CC-comb,e,5,0.08520694462834742,"comb, cascade",all,1.3-1.7
+joint,CC-comb,e,6,0.01194295800060235,"comb, cascade",all,1.7-2.1
+joint,CC-comb,e,7,0.009190783218654363,"comb, cascade",all,2.1-3
+joint,CC-comb,mu,2,0.6154492308444525,"comb, cascade",all,0.4-0.6
+joint,CC-comb,mu,3,0.6034749501612592,"comb, cascade",all,0.6-0.9
+joint,CC-comb,mu,4,0.37636920713912947,"comb, cascade",all,0.9-1.3
+joint,CC-comb,mu,5,0.08055302147545958,"comb, cascade",all,1.3-1.7
+joint,CC-comb,mu,6,0.015189841281712463,"comb, cascade",all,1.7-2.1
+joint,CC-comb,mu,7,0.004574446136667507,"comb, cascade",all,2.1-3
+joint,WC-comb,e,1,0.4615477425522445,"comb, cascade",all,0.2-0.4
+joint,WC-comb,e,2,0.5385430565945935,"comb, cascade",all,0.4-0.6
+joint,WC-comb,e,3,0.38466624112566417,"comb, cascade",all,0.6-0.9
+joint,WC-comb,e,4,0.1062330117764256,"comb, cascade",all,0.9-1.3
+joint,WC-comb,e,5,0.012908865532261015,"comb, cascade",all,1.3-1.7
+joint,WC-comb,e,6,0.0012988466774474824,"comb, cascade",all,1.7-2.1
+joint,WC-comb,e,7,0.0012027732194831778,"comb, cascade",all,2.1-3
+joint,WC-comb,mu,2,0.5780740260037924,"comb, cascade",all,0.4-0.6
+joint,WC-comb,mu,3,0.3780882033576875,"comb, cascade",all,0.6-0.9
+joint,WC-comb,mu,4,0.10353857288741983,"comb, cascade",all,0.9-1.3
+joint,WC-comb,mu,5,0.01372969145285697,"comb, cascade",all,1.3-1.7
+joint,WC-comb,mu,6,0.003096273594841471,"comb, cascade",all,1.7-2.1
+joint,WC-comb,mu,7,0.004064269169239358,"comb, cascade",all,2.1-3
+nominal,CC-comb,e,1,0.5572656180207084,"comb, cascade",all,0.2-0.4
+nominal,CC-comb,e,2,0.6307461064084222,"comb, cascade",all,0.4-0.6
+nominal,CC-comb,e,3,0.6225612523187052,"comb, cascade",all,0.6-0.9
+nominal,CC-comb,e,4,0.39296034285288417,"comb, cascade",all,0.9-1.3
+nominal,CC-comb,e,5,0.08521131355462548,"comb, cascade",all,1.3-1.7
+nominal,CC-comb,e,6,0.012196925241237177,"comb, cascade",all,1.7-2.1
+nominal,CC-comb,e,7,0.008661352031456264,"comb, cascade",all,2.1-3
+nominal,CC-comb,mu,2,0.6313059807116559,"comb, cascade",all,0.4-0.6
+nominal,CC-comb,mu,3,0.6131932397922285,"comb, cascade",all,0.6-0.9
+nominal,CC-comb,mu,4,0.37893380100590285,"comb, cascade",all,0.9-1.3
+nominal,CC-comb,mu,5,0.0838676358922645,"comb, cascade",all,1.3-1.7
+nominal,CC-comb,mu,6,0.015259423904274727,"comb, cascade",all,1.7-2.1
+nominal,CC-comb,mu,7,0.005441661581449844,"comb, cascade",all,2.1-3
+nominal,WC-comb,e,1,0.47224388690771435,"comb, cascade",all,0.2-0.4
+nominal,WC-comb,e,2,0.543483036048348,"comb, cascade",all,0.4-0.6
+nominal,WC-comb,e,3,0.3842382713021048,"comb, cascade",all,0.6-0.9
+nominal,WC-comb,e,4,0.1108936891505166,"comb, cascade",all,0.9-1.3
+nominal,WC-comb,e,5,0.014378059965766203,"comb, cascade",all,1.3-1.7
+nominal,WC-comb,e,6,0.0014569115527260056,"comb, cascade",all,1.7-2.1
+nominal,WC-comb,e,7,0.001864553911452576,"comb, cascade",all,2.1-3
+nominal,WC-comb,mu,2,0.5888362009120592,"comb, cascade",all,0.4-0.6
+nominal,WC-comb,mu,3,0.3764643324079483,"comb, cascade",all,0.6-0.9
+nominal,WC-comb,mu,4,0.10795205680510987,"comb, cascade",all,0.9-1.3
+nominal,WC-comb,mu,5,0.015839692905225994,"comb, cascade",all,1.3-1.7
+nominal,WC-comb,mu,6,0.003687912753350398,"comb, cascade",all,1.7-2.1
+nominal,WC-comb,mu,7,0.0044701393146893776,"comb, cascade",all,2.1-3
+CC,CC-comb,e,1,0.46829746279617085,"comb, cascade",lower,0.2-0.4
+CC,CC-comb,e,2,0.5201226925590777,"comb, cascade",lower,0.4-0.6
+CC,CC-comb,e,3,0.5202177210110692,"comb, cascade",lower,0.6-0.9
+CC,CC-comb,e,4,0.33548156590991846,"comb, cascade",lower,0.9-1.3
+CC,CC-comb,e,5,0.07309914944650632,"comb, cascade",lower,1.3-1.7
+CC,CC-comb,e,6,0.010831094860187115,"comb, cascade",lower,1.7-2.1
+CC,CC-comb,e,7,0.00820498363692162,"comb, cascade",lower,2.1-3
+CC,CC-comb,mu,2,0.5245323724616259,"comb, cascade",lower,0.4-0.6
+CC,CC-comb,mu,3,0.5178218803891219,"comb, cascade",lower,0.6-0.9
+CC,CC-comb,mu,4,0.31721647984445883,"comb, cascade",lower,0.9-1.3
+CC,CC-comb,mu,5,0.06725418375151644,"comb, cascade",lower,1.3-1.7
+CC,CC-comb,mu,6,0.012637244061899476,"comb, cascade",lower,1.7-2.1
+CC,CC-comb,mu,7,0.0030120819009915676,"comb, cascade",lower,2.1-3
+CC,WC-comb,e,1,0.36931967643045666,"comb, cascade",lower,0.2-0.4
+CC,WC-comb,e,2,0.4213080388524016,"comb, cascade",lower,0.4-0.6
+CC,WC-comb,e,3,0.309902514467784,"comb, cascade",lower,0.6-0.9
+CC,WC-comb,e,4,0.08815779246481736,"comb, cascade",lower,0.9-1.3
+CC,WC-comb,e,5,0.01005056929256663,"comb, cascade",lower,1.3-1.7
+CC,WC-comb,e,6,0.0006997382293068835,"comb, cascade",lower,1.7-2.1
+CC,WC-comb,e,7,0.000864621415414628,"comb, cascade",lower,2.1-3
+CC,WC-comb,mu,2,0.47952590797426947,"comb, cascade",lower,0.4-0.6
+CC,WC-comb,mu,3,0.2998857657326603,"comb, cascade",lower,0.6-0.9
+CC,WC-comb,mu,4,0.08669269800547354,"comb, cascade",lower,0.9-1.3
+CC,WC-comb,mu,5,0.011807377434004701,"comb, cascade",lower,1.3-1.7
+CC,WC-comb,mu,6,0.002846931086133655,"comb, cascade",lower,1.7-2.1
+CC,WC-comb,mu,7,0.005360986787200667,"comb, cascade",lower,2.1-3
+WC,CC-comb,e,1,0.5269193047740215,"comb, cascade",lower,0.2-0.4
+WC,CC-comb,e,2,0.5963460576708123,"comb, cascade",lower,0.4-0.6
+WC,CC-comb,e,3,0.5888663443083089,"comb, cascade",lower,0.6-0.9
+WC,CC-comb,e,4,0.3633037868977168,"comb, cascade",lower,0.9-1.3
+WC,CC-comb,e,5,0.0745711140006601,"comb, cascade",lower,1.3-1.7
+WC,CC-comb,e,6,0.011202748800732154,"comb, cascade",lower,1.7-2.1
+WC,CC-comb,e,7,0.008581599253831736,"comb, cascade",lower,2.1-3
+WC,CC-comb,mu,2,0.6037852690375213,"comb, cascade",lower,0.4-0.6
+WC,CC-comb,mu,3,0.5827529990563393,"comb, cascade",lower,0.6-0.9
+WC,CC-comb,mu,4,0.34522802956484294,"comb, cascade",lower,0.9-1.3
+WC,CC-comb,mu,5,0.0707047728163741,"comb, cascade",lower,1.3-1.7
+WC,CC-comb,mu,6,0.012313650772866397,"comb, cascade",lower,1.7-2.1
+WC,CC-comb,mu,7,0.0031716586073750764,"comb, cascade",lower,2.1-3
+WC,WC-comb,e,1,0.37069493342688675,"comb, cascade",lower,0.2-0.4
+WC,WC-comb,e,2,0.42841492516534363,"comb, cascade",lower,0.4-0.6
+WC,WC-comb,e,3,0.3054490784035686,"comb, cascade",lower,0.6-0.9
+WC,WC-comb,e,4,0.07825969085906319,"comb, cascade",lower,0.9-1.3
+WC,WC-comb,e,5,0.008742297395886344,"comb, cascade",lower,1.3-1.7
+WC,WC-comb,e,6,0.0006868633498269641,"comb, cascade",lower,1.7-2.1
+WC,WC-comb,e,7,0.0007718578186546053,"comb, cascade",lower,2.1-3
+WC,WC-comb,mu,2,0.4753061067226646,"comb, cascade",lower,0.4-0.6
+WC,WC-comb,mu,3,0.2953766929757244,"comb, cascade",lower,0.6-0.9
+WC,WC-comb,mu,4,0.07754444160244982,"comb, cascade",lower,0.9-1.3
+WC,WC-comb,mu,5,0.01009179683779896,"comb, cascade",lower,1.3-1.7
+WC,WC-comb,mu,6,0.0027028481535201496,"comb, cascade",lower,1.7-2.1
+WC,WC-comb,mu,7,0.0037946735938899213,"comb, cascade",lower,2.1-3
+joint,CC-comb,e,1,0.5118974018092547,"comb, cascade",lower,0.2-0.4
+joint,CC-comb,e,2,0.5836666277084238,"comb, cascade",lower,0.4-0.6
+joint,CC-comb,e,3,0.5810515170326259,"comb, cascade",lower,0.6-0.9
+joint,CC-comb,e,4,0.37522478567800993,"comb, cascade",lower,0.9-1.3
+joint,CC-comb,e,5,0.08209240988584439,"comb, cascade",lower,1.3-1.7
+joint,CC-comb,e,6,0.011653716524087232,"comb, cascade",lower,1.7-2.1
+joint,CC-comb,e,7,0.009190783218654363,"comb, cascade",lower,2.1-3
+joint,CC-comb,mu,2,0.5854825800080729,"comb, cascade",lower,0.4-0.6
+joint,CC-comb,mu,3,0.5774654624027336,"comb, cascade",lower,0.6-0.9
+joint,CC-comb,mu,4,0.35821887499878596,"comb, cascade",lower,0.9-1.3
+joint,CC-comb,mu,5,0.07662246019948597,"comb, cascade",lower,1.3-1.7
+joint,CC-comb,mu,6,0.013524187895315036,"comb, cascade",lower,1.7-2.1
+joint,CC-comb,mu,7,0.0032696609919331,"comb, cascade",lower,2.1-3
+joint,WC-comb,e,1,0.3558575031815421,"comb, cascade",lower,0.2-0.4
+joint,WC-comb,e,2,0.40870761637335906,"comb, cascade",lower,0.4-0.6
+joint,WC-comb,e,3,0.29196542765031863,"comb, cascade",lower,0.6-0.9
+joint,WC-comb,e,4,0.07923091251199228,"comb, cascade",lower,0.9-1.3
+joint,WC-comb,e,5,0.008941855077352123,"comb, cascade",lower,1.3-1.7
+joint,WC-comb,e,6,0.000643908563975557,"comb, cascade",lower,1.7-2.1
+joint,WC-comb,e,7,0.0008286002393321998,"comb, cascade",lower,2.1-3
+joint,WC-comb,mu,2,0.44324883285684746,"comb, cascade",lower,0.4-0.6
+joint,WC-comb,mu,3,0.2874686509990042,"comb, cascade",lower,0.6-0.9
+joint,WC-comb,mu,4,0.07809094689494109,"comb, cascade",lower,0.9-1.3
+joint,WC-comb,mu,5,0.010542676779084499,"comb, cascade",lower,1.3-1.7
+joint,WC-comb,mu,6,0.002710088382271086,"comb, cascade",lower,1.7-2.1
+joint,WC-comb,mu,7,0.004064269169239358,"comb, cascade",lower,2.1-3
+nominal,CC-comb,e,1,0.5310105344519168,"comb, cascade",lower,0.2-0.4
+nominal,CC-comb,e,2,0.5989483163898348,"comb, cascade",lower,0.4-0.6
+nominal,CC-comb,e,3,0.5917821866695584,"comb, cascade",lower,0.6-0.9
+nominal,CC-comb,e,4,0.37542300502552295,"comb, cascade",lower,0.9-1.3
+nominal,CC-comb,e,5,0.08154481605458376,"comb, cascade",lower,1.3-1.7
+nominal,CC-comb,e,6,0.011833128592684494,"comb, cascade",lower,1.7-2.1
+nominal,CC-comb,e,7,0.008661352031456264,"comb, cascade",lower,2.1-3
+nominal,CC-comb,mu,2,0.597176527732673,"comb, cascade",lower,0.4-0.6
+nominal,CC-comb,mu,3,0.5831655053961705,"comb, cascade",lower,0.6-0.9
+nominal,CC-comb,mu,4,0.3594443664260942,"comb, cascade",lower,0.9-1.3
+nominal,CC-comb,mu,5,0.07973014702109847,"comb, cascade",lower,1.3-1.7
+nominal,CC-comb,mu,6,0.013358669045662555,"comb, cascade",lower,1.7-2.1
+nominal,CC-comb,mu,7,0.00436661939958888,"comb, cascade",lower,2.1-3
+nominal,WC-comb,e,1,0.3593330450226586,"comb, cascade",lower,0.2-0.4
+nominal,WC-comb,e,2,0.40706469557377173,"comb, cascade",lower,0.4-0.6
+nominal,WC-comb,e,3,0.2873956088337881,"comb, cascade",lower,0.6-0.9
+nominal,WC-comb,e,4,0.08079820079300877,"comb, cascade",lower,0.9-1.3
+nominal,WC-comb,e,5,0.009836125378037578,"comb, cascade",lower,1.3-1.7
+nominal,WC-comb,e,6,0.0009170444112622803,"comb, cascade",lower,1.7-2.1
+nominal,WC-comb,e,7,0.0009351698018258911,"comb, cascade",lower,2.1-3
+nominal,WC-comb,mu,2,0.4483616738156272,"comb, cascade",lower,0.4-0.6
+nominal,WC-comb,mu,3,0.2808748172322229,"comb, cascade",lower,0.6-0.9
+nominal,WC-comb,mu,4,0.08014848481706645,"comb, cascade",lower,0.9-1.3
+nominal,WC-comb,mu,5,0.01227262871789932,"comb, cascade",lower,1.3-1.7
+nominal,WC-comb,mu,6,0.003050984065016367,"comb, cascade",lower,1.7-2.1
+nominal,WC-comb,mu,7,0.0044701393146893776,"comb, cascade",lower,2.1-3
+CC,CC-comb,e,1,0.030236028068008486,"comb, cascade",upper,0.2-0.4
+CC,CC-comb,e,2,0.034256552170677204,"comb, cascade",upper,0.4-0.6
+CC,CC-comb,e,3,0.034427037461496224,"comb, cascade",upper,0.6-0.9
+CC,CC-comb,e,4,0.019009298770160183,"comb, cascade",upper,0.9-1.3
+CC,CC-comb,e,5,0.0035711295735151964,"comb, cascade",upper,1.3-1.7
+CC,CC-comb,e,6,0.00034921695741175275,"comb, cascade",upper,1.7-2.1
+CC,CC-comb,e,7,0.0,"comb, cascade",upper,2.1-3
+CC,CC-comb,mu,2,0.036753814893739425,"comb, cascade",upper,0.4-0.6
+CC,CC-comb,mu,3,0.03300794682209236,"comb, cascade",upper,0.6-0.9
+CC,CC-comb,mu,4,0.021417739905703462,"comb, cascade",upper,0.9-1.3
+CC,CC-comb,mu,5,0.004737324991443034,"comb, cascade",upper,1.3-1.7
+CC,CC-comb,mu,6,0.002044945126993654,"comb, cascade",upper,1.7-2.1
+CC,CC-comb,mu,7,0.0017917875981176272,"comb, cascade",upper,2.1-3
+CC,WC-comb,e,1,0.1112530536537801,"comb, cascade",upper,0.2-0.4
+CC,WC-comb,e,2,0.14222624305977455,"comb, cascade",upper,0.4-0.6
+CC,WC-comb,e,3,0.10544530794303741,"comb, cascade",upper,0.6-0.9
+CC,WC-comb,e,4,0.034412540548075646,"comb, cascade",upper,0.9-1.3
+CC,WC-comb,e,5,0.005459172992574564,"comb, cascade",upper,1.3-1.7
+CC,WC-comb,e,6,0.0011045128973414975,"comb, cascade",upper,1.7-2.1
+CC,WC-comb,e,7,0.0005543805994139157,"comb, cascade",upper,2.1-3
+CC,WC-comb,mu,2,0.14447520444671205,"comb, cascade",upper,0.4-0.6
+CC,WC-comb,mu,3,0.1065342912298233,"comb, cascade",upper,0.6-0.9
+CC,WC-comb,mu,4,0.03312718128917202,"comb, cascade",upper,0.9-1.3
+CC,WC-comb,mu,5,0.00416058259474403,"comb, cascade",upper,1.3-1.7
+CC,WC-comb,mu,6,0.0005439845032286743,"comb, cascade",upper,1.7-2.1
+CC,WC-comb,mu,7,0.0,"comb, cascade",upper,2.1-3
+WC,CC-comb,e,1,0.023491723545967985,"comb, cascade",upper,0.2-0.4
+WC,CC-comb,e,2,0.02722776397441345,"comb, cascade",upper,0.4-0.6
+WC,CC-comb,e,3,0.02706322631693723,"comb, cascade",upper,0.6-0.9
+WC,CC-comb,e,4,0.014775008314621103,"comb, cascade",upper,0.9-1.3
+WC,CC-comb,e,5,0.002812311209104269,"comb, cascade",upper,1.3-1.7
+WC,CC-comb,e,6,0.00025668834645188994,"comb, cascade",upper,1.7-2.1
+WC,CC-comb,e,7,0.0,"comb, cascade",upper,2.1-3
+WC,CC-comb,mu,2,0.02865411885551452,"comb, cascade",upper,0.4-0.6
+WC,CC-comb,mu,3,0.025860956070767386,"comb, cascade",upper,0.6-0.9
+WC,CC-comb,mu,4,0.01750870794828941,"comb, cascade",upper,0.9-1.3
+WC,CC-comb,mu,5,0.0037227677599615747,"comb, cascade",upper,1.3-1.7
+WC,CC-comb,mu,6,0.0015973563771824353,"comb, cascade",upper,1.7-2.1
+WC,CC-comb,mu,7,0.0013564783009158226,"comb, cascade",upper,2.1-3
+WC,WC-comb,e,1,0.10455504372121197,"comb, cascade",upper,0.2-0.4
+WC,WC-comb,e,2,0.13250314668009255,"comb, cascade",upper,0.4-0.6
+WC,WC-comb,e,3,0.09442598892317076,"comb, cascade",upper,0.6-0.9
+WC,WC-comb,e,4,0.02682745685905777,"comb, cascade",upper,0.9-1.3
+WC,WC-comb,e,5,0.003983008205009099,"comb, cascade",upper,1.3-1.7
+WC,WC-comb,e,6,0.0006472826149151434,"comb, cascade",upper,1.7-2.1
+WC,WC-comb,e,7,0.0003723190834424556,"comb, cascade",upper,2.1-3
+WC,WC-comb,mu,2,0.13799701100893402,"comb, cascade",upper,0.4-0.6
+WC,WC-comb,mu,3,0.09348970046322944,"comb, cascade",upper,0.6-0.9
+WC,WC-comb,mu,4,0.02492822378550911,"comb, cascade",upper,0.9-1.3
+WC,WC-comb,mu,5,0.003150412408265583,"comb, cascade",upper,1.3-1.7
+WC,WC-comb,mu,6,0.0003261062999357537,"comb, cascade",upper,1.7-2.1
+WC,WC-comb,mu,7,0.0,"comb, cascade",upper,2.1-3
+joint,CC-comb,e,1,0.023740231567425663,"comb, cascade",upper,0.2-0.4
+joint,CC-comb,e,2,0.02736845312464786,"comb, cascade",upper,0.4-0.6
+joint,CC-comb,e,3,0.027289729958604205,"comb, cascade",upper,0.6-0.9
+joint,CC-comb,e,4,0.015588601355772518,"comb, cascade",upper,0.9-1.3
+joint,CC-comb,e,5,0.0031145347425030464,"comb, cascade",upper,1.3-1.7
+joint,CC-comb,e,6,0.0002892414765151187,"comb, cascade",upper,1.7-2.1
+joint,CC-comb,e,7,0.0,"comb, cascade",upper,2.1-3
+joint,CC-comb,mu,2,0.02996665083637964,"comb, cascade",upper,0.4-0.6
+joint,CC-comb,mu,3,0.02600948775852566,"comb, cascade",upper,0.6-0.9
+joint,CC-comb,mu,4,0.01815033214034355,"comb, cascade",upper,0.9-1.3
+joint,CC-comb,mu,5,0.00393056127597361,"comb, cascade",upper,1.3-1.7
+joint,CC-comb,mu,6,0.0016656533863974273,"comb, cascade",upper,1.7-2.1
+joint,CC-comb,mu,7,0.0013047851447344073,"comb, cascade",upper,2.1-3
+joint,WC-comb,e,1,0.10569023937070245,"comb, cascade",upper,0.2-0.4
+joint,WC-comb,e,2,0.12983544022123436,"comb, cascade",upper,0.4-0.6
+joint,WC-comb,e,3,0.09270081347534552,"comb, cascade",upper,0.6-0.9
+joint,WC-comb,e,4,0.027002099264433334,"comb, cascade",upper,0.9-1.3
+joint,WC-comb,e,5,0.00396701045490889,"comb, cascade",upper,1.3-1.7
+joint,WC-comb,e,6,0.0006549381134719254,"comb, cascade",upper,1.7-2.1
+joint,WC-comb,e,7,0.0003741729801509782,"comb, cascade",upper,2.1-3
+joint,WC-comb,mu,2,0.13482519314694502,"comb, cascade",upper,0.4-0.6
+joint,WC-comb,mu,3,0.09061955235868333,"comb, cascade",upper,0.6-0.9
+joint,WC-comb,mu,4,0.025447625992478733,"comb, cascade",upper,0.9-1.3
+joint,WC-comb,mu,5,0.003187014673772471,"comb, cascade",upper,1.3-1.7
+joint,WC-comb,mu,6,0.00038618521257038484,"comb, cascade",upper,1.7-2.1
+joint,WC-comb,mu,7,0.0,"comb, cascade",upper,2.1-3
+nominal,CC-comb,e,1,0.026255083568791616,"comb, cascade",upper,0.2-0.4
+nominal,CC-comb,e,2,0.03179779001858733,"comb, cascade",upper,0.4-0.6
+nominal,CC-comb,e,3,0.03077906564914683,"comb, cascade",upper,0.6-0.9
+nominal,CC-comb,e,4,0.017537337827361218,"comb, cascade",upper,0.9-1.3
+nominal,CC-comb,e,5,0.0036664975000417297,"comb, cascade",upper,1.3-1.7
+nominal,CC-comb,e,6,0.00036379664855268307,"comb, cascade",upper,1.7-2.1
+nominal,CC-comb,e,7,0.0,"comb, cascade",upper,2.1-3
+nominal,CC-comb,mu,2,0.03412945297898289,"comb, cascade",upper,0.4-0.6
+nominal,CC-comb,mu,3,0.030027734396058024,"comb, cascade",upper,0.6-0.9
+nominal,CC-comb,mu,4,0.019489434579808677,"comb, cascade",upper,0.9-1.3
+nominal,CC-comb,mu,5,0.004137488871166035,"comb, cascade",upper,1.3-1.7
+nominal,CC-comb,mu,6,0.0019007548586121735,"comb, cascade",upper,1.7-2.1
+nominal,CC-comb,mu,7,0.001075042181860964,"comb, cascade",upper,2.1-3
+nominal,WC-comb,e,1,0.11291084188505576,"comb, cascade",upper,0.2-0.4
+nominal,WC-comb,e,2,0.13641834047457632,"comb, cascade",upper,0.4-0.6
+nominal,WC-comb,e,3,0.09684266246831669,"comb, cascade",upper,0.6-0.9
+nominal,WC-comb,e,4,0.030095488357507836,"comb, cascade",upper,0.9-1.3
+nominal,WC-comb,e,5,0.004541934587728624,"comb, cascade",upper,1.3-1.7
+nominal,WC-comb,e,6,0.0005398671414637253,"comb, cascade",upper,1.7-2.1
+nominal,WC-comb,e,7,0.0009293841096266851,"comb, cascade",upper,2.1-3
+nominal,WC-comb,mu,2,0.14047452709643202,"comb, cascade",upper,0.4-0.6
+nominal,WC-comb,mu,3,0.09558951517572536,"comb, cascade",upper,0.6-0.9
+nominal,WC-comb,mu,4,0.027803571988043427,"comb, cascade",upper,0.9-1.3
+nominal,WC-comb,mu,5,0.003567064187326673,"comb, cascade",upper,1.3-1.7
+nominal,WC-comb,mu,6,0.0006369286883340313,"comb, cascade",upper,1.7-2.1
+nominal,WC-comb,mu,7,0.0,"comb, cascade",upper,2.1-3
+CC,CC-comb,e,1,0.0,"comb, cascade",unk,0.2-0.4
+CC,CC-comb,e,2,0.0,"comb, cascade",unk,0.4-0.6
+CC,CC-comb,e,3,0.0,"comb, cascade",unk,0.6-0.9
+CC,CC-comb,e,4,0.0,"comb, cascade",unk,0.9-1.3
+CC,CC-comb,e,5,0.0,"comb, cascade",unk,1.3-1.7
+CC,CC-comb,e,6,0.0,"comb, cascade",unk,1.7-2.1
+CC,CC-comb,e,7,0.0,"comb, cascade",unk,2.1-3
+CC,CC-comb,mu,2,0.0,"comb, cascade",unk,0.4-0.6
+CC,CC-comb,mu,3,0.0,"comb, cascade",unk,0.6-0.9
+CC,CC-comb,mu,4,0.0,"comb, cascade",unk,0.9-1.3
+CC,CC-comb,mu,5,0.0,"comb, cascade",unk,1.3-1.7
+CC,CC-comb,mu,6,0.0,"comb, cascade",unk,1.7-2.1
+CC,CC-comb,mu,7,0.0,"comb, cascade",unk,2.1-3
+CC,WC-comb,e,1,0.0,"comb, cascade",unk,0.2-0.4
+CC,WC-comb,e,2,0.0,"comb, cascade",unk,0.4-0.6
+CC,WC-comb,e,3,0.0,"comb, cascade",unk,0.6-0.9
+CC,WC-comb,e,4,0.0,"comb, cascade",unk,0.9-1.3
+CC,WC-comb,e,5,0.0,"comb, cascade",unk,1.3-1.7
+CC,WC-comb,e,6,0.0,"comb, cascade",unk,1.7-2.1
+CC,WC-comb,e,7,0.0,"comb, cascade",unk,2.1-3
+CC,WC-comb,mu,2,0.0,"comb, cascade",unk,0.4-0.6
+CC,WC-comb,mu,3,0.0,"comb, cascade",unk,0.6-0.9
+CC,WC-comb,mu,4,0.0,"comb, cascade",unk,0.9-1.3
+CC,WC-comb,mu,5,0.0,"comb, cascade",unk,1.3-1.7
+CC,WC-comb,mu,6,0.0,"comb, cascade",unk,1.7-2.1
+CC,WC-comb,mu,7,0.0,"comb, cascade",unk,2.1-3
+WC,CC-comb,e,1,0.0,"comb, cascade",unk,0.2-0.4
+WC,CC-comb,e,2,0.0,"comb, cascade",unk,0.4-0.6
+WC,CC-comb,e,3,0.0,"comb, cascade",unk,0.6-0.9
+WC,CC-comb,e,4,0.0,"comb, cascade",unk,0.9-1.3
+WC,CC-comb,e,5,0.0,"comb, cascade",unk,1.3-1.7
+WC,CC-comb,e,6,0.0,"comb, cascade",unk,1.7-2.1
+WC,CC-comb,e,7,0.0,"comb, cascade",unk,2.1-3
+WC,CC-comb,mu,2,0.0,"comb, cascade",unk,0.4-0.6
+WC,CC-comb,mu,3,0.0,"comb, cascade",unk,0.6-0.9
+WC,CC-comb,mu,4,0.0,"comb, cascade",unk,0.9-1.3
+WC,CC-comb,mu,5,0.0,"comb, cascade",unk,1.3-1.7
+WC,CC-comb,mu,6,0.0,"comb, cascade",unk,1.7-2.1
+WC,CC-comb,mu,7,0.0,"comb, cascade",unk,2.1-3
+WC,WC-comb,e,1,0.0,"comb, cascade",unk,0.2-0.4
+WC,WC-comb,e,2,0.0,"comb, cascade",unk,0.4-0.6
+WC,WC-comb,e,3,0.0,"comb, cascade",unk,0.6-0.9
+WC,WC-comb,e,4,0.0,"comb, cascade",unk,0.9-1.3
+WC,WC-comb,e,5,0.0,"comb, cascade",unk,1.3-1.7
+WC,WC-comb,e,6,0.0,"comb, cascade",unk,1.7-2.1
+WC,WC-comb,e,7,0.0,"comb, cascade",unk,2.1-3
+WC,WC-comb,mu,2,0.0,"comb, cascade",unk,0.4-0.6
+WC,WC-comb,mu,3,0.0,"comb, cascade",unk,0.6-0.9
+WC,WC-comb,mu,4,0.0,"comb, cascade",unk,0.9-1.3
+WC,WC-comb,mu,5,0.0,"comb, cascade",unk,1.3-1.7
+WC,WC-comb,mu,6,0.0,"comb, cascade",unk,1.7-2.1
+WC,WC-comb,mu,7,0.0,"comb, cascade",unk,2.1-3
+joint,CC-comb,e,1,0.0,"comb, cascade",unk,0.2-0.4
+joint,CC-comb,e,2,0.0,"comb, cascade",unk,0.4-0.6
+joint,CC-comb,e,3,0.0,"comb, cascade",unk,0.6-0.9
+joint,CC-comb,e,4,0.0,"comb, cascade",unk,0.9-1.3
+joint,CC-comb,e,5,0.0,"comb, cascade",unk,1.3-1.7
+joint,CC-comb,e,6,0.0,"comb, cascade",unk,1.7-2.1
+joint,CC-comb,e,7,0.0,"comb, cascade",unk,2.1-3
+joint,CC-comb,mu,2,0.0,"comb, cascade",unk,0.4-0.6
+joint,CC-comb,mu,3,0.0,"comb, cascade",unk,0.6-0.9
+joint,CC-comb,mu,4,0.0,"comb, cascade",unk,0.9-1.3
+joint,CC-comb,mu,5,0.0,"comb, cascade",unk,1.3-1.7
+joint,CC-comb,mu,6,0.0,"comb, cascade",unk,1.7-2.1
+joint,CC-comb,mu,7,0.0,"comb, cascade",unk,2.1-3
+joint,WC-comb,e,1,0.0,"comb, cascade",unk,0.2-0.4
+joint,WC-comb,e,2,0.0,"comb, cascade",unk,0.4-0.6
+joint,WC-comb,e,3,0.0,"comb, cascade",unk,0.6-0.9
+joint,WC-comb,e,4,0.0,"comb, cascade",unk,0.9-1.3
+joint,WC-comb,e,5,0.0,"comb, cascade",unk,1.3-1.7
+joint,WC-comb,e,6,0.0,"comb, cascade",unk,1.7-2.1
+joint,WC-comb,e,7,0.0,"comb, cascade",unk,2.1-3
+joint,WC-comb,mu,2,0.0,"comb, cascade",unk,0.4-0.6
+joint,WC-comb,mu,3,0.0,"comb, cascade",unk,0.6-0.9
+joint,WC-comb,mu,4,0.0,"comb, cascade",unk,0.9-1.3
+joint,WC-comb,mu,5,0.0,"comb, cascade",unk,1.3-1.7
+joint,WC-comb,mu,6,0.0,"comb, cascade",unk,1.7-2.1
+joint,WC-comb,mu,7,0.0,"comb, cascade",unk,2.1-3
+nominal,CC-comb,e,1,0.0,"comb, cascade",unk,0.2-0.4
+nominal,CC-comb,e,2,0.0,"comb, cascade",unk,0.4-0.6
+nominal,CC-comb,e,3,0.0,"comb, cascade",unk,0.6-0.9
+nominal,CC-comb,e,4,0.0,"comb, cascade",unk,0.9-1.3
+nominal,CC-comb,e,5,0.0,"comb, cascade",unk,1.3-1.7
+nominal,CC-comb,e,6,0.0,"comb, cascade",unk,1.7-2.1
+nominal,CC-comb,e,7,0.0,"comb, cascade",unk,2.1-3
+nominal,CC-comb,mu,2,0.0,"comb, cascade",unk,0.4-0.6
+nominal,CC-comb,mu,3,0.0,"comb, cascade",unk,0.6-0.9
+nominal,CC-comb,mu,4,0.0,"comb, cascade",unk,0.9-1.3
+nominal,CC-comb,mu,5,0.0,"comb, cascade",unk,1.3-1.7
+nominal,CC-comb,mu,6,0.0,"comb, cascade",unk,1.7-2.1
+nominal,CC-comb,mu,7,0.0,"comb, cascade",unk,2.1-3
+nominal,WC-comb,e,1,0.0,"comb, cascade",unk,0.2-0.4
+nominal,WC-comb,e,2,0.0,"comb, cascade",unk,0.4-0.6
+nominal,WC-comb,e,3,0.0,"comb, cascade",unk,0.6-0.9
+nominal,WC-comb,e,4,0.0,"comb, cascade",unk,0.9-1.3
+nominal,WC-comb,e,5,0.0,"comb, cascade",unk,1.3-1.7
+nominal,WC-comb,e,6,0.0,"comb, cascade",unk,1.7-2.1
+nominal,WC-comb,e,7,0.0,"comb, cascade",unk,2.1-3
+nominal,WC-comb,mu,2,0.0,"comb, cascade",unk,0.4-0.6
+nominal,WC-comb,mu,3,0.0,"comb, cascade",unk,0.6-0.9
+nominal,WC-comb,mu,4,0.0,"comb, cascade",unk,0.9-1.3
+nominal,WC-comb,mu,5,0.0,"comb, cascade",unk,1.3-1.7
+nominal,WC-comb,mu,6,0.0,"comb, cascade",unk,1.7-2.1
+nominal,WC-comb,mu,7,0.0,"comb, cascade",unk,2.1-3
+CC,CC-comb,e,1,0.1238880784200231,"comb, tau / other",all,0.2-0.4
+CC,CC-comb,e,2,0.06775260588482057,"comb, tau / other",all,0.4-0.6
+CC,CC-comb,e,3,0.057308070936082915,"comb, tau / other",all,0.6-0.9
+CC,CC-comb,e,4,0.055485899522845925,"comb, tau / other",all,0.9-1.3
+CC,CC-comb,e,5,0.025204559740888484,"comb, tau / other",all,1.3-1.7
+CC,CC-comb,e,6,0.010523753532174319,"comb, tau / other",all,1.7-2.1
+CC,CC-comb,e,7,0.026875802966704374,"comb, tau / other",all,2.1-3
+CC,CC-comb,mu,2,0.050643723984525074,"comb, tau / other",all,0.4-0.6
+CC,CC-comb,mu,3,0.03903281404058439,"comb, tau / other",all,0.6-0.9
+CC,CC-comb,mu,4,0.043840509580414036,"comb, tau / other",all,0.9-1.3
+CC,CC-comb,mu,5,0.01851468581036162,"comb, tau / other",all,1.3-1.7
+CC,CC-comb,mu,6,0.007424217422654712,"comb, tau / other",all,1.7-2.1
+CC,CC-comb,mu,7,0.01499304573284173,"comb, tau / other",all,2.1-3
+CC,WC-comb,e,1,0.27328049838925084,"comb, tau / other",all,0.2-0.4
+CC,WC-comb,e,2,0.17891657349856843,"comb, tau / other",all,0.4-0.6
+CC,WC-comb,e,3,0.13276409539443648,"comb, tau / other",all,0.6-0.9
+CC,WC-comb,e,4,0.07161050595942418,"comb, tau / other",all,0.9-1.3
+CC,WC-comb,e,5,0.018558696384978507,"comb, tau / other",all,1.3-1.7
+CC,WC-comb,e,6,0.00626405706478788,"comb, tau / other",all,1.7-2.1
+CC,WC-comb,e,7,0.006026592243030318,"comb, tau / other",all,2.1-3
+CC,WC-comb,mu,2,0.12289264681125568,"comb, tau / other",all,0.4-0.6
+CC,WC-comb,mu,3,0.1108481849115646,"comb, tau / other",all,0.6-0.9
+CC,WC-comb,mu,4,0.05975637599459399,"comb, tau / other",all,0.9-1.3
+CC,WC-comb,mu,5,0.01652165083028588,"comb, tau / other",all,1.3-1.7
+CC,WC-comb,mu,6,0.004674131405251768,"comb, tau / other",all,1.7-2.1
+CC,WC-comb,mu,7,0.009254034877677203,"comb, tau / other",all,2.1-3
+WC,CC-comb,e,1,0.1356372455499198,"comb, tau / other",all,0.2-0.4
+WC,CC-comb,e,2,0.07163575951481045,"comb, tau / other",all,0.4-0.6
+WC,CC-comb,e,3,0.05818801320406529,"comb, tau / other",all,0.6-0.9
+WC,CC-comb,e,4,0.05462791654929824,"comb, tau / other",all,0.9-1.3
+WC,CC-comb,e,5,0.02438444499508246,"comb, tau / other",all,1.3-1.7
+WC,CC-comb,e,6,0.009904302167179562,"comb, tau / other",all,1.7-2.1
+WC,CC-comb,e,7,0.025923769312135497,"comb, tau / other",all,2.1-3
+WC,CC-comb,mu,2,0.05404300995075535,"comb, tau / other",all,0.4-0.6
+WC,CC-comb,mu,3,0.04100436955410122,"comb, tau / other",all,0.6-0.9
+WC,CC-comb,mu,4,0.04407022485721546,"comb, tau / other",all,0.9-1.3
+WC,CC-comb,mu,5,0.017605666243310347,"comb, tau / other",all,1.3-1.7
+WC,CC-comb,mu,6,0.0066190949197440195,"comb, tau / other",all,1.7-2.1
+WC,CC-comb,mu,7,0.012263130695421648,"comb, tau / other",all,2.1-3
+WC,WC-comb,e,1,0.2968667188660506,"comb, tau / other",all,0.2-0.4
+WC,WC-comb,e,2,0.19068348127718746,"comb, tau / other",all,0.4-0.6
+WC,WC-comb,e,3,0.14019584025915646,"comb, tau / other",all,0.6-0.9
+WC,WC-comb,e,4,0.07026445367365582,"comb, tau / other",all,0.9-1.3
+WC,WC-comb,e,5,0.0177506774604079,"comb, tau / other",all,1.3-1.7
+WC,WC-comb,e,6,0.005323192869603089,"comb, tau / other",all,1.7-2.1
+WC,WC-comb,e,7,0.006262946138119544,"comb, tau / other",all,2.1-3
+WC,WC-comb,mu,2,0.13402766863696958,"comb, tau / other",all,0.4-0.6
+WC,WC-comb,mu,3,0.12135072891942891,"comb, tau / other",all,0.6-0.9
+WC,WC-comb,mu,4,0.05997442697978539,"comb, tau / other",all,0.9-1.3
+WC,WC-comb,mu,5,0.015828429755934546,"comb, tau / other",all,1.3-1.7
+WC,WC-comb,mu,6,0.0042938449409028875,"comb, tau / other",all,1.7-2.1
+WC,WC-comb,mu,7,0.006584755613350037,"comb, tau / other",all,2.1-3
+joint,CC-comb,e,1,0.14025793263811323,"comb, tau / other",all,0.2-0.4
+joint,CC-comb,e,2,0.07488364990480377,"comb, tau / other",all,0.4-0.6
+joint,CC-comb,e,3,0.059866918595724045,"comb, tau / other",all,0.6-0.9
+joint,CC-comb,e,4,0.05707231495436391,"comb, tau / other",all,0.9-1.3
+joint,CC-comb,e,5,0.026030132132143637,"comb, tau / other",all,1.3-1.7
+joint,CC-comb,e,6,0.01150364622927061,"comb, tau / other",all,1.7-2.1
+joint,CC-comb,e,7,0.02752307947254991,"comb, tau / other",all,2.1-3
+joint,CC-comb,mu,2,0.05725894458847828,"comb, tau / other",all,0.4-0.6
+joint,CC-comb,mu,3,0.04090473985519779,"comb, tau / other",all,0.6-0.9
+joint,CC-comb,mu,4,0.04507409001263312,"comb, tau / other",all,0.9-1.3
+joint,CC-comb,mu,5,0.018837399637211875,"comb, tau / other",all,1.3-1.7
+joint,CC-comb,mu,6,0.007015497046538448,"comb, tau / other",all,1.7-2.1
+joint,CC-comb,mu,7,0.012940625797636877,"comb, tau / other",all,2.1-3
+joint,WC-comb,e,1,0.29799077574314387,"comb, tau / other",all,0.2-0.4
+joint,WC-comb,e,2,0.19908077639750238,"comb, tau / other",all,0.4-0.6
+joint,WC-comb,e,3,0.14731882605211233,"comb, tau / other",all,0.6-0.9
+joint,WC-comb,e,4,0.07306424509574906,"comb, tau / other",all,0.9-1.3
+joint,WC-comb,e,5,0.018600870214488106,"comb, tau / other",all,1.3-1.7
+joint,WC-comb,e,6,0.005566450471554411,"comb, tau / other",all,1.7-2.1
+joint,WC-comb,e,7,0.006205176128681238,"comb, tau / other",all,2.1-3
+joint,WC-comb,mu,2,0.14718413535956873,"comb, tau / other",all,0.4-0.6
+joint,WC-comb,mu,3,0.12342494687578089,"comb, tau / other",all,0.6-0.9
+joint,WC-comb,mu,4,0.06129810044272402,"comb, tau / other",all,0.9-1.3
+joint,WC-comb,mu,5,0.016439368068777337,"comb, tau / other",all,1.3-1.7
+joint,WC-comb,mu,6,0.004450444998804487,"comb, tau / other",all,1.7-2.1
+joint,WC-comb,mu,7,0.006875154184374861,"comb, tau / other",all,2.1-3
+nominal,CC-comb,e,1,0.14048302617683195,"comb, tau / other",all,0.2-0.4
+nominal,CC-comb,e,2,0.07381371982892243,"comb, tau / other",all,0.4-0.6
+nominal,CC-comb,e,3,0.05626781100817291,"comb, tau / other",all,0.6-0.9
+nominal,CC-comb,e,4,0.05216790959040372,"comb, tau / other",all,0.9-1.3
+nominal,CC-comb,e,5,0.025761315180510582,"comb, tau / other",all,1.3-1.7
+nominal,CC-comb,e,6,0.012248527042531413,"comb, tau / other",all,1.7-2.1
+nominal,CC-comb,e,7,0.030463530483467435,"comb, tau / other",all,2.1-3
+nominal,CC-comb,mu,2,0.05593602218524734,"comb, tau / other",all,0.4-0.6
+nominal,CC-comb,mu,3,0.03932800170375234,"comb, tau / other",all,0.6-0.9
+nominal,CC-comb,mu,4,0.04192221484187658,"comb, tau / other",all,0.9-1.3
+nominal,CC-comb,mu,5,0.01934381411751866,"comb, tau / other",all,1.3-1.7
+nominal,CC-comb,mu,6,0.007449322028467689,"comb, tau / other",all,1.7-2.1
+nominal,CC-comb,mu,7,0.013712510383091894,"comb, tau / other",all,2.1-3
+nominal,WC-comb,e,1,0.2730275982407502,"comb, tau / other",all,0.2-0.4
+nominal,WC-comb,e,2,0.17233982935842065,"comb, tau / other",all,0.4-0.6
+nominal,WC-comb,e,3,0.12023959117152636,"comb, tau / other",all,0.6-0.9
+nominal,WC-comb,e,4,0.0626913837455917,"comb, tau / other",all,0.9-1.3
+nominal,WC-comb,e,5,0.019275019333064223,"comb, tau / other",all,1.3-1.7
+nominal,WC-comb,e,6,0.0062265978813623194,"comb, tau / other",all,1.7-2.1
+nominal,WC-comb,e,7,0.009754030215423102,"comb, tau / other",all,2.1-3
+nominal,WC-comb,mu,2,0.11577226925909229,"comb, tau / other",all,0.4-0.6
+nominal,WC-comb,mu,3,0.09973074405173028,"comb, tau / other",all,0.6-0.9
+nominal,WC-comb,mu,4,0.05354721575351321,"comb, tau / other",all,0.9-1.3
+nominal,WC-comb,mu,5,0.016139731955789913,"comb, tau / other",all,1.3-1.7
+nominal,WC-comb,mu,6,0.004696501821033956,"comb, tau / other",all,1.7-2.1
+nominal,WC-comb,mu,7,0.009325275379719706,"comb, tau / other",all,2.1-3
+CC,CC-comb,e,1,0.10349708463405956,"comb, tau / other",lower,0.2-0.4
+CC,CC-comb,e,2,0.05383298066474058,"comb, tau / other",lower,0.4-0.6
+CC,CC-comb,e,3,0.0405365472794188,"comb, tau / other",lower,0.6-0.9
+CC,CC-comb,e,4,0.03515817350323308,"comb, tau / other",lower,0.9-1.3
+CC,CC-comb,e,5,0.01619617139794271,"comb, tau / other",lower,1.3-1.7
+CC,CC-comb,e,6,0.007210494313120957,"comb, tau / other",lower,1.7-2.1
+CC,CC-comb,e,7,0.025792505444723692,"comb, tau / other",lower,2.1-3
+CC,CC-comb,mu,2,0.037949681748534504,"comb, tau / other",lower,0.4-0.6
+CC,CC-comb,mu,3,0.025126045104998926,"comb, tau / other",lower,0.6-0.9
+CC,CC-comb,mu,4,0.02458321027110914,"comb, tau / other",lower,0.9-1.3
+CC,CC-comb,mu,5,0.010397634537076806,"comb, tau / other",lower,1.3-1.7
+CC,CC-comb,mu,6,0.00551382249131337,"comb, tau / other",lower,1.7-2.1
+CC,CC-comb,mu,7,0.010964656565068487,"comb, tau / other",lower,2.1-3
+CC,WC-comb,e,1,0.24071991497379622,"comb, tau / other",lower,0.2-0.4
+CC,WC-comb,e,2,0.16110971063171148,"comb, tau / other",lower,0.4-0.6
+CC,WC-comb,e,3,0.12403217272585307,"comb, tau / other",lower,0.6-0.9
+CC,WC-comb,e,4,0.06823191629075712,"comb, tau / other",lower,0.9-1.3
+CC,WC-comb,e,5,0.01735988818527916,"comb, tau / other",lower,1.3-1.7
+CC,WC-comb,e,6,0.005280521006236256,"comb, tau / other",lower,1.7-2.1
+CC,WC-comb,e,7,0.005785730192903951,"comb, tau / other",lower,2.1-3
+CC,WC-comb,mu,2,0.11671400316033685,"comb, tau / other",lower,0.4-0.6
+CC,WC-comb,mu,3,0.10484252768936855,"comb, tau / other",lower,0.6-0.9
+CC,WC-comb,mu,4,0.057340825765341934,"comb, tau / other",lower,0.9-1.3
+CC,WC-comb,mu,5,0.01565007372143101,"comb, tau / other",lower,1.3-1.7
+CC,WC-comb,mu,6,0.0042218798244528215,"comb, tau / other",lower,1.7-2.1
+CC,WC-comb,mu,7,0.006216247779941044,"comb, tau / other",lower,2.1-3
+WC,CC-comb,e,1,0.11740452089178903,"comb, tau / other",lower,0.2-0.4
+WC,CC-comb,e,2,0.05958580484934426,"comb, tau / other",lower,0.4-0.6
+WC,CC-comb,e,3,0.043741593049339535,"comb, tau / other",lower,0.6-0.9
+WC,CC-comb,e,4,0.03691228269386911,"comb, tau / other",lower,0.9-1.3
+WC,CC-comb,e,5,0.01670022420228282,"comb, tau / other",lower,1.3-1.7
+WC,CC-comb,e,6,0.007233819869237968,"comb, tau / other",lower,1.7-2.1
+WC,CC-comb,e,7,0.025087421637860038,"comb, tau / other",lower,2.1-3
+WC,CC-comb,mu,2,0.04290962349247556,"comb, tau / other",lower,0.4-0.6
+WC,CC-comb,mu,3,0.028782470882596688,"comb, tau / other",lower,0.6-0.9
+WC,CC-comb,mu,4,0.02734091892926675,"comb, tau / other",lower,0.9-1.3
+WC,CC-comb,mu,5,0.010550260384767723,"comb, tau / other",lower,1.3-1.7
+WC,CC-comb,mu,6,0.004866607957049796,"comb, tau / other",lower,1.7-2.1
+WC,CC-comb,mu,7,0.010274247080823246,"comb, tau / other",lower,2.1-3
+WC,WC-comb,e,1,0.2671293723163474,"comb, tau / other",lower,0.2-0.4
+WC,WC-comb,e,2,0.1752478996821723,"comb, tau / other",lower,0.4-0.6
+WC,WC-comb,e,3,0.13267991886478248,"comb, tau / other",lower,0.6-0.9
+WC,WC-comb,e,4,0.06759880688405734,"comb, tau / other",lower,0.9-1.3
+WC,WC-comb,e,5,0.016914943921360184,"comb, tau / other",lower,1.3-1.7
+WC,WC-comb,e,6,0.004726192927767375,"comb, tau / other",lower,1.7-2.1
+WC,WC-comb,e,7,0.006078579883752528,"comb, tau / other",lower,2.1-3
+WC,WC-comb,mu,2,0.12914306670885756,"comb, tau / other",lower,0.4-0.6
+WC,WC-comb,mu,3,0.11575155068151238,"comb, tau / other",lower,0.6-0.9
+WC,WC-comb,mu,4,0.05815951926564234,"comb, tau / other",lower,0.9-1.3
+WC,WC-comb,mu,5,0.0151907983907283,"comb, tau / other",lower,1.3-1.7
+WC,WC-comb,mu,6,0.003963133355302347,"comb, tau / other",lower,1.7-2.1
+WC,WC-comb,mu,7,0.005073385525532249,"comb, tau / other",lower,2.1-3
+joint,CC-comb,e,1,0.12211056910074045,"comb, tau / other",lower,0.2-0.4
+joint,CC-comb,e,2,0.0624826881779165,"comb, tau / other",lower,0.4-0.6
+joint,CC-comb,e,3,0.04499815055050172,"comb, tau / other",lower,0.6-0.9
+joint,CC-comb,e,4,0.039207780551928605,"comb, tau / other",lower,0.9-1.3
+joint,CC-comb,e,5,0.01788498193796214,"comb, tau / other",lower,1.3-1.7
+joint,CC-comb,e,6,0.008453401616005952,"comb, tau / other",lower,1.7-2.1
+joint,CC-comb,e,7,0.02671600354997823,"comb, tau / other",lower,2.1-3
+joint,CC-comb,mu,2,0.04582050119589275,"comb, tau / other",lower,0.4-0.6
+joint,CC-comb,mu,3,0.028014522346320413,"comb, tau / other",lower,0.6-0.9
+joint,CC-comb,mu,4,0.028638823600458604,"comb, tau / other",lower,0.9-1.3
+joint,CC-comb,mu,5,0.011129401242095598,"comb, tau / other",lower,1.3-1.7
+joint,CC-comb,mu,6,0.005282319497003261,"comb, tau / other",lower,1.7-2.1
+joint,CC-comb,mu,7,0.010675508788439014,"comb, tau / other",lower,2.1-3
+joint,WC-comb,e,1,0.26881452404679396,"comb, tau / other",lower,0.2-0.4
+joint,WC-comb,e,2,0.1839838151292416,"comb, tau / other",lower,0.4-0.6
+joint,WC-comb,e,3,0.14015171649535385,"comb, tau / other",lower,0.6-0.9
+joint,WC-comb,e,4,0.0703503734403714,"comb, tau / other",lower,0.9-1.3
+joint,WC-comb,e,5,0.017828052186862505,"comb, tau / other",lower,1.3-1.7
+joint,WC-comb,e,6,0.005012148572587302,"comb, tau / other",lower,1.7-2.1
+joint,WC-comb,e,7,0.006034352422023773,"comb, tau / other",lower,2.1-3
+joint,WC-comb,mu,2,0.14245336483011084,"comb, tau / other",lower,0.4-0.6
+joint,WC-comb,mu,3,0.11803620340677108,"comb, tau / other",lower,0.6-0.9
+joint,WC-comb,mu,4,0.05947689542223541,"comb, tau / other",lower,0.9-1.3
+joint,WC-comb,mu,5,0.0157958838081445,"comb, tau / other",lower,1.3-1.7
+joint,WC-comb,mu,6,0.00400469712702431,"comb, tau / other",lower,1.7-2.1
+joint,WC-comb,mu,7,0.00532652664497978,"comb, tau / other",lower,2.1-3
+nominal,CC-comb,e,1,0.12162495470713701,"comb, tau / other",lower,0.2-0.4
+nominal,CC-comb,e,2,0.0614423186640759,"comb, tau / other",lower,0.4-0.6
+nominal,CC-comb,e,3,0.04322404720574069,"comb, tau / other",lower,0.6-0.9
+nominal,CC-comb,e,4,0.03601442290938808,"comb, tau / other",lower,0.9-1.3
+nominal,CC-comb,e,5,0.0181997958879659,"comb, tau / other",lower,1.3-1.7
+nominal,CC-comb,e,6,0.009378836441450603,"comb, tau / other",lower,1.7-2.1
+nominal,CC-comb,e,7,0.029802328237038735,"comb, tau / other",lower,2.1-3
+nominal,CC-comb,mu,2,0.04477539065351788,"comb, tau / other",lower,0.4-0.6
+nominal,CC-comb,mu,3,0.02794690512111886,"comb, tau / other",lower,0.6-0.9
+nominal,CC-comb,mu,4,0.026703378459021928,"comb, tau / other",lower,0.9-1.3
+nominal,CC-comb,mu,5,0.012065307407276137,"comb, tau / other",lower,1.3-1.7
+nominal,CC-comb,mu,6,0.0057373411306269545,"comb, tau / other",lower,1.7-2.1
+nominal,CC-comb,mu,7,0.010551889699098621,"comb, tau / other",lower,2.1-3
+nominal,WC-comb,e,1,0.24434573723822636,"comb, tau / other",lower,0.2-0.4
+nominal,WC-comb,e,2,0.15685120738974026,"comb, tau / other",lower,0.4-0.6
+nominal,WC-comb,e,3,0.11260488079004187,"comb, tau / other",lower,0.6-0.9
+nominal,WC-comb,e,4,0.059459690548619513,"comb, tau / other",lower,0.9-1.3
+nominal,WC-comb,e,5,0.018251583227446713,"comb, tau / other",lower,1.3-1.7
+nominal,WC-comb,e,6,0.005652929427468524,"comb, tau / other",lower,1.7-2.1
+nominal,WC-comb,e,7,0.009373622212951264,"comb, tau / other",lower,2.1-3
+nominal,WC-comb,mu,2,0.11019849783876683,"comb, tau / other",lower,0.4-0.6
+nominal,WC-comb,mu,3,0.09434514017883427,"comb, tau / other",lower,0.6-0.9
+nominal,WC-comb,mu,4,0.05140780664121814,"comb, tau / other",lower,0.9-1.3
+nominal,WC-comb,mu,5,0.015391319155895145,"comb, tau / other",lower,1.3-1.7
+nominal,WC-comb,mu,6,0.004341457595185707,"comb, tau / other",lower,1.7-2.1
+nominal,WC-comb,mu,7,0.0071061548397018705,"comb, tau / other",lower,2.1-3
+CC,CC-comb,e,1,0.020390993785963527,"comb, tau / other",upper,0.2-0.4
+CC,CC-comb,e,2,0.013919625220079992,"comb, tau / other",upper,0.4-0.6
+CC,CC-comb,e,3,0.016771523656664115,"comb, tau / other",upper,0.6-0.9
+CC,CC-comb,e,4,0.020327726019612843,"comb, tau / other",upper,0.9-1.3
+CC,CC-comb,e,5,0.009008388342945777,"comb, tau / other",upper,1.3-1.7
+CC,CC-comb,e,6,0.0033132592190533608,"comb, tau / other",upper,1.7-2.1
+CC,CC-comb,e,7,0.0010832975219806805,"comb, tau / other",upper,2.1-3
+CC,CC-comb,mu,2,0.012694042235990579,"comb, tau / other",upper,0.4-0.6
+CC,CC-comb,mu,3,0.013906768935585461,"comb, tau / other",upper,0.6-0.9
+CC,CC-comb,mu,4,0.0192572993093049,"comb, tau / other",upper,0.9-1.3
+CC,CC-comb,mu,5,0.008117051273284815,"comb, tau / other",upper,1.3-1.7
+CC,CC-comb,mu,6,0.0019103949313413417,"comb, tau / other",upper,1.7-2.1
+CC,CC-comb,mu,7,0.004028389167773244,"comb, tau / other",upper,2.1-3
+CC,WC-comb,e,1,0.032560583415454626,"comb, tau / other",upper,0.2-0.4
+CC,WC-comb,e,2,0.017806862866856964,"comb, tau / other",upper,0.4-0.6
+CC,WC-comb,e,3,0.008731922668583409,"comb, tau / other",upper,0.6-0.9
+CC,WC-comb,e,4,0.0033785896686670813,"comb, tau / other",upper,0.9-1.3
+CC,WC-comb,e,5,0.0011988081996993478,"comb, tau / other",upper,1.3-1.7
+CC,WC-comb,e,6,0.0009835360585516235,"comb, tau / other",upper,1.7-2.1
+CC,WC-comb,e,7,0.00024086205012636722,"comb, tau / other",upper,2.1-3
+CC,WC-comb,mu,2,0.006178643650918849,"comb, tau / other",upper,0.4-0.6
+CC,WC-comb,mu,3,0.006005657222196072,"comb, tau / other",upper,0.6-0.9
+CC,WC-comb,mu,4,0.0024155502292520607,"comb, tau / other",upper,0.9-1.3
+CC,WC-comb,mu,5,0.0008715771088548724,"comb, tau / other",upper,1.3-1.7
+CC,WC-comb,mu,6,0.0004522515807989466,"comb, tau / other",upper,1.7-2.1
+CC,WC-comb,mu,7,0.003037787097736159,"comb, tau / other",upper,2.1-3
+WC,CC-comb,e,1,0.01823272465813077,"comb, tau / other",upper,0.2-0.4
+WC,CC-comb,e,2,0.012049954665466196,"comb, tau / other",upper,0.4-0.6
+WC,CC-comb,e,3,0.01444642015472576,"comb, tau / other",upper,0.6-0.9
+WC,CC-comb,e,4,0.017715633855429125,"comb, tau / other",upper,0.9-1.3
+WC,CC-comb,e,5,0.0076842207927996405,"comb, tau / other",upper,1.3-1.7
+WC,CC-comb,e,6,0.0026704822979415946,"comb, tau / other",upper,1.7-2.1
+WC,CC-comb,e,7,0.0008363476742754586,"comb, tau / other",upper,2.1-3
+WC,CC-comb,mu,2,0.011133386458279793,"comb, tau / other",upper,0.4-0.6
+WC,CC-comb,mu,3,0.01222189867150453,"comb, tau / other",upper,0.6-0.9
+WC,CC-comb,mu,4,0.016729305927948714,"comb, tau / other",upper,0.9-1.3
+WC,CC-comb,mu,5,0.007055405858542625,"comb, tau / other",upper,1.3-1.7
+WC,CC-comb,mu,6,0.0017524869626942235,"comb, tau / other",upper,1.7-2.1
+WC,CC-comb,mu,7,0.001988883614598403,"comb, tau / other",upper,2.1-3
+WC,WC-comb,e,1,0.029737346549703197,"comb, tau / other",upper,0.2-0.4
+WC,WC-comb,e,2,0.015435581595015152,"comb, tau / other",upper,0.4-0.6
+WC,WC-comb,e,3,0.007515921394374009,"comb, tau / other",upper,0.6-0.9
+WC,WC-comb,e,4,0.0026656467895984854,"comb, tau / other",upper,0.9-1.3
+WC,WC-comb,e,5,0.0008357335390477129,"comb, tau / other",upper,1.3-1.7
+WC,WC-comb,e,6,0.0005969999418357138,"comb, tau / other",upper,1.7-2.1
+WC,WC-comb,e,7,0.00018436625436701515,"comb, tau / other",upper,2.1-3
+WC,WC-comb,mu,2,0.004884601928112031,"comb, tau / other",upper,0.4-0.6
+WC,WC-comb,mu,3,0.005599178237916519,"comb, tau / other",upper,0.6-0.9
+WC,WC-comb,mu,4,0.0018149077141430476,"comb, tau / other",upper,0.9-1.3
+WC,WC-comb,mu,5,0.0006376313652062453,"comb, tau / other",upper,1.3-1.7
+WC,WC-comb,mu,6,0.00033071158560054123,"comb, tau / other",upper,1.7-2.1
+WC,WC-comb,mu,7,0.0015113700878177862,"comb, tau / other",upper,2.1-3
+joint,CC-comb,e,1,0.018147363537372778,"comb, tau / other",upper,0.2-0.4
+joint,CC-comb,e,2,0.012400961726887273,"comb, tau / other",upper,0.4-0.6
+joint,CC-comb,e,3,0.014868768045222325,"comb, tau / other",upper,0.6-0.9
+joint,CC-comb,e,4,0.017864534402435312,"comb, tau / other",upper,0.9-1.3
+joint,CC-comb,e,5,0.008145150194181498,"comb, tau / other",upper,1.3-1.7
+joint,CC-comb,e,6,0.0030502446132646584,"comb, tau / other",upper,1.7-2.1
+joint,CC-comb,e,7,0.0008070759225716783,"comb, tau / other",upper,2.1-3
+joint,CC-comb,mu,2,0.011438443392585517,"comb, tau / other",upper,0.4-0.6
+joint,CC-comb,mu,3,0.012890217508877375,"comb, tau / other",upper,0.6-0.9
+joint,CC-comb,mu,4,0.016435266412174517,"comb, tau / other",upper,0.9-1.3
+joint,CC-comb,mu,5,0.007707998395116276,"comb, tau / other",upper,1.3-1.7
+joint,CC-comb,mu,6,0.001733177549535188,"comb, tau / other",upper,1.7-2.1
+joint,CC-comb,mu,7,0.002265117009197863,"comb, tau / other",upper,2.1-3
+joint,WC-comb,e,1,0.029176251696349888,"comb, tau / other",upper,0.2-0.4
+joint,WC-comb,e,2,0.015096961268260769,"comb, tau / other",upper,0.4-0.6
+joint,WC-comb,e,3,0.0071671095567584575,"comb, tau / other",upper,0.6-0.9
+joint,WC-comb,e,4,0.0027138716553776737,"comb, tau / other",upper,0.9-1.3
+joint,WC-comb,e,5,0.0007728180276256061,"comb, tau / other",upper,1.3-1.7
+joint,WC-comb,e,6,0.000554301898967108,"comb, tau / other",upper,1.7-2.1
+joint,WC-comb,e,7,0.00017082370665746468,"comb, tau / other",upper,2.1-3
+joint,WC-comb,mu,2,0.004730770529457909,"comb, tau / other",upper,0.4-0.6
+joint,WC-comb,mu,3,0.00538874346900982,"comb, tau / other",upper,0.6-0.9
+joint,WC-comb,mu,4,0.001821205020488607,"comb, tau / other",upper,0.9-1.3
+joint,WC-comb,mu,5,0.0006434842606328401,"comb, tau / other",upper,1.3-1.7
+joint,WC-comb,mu,6,0.000445747871780177,"comb, tau / other",upper,1.7-2.1
+joint,WC-comb,mu,7,0.0015486275393950808,"comb, tau / other",upper,2.1-3
+nominal,CC-comb,e,1,0.01885807146969494,"comb, tau / other",upper,0.2-0.4
+nominal,CC-comb,e,2,0.01237140116484653,"comb, tau / other",upper,0.4-0.6
+nominal,CC-comb,e,3,0.013043763802432218,"comb, tau / other",upper,0.6-0.9
+nominal,CC-comb,e,4,0.01615348668101563,"comb, tau / other",upper,0.9-1.3
+nominal,CC-comb,e,5,0.007561519292544684,"comb, tau / other",upper,1.3-1.7
+nominal,CC-comb,e,6,0.0028696906010808095,"comb, tau / other",upper,1.7-2.1
+nominal,CC-comb,e,7,0.0006612022464287,"comb, tau / other",upper,2.1-3
+nominal,CC-comb,mu,2,0.01116063153172946,"comb, tau / other",upper,0.4-0.6
+nominal,CC-comb,mu,3,0.01138109658263348,"comb, tau / other",upper,0.6-0.9
+nominal,CC-comb,mu,4,0.015218836382854652,"comb, tau / other",upper,0.9-1.3
+nominal,CC-comb,mu,5,0.00727850671024252,"comb, tau / other",upper,1.3-1.7
+nominal,CC-comb,mu,6,0.001711980897840734,"comb, tau / other",upper,1.7-2.1
+nominal,CC-comb,mu,7,0.0031606206839932746,"comb, tau / other",upper,2.1-3
+nominal,WC-comb,e,1,0.028681861002523817,"comb, tau / other",upper,0.2-0.4
+nominal,WC-comb,e,2,0.015488621968680368,"comb, tau / other",upper,0.4-0.6
+nominal,WC-comb,e,3,0.007634710381484485,"comb, tau / other",upper,0.6-0.9
+nominal,WC-comb,e,4,0.0032316931969721906,"comb, tau / other",upper,0.9-1.3
+nominal,WC-comb,e,5,0.0010234361056175112,"comb, tau / other",upper,1.3-1.7
+nominal,WC-comb,e,6,0.000573668453893795,"comb, tau / other",upper,1.7-2.1
+nominal,WC-comb,e,7,0.0003804080024718384,"comb, tau / other",upper,2.1-3
+nominal,WC-comb,mu,2,0.005573771420325469,"comb, tau / other",upper,0.4-0.6
+nominal,WC-comb,mu,3,0.005385603872896015,"comb, tau / other",upper,0.6-0.9
+nominal,WC-comb,mu,4,0.0021394091122950687,"comb, tau / other",upper,0.9-1.3
+nominal,WC-comb,mu,5,0.0007484127998947707,"comb, tau / other",upper,1.3-1.7
+nominal,WC-comb,mu,6,0.00035504422584824847,"comb, tau / other",upper,1.7-2.1
+nominal,WC-comb,mu,7,0.0022191205400178353,"comb, tau / other",upper,2.1-3
+CC,CC-comb,e,1,0.0,"comb, tau / other",unk,0.2-0.4
+CC,CC-comb,e,2,0.0,"comb, tau / other",unk,0.4-0.6
+CC,CC-comb,e,3,0.0,"comb, tau / other",unk,0.6-0.9
+CC,CC-comb,e,4,0.0,"comb, tau / other",unk,0.9-1.3
+CC,CC-comb,e,5,0.0,"comb, tau / other",unk,1.3-1.7
+CC,CC-comb,e,6,0.0,"comb, tau / other",unk,1.7-2.1
+CC,CC-comb,e,7,0.0,"comb, tau / other",unk,2.1-3
+CC,CC-comb,mu,2,0.0,"comb, tau / other",unk,0.4-0.6
+CC,CC-comb,mu,3,0.0,"comb, tau / other",unk,0.6-0.9
+CC,CC-comb,mu,4,0.0,"comb, tau / other",unk,0.9-1.3
+CC,CC-comb,mu,5,0.0,"comb, tau / other",unk,1.3-1.7
+CC,CC-comb,mu,6,0.0,"comb, tau / other",unk,1.7-2.1
+CC,CC-comb,mu,7,0.0,"comb, tau / other",unk,2.1-3
+CC,WC-comb,e,1,0.0,"comb, tau / other",unk,0.2-0.4
+CC,WC-comb,e,2,0.0,"comb, tau / other",unk,0.4-0.6
+CC,WC-comb,e,3,0.0,"comb, tau / other",unk,0.6-0.9
+CC,WC-comb,e,4,0.0,"comb, tau / other",unk,0.9-1.3
+CC,WC-comb,e,5,0.0,"comb, tau / other",unk,1.3-1.7
+CC,WC-comb,e,6,0.0,"comb, tau / other",unk,1.7-2.1
+CC,WC-comb,e,7,0.0,"comb, tau / other",unk,2.1-3
+CC,WC-comb,mu,2,0.0,"comb, tau / other",unk,0.4-0.6
+CC,WC-comb,mu,3,0.0,"comb, tau / other",unk,0.6-0.9
+CC,WC-comb,mu,4,0.0,"comb, tau / other",unk,0.9-1.3
+CC,WC-comb,mu,5,0.0,"comb, tau / other",unk,1.3-1.7
+CC,WC-comb,mu,6,0.0,"comb, tau / other",unk,1.7-2.1
+CC,WC-comb,mu,7,0.0,"comb, tau / other",unk,2.1-3
+WC,CC-comb,e,1,0.0,"comb, tau / other",unk,0.2-0.4
+WC,CC-comb,e,2,0.0,"comb, tau / other",unk,0.4-0.6
+WC,CC-comb,e,3,0.0,"comb, tau / other",unk,0.6-0.9
+WC,CC-comb,e,4,0.0,"comb, tau / other",unk,0.9-1.3
+WC,CC-comb,e,5,0.0,"comb, tau / other",unk,1.3-1.7
+WC,CC-comb,e,6,0.0,"comb, tau / other",unk,1.7-2.1
+WC,CC-comb,e,7,0.0,"comb, tau / other",unk,2.1-3
+WC,CC-comb,mu,2,0.0,"comb, tau / other",unk,0.4-0.6
+WC,CC-comb,mu,3,0.0,"comb, tau / other",unk,0.6-0.9
+WC,CC-comb,mu,4,0.0,"comb, tau / other",unk,0.9-1.3
+WC,CC-comb,mu,5,0.0,"comb, tau / other",unk,1.3-1.7
+WC,CC-comb,mu,6,0.0,"comb, tau / other",unk,1.7-2.1
+WC,CC-comb,mu,7,0.0,"comb, tau / other",unk,2.1-3
+WC,WC-comb,e,1,0.0,"comb, tau / other",unk,0.2-0.4
+WC,WC-comb,e,2,0.0,"comb, tau / other",unk,0.4-0.6
+WC,WC-comb,e,3,0.0,"comb, tau / other",unk,0.6-0.9
+WC,WC-comb,e,4,0.0,"comb, tau / other",unk,0.9-1.3
+WC,WC-comb,e,5,0.0,"comb, tau / other",unk,1.3-1.7
+WC,WC-comb,e,6,0.0,"comb, tau / other",unk,1.7-2.1
+WC,WC-comb,e,7,0.0,"comb, tau / other",unk,2.1-3
+WC,WC-comb,mu,2,0.0,"comb, tau / other",unk,0.4-0.6
+WC,WC-comb,mu,3,0.0,"comb, tau / other",unk,0.6-0.9
+WC,WC-comb,mu,4,0.0,"comb, tau / other",unk,0.9-1.3
+WC,WC-comb,mu,5,0.0,"comb, tau / other",unk,1.3-1.7
+WC,WC-comb,mu,6,0.0,"comb, tau / other",unk,1.7-2.1
+WC,WC-comb,mu,7,0.0,"comb, tau / other",unk,2.1-3
+joint,CC-comb,e,1,0.0,"comb, tau / other",unk,0.2-0.4
+joint,CC-comb,e,2,0.0,"comb, tau / other",unk,0.4-0.6
+joint,CC-comb,e,3,0.0,"comb, tau / other",unk,0.6-0.9
+joint,CC-comb,e,4,0.0,"comb, tau / other",unk,0.9-1.3
+joint,CC-comb,e,5,0.0,"comb, tau / other",unk,1.3-1.7
+joint,CC-comb,e,6,0.0,"comb, tau / other",unk,1.7-2.1
+joint,CC-comb,e,7,0.0,"comb, tau / other",unk,2.1-3
+joint,CC-comb,mu,2,0.0,"comb, tau / other",unk,0.4-0.6
+joint,CC-comb,mu,3,0.0,"comb, tau / other",unk,0.6-0.9
+joint,CC-comb,mu,4,0.0,"comb, tau / other",unk,0.9-1.3
+joint,CC-comb,mu,5,0.0,"comb, tau / other",unk,1.3-1.7
+joint,CC-comb,mu,6,0.0,"comb, tau / other",unk,1.7-2.1
+joint,CC-comb,mu,7,0.0,"comb, tau / other",unk,2.1-3
+joint,WC-comb,e,1,0.0,"comb, tau / other",unk,0.2-0.4
+joint,WC-comb,e,2,0.0,"comb, tau / other",unk,0.4-0.6
+joint,WC-comb,e,3,0.0,"comb, tau / other",unk,0.6-0.9
+joint,WC-comb,e,4,0.0,"comb, tau / other",unk,0.9-1.3
+joint,WC-comb,e,5,0.0,"comb, tau / other",unk,1.3-1.7
+joint,WC-comb,e,6,0.0,"comb, tau / other",unk,1.7-2.1
+joint,WC-comb,e,7,0.0,"comb, tau / other",unk,2.1-3
+joint,WC-comb,mu,2,0.0,"comb, tau / other",unk,0.4-0.6
+joint,WC-comb,mu,3,0.0,"comb, tau / other",unk,0.6-0.9
+joint,WC-comb,mu,4,0.0,"comb, tau / other",unk,0.9-1.3
+joint,WC-comb,mu,5,0.0,"comb, tau / other",unk,1.3-1.7
+joint,WC-comb,mu,6,0.0,"comb, tau / other",unk,1.7-2.1
+joint,WC-comb,mu,7,0.0,"comb, tau / other",unk,2.1-3
+nominal,CC-comb,e,1,0.0,"comb, tau / other",unk,0.2-0.4
+nominal,CC-comb,e,2,0.0,"comb, tau / other",unk,0.4-0.6
+nominal,CC-comb,e,3,0.0,"comb, tau / other",unk,0.6-0.9
+nominal,CC-comb,e,4,0.0,"comb, tau / other",unk,0.9-1.3
+nominal,CC-comb,e,5,0.0,"comb, tau / other",unk,1.3-1.7
+nominal,CC-comb,e,6,0.0,"comb, tau / other",unk,1.7-2.1
+nominal,CC-comb,e,7,0.0,"comb, tau / other",unk,2.1-3
+nominal,CC-comb,mu,2,0.0,"comb, tau / other",unk,0.4-0.6
+nominal,CC-comb,mu,3,0.0,"comb, tau / other",unk,0.6-0.9
+nominal,CC-comb,mu,4,0.0,"comb, tau / other",unk,0.9-1.3
+nominal,CC-comb,mu,5,0.0,"comb, tau / other",unk,1.3-1.7
+nominal,CC-comb,mu,6,0.0,"comb, tau / other",unk,1.7-2.1
+nominal,CC-comb,mu,7,0.0,"comb, tau / other",unk,2.1-3
+nominal,WC-comb,e,1,0.0,"comb, tau / other",unk,0.2-0.4
+nominal,WC-comb,e,2,0.0,"comb, tau / other",unk,0.4-0.6
+nominal,WC-comb,e,3,0.0,"comb, tau / other",unk,0.6-0.9
+nominal,WC-comb,e,4,0.0,"comb, tau / other",unk,0.9-1.3
+nominal,WC-comb,e,5,0.0,"comb, tau / other",unk,1.3-1.7
+nominal,WC-comb,e,6,0.0,"comb, tau / other",unk,1.7-2.1
+nominal,WC-comb,e,7,0.0,"comb, tau / other",unk,2.1-3
+nominal,WC-comb,mu,2,0.0,"comb, tau / other",unk,0.4-0.6
+nominal,WC-comb,mu,3,0.0,"comb, tau / other",unk,0.6-0.9
+nominal,WC-comb,mu,4,0.0,"comb, tau / other",unk,0.9-1.3
+nominal,WC-comb,mu,5,0.0,"comb, tau / other",unk,1.3-1.7
+nominal,WC-comb,mu,6,0.0,"comb, tau / other",unk,1.7-2.1
+nominal,WC-comb,mu,7,0.0,"comb, tau / other",unk,2.1-3
+CC,CC-comb,e,1,0.3549489328602784,hadB,all,0.2-0.4
+CC,CC-comb,e,2,0.3403586480397662,hadB,all,0.4-0.6
+CC,CC-comb,e,3,0.27205862982957335,hadB,all,0.6-0.9
+CC,CC-comb,e,4,0.1227435455066798,hadB,all,0.9-1.3
+CC,CC-comb,e,5,0.012715108641785444,hadB,all,1.3-1.7
+CC,CC-comb,e,6,0.00189575159262294,hadB,all,1.7-2.1
+CC,CC-comb,e,7,0.0018904198415567151,hadB,all,2.1-3
+CC,CC-comb,mu,2,0.3374926374585345,hadB,all,0.4-0.6
+CC,CC-comb,mu,3,0.2723810006358156,hadB,all,0.6-0.9
+CC,CC-comb,mu,4,0.12644330582527388,hadB,all,0.9-1.3
+CC,CC-comb,mu,5,0.01449432202793078,hadB,all,1.3-1.7
+CC,CC-comb,mu,6,0.001987221452344213,hadB,all,1.7-2.1
+CC,CC-comb,mu,7,0.0,hadB,all,2.1-3
+CC,WC-comb,e,1,0.14375587734678874,hadB,all,0.2-0.4
+CC,WC-comb,e,2,0.07324431764595195,hadB,all,0.4-0.6
+CC,WC-comb,e,3,0.029191973714767182,hadB,all,0.6-0.9
+CC,WC-comb,e,4,0.008308074137085715,hadB,all,0.9-1.3
+CC,WC-comb,e,5,0.0015282711140646949,hadB,all,1.3-1.7
+CC,WC-comb,e,6,0.00026529619475288135,hadB,all,1.7-2.1
+CC,WC-comb,e,7,0.0,hadB,all,2.1-3
+CC,WC-comb,mu,2,0.01572351895358657,hadB,all,0.4-0.6
+CC,WC-comb,mu,3,0.005442430363981158,hadB,all,0.6-0.9
+CC,WC-comb,mu,4,0.001436405038701074,hadB,all,0.9-1.3
+CC,WC-comb,mu,5,0.00014864046196035833,hadB,all,1.3-1.7
+CC,WC-comb,mu,6,0.0,hadB,all,1.7-2.1
+CC,WC-comb,mu,7,0.0,hadB,all,2.1-3
+WC,CC-comb,e,1,0.2958994752678774,hadB,all,0.2-0.4
+WC,CC-comb,e,2,0.27313155421922775,hadB,all,0.4-0.6
+WC,CC-comb,e,3,0.21961706510139886,hadB,all,0.6-0.9
+WC,CC-comb,e,4,0.1027100934747279,hadB,all,0.9-1.3
+WC,CC-comb,e,5,0.011017586649721004,hadB,all,1.3-1.7
+WC,CC-comb,e,6,0.0016574163433786624,hadB,all,1.7-2.1
+WC,CC-comb,e,7,0.002138308272885068,hadB,all,2.1-3
+WC,CC-comb,mu,2,0.2697352578587201,hadB,all,0.4-0.6
+WC,CC-comb,mu,3,0.2223521428627129,hadB,all,0.6-0.9
+WC,CC-comb,mu,4,0.10861029315455929,hadB,all,0.9-1.3
+WC,CC-comb,mu,5,0.013585233510161667,hadB,all,1.3-1.7
+WC,CC-comb,mu,6,0.001836177173209548,hadB,all,1.7-2.1
+WC,CC-comb,mu,7,0.0,hadB,all,2.1-3
+WC,WC-comb,e,1,0.1375355057185381,hadB,all,0.2-0.4
+WC,WC-comb,e,2,0.06963403011919467,hadB,all,0.4-0.6
+WC,WC-comb,e,3,0.026756300414442262,hadB,all,0.6-0.9
+WC,WC-comb,e,4,0.006674238700459704,hadB,all,0.9-1.3
+WC,WC-comb,e,5,0.0012929811562020486,hadB,all,1.3-1.7
+WC,WC-comb,e,6,0.0002228016858456733,hadB,all,1.7-2.1
+WC,WC-comb,e,7,0.0,hadB,all,2.1-3
+WC,WC-comb,mu,2,0.017575482093584737,hadB,all,0.4-0.6
+WC,WC-comb,mu,3,0.00517493334490114,hadB,all,0.6-0.9
+WC,WC-comb,mu,4,0.001052635532610169,hadB,all,0.9-1.3
+WC,WC-comb,mu,5,0.00013396245828974153,hadB,all,1.3-1.7
+WC,WC-comb,mu,6,0.0,hadB,all,1.7-2.1
+WC,WC-comb,mu,7,0.0,hadB,all,2.1-3
+joint,CC-comb,e,1,0.30454824729714114,hadB,all,0.2-0.4
+joint,CC-comb,e,2,0.2816099100894597,hadB,all,0.4-0.6
+joint,CC-comb,e,3,0.22511816618920172,hadB,all,0.6-0.9
+joint,CC-comb,e,4,0.1066232439590641,hadB,all,0.9-1.3
+joint,CC-comb,e,5,0.011867316832513089,hadB,all,1.3-1.7
+joint,CC-comb,e,6,0.0018185424471865088,hadB,all,1.7-2.1
+joint,CC-comb,e,7,0.002076533579564866,hadB,all,2.1-3
+joint,CC-comb,mu,2,0.2862747886878418,hadB,all,0.4-0.6
+joint,CC-comb,mu,3,0.22973606173956043,hadB,all,0.6-0.9
+joint,CC-comb,mu,4,0.11292769815081895,hadB,all,0.9-1.3
+joint,CC-comb,mu,5,0.01481927027383369,hadB,all,1.3-1.7
+joint,CC-comb,mu,6,0.0019773120757868336,hadB,all,1.7-2.1
+joint,CC-comb,mu,7,0.0,hadB,all,2.1-3
+joint,WC-comb,e,1,0.1397770268724939,hadB,all,0.2-0.4
+joint,WC-comb,e,2,0.07087205119648411,hadB,all,0.4-0.6
+joint,WC-comb,e,3,0.027512642765654894,hadB,all,0.6-0.9
+joint,WC-comb,e,4,0.00723620433878693,hadB,all,0.9-1.3
+joint,WC-comb,e,5,0.0012992661201219689,hadB,all,1.3-1.7
+joint,WC-comb,e,6,0.00022600355112199142,hadB,all,1.7-2.1
+joint,WC-comb,e,7,0.0,hadB,all,2.1-3
+joint,WC-comb,mu,2,0.017407808281172818,hadB,all,0.4-0.6
+joint,WC-comb,mu,3,0.005049028622544059,hadB,all,0.6-0.9
+joint,WC-comb,mu,4,0.001076083660536115,hadB,all,0.9-1.3
+joint,WC-comb,mu,5,0.0001289964529774859,hadB,all,1.3-1.7
+joint,WC-comb,mu,6,0.0,hadB,all,1.7-2.1
+joint,WC-comb,mu,7,0.0,hadB,all,2.1-3
+nominal,CC-comb,e,1,0.2737529845050278,hadB,all,0.2-0.4
+nominal,CC-comb,e,2,0.24972955712965691,hadB,all,0.4-0.6
+nominal,CC-comb,e,3,0.19548388044512083,hadB,all,0.6-0.9
+nominal,CC-comb,e,4,0.08402736627668952,hadB,all,0.9-1.3
+nominal,CC-comb,e,5,0.009914330868821358,hadB,all,1.3-1.7
+nominal,CC-comb,e,6,0.0016186738081894255,hadB,all,1.7-2.1
+nominal,CC-comb,e,7,0.0016980048171302924,hadB,all,2.1-3
+nominal,CC-comb,mu,2,0.25821783368729456,hadB,all,0.4-0.6
+nominal,CC-comb,mu,3,0.19551414983607307,hadB,all,0.6-0.9
+nominal,CC-comb,mu,4,0.0877981506071137,hadB,all,0.9-1.3
+nominal,CC-comb,mu,5,0.01214029670667026,hadB,all,1.3-1.7
+nominal,CC-comb,mu,6,0.0015884558722791128,hadB,all,1.7-2.1
+nominal,CC-comb,mu,7,0.0,hadB,all,2.1-3
+nominal,WC-comb,e,1,0.11600927654038176,hadB,all,0.2-0.4
+nominal,WC-comb,e,2,0.052479720582714925,hadB,all,0.4-0.6
+nominal,WC-comb,e,3,0.01964276689024265,hadB,all,0.6-0.9
+nominal,WC-comb,e,4,0.0047212446591662505,hadB,all,0.9-1.3
+nominal,WC-comb,e,5,0.001171596318505047,hadB,all,1.3-1.7
+nominal,WC-comb,e,6,0.0002114718756277925,hadB,all,1.7-2.1
+nominal,WC-comb,e,7,0.0,hadB,all,2.1-3
+nominal,WC-comb,mu,2,0.018681002808215486,hadB,all,0.4-0.6
+nominal,WC-comb,mu,3,0.004147313593135128,hadB,all,0.6-0.9
+nominal,WC-comb,mu,4,0.0008775707594625368,hadB,all,0.9-1.3
+nominal,WC-comb,mu,5,0.00011327682004024977,hadB,all,1.3-1.7
+nominal,WC-comb,mu,6,0.0,hadB,all,1.7-2.1
+nominal,WC-comb,mu,7,0.0,hadB,all,2.1-3
+CC,CC-comb,e,1,0.24294612529904921,hadB,lower,0.2-0.4
+CC,CC-comb,e,2,0.22633943492586936,hadB,lower,0.4-0.6
+CC,CC-comb,e,3,0.1811417490514323,hadB,lower,0.6-0.9
+CC,CC-comb,e,4,0.08689293812716763,hadB,lower,0.9-1.3
+CC,CC-comb,e,5,0.009832757465034718,hadB,lower,1.3-1.7
+CC,CC-comb,e,6,0.0016057568743539925,hadB,lower,1.7-2.1
+CC,CC-comb,e,7,0.0018904198415567151,hadB,lower,2.1-3
+CC,CC-comb,mu,2,0.21152219226756205,hadB,lower,0.4-0.6
+CC,CC-comb,mu,3,0.18304780493767678,hadB,lower,0.6-0.9
+CC,CC-comb,mu,4,0.09681164572118697,hadB,lower,0.9-1.3
+CC,CC-comb,mu,5,0.013318843738393241,hadB,lower,1.3-1.7
+CC,CC-comb,mu,6,0.001879732087813236,hadB,lower,1.7-2.1
+CC,CC-comb,mu,7,0.0,hadB,lower,2.1-3
+CC,WC-comb,e,1,0.12482520235042913,hadB,lower,0.2-0.4
+CC,WC-comb,e,2,0.06495788336033759,hadB,lower,0.4-0.6
+CC,WC-comb,e,3,0.02689400330709761,hadB,lower,0.6-0.9
+CC,WC-comb,e,4,0.0075919146562514785,hadB,lower,0.9-1.3
+CC,WC-comb,e,5,0.0015077865520146366,hadB,lower,1.3-1.7
+CC,WC-comb,e,6,0.00026529619475288135,hadB,lower,1.7-2.1
+CC,WC-comb,e,7,0.0,hadB,lower,2.1-3
+CC,WC-comb,mu,2,0.009909625920357398,hadB,lower,0.4-0.6
+CC,WC-comb,mu,3,0.00477737799687865,hadB,lower,0.6-0.9
+CC,WC-comb,mu,4,0.001272604305322373,hadB,lower,0.9-1.3
+CC,WC-comb,mu,5,0.00014864046196035833,hadB,lower,1.3-1.7
+CC,WC-comb,mu,6,0.0,hadB,lower,1.7-2.1
+CC,WC-comb,mu,7,0.0,hadB,lower,2.1-3
+WC,CC-comb,e,1,0.21216996387254233,hadB,lower,0.2-0.4
+WC,CC-comb,e,2,0.188810966311782,hadB,lower,0.4-0.6
+WC,CC-comb,e,3,0.15214042885203494,hadB,lower,0.6-0.9
+WC,CC-comb,e,4,0.07559151149543593,hadB,lower,0.9-1.3
+WC,CC-comb,e,5,0.009001513230673322,hadB,lower,1.3-1.7
+WC,CC-comb,e,6,0.0014513509239421703,hadB,lower,1.7-2.1
+WC,CC-comb,e,7,0.002138308272885068,hadB,lower,2.1-3
+WC,CC-comb,mu,2,0.17902252474025174,hadB,lower,0.4-0.6
+WC,CC-comb,mu,3,0.15553464667869407,hadB,lower,0.6-0.9
+WC,CC-comb,mu,4,0.08621341082249245,hadB,lower,0.9-1.3
+WC,CC-comb,mu,5,0.01250921898479237,hadB,lower,1.3-1.7
+WC,CC-comb,mu,6,0.0017368627013884595,hadB,lower,1.7-2.1
+WC,CC-comb,mu,7,0.0,hadB,lower,2.1-3
+WC,WC-comb,e,1,0.1221444637828871,hadB,lower,0.2-0.4
+WC,WC-comb,e,2,0.06317639620474652,hadB,lower,0.4-0.6
+WC,WC-comb,e,3,0.0247835620022257,hadB,lower,0.6-0.9
+WC,WC-comb,e,4,0.0061108714661935876,hadB,lower,0.9-1.3
+WC,WC-comb,e,5,0.0012846901408070158,hadB,lower,1.3-1.7
+WC,WC-comb,e,6,0.0002228016858456733,hadB,lower,1.7-2.1
+WC,WC-comb,e,7,0.0,hadB,lower,2.1-3
+WC,WC-comb,mu,2,0.013462009957238522,hadB,lower,0.4-0.6
+WC,WC-comb,mu,3,0.0046647847351803185,hadB,lower,0.6-0.9
+WC,WC-comb,mu,4,0.0009650122227157164,hadB,lower,0.9-1.3
+WC,WC-comb,mu,5,0.00013396245828974153,hadB,lower,1.3-1.7
+WC,WC-comb,mu,6,0.0,hadB,lower,1.7-2.1
+WC,WC-comb,mu,7,0.0,hadB,lower,2.1-3
+joint,CC-comb,e,1,0.21907759330205864,hadB,lower,0.2-0.4
+joint,CC-comb,e,2,0.1958140444084667,hadB,lower,0.4-0.6
+joint,CC-comb,e,3,0.1570471128131459,hadB,lower,0.6-0.9
+joint,CC-comb,e,4,0.07895163966050181,hadB,lower,0.9-1.3
+joint,CC-comb,e,5,0.009686509436866381,hadB,lower,1.3-1.7
+joint,CC-comb,e,6,0.001596895146798693,hadB,lower,1.7-2.1
+joint,CC-comb,e,7,0.002076533579564866,hadB,lower,2.1-3
+joint,CC-comb,mu,2,0.19111475009832232,hadB,lower,0.4-0.6
+joint,CC-comb,mu,3,0.16181532924987205,hadB,lower,0.6-0.9
+joint,CC-comb,mu,4,0.09015911882365517,hadB,lower,0.9-1.3
+joint,CC-comb,mu,5,0.013656715705085695,hadB,lower,1.3-1.7
+joint,CC-comb,mu,6,0.001870267439867806,hadB,lower,1.7-2.1
+joint,CC-comb,mu,7,0.0,hadB,lower,2.1-3
+joint,WC-comb,e,1,0.12238256311050326,hadB,lower,0.2-0.4
+joint,WC-comb,e,2,0.0636980834899717,hadB,lower,0.4-0.6
+joint,WC-comb,e,3,0.025243015478561965,hadB,lower,0.6-0.9
+joint,WC-comb,e,4,0.006473518571154752,hadB,lower,0.9-1.3
+joint,WC-comb,e,5,0.0012900399976726496,hadB,lower,1.3-1.7
+joint,WC-comb,e,6,0.00022600355112199142,hadB,lower,1.7-2.1
+joint,WC-comb,e,7,0.0,hadB,lower,2.1-3
+joint,WC-comb,mu,2,0.01386404445674186,hadB,lower,0.4-0.6
+joint,WC-comb,mu,3,0.004527961646808669,hadB,lower,0.6-0.9
+joint,WC-comb,mu,4,0.0009826112622529763,hadB,lower,0.9-1.3
+joint,WC-comb,mu,5,0.0001289964529774859,hadB,lower,1.3-1.7
+joint,WC-comb,mu,6,0.0,hadB,lower,1.7-2.1
+joint,WC-comb,mu,7,0.0,hadB,lower,2.1-3
+nominal,CC-comb,e,1,0.19282672880286617,hadB,lower,0.2-0.4
+nominal,CC-comb,e,2,0.16828654523561057,hadB,lower,0.4-0.6
+nominal,CC-comb,e,3,0.13196174521825865,hadB,lower,0.6-0.9
+nominal,CC-comb,e,4,0.06145924032771299,hadB,lower,0.9-1.3
+nominal,CC-comb,e,5,0.008118984811199622,hadB,lower,1.3-1.7
+nominal,CC-comb,e,6,0.001351626905451853,hadB,lower,1.7-2.1
+nominal,CC-comb,e,7,0.0016980048171302924,hadB,lower,2.1-3
+nominal,CC-comb,mu,2,0.16962517031388996,hadB,lower,0.4-0.6
+nominal,CC-comb,mu,3,0.13295596040426172,hadB,lower,0.6-0.9
+nominal,CC-comb,mu,4,0.06909543962685666,hadB,lower,0.9-1.3
+nominal,CC-comb,mu,5,0.011186857620372064,hadB,lower,1.3-1.7
+nominal,CC-comb,mu,6,0.0015025293684385842,hadB,lower,1.7-2.1
+nominal,CC-comb,mu,7,0.0,hadB,lower,2.1-3
+nominal,WC-comb,e,1,0.10184980776835469,hadB,lower,0.2-0.4
+nominal,WC-comb,e,2,0.04671463708973822,hadB,lower,0.4-0.6
+nominal,WC-comb,e,3,0.017818841945689837,hadB,lower,0.6-0.9
+nominal,WC-comb,e,4,0.004318906797996809,hadB,lower,0.9-1.3
+nominal,WC-comb,e,5,0.0011588161853856008,hadB,lower,1.3-1.7
+nominal,WC-comb,e,6,0.0002114718756277925,hadB,lower,1.7-2.1
+nominal,WC-comb,e,7,0.0,hadB,lower,2.1-3
+nominal,WC-comb,mu,2,0.016076110377022838,hadB,lower,0.4-0.6
+nominal,WC-comb,mu,3,0.0037151035108551693,hadB,lower,0.6-0.9
+nominal,WC-comb,mu,4,0.0007805108070292272,hadB,lower,0.9-1.3
+nominal,WC-comb,mu,5,0.00011327682004024977,hadB,lower,1.3-1.7
+nominal,WC-comb,mu,6,0.0,hadB,lower,1.7-2.1
+nominal,WC-comb,mu,7,0.0,hadB,lower,2.1-3
+CC,CC-comb,e,1,0.11200280756122917,hadB,upper,0.2-0.4
+CC,CC-comb,e,2,0.1140192131138968,hadB,upper,0.4-0.6
+CC,CC-comb,e,3,0.09091688077814103,hadB,upper,0.6-0.9
+CC,CC-comb,e,4,0.03585060737951219,hadB,upper,0.9-1.3
+CC,CC-comb,e,5,0.002882351176750726,hadB,upper,1.3-1.7
+CC,CC-comb,e,6,0.0002899947182689477,hadB,upper,1.7-2.1
+CC,CC-comb,e,7,0.0,hadB,upper,2.1-3
+CC,CC-comb,mu,2,0.12597044519097242,hadB,upper,0.4-0.6
+CC,CC-comb,mu,3,0.08933319569813886,hadB,upper,0.6-0.9
+CC,CC-comb,mu,4,0.02963166010408691,hadB,upper,0.9-1.3
+CC,CC-comb,mu,5,0.0011754782895375387,hadB,upper,1.3-1.7
+CC,CC-comb,mu,6,0.0001074893645309774,hadB,upper,1.7-2.1
+CC,CC-comb,mu,7,0.0,hadB,upper,2.1-3
+CC,WC-comb,e,1,0.018930674996359607,hadB,upper,0.2-0.4
+CC,WC-comb,e,2,0.008286434285614366,hadB,upper,0.4-0.6
+CC,WC-comb,e,3,0.002297970407669575,hadB,upper,0.6-0.9
+CC,WC-comb,e,4,0.0007161594808342362,hadB,upper,0.9-1.3
+CC,WC-comb,e,5,2.0484562050058204e-05,hadB,upper,1.3-1.7
+CC,WC-comb,e,6,0.0,hadB,upper,1.7-2.1
+CC,WC-comb,e,7,0.0,hadB,upper,2.1-3
+CC,WC-comb,mu,2,0.005813893033229171,hadB,upper,0.4-0.6
+CC,WC-comb,mu,3,0.0006650523671025082,hadB,upper,0.6-0.9
+CC,WC-comb,mu,4,0.000163800733378701,hadB,upper,0.9-1.3
+CC,WC-comb,mu,5,0.0,hadB,upper,1.3-1.7
+CC,WC-comb,mu,6,0.0,hadB,upper,1.7-2.1
+CC,WC-comb,mu,7,0.0,hadB,upper,2.1-3
+WC,CC-comb,e,1,0.08372951139533508,hadB,upper,0.2-0.4
+WC,CC-comb,e,2,0.0843205879074457,hadB,upper,0.4-0.6
+WC,CC-comb,e,3,0.06747663624936392,hadB,upper,0.6-0.9
+WC,CC-comb,e,4,0.027118581979291973,hadB,upper,0.9-1.3
+WC,CC-comb,e,5,0.002016073419047681,hadB,upper,1.3-1.7
+WC,CC-comb,e,6,0.000206065419436492,hadB,upper,1.7-2.1
+WC,CC-comb,e,7,0.0,hadB,upper,2.1-3
+WC,CC-comb,mu,2,0.09071273311846838,hadB,upper,0.4-0.6
+WC,CC-comb,mu,3,0.06681749618401885,hadB,upper,0.6-0.9
+WC,CC-comb,mu,4,0.022396882332066846,hadB,upper,0.9-1.3
+WC,CC-comb,mu,5,0.0010760145253692977,hadB,upper,1.3-1.7
+WC,CC-comb,mu,6,9.93144718210888e-05,hadB,upper,1.7-2.1
+WC,CC-comb,mu,7,0.0,hadB,upper,2.1-3
+WC,WC-comb,e,1,0.015391041935650987,hadB,upper,0.2-0.4
+WC,WC-comb,e,2,0.006457633914448141,hadB,upper,0.4-0.6
+WC,WC-comb,e,3,0.001972738412216562,hadB,upper,0.6-0.9
+WC,WC-comb,e,4,0.0005633672342661164,hadB,upper,0.9-1.3
+WC,WC-comb,e,5,8.29101539503272e-06,hadB,upper,1.3-1.7
+WC,WC-comb,e,6,0.0,hadB,upper,1.7-2.1
+WC,WC-comb,e,7,0.0,hadB,upper,2.1-3
+WC,WC-comb,mu,2,0.0041134721363462155,hadB,upper,0.4-0.6
+WC,WC-comb,mu,3,0.0005101486097208211,hadB,upper,0.6-0.9
+WC,WC-comb,mu,4,8.762330989445271e-05,hadB,upper,0.9-1.3
+WC,WC-comb,mu,5,0.0,hadB,upper,1.3-1.7
+WC,WC-comb,mu,6,0.0,hadB,upper,1.7-2.1
+WC,WC-comb,mu,7,0.0,hadB,upper,2.1-3
+joint,CC-comb,e,1,0.08547065399508252,hadB,upper,0.2-0.4
+joint,CC-comb,e,2,0.08579586568099296,hadB,upper,0.4-0.6
+joint,CC-comb,e,3,0.06807105337605583,hadB,upper,0.6-0.9
+joint,CC-comb,e,4,0.02767160429856228,hadB,upper,0.9-1.3
+joint,CC-comb,e,5,0.0021808073956467067,hadB,upper,1.3-1.7
+joint,CC-comb,e,6,0.00022164730038781589,hadB,upper,1.7-2.1
+joint,CC-comb,e,7,0.0,hadB,upper,2.1-3
+joint,CC-comb,mu,2,0.09516003858951948,hadB,upper,0.4-0.6
+joint,CC-comb,mu,3,0.06792073248968838,hadB,upper,0.6-0.9
+joint,CC-comb,mu,4,0.02276857932716378,hadB,upper,0.9-1.3
+joint,CC-comb,mu,5,0.0011625545687479963,hadB,upper,1.3-1.7
+joint,CC-comb,mu,6,0.00010704463591902798,hadB,upper,1.7-2.1
+joint,CC-comb,mu,7,0.0,hadB,upper,2.1-3
+joint,WC-comb,e,1,0.017394463761990664,hadB,upper,0.2-0.4
+joint,WC-comb,e,2,0.007173967706512403,hadB,upper,0.4-0.6
+joint,WC-comb,e,3,0.002269627287092927,hadB,upper,0.6-0.9
+joint,WC-comb,e,4,0.0007626857676321779,hadB,upper,0.9-1.3
+joint,WC-comb,e,5,9.226122449319216e-06,hadB,upper,1.3-1.7
+joint,WC-comb,e,6,0.0,hadB,upper,1.7-2.1
+joint,WC-comb,e,7,0.0,hadB,upper,2.1-3
+joint,WC-comb,mu,2,0.003543763824430956,hadB,upper,0.4-0.6
+joint,WC-comb,mu,3,0.0005210669757353911,hadB,upper,0.6-0.9
+joint,WC-comb,mu,4,9.34723982831388e-05,hadB,upper,0.9-1.3
+joint,WC-comb,mu,5,0.0,hadB,upper,1.3-1.7
+joint,WC-comb,mu,6,0.0,hadB,upper,1.7-2.1
+joint,WC-comb,mu,7,0.0,hadB,upper,2.1-3
+nominal,CC-comb,e,1,0.0809262557021616,hadB,upper,0.2-0.4
+nominal,CC-comb,e,2,0.08144301189404635,hadB,upper,0.4-0.6
+nominal,CC-comb,e,3,0.06352213522686218,hadB,upper,0.6-0.9
+nominal,CC-comb,e,4,0.022568125948976527,hadB,upper,0.9-1.3
+nominal,CC-comb,e,5,0.0017953460576217353,hadB,upper,1.3-1.7
+nominal,CC-comb,e,6,0.00026704690273757285,hadB,upper,1.7-2.1
+nominal,CC-comb,e,7,0.0,hadB,upper,2.1-3
+nominal,CC-comb,mu,2,0.08859266337340459,hadB,upper,0.4-0.6
+nominal,CC-comb,mu,3,0.06255818943181136,hadB,upper,0.6-0.9
+nominal,CC-comb,mu,4,0.01870271098025704,hadB,upper,0.9-1.3
+nominal,CC-comb,mu,5,0.0009534390862981953,hadB,upper,1.3-1.7
+nominal,CC-comb,mu,6,8.592650384052898e-05,hadB,upper,1.7-2.1
+nominal,CC-comb,mu,7,0.0,hadB,upper,2.1-3
+nominal,WC-comb,e,1,0.014159468772027067,hadB,upper,0.2-0.4
+nominal,WC-comb,e,2,0.005765083492976703,hadB,upper,0.4-0.6
+nominal,WC-comb,e,3,0.0018239249445528146,hadB,upper,0.6-0.9
+nominal,WC-comb,e,4,0.0004023378611694413,hadB,upper,0.9-1.3
+nominal,WC-comb,e,5,1.278013311944627e-05,hadB,upper,1.3-1.7
+nominal,WC-comb,e,6,0.0,hadB,upper,1.7-2.1
+nominal,WC-comb,e,7,0.0,hadB,upper,2.1-3
+nominal,WC-comb,mu,2,0.00260489243119265,hadB,upper,0.4-0.6
+nominal,WC-comb,mu,3,0.00043221008227995947,hadB,upper,0.6-0.9
+nominal,WC-comb,mu,4,9.705995243330969e-05,hadB,upper,0.9-1.3
+nominal,WC-comb,mu,5,0.0,hadB,upper,1.3-1.7
+nominal,WC-comb,mu,6,0.0,hadB,upper,1.7-2.1
+nominal,WC-comb,mu,7,0.0,hadB,upper,2.1-3
+CC,CC-comb,e,1,0.0,hadB,unk,0.2-0.4
+CC,CC-comb,e,2,0.0,hadB,unk,0.4-0.6
+CC,CC-comb,e,3,0.0,hadB,unk,0.6-0.9
+CC,CC-comb,e,4,0.0,hadB,unk,0.9-1.3
+CC,CC-comb,e,5,0.0,hadB,unk,1.3-1.7
+CC,CC-comb,e,6,0.0,hadB,unk,1.7-2.1
+CC,CC-comb,e,7,0.0,hadB,unk,2.1-3
+CC,CC-comb,mu,2,0.0,hadB,unk,0.4-0.6
+CC,CC-comb,mu,3,0.0,hadB,unk,0.6-0.9
+CC,CC-comb,mu,4,0.0,hadB,unk,0.9-1.3
+CC,CC-comb,mu,5,0.0,hadB,unk,1.3-1.7
+CC,CC-comb,mu,6,0.0,hadB,unk,1.7-2.1
+CC,CC-comb,mu,7,0.0,hadB,unk,2.1-3
+CC,WC-comb,e,1,0.0,hadB,unk,0.2-0.4
+CC,WC-comb,e,2,0.0,hadB,unk,0.4-0.6
+CC,WC-comb,e,3,0.0,hadB,unk,0.6-0.9
+CC,WC-comb,e,4,0.0,hadB,unk,0.9-1.3
+CC,WC-comb,e,5,0.0,hadB,unk,1.3-1.7
+CC,WC-comb,e,6,0.0,hadB,unk,1.7-2.1
+CC,WC-comb,e,7,0.0,hadB,unk,2.1-3
+CC,WC-comb,mu,2,0.0,hadB,unk,0.4-0.6
+CC,WC-comb,mu,3,0.0,hadB,unk,0.6-0.9
+CC,WC-comb,mu,4,0.0,hadB,unk,0.9-1.3
+CC,WC-comb,mu,5,0.0,hadB,unk,1.3-1.7
+CC,WC-comb,mu,6,0.0,hadB,unk,1.7-2.1
+CC,WC-comb,mu,7,0.0,hadB,unk,2.1-3
+WC,CC-comb,e,1,0.0,hadB,unk,0.2-0.4
+WC,CC-comb,e,2,0.0,hadB,unk,0.4-0.6
+WC,CC-comb,e,3,0.0,hadB,unk,0.6-0.9
+WC,CC-comb,e,4,0.0,hadB,unk,0.9-1.3
+WC,CC-comb,e,5,0.0,hadB,unk,1.3-1.7
+WC,CC-comb,e,6,0.0,hadB,unk,1.7-2.1
+WC,CC-comb,e,7,0.0,hadB,unk,2.1-3
+WC,CC-comb,mu,2,0.0,hadB,unk,0.4-0.6
+WC,CC-comb,mu,3,0.0,hadB,unk,0.6-0.9
+WC,CC-comb,mu,4,0.0,hadB,unk,0.9-1.3
+WC,CC-comb,mu,5,0.0,hadB,unk,1.3-1.7
+WC,CC-comb,mu,6,0.0,hadB,unk,1.7-2.1
+WC,CC-comb,mu,7,0.0,hadB,unk,2.1-3
+WC,WC-comb,e,1,0.0,hadB,unk,0.2-0.4
+WC,WC-comb,e,2,0.0,hadB,unk,0.4-0.6
+WC,WC-comb,e,3,0.0,hadB,unk,0.6-0.9
+WC,WC-comb,e,4,0.0,hadB,unk,0.9-1.3
+WC,WC-comb,e,5,0.0,hadB,unk,1.3-1.7
+WC,WC-comb,e,6,0.0,hadB,unk,1.7-2.1
+WC,WC-comb,e,7,0.0,hadB,unk,2.1-3
+WC,WC-comb,mu,2,0.0,hadB,unk,0.4-0.6
+WC,WC-comb,mu,3,0.0,hadB,unk,0.6-0.9
+WC,WC-comb,mu,4,0.0,hadB,unk,0.9-1.3
+WC,WC-comb,mu,5,0.0,hadB,unk,1.3-1.7
+WC,WC-comb,mu,6,0.0,hadB,unk,1.7-2.1
+WC,WC-comb,mu,7,0.0,hadB,unk,2.1-3
+joint,CC-comb,e,1,0.0,hadB,unk,0.2-0.4
+joint,CC-comb,e,2,0.0,hadB,unk,0.4-0.6
+joint,CC-comb,e,3,0.0,hadB,unk,0.6-0.9
+joint,CC-comb,e,4,0.0,hadB,unk,0.9-1.3
+joint,CC-comb,e,5,0.0,hadB,unk,1.3-1.7
+joint,CC-comb,e,6,0.0,hadB,unk,1.7-2.1
+joint,CC-comb,e,7,0.0,hadB,unk,2.1-3
+joint,CC-comb,mu,2,0.0,hadB,unk,0.4-0.6
+joint,CC-comb,mu,3,0.0,hadB,unk,0.6-0.9
+joint,CC-comb,mu,4,0.0,hadB,unk,0.9-1.3
+joint,CC-comb,mu,5,0.0,hadB,unk,1.3-1.7
+joint,CC-comb,mu,6,0.0,hadB,unk,1.7-2.1
+joint,CC-comb,mu,7,0.0,hadB,unk,2.1-3
+joint,WC-comb,e,1,0.0,hadB,unk,0.2-0.4
+joint,WC-comb,e,2,0.0,hadB,unk,0.4-0.6
+joint,WC-comb,e,3,0.0,hadB,unk,0.6-0.9
+joint,WC-comb,e,4,0.0,hadB,unk,0.9-1.3
+joint,WC-comb,e,5,0.0,hadB,unk,1.3-1.7
+joint,WC-comb,e,6,0.0,hadB,unk,1.7-2.1
+joint,WC-comb,e,7,0.0,hadB,unk,2.1-3
+joint,WC-comb,mu,2,0.0,hadB,unk,0.4-0.6
+joint,WC-comb,mu,3,0.0,hadB,unk,0.6-0.9
+joint,WC-comb,mu,4,0.0,hadB,unk,0.9-1.3
+joint,WC-comb,mu,5,0.0,hadB,unk,1.3-1.7
+joint,WC-comb,mu,6,0.0,hadB,unk,1.7-2.1
+joint,WC-comb,mu,7,0.0,hadB,unk,2.1-3
+nominal,CC-comb,e,1,0.0,hadB,unk,0.2-0.4
+nominal,CC-comb,e,2,0.0,hadB,unk,0.4-0.6
+nominal,CC-comb,e,3,0.0,hadB,unk,0.6-0.9
+nominal,CC-comb,e,4,0.0,hadB,unk,0.9-1.3
+nominal,CC-comb,e,5,0.0,hadB,unk,1.3-1.7
+nominal,CC-comb,e,6,0.0,hadB,unk,1.7-2.1
+nominal,CC-comb,e,7,0.0,hadB,unk,2.1-3
+nominal,CC-comb,mu,2,0.0,hadB,unk,0.4-0.6
+nominal,CC-comb,mu,3,0.0,hadB,unk,0.6-0.9
+nominal,CC-comb,mu,4,0.0,hadB,unk,0.9-1.3
+nominal,CC-comb,mu,5,0.0,hadB,unk,1.3-1.7
+nominal,CC-comb,mu,6,0.0,hadB,unk,1.7-2.1
+nominal,CC-comb,mu,7,0.0,hadB,unk,2.1-3
+nominal,WC-comb,e,1,0.0,hadB,unk,0.2-0.4
+nominal,WC-comb,e,2,0.0,hadB,unk,0.4-0.6
+nominal,WC-comb,e,3,0.0,hadB,unk,0.6-0.9
+nominal,WC-comb,e,4,0.0,hadB,unk,0.9-1.3
+nominal,WC-comb,e,5,0.0,hadB,unk,1.3-1.7
+nominal,WC-comb,e,6,0.0,hadB,unk,1.7-2.1
+nominal,WC-comb,e,7,0.0,hadB,unk,2.1-3
+nominal,WC-comb,mu,2,0.0,hadB,unk,0.4-0.6
+nominal,WC-comb,mu,3,0.0,hadB,unk,0.6-0.9
+nominal,WC-comb,mu,4,0.0,hadB,unk,0.9-1.3
+nominal,WC-comb,mu,5,0.0,hadB,unk,1.3-1.7
+nominal,WC-comb,mu,6,0.0,hadB,unk,1.7-2.1
+nominal,WC-comb,mu,7,0.0,hadB,unk,2.1-3
