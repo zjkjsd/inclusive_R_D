@@ -99,8 +99,7 @@ python3 scripts/13_BBbkg_cross_prediction.py \
 Then check, against the old cut: the priors (R, n, δ); the binning (same p\*_ℓ edges?); the fit (status, pulls, N1, r_SL); V3
 (31 of 40 before); V4: does u (e + μ, CC → WC) stay near 0.96 ± 0.14? If u holds, go on to B8 (5b, toys, scans, templates at the
 new cut); if it moves by more than its error, u × D is not a good description and B7 goes back to the user.
-**Open, raised to the user 2026-12-22 (b7-cut):** the WC-comb binning sample contains WC-tight data (blind until B9); they set bin
-edges only.
+The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
 
 ---
 

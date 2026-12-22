@@ -206,7 +206,8 @@ off-resonance and a Dℓν-rich region; `PART_B_PLAN.md`).
 
 - **Automatic binning** (Part A rule `bdt_cut_optimization.auto_cr_bins`, reimplemented as
   `bbbar_fit.auto_edges`; reviewer: identical edges and bin index): reference sample = the region's BCS
-  candidates at the open BDT cut (CC-comb: the selected candidates, since the open CC data contain the SR; b7-cut),
+  candidates at the open BDT cut (CC-comb: the selected candidates, since the open CC data contain the SR; WC-comb: all WC candidates, WC-tight
+  included, for the bin edges only, user 2026-12-22; b7-cut),
   data and MC together, unweighted, each D_M interval separately; per axis the
   0.1 % and 99.9 % quantiles, moved inward until ≥ 5 candidates lie beyond each edge, rounded outward to 0.5
   (MissM2) / 0.1 (p_D_l); 20 × 20 bins; overflow folded into the edge bins. SR: same rule on MC only (blind).

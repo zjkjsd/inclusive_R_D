@@ -2706,7 +2706,7 @@ continuum prior, 5b and 10-14 a tuning, made at another cut.
   CC-comb these came from the `*_comb` trees, preselected with `lgb_comb`, so they were the selected candidates. At another
   cut CC-comb is read from the raw `B0_<ch>` trees, and the same line would have used CC data with the SR in them. Now the
   reference sample of CC-comb is the selected sample at any cut, as before. That path had never run on data.
-**Raised, not changed.** The WC-comb reference sample is all WC candidates, with the WC-tight data (blind until B9) in it, since
+**Raised; left as it is (AGREED, user 2026-12-22).** The WC-comb reference sample is all WC candidates, with the WC-tight data (blind until B9) in it, since
 the first tuning. They only set bin edges (the lowest p\*_ℓ edge of the fit; the ranges of the V3 monitor); no WC-tight
 distribution is shown or written.
 **Tests.** `test_b5_settings` (now: the committed cut is a cut of the scan CSV; back to `lgb_comb` with `comb_cut` null),
