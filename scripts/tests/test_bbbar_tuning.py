@@ -1149,7 +1149,7 @@ def test_b5_settings():
     refuses a tuning made at another cut; a custom cut reads CC-comb from the raw B0_<ch> trees."""
     import types
     st = bio.read_settings()
-    assert st['fit_model'] == 'kinematic-3d' and st['pd_forms'] == ['mx', 'bins'] and st['comb_cut'] is None
+    assert st['fit_model'] == 'kinematic-3d' and st['pd_forms'] == ['mx', 'bins']
     assert tuple(st['regions']) == bio.CR_REGIONS and st['channels'] == ['e', 'mu'] and st['runs'] == ['run1', 'run2']
     assert st['fakeD_tilt'] is True and st['tag'].endswith('_fdtilt')      # tilt-nominal (user 2026-12-18)
     with tempfile.TemporaryDirectory() as d:                                  # optional key: absent = off; bool only
@@ -1164,12 +1164,18 @@ def test_b5_settings():
             pass
     util = types.SimpleNamespace(lgb_comb='fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5',
                                  lgb_tight='sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11')
-    assert bio.region_cut('CC-comb', util) == util.lgb_comb and bio.region_cut('SR', util) == util.lgb_tight
-    assert not bio.custom_comb_cut(util)
-    new = 'fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.4 and not (%s)' % util.lgb_tight
+    # the committed cut is the one chosen at B7 (b7-cut, user 2026-12-22), as the scan wrote it (SR veto included)
+    new = ('fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.4 and sig_prob>0.05 and not (%s)'
+           % util.lgb_tight)
+    assert st['comb_cut'] == new and '_b7' in st['tag']
+    assert bio.region_cut('CC-comb', util) == new and bio.region_cut('SR', util) == util.lgb_tight
+    scan = pd.read_csv(os.path.join(ROOT, 'BBbkg_weights', 'bbbar_cutscan_b7_comb-sig.csv'))
+    assert new in set(scan['cut'])
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, 'settings.json')
         json.dump(dict(st, comb_cut=new), open(path, 'w'))
+        path0 = os.path.join(d, 'settings_lgb_comb.json')          # the cut before B7: null = utilities.lgb_comb
+        json.dump(dict(st, comb_cut=None), open(path0, 'w'))
         old = bio.SETTINGS_JSON
         bio.SETTINGS_JSON = path
         try:
@@ -1200,14 +1206,16 @@ def test_b5_settings():
                 assert seen['paths'][0].endswith(os.path.join('Data', '4S_run1_deimos_1.root'))
             finally:
                 bio._load = orig
+            bio.SETTINGS_JSON = path0                            # back at lgb_comb
+            assert not bio.custom_comb_cut(util) and bio.region_cut('CC-comb', util) == util.lgb_comb
+            bio.check_comb_cut(dict(comb_cut=None), util)
+            try:
+                bio.check_comb_cut(dict(comb_cut=new), util)
+                raise AssertionError('check_comb_cut accepted a tuning at another cut')
+            except ValueError:
+                pass
         finally:
             bio.SETTINGS_JSON = old
-    bio.check_comb_cut(dict(comb_cut=None), util)                # back at lgb_comb
-    try:
-        bio.check_comb_cut(dict(comb_cut=new), util)
-        raise AssertionError('check_comb_cut accepted a tuning at another cut')
-    except ValueError:
-        pass
     # 5_BBbkg_tuning.py: the CLI defaults come from the settings (stopped before the loading)
     tun = _tuning()
     got = {}
@@ -1239,6 +1247,42 @@ def test_b5_settings():
     except Stop:
         pass
     assert got['pd_form'] is None                              # exp-free with --free-pd-p0 (unchanged)
+
+
+def test_cc_comb_open_sample():
+    """b7-cut (2026-12-22): at a cut other than lgb_comb CC-comb is read from the raw B0_<ch> trees, which contain
+    the SR; the binning's reference sample (the open candidates) is then the selected candidates, for data and MC, so
+    no CC data outside the control region are used (SR-blind). WC-comb keeps its open sample."""
+    import types
+    rng = np.random.default_rng(5)
+    n = 4000
+    raw = pd.DataFrame(rng.dirichlet((1.0, 0.3, 0.5, 1.0), n),
+                       columns=['sig_prob', 'fakeD_prob', 'continuum_prob', 'combinatorial_prob'])
+    for v in bio.LOAD_COLUMNS:
+        raw[v] = rng.uniform(0.2, 1.0, n)
+    raw['evt'], raw['chi2'], raw['ell_p'] = rng.integers(0, n // 2, n), rng.uniform(0, 1, n), 1.0
+
+    def bcs(df, features, cut, library=None, **kw):
+        d = df.query(cut)
+        return d.loc[d.groupby('evt')['chi2'].idxmin()]
+    util = types.SimpleNamespace(
+        lgb_comb='fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5', training_variables=[],
+        lgb_tight='sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11', apply_mva_bcs=bcs,
+        add_derived_variables=lambda dfs: None,
+        apply_pid_corrections=lambda df, run, channel, corr_col_name, n_variations: df.assign(**{corr_col_name: 1.0}))
+    orig, bio._load = bio._load, lambda paths, tree, u, uproot: raw.copy()
+    try:
+        assert bio.custom_comb_cut(util)
+        for data in (False, True):
+            sel, opn = bio.load_region('CC-comb', 'run1', 'e', '', '{run}', util, None, data=data)
+            assert 0 < len(sel) < len(raw) and not len(sel.query(util.lgb_tight))
+            assert list(opn.index) == list(sel.index) and set(opn) == set(bio.LOAD_COLUMNS)
+            assert not raw.loc[opn.index].eval(util.lgb_tight).any()
+            assert len(bio.load_region('WC-comb', 'run1', 'e', '', '{run}', util, None, data=data)[1]) == raw.evt.nunique()
+            assert bio.load_region('CC-comb', 'run1', 'e', '', '{run}', util, None, data=data, open_sample=False)[1] is None
+        assert bio.load_region('SR', 'run1', 'e', '', '{run}', util, None, data=True) == (None, None)
+    finally:
+        bio._load = orig
 
 
 def test_5b_relinearize():

@@ -2,7 +2,7 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-22 (B7 scan checked, choice of the cut with the user; b7-scan-run). 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
+Last updated: 2026-12-22 (new control-region cut chosen and set, analyst's reruns next; b7-cut). 2026-12-22 (B7 scan checked; b7-scan-run). 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
 b7-transfer; the analyst's scan is next). Earlier on 2026-12-21 (the user chose to carry the V4 gap as the transfer term u × D and keep the nominal model,
 b6-dplus-run; next B7). Earlier on 2026-12-21: rerun of k_pv and the upper-vertex D⁺ diagnostic checked
 (b6-dplus-run: upper-vertex D⁺ ruled out, V4 still fails). Earlier on 2026-12-21: diagnostic k_dpup implemented
@@ -77,19 +77,38 @@ ntuples. D is over all classes (user 2026-12-22), as in the u of b6-dplus-run (t
 u = 0.96, one number for e and μ (user 2026-12-22). σ_B/B and u × D combine in quadrature (user 2026-12-22).
 **Scan checked 2026-12-22 (b7-scan-run, analyst commit c3bdeec):** D at today's cut equals the step B2 table; the
 smallest target is 5.31 % at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05 (rest as lgb_comb, SR veto on) against 7.00 %
-today (e 6.73 → 4.47, μ 8.29 → 7.67). Waiting for the user's choice of the cut (card 2026-12-22): take it (recommended), a
-finer scan, or keep lgb_comb. If taken: put the full cut string of the scan CSV (with the SR veto) into `comb_cut` of
-`scripts/tools/bbbar_settings.json` with a new `tag`, then 5a, the joint, CC-only and WC-only tunings and script 13 (V4:
-does u stay near 0.96?) before any toys. Rank again without ntuples: `python3 scripts/9_BBbkg_cut_scan.py --from-csv
+at lgb_comb (e 6.73 → 4.47, μ 8.29 → 7.67). Rank again without ntuples: `python3 scripts/9_BBbkg_cut_scan.py --from-csv
 BBbkg_weights/bbbar_cutscan_b7_comb-sig.csv BBbkg_weights/bbbar_cutscan_b7_fakeD-cont.csv --u 0.96 --combine quadrature`.
+**New cut taken 2026-12-22 (b7-cut, user).** It is `comb_cut` of `scripts/tools/bbbar_settings.json` (CC-comb and WC-comb),
+tag `kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt`; the files of the old cut stay. **Waiting for the analyst's runs**, in this
+order, before any toys:
+
+```
+# 1. first, alone (the continuum priors at the new cut)
+python3 scripts/5a_continuum_priors.py --regions CC-comb WC-comb
+# 2. then these three, in parallel if the memory allows (CC-comb is now read from the raw trees)
+python3 scripts/5_BBbkg_tuning.py
+python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --tag kinematic-3d_CC_run1+run2_nominal_b7_fdtilt
+python3 scripts/5_BBbkg_tuning.py --regions WC-comb --pd-form mx --tag kinematic-3d_WC_run1+run2_nominal_b7_fdtilt
+# 3. after the two single-region tunings
+python3 scripts/13_BBbkg_cross_prediction.py \
+    --cc BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_b7_fdtilt.json \
+    --wc BBbkg_weights/bbbar_tuning_kinematic-3d_WC_run1+run2_nominal_b7_fdtilt.json
+```
+
+Then check, against the old cut: the priors (R, n, δ); the binning (same p\*_ℓ edges?); the fit (status, pulls, N1, r_SL); V3
+(31 of 40 before); V4: does u (e + μ, CC → WC) stay near 0.96 ± 0.14? If u holds, go on to B8 (5b, toys, scans, templates at the
+new cut); if it moves by more than its error, u × D is not a good description and B7 goes back to the user.
+**Open, raised to the user 2026-12-22 (b7-cut):** the WC-comb binning sample contains WC-tight data (blind until B9); they set bin
+edges only.
 
 ---
 
 > I'm continuing the inclusive tagged R(D+) analysis (Belle II; D⁺ → K⁻π⁺π⁺, signal B⁰ → D⁻τν, not
 > FEI-tagged, MC16rd, decay file `Samples/dec/DECAY_BELLE2_rel08.DEC`), Part B (BBbar background model), on branch
 > `claude/tender-meitner-g5nvri`. The model, the tuning (`scripts/5_BBbkg_tuning.py`), the σ_c propagation (5b),
-> the SR templates (7), the toys (10, 10b), scans (11), V3 (12) and V4 (13) are done; the nominal tuning is
-> `..._nominal_fdtilt`. V4 fails (CC-comb and WC-comb want different N1 and r_SL); a free fake-D window factor did
+> the SR templates (7), the toys (10, 10b), scans (11), V3 (12) and V4 (13) are done at the old control-region cut
+> (`lgb_comb`); that nominal tuning is `..._nominal_fdtilt`, the one at the new cut `..._nominal_b7_fdtilt`. V4 fails (CC-comb and WC-comb want different N1 and r_SL); a free fake-D window factor did
 > not explain it. The pair-truth check (script 14, b6-pairs-run) points at too much upper-vertex D⁺ in the MC
 > (W → c̄s → D⁻ from a B̄): it fits the gap's p\*_ℓ × p\*_D shape best; mixing is excluded. The parameter k_pv
 > (P/V share of PYTHIA upper-vertex charm) is implemented behind `--pv-up` (b6-dplus-code); its expected reach is
@@ -101,15 +120,16 @@ BBbkg_weights/bbbar_cutscan_b7_comb-sig.csv BBbkg_weights/bbbar_cutscan_b7_fakeD
 > sections 14 and 15);
 > `docs/BBBAR_FIT.md` sections 6.4 (V4) and 6.5 (pair truth); `docs/BBBAR_MODEL.md` sections 2.5 (why WC has a
 > different mix), 6.2, 6.5, 6.6, 6.16, 6.17 and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin,
-> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, b6-dplus-run, b7-transfer, b7-scan-run, model-size.
+> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, b6-dplus-run, b7-transfer, b7-scan-run, b7-cut, model-size.
 >
 > Next: step B7, the CC-comb cut optimization (PART_B_PLAN.md section 9; DECISIONS_LOG b7-transfer). The cut scan
 > (`scripts/9_BBbkg_cut_scan.py`) computes σ_B/B, D(CC-comb, SR) and u × D per cut. The scan is
-> checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % today. Ask me for
-> the cut if section 9 still says OPEN; then set it in the settings file and give me the commands (5a, tunings, V4).
+> checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % at `lgb_comb`. I took
+> this cut (b7-cut) and it is set in the settings file. I run 5a, the three tunings and V4 at it (commands above); check
+> them when I say they are committed: does u stay near 0.96?
 > k_pv stays behind `--pv-up` until the trim stage.
 >
-> Tests (169 passing 2026-12-21, then `test_cut_scan_transfer` added: 170; run each file as its own background task, they take up to ~1 h):
+> Tests (169 passing 2026-12-21, then `test_cut_scan_transfer` and `test_cc_comb_open_sample` added: 171; run each file as its own background task, they take up to ~1 h):
 > `scripts/tests/test_bbbar_tuning.py` (~1 h), `test_bbbar_fit.py`, `test_bbbar_toys.py`, `test_bbbar_model.py`,
 > `test_bbbar_v4.py`, `test_bbbar_pairs.py` (4, ~40 s), `test_bbbar_diagnostics.py`, `test_bbbar_b2luigi.py`,
 > `test_pdg_match.py`, `test_decay_table.py`, `test_bdt_cut_optimization.py`; a fresh container needs

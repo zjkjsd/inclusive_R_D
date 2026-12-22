@@ -16,6 +16,7 @@ sys.path.insert(0, HERE)
 import bbbar_io as bio            # noqa: E402
 import bbbar_model as bm          # noqa: E402
 import bbbar_pairs as bp          # noqa: E402
+import test_bbbar_fit as tf        # noqa: E402  (comb_cut_setting)
 
 
 def _cands(rows):
@@ -177,6 +178,13 @@ def test_table_weights_and_outputs():
 
 
 def test_driver_refuses_fdwin_and_mixed_runs():
+    """Script 14 at the cut of its tunings (lgb_comb): fdwin tunings and mixed runs are refused; at another
+    control-region cut the tunings themselves are refused (b7-cut)."""
+    with tf.comb_cut_setting(None):
+        _driver_refuses()
+
+
+def _driver_refuses():
     import importlib.util
     import types
     spec = importlib.util.spec_from_file_location('drv14', os.path.join(ROOT, 'scripts', '14_BBbkg_pair_truth.py'))
@@ -188,6 +196,13 @@ def test_driver_refuses_fdwin_and_mixed_runs():
     util = types.SimpleNamespace(lgb_comb='fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5')
     ok = {'CC': json.load(open(base.format('CC', 'fdtilt')))}
     assert drv.check_tunings(ok, util)['runs']
+    with tf.comb_cut_setting('combinatorial_prob>0.4'):
+        try:
+            drv.check_tunings(ok, util)
+        except ValueError as e:
+            assert 'control-region cut' in str(e)
+        else:
+            raise AssertionError('a tuning at another control-region cut was accepted')
     bad = dict(ok, F=json.load(open(base.format('CC', 'fdtilt_fdwin'))))
     try:
         drv.check_tunings(bad, util)

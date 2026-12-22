@@ -433,7 +433,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b6-dplus-diag | one-off diagnostic next to the k_pv rerun: free factor 1 + k_dpup on every BB̄ candidate whose D is a true upper-vertex D± (pair-truth label), no prior, any component with a D-side model weight; `--dplus-up` (tag `_dpup`), free only with CC-comb; shared in V4 (CC → WC uses it, WC → CC uses 0); never nominal, refused in 5b, the cut scan, the SR templates and SR weights | AGREED and IMPLEMENTED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
 | b6-dplus-run | rerun checked (analyst commit b132bd2): k_pv CC −0.11 ± 0.19, WC −0.64 ± 0.21, joint −0.56 ± 0.16; N1 / r_SL tension unchanged (4.1σ / 4.4σ); V4 still fails (CC → WC +15 %, WC → CC −12 to −19 %); diagnostic k_dpup CC-only +0.45 ± 0.16 (wants more upper-vertex D⁺), joint −0.19 ± 0.06, CC → WC worse (+21 %): upper-vertex D⁺ ruled out as the cause of the V4 gap; k_pv improves the joint deviance by 13; decision: carry the gap as the transfer term u × D (u ≈ 0.8-1.5 from the nominal V4), nominal model unchanged, next B7 | CHECKED and AGREED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
 | b7-transfer | B7 starts: the cut scan (script 9) now gives, per cut, D(CC-comb at the cut, SR) with its MC error, u × D, and the target as a linear sum and in quadrature; `--from-csv` ranks a finished scan for another u or combination without ntuples; D over all classes (the set of the b6-dplus-run numbers; user 2026-12-22); first look with the committed tables: `sig_prob` ≥ 0.1 lowers D(all) 7.1 → 5.5 %, but raises D(no_model) 1.7 → 2.7 %; u = 0.96, one number for e and μ (user 2026-12-22); σ_B/B and u × D combine in quadrature (user 2026-12-22) | code IMPLEMENTED 2026-12-21; target AGREED 2026-12-22 | user 2026-12-22 | 8 Tuning fit |
-| b7-scan-run | the two B7 scans checked (analyst commit c3bdeec; 46 distinct cuts, 2 failed): D at today's cut equals the step B2 table; smallest target 5.31 % at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05 (today's cut 7.00 %; e 6.73 → 4.47, μ 8.29 → 7.67), the same cut for the linear sum and for u 0.7-1.1; a plateau of three cuts within 0.1 points; the gain rests on D over all classes; choice of the cut put to the user | checked 2026-12-22; cut OPEN | analysis here 2026-12-22 | 8 Tuning fit |
+| b7-scan-run | the two B7 scans checked (analyst commit c3bdeec; 46 distinct cuts, 2 failed): D at today's cut equals the step B2 table; smallest target 5.31 % at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05 (today's cut 7.00 %; e 6.73 → 4.47, μ 8.29 → 7.67), the same cut for the linear sum and for u 0.7-1.1; a plateau of three cuts within 0.1 points; the gain rests on D over all classes; choice of the cut: b7-cut | checked 2026-12-22 | analysis here 2026-12-22 | 8 Tuning fit |
+| b7-cut | new control-region cut (CC-comb and WC-comb): `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, `fakeD_prob` < 0.15, `continuum_prob` < 0.5, SR veto; in `bbbar_settings.json` with the tag `..._nominal_b7_fdtilt`; V4's D now comes from the loaded MC at the cut of the run; the binning's reference sample of CC-comb is the selected sample (the raw CC trees contain the SR); next: 5a, the joint, CC-only and WC-only tunings and V4 at the new cut, before any toys | AGREED and IMPLEMENTED 2026-12-22; analyst's reruns next | user 2026-12-22 (card) | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2686,7 +2687,40 @@ bbbar_model.py during the run changed the samples-cache key between its two runs
 test_pdg_match, test_decay_table and test_bdt_cut_optimization import none of the changed code: their 54 passes of
 the same day stand).
 
-### b7-scan-run: the B7 cut scan with u × D (checked 2026-12-22; the choice of the cut OPEN)
+### b7-cut: the new control-region cut (AGREED, user 2026-12-22; code IMPLEMENTED 2026-12-22; reruns next)
+**Context.** The scan (b7-scan-run) puts the smallest target, 5.31 % against 7.00 % at `lgb_comb`, at `combinatorial_prob`
+> 0.4 and `sig_prob` > 0.05. **Decision** (user 2026-12-22, card, option a): take it, then rerun 5a, the tunings and V4 at the
+new cut before any toys. The full cut, for CC-comb and WC-comb alike (I9), as the scan wrote it:
+`fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.4 and sig_prob>0.05 and not (sig_prob>0.52 and
+fakeD_prob<0.13 and continuum_prob<0.11)`. **Reason.** Stable against u and the way the two parts are combined; a finer
+scan would gain less than the error of u; V4 at the new cut checks with data that u × D holds.
+**Done.** `scripts/tools/bbbar_settings.json`: `comb_cut` = this string, `tag` = `kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt`
+(the files of the old cut stay). 5a, 5, 5b and 10-14 follow it: 5 refuses a
+continuum prior, 5b and 10-14 a tuning, made at another cut.
+**Two places still assumed `lgb_comb` (fixed).**
+- *V4's D.* Script 13 read D(CC-comb, WC-comb) for u = |Δ| / D from `csv_output/bbbar_composition_distances.csv`, which is at
+  `lgb_comb`; u at the new cut would have been wrong. It now computes D from the loaded MC (`bbbar_v4.sample_distances`: the
+  b7-transfer code, equal to the step B2 definition to 1e-12) and writes the table with its MC error to the JSON;
+  `--distances` still takes a CSV.
+- *SR-blind.* The automatic binning takes its edges from a region's BCS candidates without a BDT cut, data included. For
+  CC-comb these came from the `*_comb` trees, preselected with `lgb_comb`, so they were the selected candidates. At another
+  cut CC-comb is read from the raw `B0_<ch>` trees, and the same line would have used CC data with the SR in them. Now the
+  reference sample of CC-comb is the selected sample at any cut, as before. That path had never run on data.
+**Raised, not changed.** The WC-comb reference sample is all WC candidates, with the WC-tight data (blind until B9) in it, since
+the first tuning. They only set bin edges (the lowest p\*_ℓ edge of the fit; the ranges of the V3 monitor); no WC-tight
+distribution is shown or written.
+**Tests.** `test_b5_settings` (now: the committed cut is a cut of the scan CSV; back to `lgb_comb` with `comb_cut` null),
+`test_cc_comb_open_sample` (new), `test_bbbar_v4.py` (D from the samples against the B2 definition, u with it).
+Two tests had `lgb_comb` as a hidden default and failed at the new cut (the prior check in `test_bbbar_fit.py`, the driver check
+in `test_bbbar_pairs.py`); they now set the cut themselves and also check that priors and tunings of the old cut are refused. All
+85 tests of the six files that use the changed modules pass (tuning, v4, b2luigi, fit, pairs, diagnostics; 2026-12-22); the
+other five files do not use them and were not rerun.
+**Still at `lgb_comb`, on purpose:** the decay-mode tables and composition tables of step B2 and `6_BBbkg_diagnostics.py`; to
+redo at the new cut only if a later step needs them. **Back to the old cut:** `comb_cut` null, the old tag, and
+`BBbkg_weights/continuum_priors.json` from git. **Now in:** PART_B_PLAN.md, 9; BBBAR_FIT.md, 2.1, 2.7, 6.4;
+BBBAR_MODEL.md, 2.2 and 2.3; README.md.
+
+### b7-scan-run: the B7 cut scan with u × D (checked 2026-12-22; the cut: b7-cut)
 **Context.** Analyst commit c3bdeec ran script 9 twice (tags `b7_comb-sig`: `combinatorial_prob` 0.2-0.6 × `sig_prob` none,
 0.05-0.3; `b7_fakeD-cont`: `fakeD_prob` 0.1-0.2 × `continuum_prob` 0.1-0.5 × `sig_prob` none, 0.1) at the nominal tilt tuning,
 with u = 0.96, D over all classes, in quadrature (b7-transfer).
@@ -2717,7 +2751,7 @@ the cut string.
 **Options for the user** (card 2026-12-22). (a) Take `comb` > 0.4, `sig` > 0.05 (recommended: stable against u and the
 combination; the finer scan would gain less than the ± 15 % error of u), then rerun 5a, the joint and single-region tunings
 and V4 at the new cut before any toys: V4 gives u again, a check with data that u × D holds. (b) A finer scan around it
-first. (c) Keep lgb_comb. **Now in:** PART_B_PLAN.md, 9.
+first. (c) Keep lgb_comb. **Decision:** (a), user 2026-12-22 (b7-cut). **Now in:** PART_B_PLAN.md, 9.
 
 ### b7-transfer: the transfer term u × D in the cut scan (IMPLEMENTED 2026-12-21; target AGREED 2026-12-22, user)
 **Context.** B7 chooses the CC-comb cut that predicts the SR comb + hadB yield best. The scan tool (cutscan, 2026-12-12)

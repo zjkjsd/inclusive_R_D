@@ -8,10 +8,12 @@ user runs the driver on data and MC).
 
 Run: python3 scripts/tests/test_bbbar_fit.py   (about 3 minutes)
 """
+import contextlib
+import json
 import os
 import sys
+import tempfile
 import zlib
-import json
 
 import numpy as np
 import pandas as pd
@@ -22,6 +24,23 @@ import bbbar_fit as bf            # noqa: E402
 import bbbar_model as bm          # noqa: E402
 import bbbar_toys as bt           # noqa: E402
 import bbbar_io as bio            # noqa: E402
+
+
+
+@contextlib.contextmanager
+def comb_cut_setting(cut):
+    """The committed settings with another control-region cut (None = utilities.lgb_comb, the cut before b7-cut)."""
+    old = bio.SETTINGS_JSON
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, 'settings.json')
+        with open(path, 'w') as f:
+            json.dump(dict(bio.read_settings(), comb_cut=cut), f)
+        bio.SETTINGS_JSON = path
+        try:
+            yield
+        finally:
+            bio.SETTINGS_JSON = old
+
 
 _C = {}
 MM2 = np.linspace(-4.0, 10.0, 11)
@@ -440,7 +459,6 @@ def test_cr_assignment_and_auto_edges():
     else:
         raise AssertionError('a non-empty bkg_other_TDTl did not stop the pipeline')
     # priors: read with the real lgb_comb string (combinatorial_prob > 0.5), a stale cut stops the fit
-    import tempfile
     import types
     util = types.SimpleNamespace(lgb_comb='fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5',
                                  lgb_tight='sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11')
@@ -450,14 +468,21 @@ def test_cr_assignment_and_auto_edges():
                                                  n=0.07, delta=0.02),
                                'WC-comb|e': dict(selection='fakeD_prob<0.2 and combinatorial_prob>0.5', n=0.1, delta=0)}},
                   open(path, 'w'))
-        pr = bio.read_continuum_priors(path, util, ['e'], placeholder=0.15)
-        assert pr[('CC-comb', 'e')]['n'] == 0.07 and pr[('WC-comb', 'e')].get('placeholder')
-        try:
-            bio.read_continuum_priors(path, util, ['e'])
-        except SystemExit:
-            pass
-        else:
-            raise AssertionError('a stale continuum prior did not stop the fit')
+        with comb_cut_setting(None):
+            pr = bio.read_continuum_priors(path, util, ['e'], placeholder=0.15)
+            assert pr[('CC-comb', 'e')]['n'] == 0.07 and pr[('WC-comb', 'e')].get('placeholder')
+        # at the cut of b7-cut the CC-comb prior made at lgb_comb is stale too
+        with comb_cut_setting('fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.4 and sig_prob>0.05'):
+            pr = bio.read_continuum_priors(path, util, ['e'], placeholder=0.15)
+            assert all(pr[(r, 'e')].get('placeholder') for r in bio.CR_REGIONS)
+        for cut in (None, 'combinatorial_prob>0.4'):
+            try:
+                with comb_cut_setting(cut):
+                    bio.read_continuum_priors(path, util, ['e'])
+            except SystemExit:
+                pass
+            else:
+                raise AssertionError('a stale continuum prior did not stop the fit')
     x = np.random.default_rng(1).normal(2.0, 1.5, 50000)
     e = bf.auto_edges([pd.DataFrame({'a': x, 'b': x / 10})], ('a', 'b'))
     lo, hi = np.quantile(x, (0.001, 0.999))

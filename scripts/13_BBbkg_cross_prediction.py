@@ -4,21 +4,22 @@ criteria: scripts/tools/bbbar_v4.py, docs/PART_B_PLAN.md section 13).
 Fit CC-comb alone, predict WC-comb, and the reverse. Needs two single-region tunings of 5_BBbkg_tuning.py with the
 nominal settings, e.g. (they can run at the same time):
 
-    python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --tag kinematic-3d_CC_run1+run2_nominal_fdtilt
-    python3 scripts/5_BBbkg_tuning.py --regions WC-comb --pd-form mx --tag kinematic-3d_WC_run1+run2_nominal_fdtilt
+    python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --tag kinematic-3d_CC_run1+run2_nominal_b7_fdtilt
+    python3 scripts/5_BBbkg_tuning.py --regions WC-comb --pd-form mx --tag kinematic-3d_WC_run1+run2_nominal_b7_fdtilt
 
 then, from the repository top directory:
 
     python3 scripts/13_BBbkg_cross_prediction.py \
-        --cc BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_fdtilt.json \
-        --wc BBbkg_weights/bbbar_tuning_kinematic-3d_WC_run1+run2_nominal_fdtilt.json
+        --cc BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_b7_fdtilt.json \
+        --wc BBbkg_weights/bbbar_tuning_kinematic-3d_WC_run1+run2_nominal_b7_fdtilt.json
 
 Run by the analyst (control-region data and MC; Belle II rule: data and MC are not passed to agents; the SR is not
 read). Per direction the shared parameters (BBbar model, fakeTracks) are held at the source tuning's values and the
 target region's own nuisances (fake-D normalization and tilt, continuum; with --fakeD-win tunings also the fake-D
 window factor) refitted on the target data; Delta = (data -
 prediction) / predicted comb + hadB in the target D_M window, per channel; passed = |Delta| <= 2 sigma_Delta (source
-covariance with the refit, plus data and MC statistics); u = |Delta| / D (composition distance).
+covariance with the refit, plus data and MC statistics); u = |Delta| / D, D = the composition distance of the two
+regions in the loaded MC (at the current control-region cut).
 
 Outputs (commit these): BBbkg_weights/bbbar_v4_<tag>.csv (per direction and channel), _terms.csv (per target term:
 deviance at the cross-prediction and at the target's own tuning), _split.csv (v4-split, user 2026-12-19: how much of
@@ -35,6 +36,8 @@ import importlib.util
 import json
 import os
 import sys
+
+import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
@@ -64,8 +67,9 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--cc', required=True, help='the CC-comb-only tuning JSON (5_BBbkg_tuning.py --regions CC-comb)')
     ap.add_argument('--wc', required=True, help='the WC-comb-only tuning JSON (5_BBbkg_tuning.py --regions WC-comb)')
-    ap.add_argument('--distances', default=bv4.DISTANCES_CSV,
-                    help='composition distances (u = |Delta| / D; without the file u is not given)')
+    ap.add_argument('--distances', default=None,
+                    help='composition distances CSV for u = |Delta| / D (default: D is computed from the loaded MC, at the '
+                         'current control-region cut; csv_output/bbbar_composition_distances.csv is at lgb_comb only)')
     ap.add_argument('--settings', default=None, help=f'settings JSON of the control-region cut (default {bio.SETTINGS_JSON})')
     ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
     ap.add_argument('--wc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_{run}_deimos_1')
@@ -107,7 +111,8 @@ def main(argv=None):
     samples, _, data, util = _driver_5b().load_all(args, model_table, with_data=True)
     bio.check_other_tdtl(samples)
     _, _, ver = bv4.run_v4(samples, data, docs, bm.ModelWeights(model_table), tag, args.out_dir, args.plot_dir,
-                           sigma_override=sigma, dist=bv4.read_distances(args.distances), plots=not args.no_plots,
+                           sigma_override=sigma, dist=pd.read_csv(args.distances) if args.distances else None,
+                           plots=not args.no_plots,
                            tunings={'CC-comb': args.cc, 'WC-comb': args.wc},
                            one_at_a_time=not args.no_one_at_a_time)
     return ver

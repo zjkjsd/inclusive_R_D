@@ -132,6 +132,9 @@ def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False, 
     """(selected, open) candidates of one region, run and channel, as the plotting notebooks select them: the
     region's cut -> BCS, and BCS without a BDT cut (the reference sample of the automatic binning). MC gets the PID
     corrections (every region, user 2026-12-03) and BASE_COL = PID weight x MC_SCALE; data (None, None) in the SR.
+    CC-comb: the open candidates are the selected ones, never the CC candidates without a BDT cut, which contain the
+    SR (SR-blind): at lgb_comb because the *_comb trees are preselected with it, at another cut by construction
+    (b7-cut, 2026-12-22).
     open_sample=False: the open candidates are not built (None; samples-cache, 2026-12-14: memory)."""
     bdt_file = os.path.join(samples_dir, f'4S_{run}_deimos_BDT_{ch}_3.root')
     if region == 'CC-comb' and custom_comb_cut(util):
@@ -160,7 +163,12 @@ def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False, 
     else:
         raise ValueError(region)
     sel = util.apply_mva_bcs(df, util.training_variables, region_cut(region, util), library=lib, **kw)
-    opn = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library=None) if open_sample else None
+    if not open_sample:
+        opn = None
+    elif region == 'CC-comb' and lib is not None:              # raw B0_<ch> trees: no open data, they contain the SR
+        opn = _cols(sel).copy()
+    else:
+        opn = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library=None)
     del df
     if not data:                                               # the open sample stays unweighted (binning only)
         # nominal weight only (2026-12-08): the 100 default toys were never used and only cost time; n_variations=1,

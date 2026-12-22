@@ -1,6 +1,6 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
+Last updated: 2026-12-22 (new control-region cut, sections 2.1, 2.7, 6.4; b7-cut); 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
 `--dplus-up`, k_dpup, b6-dplus-diag: section 2 option, section 6.5, command table); 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
 command table); 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
@@ -178,7 +178,7 @@ the components other than comb + hadB enter. Code: `scripts/tools/bbbar_io.py` (
 
 ### 2.1 Regions, intervals, channels, terms (M6.3, M5 addendum; DONE)
 
-- **Regions:** CC-comb and WC-comb (cut `lgb_comb`, then BCS); definitions: `BBBAR_MODEL.md`, section 2.2. The
+- **Regions:** CC-comb and WC-comb (the B7 cut, then BCS; until 2026-12-22 `lgb_comb`; b7-cut); definitions: `BBBAR_MODEL.md`, section 2.2. The
   cut comes from `comb_cut` of `scripts/tools/bbbar_settings.json` (null = `lgb_comb`; b5-settings, 2026-12-12),
   which also holds the provisional defaults of script 5 (fit model, p\*_D forms, regions, channels, runs, tag).
   Option `--regions CC-comb` fits CC-comb alone. WC-tight is not in the tuning (user, 2026-12-04): it validates
@@ -206,7 +206,8 @@ off-resonance and a Dℓν-rich region; `PART_B_PLAN.md`).
 
 - **Automatic binning** (Part A rule `bdt_cut_optimization.auto_cr_bins`, reimplemented as
   `bbbar_fit.auto_edges`; reviewer: identical edges and bin index): reference sample = the region's BCS
-  candidates at the open BDT cut, data and MC together, unweighted, each D_M interval separately; per axis the
+  candidates at the open BDT cut (CC-comb: the selected candidates, since the open CC data contain the SR; b7-cut),
+  data and MC together, unweighted, each D_M interval separately; per axis the
   0.1 % and 99.9 % quantiles, moved inward until ≥ 5 candidates lie beyond each edge, rounded outward to 0.5
   (MissM2) / 0.1 (p_D_l); 20 × 20 bins; overflow folded into the edge bins. SR: same rule on MC only (blind).
   `--no-data-binning` uses MC only. Every binning is written to the outputs. Example (first run): CC-comb window
@@ -310,7 +311,7 @@ MC × 0.25; `offres_cr(...).measure(cut)`: cut → BCS → D_M window → automa
 n_data, n_mc, bins, selection, date. Reason for per-selection storage (Part A): off-resonance data/MC depends on
 the BDT output (1.10 → 1.56 across `continuum_prob` slices; 1.07 ± 0.03 at the SR cut). The fits read the entry
 whose selection equals the region's current cut; otherwise the run stops (or `--continuum-placeholder WIDTH`).
-A retuned `lgb_comb` (B7) makes the entries stale: rerun 5a. Entries with < 100 off-resonance data candidates are
+A new control-region cut (B7) makes the entries stale: rerun 5a. Entries with < 100 off-resonance data candidates are
 flagged `low_stat` (none now). 5a applies the region cut itself (Part A's cut parser cuts `combinatorial_prob`
 only from above).
 
@@ -328,7 +329,8 @@ normalization prior. The μ WC-comb shape term rests on 14 dof.
 
 ### 2.7 Data loading (`bbbar_io.load_region`, `samples_of`)
 
-CC-comb: trees `MC_<ch>_comb` / `Data_<ch>_comb` of `4S_<run>_deimos_BDT_<ch>_3.root` (stored BDT outputs);
+CC-comb at the B7 cut (b7-cut): raw trees `B0_<ch>` of the files named for WC-comb below, BDT evaluated; at `lgb_comb` (`comb_cut` null)
+trees `MC_<ch>_comb` / `Data_<ch>_comb` of `4S_<run>_deimos_BDT_<ch>_3.root` (stored BDT outputs);
 WC-comb: `B0_wc_<ch>` (MC `Samples/MC16rd/4S_<run>_deimos_1/*.root`, data `Samples/Data/4S_<run>_deimos_1.root`),
 BDT evaluated; SR: `MC_<ch>_loose`, BDT evaluated, data never loaded (never unblinded; `DECISIONS_LOG.md`, SR-blind). Chain: `offline_cut` (at
 reading) → region cut → BCS → PID weights (MC) → `util.classify_mc_dict` → `bbbar_model.classify_samples` (both
@@ -600,7 +602,8 @@ kinematic-2d-plus-roe). The user chose to refit the target's own nuisances (2026
 - **Passed** per direction and channel (e, μ): refit valid and |Δ| ≤ 2σ_Δ; V4 passed = all four. The e + μ row is
   reported, not judged.
 - **u** = |Δ| / D and u_err = σ_Δ / D per class set (all, no_N1N2, no_model; D of the D_M window, view both,
-  `csv_output/bbbar_composition_distances.csv`); the set used is fixed at B6.
+  computed from the loaded MC at the cut of the run since 2026-12-22, b7-cut; before that from
+  `csv_output/bbbar_composition_distances.csv`, at `lgb_comb`); B7 uses the set `all` (b7-transfer).
 - Also reported: Δ at the target's own tuning (near 0) and per target term the Barlow-Beeston-lite deviance at the
   cross-prediction and at the target's own tuning.
 - **Per-parameter split** (v4-split, 2026-12-19; `_split.csv`): Δ = (n − ν_own) / y + T, T the shift from moving
@@ -1196,7 +1199,7 @@ Tests (no ntuples needed; all pass 2026-12-05). Run from the repository root:
 | Fit mask ≥ 1 raw MC event vs ≥ 10 or merged bins | revisit | B5 |
 | Linearization and truncation at the tuned point; ν_nonres at its fitted value; parameter block from the data fit | to do | B8 |
 | s_gap limit and flag until the recommended gap MC replaces the toy maps | recorded | M3 follow-up |
-| Continuum priors stale when `lgb_comb` is retuned: rerun 5a | to do | B7 |
+| Continuum priors stale at the new control-region cut (b7-cut): rerun 5a | analyst's rerun next (2026-12-22) | B7 |
 | fakeL misID systematic from the Belle II PID fake-rate uncertainty | to do | – |
 | nROE term only after the origin of the nROE mismatch is known (I11) | AGREED condition | B3 / validation |
 | B10: SR templates from `event_factors` with the SR's own mask (histosys + normsys); a MissM2 tail-width shape nuisance on the SR comb + hadB templates (±5 % low tail, ±8 % high tail; v3-wce-accept 2026-12-19); named NPs tied to the SR fit's NPs; tuned and PID weights on the SR templates (`create_workspace` has no modifier hook yet); pyhf normsys convention (exponential) vs the linear one here; whether the SR keeps PID weights | to do | B10, `PART_B_PLAN.md` |

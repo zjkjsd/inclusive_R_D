@@ -234,6 +234,15 @@ def test_v4_checks():
     assert bv4.distance(dist, 'WC-comb', 'CC-comb', 'all', 'mu') == 0.16
     assert np.isnan(bv4.distance(dist, 'CC-comb', 'WC-comb', 'all', 'all'))
     assert np.isnan(bv4.distance(None, 'CC-comb', 'WC-comb', 'all', 'e'))
+    # b7-cut (2026-12-22): by default D comes from the loaded samples, so it is at the cut of the run; same numbers
+    # as the step B2 definition (bbbar_model.composition + distance) on the same candidates
+    D = bv4.sample_distances(c['s'])
+    comp = bm.composition({k: v for r in bio.CR_REGIONS
+                           for k, v in tt._as_tables({ch: c['s'][ch][r] for ch in c['s']}, c['s'], r).items()})
+    for ch in ('e', 'mu', 'all'):
+        for cs in bv4.CLASS_SETS:
+            want = bm.distance(comp, 'CC-comb', 'WC-comb', cs, ch)
+            assert want > 0 and abs(bv4.distance(D, 'WC-comb', 'CC-comb', cs, ch) - want) < 1e-12
     spec = importlib.util.spec_from_file_location('s13', os.path.join(ROOT, 'scripts', '13_BBbkg_cross_prediction.py'))
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
@@ -253,11 +262,17 @@ def test_v4_split_and_bins():
     PDF has the summary, the split and one projection page per target term (US Letter)."""
     c = _setup()
     with tempfile.TemporaryDirectory() as d:
-        tab, _, _ = bv4.run_v4(c['s'], c['data'], c['docs'], c['W'], 'sb', d, d, dist=_distances())
+        tab, _, _ = bv4.run_v4(c['s'], c['data'], c['docs'], c['W'], 'sb', d, d)
+        ver = json.load(open(os.path.join(d, 'bbbar_v4_sb.json')))
         sp = pd.read_csv(os.path.join(d, 'bbbar_v4_sb_split.csv'))
         bins = pd.read_csv(os.path.join(d, 'bbbar_v4_sb_bins.csv'))
         pdf = open(os.path.join(d, 'bbbar_v4_sb.pdf'), 'rb').read()
     boxes = re.findall(rb'/MediaBox\s*\[\s*0\s+0\s+([\d.]+)\s+([\d.]+)\s*\]', pdf)
+    D = bv4.sample_distances(c['s'])                       # no table given: D of the samples, written to the JSON
+    assert 'samples' in ver['meta']['distances'] and len(ver['distances']) == len(D) == 9
+    for r in tab.itertuples():
+        want = bv4.distance(D, r.source, r.target, 'all', r.channel)
+        assert r.D_all == want and np.isclose(r.u_all, abs(r.delta) / want)
     assert len(boxes) == 2 + 8 and all(abs(float(w) - 612) < 1 and abs(float(h) - 792) < 1 for w, h in boxes)
     for r in tab.itertuples():
         g = sp[(sp.source == r.source) & (sp.target == r.target) & (sp.channel == r.channel)].set_index('parameter')

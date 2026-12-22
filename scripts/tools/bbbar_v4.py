@@ -35,7 +35,9 @@ propagated uncertainty. Design (user 2026-12-19, "implement it with the target n
   * passed (per channel e, mu) = refit valid and |Delta| <= 2 sigma_Delta; V4 passed = both directions, both
     channels. The e + mu row is reported, not judged;
   * u = |Delta| / D and u_err = sigma_Delta / D for the class sets all, no_N1N2, no_model (D of the D_M window, view
-    both, from csv_output/bbbar_composition_distances.csv; the set used is fixed at B6);
+    both, nominal c; B7 uses the set all, user 2026-12-22). D is computed from the loaded MC samples
+    (sample_distances), so it belongs to the control-region cut of the run (b7-cut, 2026-12-22; until then it was
+    read from csv_output/bbbar_composition_distances.csv, which holds D at lgb_comb only);
   * also reported: Delta at the target's own tuning (Delta_own, near 0 by construction), and per target term the
     Barlow-Beeston-lite deviance at the cross-prediction and at the target's own tuning (the shape check).
 """
@@ -49,6 +51,7 @@ import pandas as pd
 from scipy import stats
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bbbar_cutscan as bcs       # noqa: E402
 import bbbar_fit as bf            # noqa: E402
 import bbbar_io as bio            # noqa: E402
 import bbbar_model as bm          # noqa: E402
@@ -62,7 +65,6 @@ MODEL_GROUP = 'model'
 COMB_HADB = tuple(bf.COMPONENT_SIDES)
 AT_LIMIT_TOL = 1e-3            # a refitted nuisance within this of a limit is held there in the propagation
 DECISION = 'v4-xpred (user 2026-12-19)'
-DISTANCES_CSV = os.path.join(bio.ROOT, 'csv_output', 'bbbar_composition_distances.csv')
 SAME_SETTINGS = ('fit_model', 'channels', 'runs', 'joint_channels', 'pd_form', 'fakeD_tilt', 'fakeD_win', 'pv_up',
                  'estimator', 'alpha', 'comb_cut', 'fixed')
 NOT_FOR_V4 = ('kinematic-2d-plus-roe',)   # study model: every event enters twice (M6.3)
@@ -126,9 +128,18 @@ def check_pair(source_doc, target_doc):
     return s['regions'][0], t['regions'][0]
 
 
-def read_distances(path=DISTANCES_CSV):
-    """The composition distances table (bbbar_model.composition_distances output), or None if absent."""
-    return pd.read_csv(path) if path and os.path.exists(path) else None
+def sample_distances(samples, a='CC-comb', b='WC-comb'):
+    """D(a, b) of the MC samples {channel: {region: {component: DataFrame}}} themselves, per channel and for all
+    channels together, for every class set: the columns of bbbar_model.composition_distances (D_M window, view both)
+    plus D_err and D_noise (MC statistics, bbbar_cutscan.distance)."""
+    chs, rows = list(samples), []
+    for lab in chs + (['all'] if len(chs) > 1 else []):
+        x, y = (bcs.class_shares([samples[ch][r] for ch in (chs if lab == 'all' else [lab])]) for r in (a, b))
+        for cs in CLASS_SETS:
+            D, err, noise = bcs.distance(x, y, cs)
+            rows.append(dict(dm_region='window', channel=lab, view='both', class_set=cs, x=a, y=b, D=D, D_err=err,
+                             D_noise=noise))
+    return pd.DataFrame(rows)
 
 
 def distance(dist, a, b, class_set, channel):
@@ -472,10 +483,14 @@ def run_v4(samples, data, docs, W, tag, out_dir, plot_dir, sigma_override=None, 
     direction and channel), _terms.csv (per target term), _split.csv (the per-parameter split of Delta,
     split_delta), _bins.csv (per target term and bin, bin_rows), .json (verdict) and with plots
     <plot_dir>/bbbar_v4_<tag>.pdf (US Letter: the summary, the split, the projections of every target term).
+    dist: a distances table for u = |Delta| / D; default: computed from the samples (sample_distances).
     Returns (table, term table, verdict)."""
     regs = list(docs)
     if len(regs) != 2:
         raise ValueError(f'v4: two single-region tunings are needed, got {regs}')
+    source_D = 'given table' if dist is not None else 'the MC samples of this run (sample_distances)'
+    if dist is None:
+        dist = sample_distances(samples, *regs)
     stale = [os.path.join(out_dir, f'bbbar_v4_{tag}{x}') for x in ('.json', '_split.csv', '_bins.csv')] + \
         [os.path.join(plot_dir, f'bbbar_v4_{tag}.pdf')]
     for f in stale:                                # nothing of an earlier run with this tag survives a failed one
@@ -499,8 +514,10 @@ def run_v4(samples, data, docs, W, tag, out_dir, plot_dir, sigma_override=None, 
     failed = [f'{x.source}->{x.target} {x.channel}' for x in judged.itertuples() if not x.passed]
     ver = dict(meta=dict(written_by='scripts/13_BBbkg_cross_prediction.py (scripts/tools/bbbar_v4.py)',
                          date=datetime.date.today().isoformat(), decisions=DECISION,
-                         tunings=tunings or {}, distances=dist is not None),
-               v4_passed=not failed, failed=failed, criteria=CRITERIA, directions=infos,
+                         tunings=tunings or {}, distances=source_D,
+                         comb_cut=bio.tuning_settings(docs[regs[0]]).get('comb_cut')),
+               v4_passed=not failed, failed=failed, criteria=CRITERIA, distances=dist.to_dict(orient='records'),
+               directions=infos,
                rows=table.to_dict(orient='records'))
     os.makedirs(out_dir, exist_ok=True)
     csv = os.path.join(out_dir, f'bbbar_v4_{tag}.csv')

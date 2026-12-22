@@ -1,6 +1,6 @@
 # The BBbar background model (comb + hadB)
 
-Last updated: 2026-12-22 (section 3.3: D over all classes for u × D, user; b7-transfer); 2026-12-21 (sections 6.16, 6.17, 10: rerun result, upper-vertex D⁺ ruled out; V4 gap carried as
+Last updated: 2026-12-22 (sections 2.2 and 2.3: the new control-region cut, b7-cut); 2026-12-22 (section 3.3: D over all classes for u × D, user; b7-transfer); 2026-12-21 (sections 6.16, 6.17, 10: rerun result, upper-vertex D⁺ ruled out; V4 gap carried as
 u × D, user; b6-dplus-run);
 2026-12-21 (study factor k_dpup behind `--dplus-up`: section 6.17, section 10, b6-dplus-diag);
 2026-12-21 (k_pv implemented behind `--pv-up`: parameter table, section 6.16, section 10; b6-dplus-code); 2026-12-21 (section 10: pair-truth result, upper-vertex D⁺ share the leading candidate, b6-pairs-run); 2026-12-20 (section 10: charge-correlated physics without a parameter, b6-pairs); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"); 2026-12-05: expected σ from the joint e + μ fit; mismatch fixes; general terms moved to `docs/README.md`
@@ -251,8 +251,8 @@ WC-comb and WC-tight together.
 | Region | Charge | Definition | Role |
 |---|---|---|---|
 | SR | CC | `lgb_tight` → BCS → D_M window | where the prediction is needed |
-| CC-comb (former comb CR) | CC | `lgb_comb` → BCS (STATED, user 2026-12-01: `common_cut` dropped); the cut is retuned at step B7 (`PART_B_PLAN.md`) | tuning region |
-| WC-comb (former WC) | WC | trees `B0_wc_e`, `B0_wc_mu`; same cut as CC-comb (today `lgb_comb`), own BCS | AGREED: used in the tuning |
+| CC-comb (former comb CR) | CC | the B7 cut (below) → BCS (AGREED, user 2026-12-22, b7-cut); until then `lgb_comb` → BCS (STATED, user 2026-12-01: `common_cut` dropped) | tuning region |
+| WC-comb (former WC) | WC | trees `B0_wc_e`, `B0_wc_mu`; same cut as CC-comb, own BCS | AGREED: used in the tuning |
 | WC-tight (former WC with the SR cut) | WC | `lgb_tight` → BCS on the WC trees | AGREED: data blind until the check of the frozen model (B9), then unblinded like any control region (user, 2026-12-05) |
 
 - **Selection chain (AGREED):** MVA cut → BCS (minimum `B_D_ReChi2`) → D_M signal window, as in the SR.
@@ -270,7 +270,8 @@ WC-comb and WC-tight together.
 |---|---|
 | `lgb_tight` (SR) | `sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11` |
 | `lgb_loose` | `sig_prob>0.2 and fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob<0.6` |
-| `lgb_comb` | `fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5` |
+| `lgb_comb` (control regions until 2026-12-22) | `fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5` |
+| B7 cut (`comb_cut` of `scripts/tools/bbbar_settings.json`, b7-cut) | `fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.4 and sig_prob>0.05 and not (lgb_tight)` |
 | `common_cut` (former tuning cut, dropped 2026-12-01; only in `Old_scripts/`) | `1.855 < D_M < 1.885 and fakeD_prob < 0.1 and sig_prob < 0.1` |
 | D_M signal window | `1.855 < D_M < 1.885` |
 | D_M sidebands | `D_M < 1.85 or 1.9 < D_M` |
