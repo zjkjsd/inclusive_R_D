@@ -73,7 +73,7 @@ nominal model stays (tilt nominal; k_pv and k_dpup off behind their flags). u fr
 SR comb + hadB. Next: B7.
 **B7 started 2026-12-21 (b7-transfer).** The cut scan (script 9) now gives D(CC-comb at the cut, SR), u × D and the
 target (linear sum and quadrature) per cut; `--from-csv` ranks a finished scan for another u or combination without
-ntuples. D is over all classes, as in the u of b6-dplus-run (the other class sets would favor the opposite cut).
+ntuples. D is over all classes (user 2026-12-22), as in the u of b6-dplus-run (the other class sets would favor the opposite cut).
 u = 0.96, one number for e and μ (user 2026-12-22). σ_B/B and u × D combine in quadrature (user 2026-12-22).
 Waiting for the analyst's scan, two commands that can run in parallel (each loads all CC and WC MC; one after the other if
 memory is short):

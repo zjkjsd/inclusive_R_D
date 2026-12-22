@@ -338,7 +338,7 @@ result replaces the combinatorial placeholder of Part A.
   √((σ_B/B)² + (u × D)²), with σ_B/B the parameter block √(gᵀCg)/B_SR and the c block in quadrature. The linear sum is
   written too, as a cross-check. The first part is the expected SR uncertainty from the fit on MC (formula
   and inputs: `BBBAR_FIT.md`, section 12; the fit is the joint CC-comb + WC-comb one). The transfer term is
-  σ_transfer = u × D(CC-comb, SR), D over all classes (set `all`, the one of the u of b6-dplus-run; until 2026-12-21
+  σ_transfer = u × D(CC-comb, SR), D over all classes (AGREED, user 2026-12-22; set `all`, the one of the u of b6-dplus-run; until 2026-12-21
   this text said "the classes the chosen model does not float", but the V4 gap is N1 + r_SL, which are floated;
   b7-transfer; `BBBAR_MODEL.md`, section 3.3). u is calibrated at B6: a cross-prediction that misses by Δ gives u = Δ / D,
   with the same D definition, so its arbitrary parts cancel.
