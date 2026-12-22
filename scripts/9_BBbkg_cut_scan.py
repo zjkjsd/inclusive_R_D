@@ -49,7 +49,7 @@ import bbbar_toys as bt           # noqa: E402
 
 OUT_DIR = os.path.join(ROOT, 'BBbkg_weights')
 REFERENCE_D = os.path.join(ROOT, 'csv_output', 'bbbar_composition_distances.csv')
-U = 0.96                    # u of V4, e + mu, CC-comb -> WC-comb (0.96 +- 0.14; PROPOSED 2026-12-21, b7-transfer)
+U = 0.96                    # u of V4, e + mu, CC-comb -> WC-comb (0.96 +- 0.14; user 2026-12-22, b7-transfer)
 TREES = {'CC-comb': 'B0_{ch}', 'WC-comb': 'B0_wc_{ch}'}
 
 
