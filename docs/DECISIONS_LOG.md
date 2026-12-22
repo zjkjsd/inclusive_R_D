@@ -433,6 +433,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b6-dplus-diag | one-off diagnostic next to the k_pv rerun: free factor 1 + k_dpup on every BB̄ candidate whose D is a true upper-vertex D± (pair-truth label), no prior, any component with a D-side model weight; `--dplus-up` (tag `_dpup`), free only with CC-comb; shared in V4 (CC → WC uses it, WC → CC uses 0); never nominal, refused in 5b, the cut scan, the SR templates and SR weights | AGREED and IMPLEMENTED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
 | b6-dplus-run | rerun checked (analyst commit b132bd2): k_pv CC −0.11 ± 0.19, WC −0.64 ± 0.21, joint −0.56 ± 0.16; N1 / r_SL tension unchanged (4.1σ / 4.4σ); V4 still fails (CC → WC +15 %, WC → CC −12 to −19 %); diagnostic k_dpup CC-only +0.45 ± 0.16 (wants more upper-vertex D⁺), joint −0.19 ± 0.06, CC → WC worse (+21 %): upper-vertex D⁺ ruled out as the cause of the V4 gap; k_pv improves the joint deviance by 13; decision: carry the gap as the transfer term u × D (u ≈ 0.8-1.5 from the nominal V4), nominal model unchanged, next B7 | CHECKED and AGREED 2026-12-21 | user 2026-12-21 | 8 Tuning fit |
 | b7-transfer | B7 starts: the cut scan (script 9) now gives, per cut, D(CC-comb at the cut, SR) with its MC error, u × D, and the target as a linear sum and in quadrature; `--from-csv` ranks a finished scan for another u or combination without ntuples; D over all classes (the set of the b6-dplus-run numbers; user 2026-12-22); first look with the committed tables: `sig_prob` ≥ 0.1 lowers D(all) 7.1 → 5.5 %, but raises D(no_model) 1.7 → 2.7 %; u = 0.96, one number for e and μ (user 2026-12-22); σ_B/B and u × D combine in quadrature (user 2026-12-22) | code IMPLEMENTED 2026-12-21; target AGREED 2026-12-22 | user 2026-12-22 | 8 Tuning fit |
+| b7-scan-run | the two B7 scans checked (analyst commit c3bdeec; 46 distinct cuts, 2 failed): D at today's cut equals the step B2 table; smallest target 5.31 % at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05 (today's cut 7.00 %; e 6.73 → 4.47, μ 8.29 → 7.67), the same cut for the linear sum and for u 0.7-1.1; a plateau of three cuts within 0.1 points; the gain rests on D over all classes; choice of the cut put to the user | checked 2026-12-22; cut OPEN | analysis here 2026-12-22 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2684,6 +2685,39 @@ the three new tests were rerun after them: 3 passed; `test_v1_toys_b2luigi` fail
 bbbar_model.py during the run changed the samples-cache key between its two runs, and passed alone afterwards;
 test_pdg_match, test_decay_table and test_bdt_cut_optimization import none of the changed code: their 54 passes of
 the same day stand).
+
+### b7-scan-run: the B7 cut scan with u × D (checked 2026-12-22; the choice of the cut OPEN)
+**Context.** Analyst commit c3bdeec ran script 9 twice (tags `b7_comb-sig`: `combinatorial_prob` 0.2-0.6 × `sig_prob` none,
+0.05-0.3; `b7_fakeD-cont`: `fakeD_prob` 0.1-0.2 × `continuum_prob` 0.1-0.5 × `sig_prob` none, 0.1) at the nominal tilt tuning,
+with u = 0.96, D over all classes, in quadrature (b7-transfer).
+**Checks.** At today's cut D = 0.0682 (e), 0.0837 (μ), 0.0707 (e + μ), equal to the step B2 table; the 2 cuts that are in
+both scans agree exactly; B_SR is the same for every cut; the target columns recomputed. Two of the 46 distinct
+cuts failed (`combinatorial_prob` > 0.6 with `sig_prob` > 0.15 or > 0.3: Fisher of nu_nonres not finite, at its bound); their
+neighbors rank low (≥ 5.9 %), so they were not chased.
+**Result** (%, SR comb + hadB, MC only; all with `fakeD_prob` < 0.15 and `continuum_prob` < 0.5 unless given):
+
+  | Cut | σ_B/B | D | u × D | target | target e / μ |
+  |---|---|---|---|---|---|
+  | `comb` > 0.5 (today) | 1.69 | 7.07 | 6.79 | 7.00 | 6.73 / 8.29 |
+  | **`comb` > 0.4, `sig` > 0.05** | 1.70 | 5.24 | 5.03 | **5.31** | 4.47 / 7.67 |
+  | `comb` > 0.5, `sig` > 0.1, `fakeD` < 0.2 | 1.85 | 5.26 | 5.05 | 5.38 | 4.48 / 7.84 |
+  | `comb` > 0.3, `sig` > 0.05 | 1.68 | 5.34 | 5.13 | 5.39 | 4.58 / 7.57 |
+  | `comb` > 0.5, `sig` > 0.05 | 1.76 | 5.44 | 5.23 | 5.52 | 4.75 / 7.83 |
+
+- The MC error of D is 0.10-0.12 points, so the first cuts are a plateau. The best cut is the same for the linear sum
+  (6.73, today 8.47), for one u from 0.7 to 1.1 and for the two per-channel options of b7-transfer.
+- σ_B/B hardly moves; the gain is all D, and mostly in e (6.8 → 4.4; μ 8.4 → 7.7). A tighter `continuum_prob` raises D.
+- The best cut keeps 69 % of today's CC-comb comb + hadB (window); its share of the window falls from 45 to 39 % (e) and
+  from 37 to 31 % (μ).
+**Limits.** (1) The gain rests on D over all classes: with `no_N1N2` (u 1.06) or `no_model` (u 3.5) the new cut is worse
+than today's (4.3 vs 3.0 %, 7.9 vs 6.0 %). (2) The first-order check of b7-transfer suggests a smaller real gain. (3) The
+continuum priors are those of today's cut. (4) `fakeD_prob` < 0.2 was scanned only at `comb` > 0.5 and is the edge of the
+grid; at `sig` > 0.1 it gains 0.24 points over < 0.15. (5) At `comb` > 0.4 the SR veto removes candidates: it must stay in
+the cut string.
+**Options for the user** (card 2026-12-22). (a) Take `comb` > 0.4, `sig` > 0.05 (recommended: stable against u and the
+combination; the finer scan would gain less than the ± 15 % error of u), then rerun 5a, the joint and single-region tunings
+and V4 at the new cut before any toys: V4 gives u again, a check with data that u × D holds. (b) A finer scan around it
+first. (c) Keep lgb_comb. **Now in:** PART_B_PLAN.md, 9.
 
 ### b7-transfer: the transfer term u × D in the cut scan (IMPLEMENTED 2026-12-21; target AGREED 2026-12-22, user)
 **Context.** B7 chooses the CC-comb cut that predicts the SR comb + hadB yield best. The scan tool (cutscan, 2026-12-12)

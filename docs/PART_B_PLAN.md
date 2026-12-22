@@ -1,6 +1,6 @@
 # Part B plan: BBbar background control regions and the BBbar background model
 
-Last updated: 2026-12-22 (B7 target settled: u = 0.96 for e and μ, σ_B/B and u × D in quadrature, user; b7-transfer); 2026-12-21 (B7 started: section 9 target, D over all classes, u × D in the scan tool; section 15;
+Last updated: 2026-12-22 (B7 scan checked, section 9; b7-scan-run); 2026-12-22 (B7 target settled: u = 0.96 for e and μ, σ_B/B and u × D in quadrature, user; b7-transfer); 2026-12-21 (B7 started: section 9 target, D over all classes, u × D in the scan tool; section 15;
 b7-transfer); 2026-12-21 (summary, B6 row, V4 row, section 15 and history: V4 non-closure carried as u × D, user
 decision, b6-dplus-run; next B7); 2026-12-21 (k_pv and diagnostic rerun checked, upper-vertex D⁺ ruled out,
 b6-dplus-run); 2026-12-21 (free upper-vertex D⁺ diagnostic k_dpup behind `--dplus-up`, b6-dplus-diag); 2026-12-21 (summary, V4 row and history: k_pv coded behind `--pv-up`, b6-dplus-code; model-size rule);
@@ -45,8 +45,9 @@ and item ids I1-I13 refer to the design-time review; their records are in `DECIS
   (4.1σ / 4.4σ) and V4 fails as before. **Decision** (user 2026-12-21): carry the V4 gap as the planned transfer
   term u × D (u ≈ 0.8-1.0 e, 1.1-1.5 μ from the nominal V4; with D(CC-comb, SR) 0.068 / 0.084 about 6-7 % e,
   9-12 % μ of the SR comb + hadB) and keep the nominal model. **Next:** B7, the CC-comb cut optimization with
-  σ_B/B + u × D (section 9); STARTED 2026-12-21 (b7-transfer): the scan tool gives u × D per cut, the analyst's scan
-  is next, the target is settled (u = 0.96 for e and μ, in quadrature; user 2026-12-22). Model size (user, 2026-12-21): parameters only with a
+  σ_B/B + u × D (section 9); the target is settled (u = 0.96 for e and μ, in quadrature; user 2026-12-22) and the scan is
+  checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % today; the choice is
+  with the user. Model size (user, 2026-12-21): parameters only with a
   physics reason; once the model works in both regions, trim (first candidate: θ with k_pv). The SR data are never
   unblinded (`DECISIONS_LOG.md`, SR-blind).
 - **What is not started.** The model choice at B6 (waits for V4), the final tuning B8, the WC-tight check B9
@@ -66,7 +67,7 @@ at B8, one more iteration from B6. Step contents are PROPOSED unless marked.
 | B4 | Fisher model design (Use A): which parameters free, with prior, merged or fixed | MC only; committed 5b Fisher matrix | parameter list | method AGREED; next | section 6 |
 | B5 | settings of the tuning (fit model, regions, free/constrained/fixed, mask) | B4; tuning code | settings | code DONE (M6); settings to decide | section 7 |
 | B6 | pre-tuning at the baseline CC-comb: models simple → complex, cross-predictions, choice of model, u | MC + data; C1 done | chosen model, u, class set of D | model: the tilt nominal (V1, V2 passed, V3 31 of 40 documented, V4 FAILED); the V4 non-closure carried as u × D, u ≈ 0.8-1.5 (user 2026-12-21, b6-dplus-run); exact u at B7 | section 8 |
-| B7 | CC-comb cut optimization (Use B): the cut that best predicts SR comb + hadB | MC only (+ fakeD, continuum measurements) | new CC-comb cut | STARTED 2026-12-21: u × D in the scan tool (b7-transfer); analyst's scan next; target AGREED 2026-12-22 (u = 0.96, in quadrature) | section 9 |
+| B7 | CC-comb cut optimization (Use B): the cut that best predicts SR comb + hadB | MC only (+ fakeD, continuum measurements) | new CC-comb cut | target AGREED 2026-12-22 (u = 0.96, in quadrature; b7-transfer); scan checked 2026-12-22 (b7-scan-run): best `comb` > 0.4, `sig` > 0.05; choice with the user | section 9 |
 | B8 | final tuning in the new CC-comb | MC + data | weights + covariance = SR prior | not started | section 10 |
 | B9 | WC-tight check of the frozen model | MC + data | pass / fail | not started | section 11 |
 | B10 | hand-over to the SR: replace Part A's comb placeholder, NPs in pyhf, re-check the SR optimum | B8 output; SR fit | SR templates and NPs | not started; to-do list collected | section 12 |
@@ -369,6 +370,9 @@ result replaces the combinatorial placeholder of Part A.
   finished scan again for another u or combination, without ntuples. First look from the committed tables: D falls
   from 7.1 to 5.5 % for `sig_prob` ≥ 0.1 (e 6.8 → 4.6, μ 8.4 → 8.1), so the scan of 2026-12-12 ("no sig_prob cut
   helps", σ_B/B only) has to be redone.
+- **Scan result** (b7-scan-run, checked 2026-12-22): smallest target 5.31 % at `fakeD_prob` < 0.15, `continuum_prob` < 0.5,
+  `combinatorial_prob` > 0.4, `sig_prob` > 0.05 with the SR veto (today's lgb_comb 7.00 %); all of the gain is in D, mostly
+  in e. PROPOSED as the new CC-comb cut; OPEN, with the user.
 - **After the cut:** put the chosen cut string into `comb_cut` of `scripts/tools/bbbar_settings.json` (with a new
   `tag`); rerun `scripts/5a_continuum_priors.py` for the new cut (the continuum priors are stale
   otherwise); fakeD needs no separate step (free in the fit).

@@ -2,7 +2,7 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
+Last updated: 2026-12-22 (B7 scan checked, choice of the cut with the user; b7-scan-run). 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
 b7-transfer; the analyst's scan is next). Earlier on 2026-12-21 (the user chose to carry the V4 gap as the transfer term u × D and keep the nominal model,
 b6-dplus-run; next B7). Earlier on 2026-12-21: rerun of k_pv and the upper-vertex D⁺ diagnostic checked
 (b6-dplus-run: upper-vertex D⁺ ruled out, V4 still fails). Earlier on 2026-12-21: diagnostic k_dpup implemented
@@ -75,15 +75,13 @@ SR comb + hadB. Next: B7.
 target (linear sum and quadrature) per cut; `--from-csv` ranks a finished scan for another u or combination without
 ntuples. D is over all classes (user 2026-12-22), as in the u of b6-dplus-run (the other class sets would favor the opposite cut).
 u = 0.96, one number for e and μ (user 2026-12-22). σ_B/B and u × D combine in quadrature (user 2026-12-22).
-Waiting for the analyst's scan, two commands that can run in parallel (each loads all CC and WC MC; one after the other if
-memory is short):
-
-    python3 scripts/9_BBbkg_cut_scan.py --tuning BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_fdtilt.json --fakeD 0.15 --continuum 0.5 --comb 0.2 0.3 0.4 0.5 0.6 --sig-min none 0.05 0.1 0.15 0.2 0.3 --tag b7_comb-sig
-    python3 scripts/9_BBbkg_cut_scan.py --tuning BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_fdtilt.json --fakeD 0.1 0.15 0.2 --continuum 0.1 0.2 0.5 --comb 0.5 --sig-min none 0.1 --tag b7_fakeD-cont
-
-When they are committed, check first that D at the current cut agrees with the step B2 table (printed at the end), then
-rank both together: `python3 scripts/9_BBbkg_cut_scan.py --from-csv BBbkg_weights/bbbar_cutscan_b7_comb-sig.csv
-BBbkg_weights/bbbar_cutscan_b7_fakeD-cont.csv --u 0.96 --combine quadrature`.
+**Scan checked 2026-12-22 (b7-scan-run, analyst commit c3bdeec):** D at today's cut equals the step B2 table; the
+smallest target is 5.31 % at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05 (rest as lgb_comb, SR veto on) against 7.00 %
+today (e 6.73 → 4.47, μ 8.29 → 7.67). Waiting for the user's choice of the cut (card 2026-12-22): take it (recommended), a
+finer scan, or keep lgb_comb. If taken: put the full cut string of the scan CSV (with the SR veto) into `comb_cut` of
+`scripts/tools/bbbar_settings.json` with a new `tag`, then 5a, the joint, CC-only and WC-only tunings and script 13 (V4:
+does u stay near 0.96?) before any toys. Rank again without ntuples: `python3 scripts/9_BBbkg_cut_scan.py --from-csv
+BBbkg_weights/bbbar_cutscan_b7_comb-sig.csv BBbkg_weights/bbbar_cutscan_b7_fakeD-cont.csv --u 0.96 --combine quadrature`.
 
 ---
 
@@ -103,12 +101,13 @@ BBbkg_weights/bbbar_cutscan_b7_fakeD-cont.csv --u 0.96 --combine quadrature`.
 > sections 14 and 15);
 > `docs/BBBAR_FIT.md` sections 6.4 (V4) and 6.5 (pair truth); `docs/BBBAR_MODEL.md` sections 2.5 (why WC has a
 > different mix), 6.2, 6.5, 6.6, 6.16, 6.17 and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin,
-> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, b6-dplus-run, b7-transfer, model-size.
+> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, b6-dplus-run, b7-transfer, b7-scan-run, model-size.
 >
 > Next: step B7, the CC-comb cut optimization (PART_B_PLAN.md section 9; DECISIONS_LOG b7-transfer). The cut scan
-> (`scripts/9_BBbkg_cut_scan.py`) computes σ_B/B, D(CC-comb, SR) and u × D per cut. Check the two scan outputs
-> `BBbkg_weights/bbbar_cutscan_b7_comb-sig.csv` and `..._b7_fakeD-cont.csv` if they are committed (commands above),
-> rank them (u = 0.96 for e and μ, in quadrature; both agreed 2026-12-22), and put the choice of the cut to me. k_pv stays behind `--pv-up` until the trim stage.
+> (`scripts/9_BBbkg_cut_scan.py`) computes σ_B/B, D(CC-comb, SR) and u × D per cut. The scan is
+> checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % today. Ask me for
+> the cut if section 9 still says OPEN; then set it in the settings file and give me the commands (5a, tunings, V4).
+> k_pv stays behind `--pv-up` until the trim stage.
 >
 > Tests (169 passing 2026-12-21, then `test_cut_scan_transfer` added: 170; run each file as its own background task, they take up to ~1 h):
 > `scripts/tests/test_bbbar_tuning.py` (~1 h), `test_bbbar_fit.py`, `test_bbbar_toys.py`, `test_bbbar_model.py`,
