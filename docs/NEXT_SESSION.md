@@ -89,13 +89,10 @@ MissM2 shape (to watch in the SR fit variables), k_dds is at its limit. **B8 sta
 checked and fine (b8-5b-sr-run). Toys and scans are
 checked (b8-toys-scans-run): the SR yield pulls pass; r_bg fails through parameters at their limits (open: accept it for the final tuning?); the
 **V2 deviance fails in the CC-comb μ window**. Cause (mu-dip): in μ only, data / model is 0.943 ± 0.008 at p\*_ℓ 0.6-0.9 GeV, where the two muon ID
-efficiency tables differ by 9 %. **Waiting for the user's choice (card 2026-12-23);** recommended is one tuning with the other table:
-
-```
-python3 scripts/5_BBbkg_tuning.py --mu-eff-table Radmumu --pd-form mx
-```
-
-How to read it is fixed in the log (mu-dip). Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
+efficiency tables differ by 9 %. **Decision (user 2026-12-23): test the
+muon table, but first regenerate the PID correction tables** and use the two-photon table at low and the Bhabha / radiative μμ table at higher momentum
+(separate project thread). **B8 waits for the new tables.** Then: 5a, `python3 scripts/5_BBbkg_tuning.py`, and look at the dip again; the test with the radiative
+table at low momentum only if the dip is still there. How to read it is fixed in the log (mu-dip). Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
 The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
 
 ---
@@ -123,8 +120,8 @@ The WC-comb binning sample contains WC-tight data (blind until B9); they set bin
 > checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % at `lgb_comb`. I took
 > this cut (b7-cut) and it is set in the settings file. 5a, the CC-only and WC-only tunings and
 > V4 at it are checked (b7-cut-run): u = 1.11, target 6.0 %. I keep the cut with this u. The joint
-> tuning is checked too (b7-joint-run). 5b and the templates are checked (b8-5b-sr-run). The toys and the scans are checked (b8-toys-scans-run); the CC-comb μ window fails V2 (mu-dip). I run the test with the other
-> muon table (command above); check it when I say it is committed (step B8, PART_B_PLAN.md section 10).
+> tuning is checked too (b7-joint-run). 5b and the templates are checked (b8-5b-sr-run). The toys and the scans are checked (b8-toys-scans-run); the CC-comb μ window fails V2 (mu-dip). The PID tables are regenerated first; then I rerun
+> 5a and the joint tuning; check the dip again when I say they are committed (step B8, PART_B_PLAN.md section 10).
 > k_pv stays behind `--pv-up` until the trim stage.
 >
 > Tests (169 passing 2026-12-21, then `test_cut_scan_transfer`, `test_cc_comb_open_sample`, `test_chunked_loading` and `test_mu_eff_table` added: 173; run each file as its own background task, they take up to ~1 h):

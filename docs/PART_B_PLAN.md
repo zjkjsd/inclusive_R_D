@@ -397,7 +397,8 @@ covariance are the SR prior.
   the SR templates are checked (b8-5b-sr-run): SR comb + hadB +1.4 % (win e), +1.0 % (win μ) against `lgb_comb`; uncertainty 1.64 / 2.24 % without
   the transfer term. V1 toys and V2 scans (b8-toys-scans-run): the SR yield pulls pass, r_bg fails through
   parameters at their limits, and the **V2 deviance fails in the CC-comb μ window**. Cause: a 6 % dip at p\*_ℓ 0.6-0.9 GeV in all μ terms, where the two muon ID
-  efficiency tables differ by 9 % (mu-dip). Proposed: tune once with the other table (`--mu-eff-table Radmumu`).
+  efficiency tables differ by 9 % (mu-dip). The user regenerates the PID tables first
+  (2026-12-23); then 5a and the tuning are rerun and the dip is looked at again.
 - If the model fails in the new CC-comb: one more iteration from B6 (design topic 6).
 - Redo at the tuned point (`BBBAR_FIT.md`, section 15): linearization and truncation of M5, ν_nonres at its
   fitted value, parameter block from the data fit.
