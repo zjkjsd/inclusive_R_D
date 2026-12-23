@@ -2,7 +2,7 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-23 (runs at the new cut checked, u 1.11; joint tuning's files missing; b7-cut-run). 2026-12-22 (new control-region cut chosen and set; b7-cut). 2026-12-22 (B7 scan checked; b7-scan-run). 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
+Last updated: 2026-12-23 (joint tuning at the new cut checked, B7 done, B8 runs next; b7-joint-run). 2026-12-23 (runs at the new cut checked, u 1.11; b7-cut-run). 2026-12-22 (new control-region cut chosen and set; b7-cut). 2026-12-22 (B7 scan checked; b7-scan-run). 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
 b7-transfer; the analyst's scan is next). Earlier on 2026-12-21 (the user chose to carry the V4 gap as the transfer term u × D and keep the nominal model,
 b6-dplus-run; next B7). Earlier on 2026-12-21: rerun of k_pv and the upper-vertex D⁺ diagnostic checked
 (b6-dplus-run: upper-vertex D⁺ ruled out, V4 still fails). Earlier on 2026-12-21: diagnostic k_dpup implemented
@@ -81,14 +81,25 @@ at lgb_comb (e 6.73 → 4.47, μ 8.29 → 7.67). Rank again without ntuples: `py
 BBbkg_weights/bbbar_cutscan_b7_comb-sig.csv BBbkg_weights/bbbar_cutscan_b7_fakeD-cont.csv --u 0.96 --combine quadrature`.
 **New cut taken 2026-12-22 (b7-cut, user).** It is `comb_cut` of `scripts/tools/bbbar_settings.json` (CC-comb and WC-comb),
 tag `kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt`; the files of the old cut stay.
-**Runs at the new cut checked 2026-12-23 (b7-cut-run, analyst commit a61ceda).** 5a, the CC-only and WC-only tunings and V4 are fine; the
-**files of the joint tuning are missing** in the commit (`python3 scripts/5_BBbkg_tuning.py` → `BBbkg_weights/` and
-`Notebooks/Plotting/plots/bbbar_tuning/` `bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt*`): the server went down during that run (user
-2026-12-23), so only this command is rerun; the other results do not read it. V4 fails as
+**Runs at the new cut checked 2026-12-23 (b7-cut-run, analyst commit a61ceda).** 5a, the CC-only and WC-only tunings and V4 are fine. V4 fails as
 before with a larger gap: u (e + μ, CC → WC) 1.11 ± 0.15 (0.96 ± 0.14 at lgb_comb), target 6.0 % (7.0 % at lgb_comb; e 5.1, μ 8.8). **Decision
-(user 2026-12-23, card): keep the cut, with u = 1.11** (transfer term 5.8 % of the SR comb + hadB). Next: check the joint tuning when its
-files are in the repository (status, pulls, N1, r_SL, V3; 31 of 40 at the old cut); then B8, i.e. 5b, toys, scans and templates at the
-new cut.
+(user 2026-12-23, card): keep the cut, with u = 1.11** (transfer term 5.8 % of the SR comb + hadB).
+**Joint tuning checked 2026-12-23 (b7-joint-run, analyst commit 80a9119): fine, B7 is done.** V3 29 of 40 (was 31); the new failures are mostly the CC-comb μ
+MissM2 shape (to watch in the SR fit variables), k_dds is at its limit. **B8 started; waiting for the analyst's runs:**
+
+```
+T=BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt
+# in parallel
+python3 scripts/5b_BBbkg_c_propagation.py --tuning ${T}_mx.json --validate 3
+python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning ${T}_mx.json --batch
+python3 scripts/11_BBbkg_profile_scans.py --tuning ${T}_mx.json --batch
+# after 5b
+python3 scripts/7_BBbkg_sr_templates.py --tuning ${T}_mx.json --alternative ${T}_bins.json \
+    --nps BBbkg_weights/bbbar_c_nps_kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt_mx.json
+```
+
+(If the loading job of 10b or 11 is killed for memory: `--prepare-slots 16`; CC-comb now comes from the raw trees.) Compare with the old cut: V1 PASSED,
+V2 passed, 5b and 7 in tilt-chain-1219.
 The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
 
 ---
@@ -109,14 +120,15 @@ The WC-comb binning sample contains WC-tight data (blind until B9); they set bin
 > sections 14 and 15);
 > `docs/BBBAR_FIT.md` sections 6.4 (V4) and 6.5 (pair truth); `docs/BBBAR_MODEL.md` sections 2.5 (why WC has a
 > different mix), 6.2, 6.5, 6.6, 6.16, 6.17 and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin,
-> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, b6-dplus-run, b7-transfer, b7-scan-run, b7-cut, b7-cut-run, model-size.
+> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, b6-dplus-run, b7-transfer, b7-scan-run, b7-cut, b7-cut-run, b7-joint-run, model-size.
 >
-> Next: step B7, the CC-comb cut optimization (PART_B_PLAN.md section 9; DECISIONS_LOG b7-transfer). The cut scan
+> Step B7, the CC-comb cut optimization, is done (PART_B_PLAN.md section 9; DECISIONS_LOG b7-transfer); next is B8. The cut scan
 > (`scripts/9_BBbkg_cut_scan.py`) computes σ_B/B, D(CC-comb, SR) and u × D per cut. The scan is
 > checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % at `lgb_comb`. I took
 > this cut (b7-cut) and it is set in the settings file. 5a, the CC-only and WC-only tunings and
-> V4 at it are checked (b7-cut-run): u = 1.11, target 6.0 %. I keep the cut with this u. Ask me for the joint
-> tuning's files if they are not in the repository; after checking them, B8.
+> V4 at it are checked (b7-cut-run): u = 1.11, target 6.0 %. I keep the cut with this u. The joint
+> tuning is checked too (b7-joint-run). I run 5b, the toys, the scans and the templates (commands above); check them when I say they are
+> committed (step B8, PART_B_PLAN.md section 10).
 > k_pv stays behind `--pv-up` until the trim stage.
 >
 > Tests (169 passing 2026-12-21, then `test_cut_scan_transfer` and `test_cc_comb_open_sample` added: 171; run each file as its own background task, they take up to ~1 h):
