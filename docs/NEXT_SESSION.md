@@ -83,7 +83,8 @@ BBbkg_weights/bbbar_cutscan_b7_comb-sig.csv BBbkg_weights/bbbar_cutscan_b7_fakeD
 tag `kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt`; the files of the old cut stay.
 **Runs at the new cut checked 2026-12-23 (b7-cut-run, analyst commit a61ceda).** 5a, the CC-only and WC-only tunings and V4 are fine; the
 **files of the joint tuning are missing** in the commit (`python3 scripts/5_BBbkg_tuning.py` → `BBbkg_weights/` and
-`Notebooks/Plotting/plots/bbbar_tuning/` `bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt*`): asked the user. V4 fails as
+`Notebooks/Plotting/plots/bbbar_tuning/` `bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt*`): the server went down during that run (user
+2026-12-23), so only this command is rerun; the other results do not read it. V4 fails as
 before with a larger gap: u (e + μ, CC → WC) 1.11 ± 0.15 (0.96 ± 0.14 at lgb_comb), target 6.0 % (7.0 % at lgb_comb; e 5.1, μ 8.8). **Decision
 (user 2026-12-23, card): keep the cut, with u = 1.11** (transfer term 5.8 % of the SR comb + hadB). Next: check the joint tuning when its
 files are in the repository (status, pulls, N1, r_SL, V3; 31 of 40 at the old cut); then B8, i.e. 5b, toys, scans and templates at the

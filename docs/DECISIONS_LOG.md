@@ -2690,8 +2690,9 @@ the same day stand).
 
 ### b7-cut-run: 5a, the single-region tunings and V4 at the new cut (checked 2026-12-23; cut kept with u = 1.11, AGREED, user 2026-12-23)
 **Context.** Analyst commit a61ceda ran the commands of b7-cut. The question set there: does u stay near 0.96 ± 0.14?
-**Missing.** The commit names the joint tuning (`5_BBbkg_tuning.py`), but none of its `CC+WC ... b7_fdtilt` files are in it. Asked
-the user. Everything below is from the other runs.
+**Missing.** The commit names the joint tuning (`5_BBbkg_tuning.py`), but none of its `CC+WC ... b7_fdtilt` files are in it: the
+server went down during that run (user 2026-12-23), and only it is rerun. Everything below is from the other runs, which do not read it
+(checked: the single-region tunings read the ntuples, the settings and the 5a priors; V4 reads the two single-region tunings).
 **Checks.** All files carry the new cut; the tunings use the new priors; binning edges as before; both fits valid, HESSE accurate,
 closures passed; goodness of fit (deviance / bins) CC 887 / 830 (was 854), WC 877 / 831 (was 930). Limits: ν_nonres in both (as before),
 k_etapipi in WC (as before), ε in CC (new, flagged at limit).
