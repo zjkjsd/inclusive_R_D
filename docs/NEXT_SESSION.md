@@ -2,7 +2,7 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-23 (5b and SR templates checked, loading job of 10b and 11 fixed; b8-5b-sr-run, chunk-load). 2026-12-23 (joint tuning at the new cut checked, B7 done; b7-joint-run). 2026-12-23 (runs at the new cut checked, u 1.11; b7-cut-run). 2026-12-22 (new control-region cut chosen and set; b7-cut). 2026-12-22 (B7 scan checked; b7-scan-run). 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
+Last updated: 2026-12-23 (toys and scans checked, V2 fails in CC-comb win μ; b8-toys-scans-run, mu-dip). 2026-12-23 (5b and SR templates checked, loading job of 10b and 11 fixed; b8-5b-sr-run, chunk-load). 2026-12-23 (joint tuning at the new cut checked, B7 done; b7-joint-run). 2026-12-23 (runs at the new cut checked, u 1.11; b7-cut-run). 2026-12-22 (new control-region cut chosen and set; b7-cut). 2026-12-22 (B7 scan checked; b7-scan-run). 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
 b7-transfer; the analyst's scan is next). Earlier on 2026-12-21 (the user chose to carry the V4 gap as the transfer term u × D and keep the nominal model,
 b6-dplus-run; next B7). Earlier on 2026-12-21: rerun of k_pv and the upper-vertex D⁺ diagnostic checked
 (b6-dplus-run: upper-vertex D⁺ ruled out, V4 still fails). Earlier on 2026-12-21: diagnostic k_dpup implemented
@@ -86,16 +86,16 @@ before with a larger gap: u (e + μ, CC → WC) 1.11 ± 0.15 (0.96 ± 0.14 at lg
 (user 2026-12-23, card): keep the cut, with u = 1.11** (transfer term 5.8 % of the SR comb + hadB).
 **Joint tuning checked 2026-12-23 (b7-joint-run, analyst commit 80a9119): fine, B7 is done.** V3 29 of 40 (was 31); the new failures are mostly the CC-comb μ
 MissM2 shape (to watch in the SR fit variables), k_dds is at its limit. **B8 started.** 5b and 7 at the new cut are
-checked and fine (b8-5b-sr-run). 10b and 11 failed on 2026-12-23 in their loading job; it now reads the trees in chunks (chunk-load; at most 12 slots per
-job on queue s). **Waiting for the analyst's runs, in parallel:**
+checked and fine (b8-5b-sr-run). Toys and scans are
+checked (b8-toys-scans-run): the SR yield pulls pass; r_bg fails through parameters at their limits (open: accept it for the final tuning?); the
+**V2 deviance fails in the CC-comb μ window**. Cause (mu-dip): in μ only, data / model is 0.943 ± 0.008 at p\*_ℓ 0.6-0.9 GeV, where the two muon ID
+efficiency tables differ by 9 %. **Waiting for the user's choice (card 2026-12-23);** recommended is one tuning with the other table:
 
 ```
-T=BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt
-python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning ${T}_mx.json --batch
-python3 scripts/11_BBbkg_profile_scans.py --tuning ${T}_mx.json --batch
+python3 scripts/5_BBbkg_tuning.py --mu-eff-table Radmumu --pd-form mx
 ```
 
-Compare with the old cut: V1 PASSED, V2 passed.
+How to read it is fixed in the log (mu-dip). Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
 The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
 
 ---
@@ -116,18 +116,18 @@ The WC-comb binning sample contains WC-tight data (blind until B9); they set bin
 > sections 14 and 15);
 > `docs/BBBAR_FIT.md` sections 6.4 (V4) and 6.5 (pair truth); `docs/BBBAR_MODEL.md` sections 2.5 (why WC has a
 > different mix), 6.2, 6.5, 6.6, 6.16, 6.17 and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin,
-> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, b6-dplus-run, b7-transfer, b7-scan-run, b7-cut, b7-cut-run, b7-joint-run, b8-5b-sr-run, chunk-load, model-size.
+> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, b6-dplus-run, b7-transfer, b7-scan-run, b7-cut, b7-cut-run, b7-joint-run, b8-5b-sr-run, chunk-load, b8-toys-scans-run, mu-dip, model-size.
 >
 > Step B7, the CC-comb cut optimization, is done (PART_B_PLAN.md section 9; DECISIONS_LOG b7-transfer); next is B8. The cut scan
 > (`scripts/9_BBbkg_cut_scan.py`) computes σ_B/B, D(CC-comb, SR) and u × D per cut. The scan is
 > checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % at `lgb_comb`. I took
 > this cut (b7-cut) and it is set in the settings file. 5a, the CC-only and WC-only tunings and
 > V4 at it are checked (b7-cut-run): u = 1.11, target 6.0 %. I keep the cut with this u. The joint
-> tuning is checked too (b7-joint-run). 5b and the templates are checked (b8-5b-sr-run). I run the toys and the scans (commands above); check them when I say they are
-> committed (step B8, PART_B_PLAN.md section 10).
+> tuning is checked too (b7-joint-run). 5b and the templates are checked (b8-5b-sr-run). The toys and the scans are checked (b8-toys-scans-run); the CC-comb μ window fails V2 (mu-dip). I run the test with the other
+> muon table (command above); check it when I say it is committed (step B8, PART_B_PLAN.md section 10).
 > k_pv stays behind `--pv-up` until the trim stage.
 >
-> Tests (169 passing 2026-12-21, then `test_cut_scan_transfer`, `test_cc_comb_open_sample` and `test_chunked_loading` added: 172; run each file as its own background task, they take up to ~1 h):
+> Tests (169 passing 2026-12-21, then `test_cut_scan_transfer`, `test_cc_comb_open_sample`, `test_chunked_loading` and `test_mu_eff_table` added: 173; run each file as its own background task, they take up to ~1 h):
 > `scripts/tests/test_bbbar_tuning.py` (~1 h), `test_bbbar_fit.py`, `test_bbbar_toys.py`, `test_bbbar_model.py`,
 > `test_bbbar_v4.py`, `test_bbbar_pairs.py` (4, ~40 s), `test_bbbar_diagnostics.py`, `test_bbbar_b2luigi.py`,
 > `test_pdg_match.py`, `test_decay_table.py`, `test_bdt_cut_optimization.py`; a fresh container needs

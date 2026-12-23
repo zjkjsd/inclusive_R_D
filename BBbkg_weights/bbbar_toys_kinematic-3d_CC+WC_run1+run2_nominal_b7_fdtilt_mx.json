@@ -1,7 +1,7 @@
 {
- "written_by": "scripts/10b_BBbkg_toys_b2luigi.py (10_BBbkg_toys.merge)",
+ "written_by": "scripts/10_BBbkg_toys.py",
  "date": "2026-12-23",
- "tuning": "/gpfs/home/belle/zhangboy/inclusive_R_D/BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt_mx.json",
+ "tuning": "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt_mx.json",
  "decisions": "docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule, v1-leftovers, v1-limit-err, v1-limit-diff, v1-limit-each, v1-limit-bonf",
  "fit_model": "kinematic-3d",
  "pd_form": "mx",
@@ -155,7 +155,7 @@
  "v1_judged_failed": [
   "r_bg"
  ],
- "v1_passed": null,
- "v1_sr_failed": null,
- "nps": null
+ "v1_passed": false,
+ "v1_sr_failed": [],
+ "nps": "BBbkg_weights/bbbar_c_nps_kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt_mx.json"
 }

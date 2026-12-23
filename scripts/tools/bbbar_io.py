@@ -80,6 +80,10 @@ MONITOR_MODELS = {
     'v3-dm': (('', (DM,), 'poisson', 1.0),),
 }
 LOAD_COLUMNS = (MISSM2, PDL, ROE, DM) + KIN3D_AXES
+# control sample of the muon ID efficiency table (utilities.apply_pid_corrections); 5_BBbkg_tuning.py --mu-eff-table sets
+# the other one for a study (mu-dip, 2026-12-23)
+MU_EFF_TABLES = ('TwophotonMumu', 'Radmumu')
+MU_EFF_TABLE = MU_EFF_TABLES[0]
 CHUNK_ENTRIES = 500_000           # tree entries read at a time by _load_selected (chunk-load, 2026-12-23)
 
 
@@ -198,7 +202,8 @@ def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False, 
     if not data:                                               # the open sample stays unweighted (binning only)
         # nominal weight only (2026-12-08): the 100 default toys were never used and only cost time; n_variations=1,
         # not 0 (0 fails in sysvar, analyst run 2026-12-06); the nominal weight does not depend on the toys
-        sel = util.apply_pid_corrections(df=sel, run=run, channel=ch, corr_col_name=PID_COL, n_variations=1)
+        kw = {} if MU_EFF_TABLE == MU_EFF_TABLES[0] else dict(mu_eff=MU_EFF_TABLE)
+        sel = util.apply_pid_corrections(df=sel, run=run, channel=ch, corr_col_name=PID_COL, n_variations=1, **kw)
         sel = sel.drop(columns=[c for c in sel.columns if c.startswith(PID_COL + '_')])
         sel[BASE_COL] = sel[PID_COL].to_numpy(dtype=float) * MC_SCALE
     return sel, opn
@@ -481,12 +486,24 @@ def tuning_settings(tuning):
                 fakeD_tilt=bool(cfg.get('fakeD_tilt', False)),  # wcsb-tilt (2026-12-18); older tunings: none
                 fakeD_win=bool(cfg.get('fakeD_win', False)),    # fdwin study (2026-12-20); older tunings: none
                 pv_up=bool(cfg.get('pv_up', False)),            # b6-dplus k_pv (2026-12-21); older tunings: none
-                dplus_up=bool(cfg.get('dplus_up', False)))      # b6-dplus-diag k_dpup (2026-12-21, study)
+                dplus_up=bool(cfg.get('dplus_up', False)),      # b6-dplus-diag k_dpup (2026-12-21, study)
+                mu_eff_table=cfg.get('mu_eff_table') or MU_EFF_TABLES[0])   # mu-dip (2026-12-23, study)
+
+
+def check_mu_eff(settings):
+    """Raise when a tuning (tuning_settings) was made with another muon efficiency table than the one load_region uses
+    now (mu-dip, 2026-12-23; tunings before it: the nominal table)."""
+    table = settings.get('mu_eff_table') or MU_EFF_TABLES[0]
+    if table != MU_EFF_TABLE:
+        raise ValueError(f'the tuning was made with the muon efficiency table {table}, the samples are loaded with '
+                         f'{MU_EFF_TABLE}: a study tuning (5_BBbkg_tuning.py --mu-eff-table), not for this script')
 
 
 def check_comb_cut(settings, util):
     """Raise when a tuning (tuning_settings) was made at another control-region cut than the current one
-    (bbbar_settings.json; b5-settings). Tunings from before b5-settings record none: lgb_comb is assumed."""
+    (bbbar_settings.json; b5-settings), or with another muon efficiency table than the one loaded now (mu-dip).
+    Tunings from before b5-settings record no cut: lgb_comb is assumed."""
+    check_mu_eff(settings)
     then = normalize_cut(settings.get('comb_cut') or util.lgb_comb)
     now = normalize_cut(comb_cut(util))
     if then != now:

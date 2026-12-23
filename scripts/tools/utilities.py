@@ -547,7 +547,7 @@ def _booster(model_file):
 
 
 def apply_pid_corrections(df, MC='MC16', run='run1', channel='e', corr_col_name='total_PIDweight',
-                          n_variations=100, seed=1, keep_particle_variations=False):
+                          n_variations=100, seed=1, keep_particle_variations=False, mu_eff='TwophotonMumu'):
     """Add the PID correction weight `corr_col_name` (product over the lepton, K, pi1, pi2
     weights) and, for n_variations > 0, its variations `corr_col_name`_0 ... _{n-1}.
 
@@ -565,6 +565,7 @@ def apply_pid_corrections(df, MC='MC16', run='run1', channel='e', corr_col_name=
         MC sample that ends up in one plot.
     keep_particle_variations: keep the per-particle variation columns (4 x n_variations
         columns; dropped by default to save memory).
+    mu_eff: control sample of the muon efficiency table, 'TwophotonMumu' (nominal) or 'Radmumu'.
     """
     import sysvar
 
@@ -572,7 +573,7 @@ def apply_pid_corrections(df, MC='MC16', run='run1', channel='e', corr_col_name=
     pi_e_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/pi_e_fake_{run}.csv')
     K_e_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/K_e_fake_{run}.csv')
 
-    mu_eff_table = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/mu_efficiency_{run}_TwophotonMumu.csv')
+    mu_eff_table = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/mu_efficiency_{run}_{mu_eff}.csv')
     pi_mu_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/pi_mu_fake_{run}.csv')
     K_mu_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/K_mu_fake_{run}.csv')
 

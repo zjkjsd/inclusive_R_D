@@ -437,6 +437,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b7-cut | new control-region cut (CC-comb and WC-comb): `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, `fakeD_prob` < 0.15, `continuum_prob` < 0.5, SR veto; in `bbbar_settings.json` with the tag `..._nominal_b7_fdtilt`; V4's D now comes from the loaded MC at the cut of the run; the binning's reference sample of CC-comb is the selected sample (the raw CC trees contain the SR); next: 5a, the joint, CC-only and WC-only tunings and V4 at the new cut, before any toys | AGREED and IMPLEMENTED 2026-12-22; analyst's reruns next | user 2026-12-22 (card) | 8 Tuning fit |
 | b7-cut-run | the runs at the new cut checked (analyst commit a61ceda: 5a, CC-only, WC-only, V4; the joint tuning's files are missing): fits valid; V4 fails in the same direction with a larger gap (CC → WC +18 %, WC → CC −14 / −23 %); u (e + μ, CC → WC) 0.96 ± 0.14 → 1.11 ± 0.15, all four u up by 6-16 %; with it the target is 6.0 % (7.0 % at `lgb_comb`), e 5.1, μ 8.8; decision: keep the cut with u = 1.11 | checked and AGREED 2026-12-23 | user 2026-12-23 (card) | 8 Tuning fit |
 | b7-joint-run | the joint tuning at the new cut checked (analyst commit 80a9119): both p\*_D forms valid and usable; N1 0.755, r_SL 1.113; V3 29 of 40 (was 31): new failures in MissM2 and MissM2 × p_D_l, mostly CC-comb μ, partly the r_SL tension (the joint r_SL overpredicts the D(\*)ℓν peak); k_dds now at its limit; B7 done, next B8 at the new cut (5b, toys, scans, templates) | checked 2026-12-23 | analysis here 2026-12-23 | 8 Tuning fit |
+| b8-toys-scans-run | V1 toys and V2 scans at the new cut (analyst commit 44f58bb): SR yield pulls pass; r_bg fails (toys and scan, through ν_nonres and k_dds at their limits); **V2 deviance fails in the CC-comb μ window** (259 against 190 ± 19) | checked 2026-12-23; r_bg open | analysis here 2026-12-23 | 8 Tuning fit |
+| mu-dip | in μ only, data / model is 0.943 ± 0.008 at p\*_ℓ 0.6-0.9 GeV, in all μ terms and at both cuts; the two muon ID efficiency tables (two-photon, used; radiative μμ) differ by 9 % at lab p 0.6-0.9 GeV and agree above 1.2 GeV; test: the tuning with the other table (`--mu-eff-table Radmumu`, tag `_muRad`) | test implemented 2026-12-23; user to decide | analysis here 2026-12-23 | 8 Tuning fit |
 | b8-5b-sr-run | 5b and 7 at the new cut checked (analyst commit 275963b): fine; SR comb + hadB +1.4 % (win e), +1.0 % (win μ) against the old cut, mainly from θ, ε (corrects the +0.2 % of b7-joint-run); 5b uncertainty 1.55 / 2.01 %, with the p\*_D form 1.64 / 2.24 % (was 1.72 / 2.47 %) | checked 2026-12-23 | analysis here 2026-12-23 | 8 Tuning fit |
 | chunk-load | the loading job of 10b and 11 reads the raw trees in chunks of 500,000 candidates and keeps only the selected ones (same candidates, about constant memory); at the new cut it failed with 8 slots, and KEKCC's queue s refuses 16 (at most 12 slots per job) | IMPLEMENTED 2026-12-23 | analyst's failed runs 2026-12-23 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
@@ -2690,6 +2692,47 @@ the three new tests were rerun after them: 3 passed; `test_v1_toys_b2luigi` fail
 bbbar_model.py during the run changed the samples-cache key between its two runs, and passed alone afterwards;
 test_pdg_match, test_decay_table and test_bdt_cut_optimization import none of the changed code: their 54 passes of
 the same day stand).
+
+### mu-dip: a dip at low muon momentum, and the muon ID tables (found 2026-12-23)
+**Context.** The V2 deviance fails in the CC-comb μ window (b8-toys-scans-run). Data / fitted model per p\*_ℓ bin, all control-region terms of a channel
+together (one factor per bin, errors as in the fit):
+
+| p\*_ℓ (GeV) | 0.2-0.4 | 0.4-0.6 | 0.6-0.9 | 0.9-1.3 | 1.3-1.7 | 1.7-2.1 | > 2.1 |
+|---|---|---|---|---|---|---|---|
+| μ, new cut | – | 1.024 ± 0.020 | **0.943 ± 0.008** | 1.018 ± 0.007 | 1.005 ± 0.006 | 0.992 ± 0.009 | 0.935 ± 0.031 |
+| e, new cut | 1.068 ± 0.010 | 0.969 ± 0.007 | 0.989 ± 0.007 | 1.014 ± 0.006 | 1.005 ± 0.006 | 0.990 ± 0.008 | 1.016 ± 0.027 |
+
+- The μ dip is in every μ term (CC win 0.921 ± 0.012, CC sb 0.979 ± 0.016, WC win 0.943 ± 0.018, WC sb 0.944 ± 0.023), in the CC-only and WC-only fits, and at
+  the old cut (0.948 ± 0.007). So it does not come from the new cut or from the CC / WC tension.
+- With the factor of the other three μ terms (0.959 ± 0.011), χ² of the CC-comb μ window falls from 257 to 227 over 192 bins (5 of the 200 toys lie above); with
+  the common factor to 220. So this dip is what pushes the term over the V2 limit.
+- **Muon ID.** `apply_pid_corrections` uses the two-photon μμ efficiency table. The repository also has the radiative μμ table. Radiative / two-photon, mean over
+  the table's cos θ (−0.68 to 0.88) and charge bins: 0.91 / 0.90 (run 1 / run 2) at lab p 0.6-0.9 GeV, 0.98 / 0.96 at 0.9-1.2 GeV, 1.00 / 0.99 at 1.2-1.5 GeV, then
+  within 1 % up to 2.4 GeV. The systematic error in the tables is about 1 %. The other table would lower the prediction where the data are low, by about
+  the right amount. Against it: the 0.4-0.6 GeV bin shows no dip, though its muons also have lab p above 0.6 GeV (the selection's cut).
+- The tuning and 5b use the nominal PID weights only; no PID uncertainty is in the fit. Low-momentum muons are also where τ → μ sits, so the choice of table
+  matters for the signal templates too.
+- Seen on the way: the two-photon table of run 2 has data efficiency 0 in one bin (p 2.4-2.7 GeV, cos θ < −0.68, negative charge), so these MC candidates get
+  weight 0.
+**Test implemented.** `5_BBbkg_tuning.py --mu-eff-table Radmumu`: loads the MC with the other table; tag suffix `_muRad`, config `mu_eff_table`; the scripts
+that load samples with the nominal table refuse such a tuning (`bbbar_io.check_mu_eff`). The continuum priors (5a) stay as they are. Test
+`test_mu_eff_table`; the seven affected tests of `test_bbbar_tuning.py` and the six of `test_bbbar_v4.py` pass.
+**Reading fixed before the run:** the table explains the dip if the common μ factor at 0.6-0.9 GeV agrees with 1 within 2σ, no other μ bin moves away from 1 by
+more than 2σ, and the CC-comb μ window deviance is at most 240 (p ≥ 0.01 in the present toys).
+**Proposed to the user (2026-12-23):** run this test first (one tuning, mx form). Alternatives: a muon ID nuisance parameter at once, or accept the misfit.
+
+### b8-toys-scans-run: V1 toys and V2 scans at the new cut (checked 2026-12-23)
+**Context.** B8 runs of the analyst (commit 44f58bb): 10b (200 toys, all valid) and 11 (650 points, all valid, reference = tuning deviance). Toy merge rerun here with
+the 5b file, which the KEKCC merge does not read, so that the SR yield pulls are judged. In brackets: the old cut.
+- **V1, SR yield pulls: pass** in all 4 terms: means −0.05 / −0.15 / −0.06 / −0.01 (win e, sb e, win μ, sb μ; errors 0.08), widths 1.06-1.10.
+- **V1, parameters:** all pass but r_bg: mean −0.50 ± 0.07 (−0.40), width 1.00. Reported (at a limit): ν_nonres, k_dds, k_etapipi. v1-limit-each does not
+  excuse r_bg, since no single limit explains it: with ν_nonres at its limit −0.20 ± 0.11 (89 toys), with k_dds −0.28 ± 0.10 (115). With both at their limits
+  +0.04 ± 0.15 (50 toys), the others −0.68 ± 0.07 (4.4σ apart).
+- **V2, scans:** 26 of 29 pass; k_etapipi and ν_nonres are reported (at a limit). r_bg fails the width on the low side only: 1.23 × HESSE (at most
+  1.2). There ν_nonres leaves its limit 1, which HESSE does not see. 5b does include it: r_bg σ 0.063 there against 0.036 in the fit.
+- **V2, deviance per term:** 7 of 8 pass (p 0.07-0.78). **CC-comb win μ fails:** 259.4, toys 190.2 ± 19.3, largest of the 200 toys 240.5 (old cut: 234.3, p = 0.01, just
+  passing). Cause: mu-dip.
+**Open (to the user):** mu-dip first; then whether r_bg is accepted as a leftover, for the tuning that B8 ends with.
 
 ### b8-5b-sr-run: 5b and the SR templates at the new cut (checked 2026-12-23)
 **Context.** B8 runs of the analyst (commit 275963b): 5b `--validate 3` and 7 on `kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt`. 10b and 11 failed in

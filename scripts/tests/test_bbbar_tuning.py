@@ -1356,6 +1356,68 @@ def test_chunked_loading():
         bio.region_cut, bio._chunks = settings, chunks
 
 
+def test_mu_eff_table():
+    """mu-dip (2026-12-23): 5_BBbkg_tuning.py --mu-eff-table loads the MC with the other muon efficiency table, marks
+    the tag and the config, and the scripts that load samples at the nominal table refuse such a tuning."""
+    import types
+    import utilities as util
+    tun = _tuning()
+    st, seen = bio.read_settings(), {}
+    nominal, study = bio.MU_EFF_TABLES
+    assert bio.MU_EFF_TABLE == nominal == 'TwophotonMumu'
+
+    class Stop(Exception):
+        pass
+
+    def fake_load_all(args, model_table, with_data=False):
+        seen.update(tag=args.tag, table=bio.MU_EFF_TABLE)
+        raise Stop
+    tun._driver_5b = lambda: types.SimpleNamespace(load_all=fake_load_all)
+    raw = pd.DataFrame({v: np.linspace(0.2, 1.0, 5) for v in bio.LOAD_COLUMNS})
+    u = types.SimpleNamespace(
+        lgb_comb='D_M>0', lgb_tight='D_M>0', training_variables=[], add_derived_variables=lambda dfs: None,
+        apply_mva_bcs=lambda df, features, cut, **kw: df,
+        apply_pid_corrections=lambda df, corr_col_name, **kw: seen.update(pid=kw) or df.assign(**{corr_col_name: 1.0}))
+    # utilities.apply_pid_corrections with a stand-in sysvar: only the muon efficiency table changes
+    tables, saved = {}, (sys.modules.get('sysvar'), util._pid_table, bio._load)
+
+    def add_weights(prefix, df, custom_tables=None, **kw):
+        tables[prefix] = custom_tables
+        df[f'{prefix}_Weight'] = 1.0
+    sys.modules['sysvar'] = types.SimpleNamespace(add_weights_to_dataframe=add_weights, _derive_seed=None)
+    util._pid_table = lambda path: os.path.basename(path)
+    bio._load = lambda paths, tree, ut, uproot: raw.copy()
+    try:
+        for argv, table, tag in (([], nominal, st['tag']), (['--mu-eff-table', study], study, st['tag'] + '_muRad'),
+                                 (['--tag', 'x_muRad'], nominal, 'x_fdtilt')):
+            try:
+                tun.main(argv + ['--no-plots'])
+            except Stop:
+                pass
+            assert seen['tag'] == tag and seen['table'] == table, (argv, seen)
+            bio.load_region('WC-comb', 'run1', 'mu', '', '{run}', u, None)
+            assert seen['pid'].get('mu_eff', nominal) == table and ('mu_eff' in seen['pid']) == (table == study)
+            util.apply_pid_corrections(raw.copy(), run='run2', channel='mu', n_variations=0, **(
+                {k: v for k, v in seen['pid'].items() if k == 'mu_eff'}))
+            name = tables['ell'].pop((13, 13))
+            assert name == f'mu_efficiency_run2_{table}.csv'
+            assert os.path.exists(os.path.join(ROOT, 'MC16_sys_tables', 'MC16_pid_tables', name))
+            assert sorted(tables['ell'].values()) == ['K_mu_fake_run2.csv', 'pi_mu_fake_run2.csv']
+            for made in bio.MU_EFF_TABLES:                      # a tuning made with `made`, samples loaded with `table`
+                try:
+                    bio.check_comb_cut(dict(comb_cut=st['comb_cut'], mu_eff_table=made), u)
+                    assert made == table
+                except ValueError as err:
+                    assert made != table and 'muon efficiency' in str(err), err
+    finally:
+        bio.MU_EFF_TABLE = nominal
+        bio._load, util._pid_table = saved[2], saved[1]
+        if saved[0] is None:
+            sys.modules.pop('sysvar', None)
+        else:
+            sys.modules['sysvar'] = saved[0]
+
+
 def test_5b_relinearize():
     """5b-relin (user 2026-12-12): 5b linearizes at the tuning's fitted values by default (theta0 = tuned, nu_nonres
     included, held), at the start values with linearize_at='start'; the priors keep their centres; the validation
