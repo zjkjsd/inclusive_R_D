@@ -235,7 +235,8 @@ off-resonance and a Dℓν-rich region; `PART_B_PLAN.md`).
 
 - Base weight `m5_base_weight` = PID weight (`total_PIDweight`) × `MC_SCALE = 0.25` (MC luminosity is 4 × data),
   so every prediction is in expected data events. PID corrections in every region, SR included (user
-  2026-12-03); no π⁰ weights.
+  2026-12-03); no π⁰ weights. Lepton ID efficiency: two-photon table up to 1.5 GeV lab momentum (provisional), Bhabha (e) or
+  radiative μμ (μ) above (pid-switch, 2026-12-23).
 - Model weight: `ModelWeights.event_weight` (`BBBAR_MODEL.md`, section 5.1). Which B decays it weights in the
   CRs and in the SR: `BBBAR_MODEL.md`, section 1.3 (`cr_sides`, `sr_sides`). The category `bkg_other_TDTl` must be
   empty: `check_other_tdtl` stops the run otherwise.

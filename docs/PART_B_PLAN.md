@@ -398,7 +398,9 @@ covariance are the SR prior.
   the transfer term. V1 toys and V2 scans (b8-toys-scans-run): the SR yield pulls pass, r_bg fails through
   parameters at their limits, and the **V2 deviance fails in the CC-comb μ window**. Cause: a 6 % dip at p\*_ℓ 0.6-0.9 GeV in all μ terms, where the two muon ID
   efficiency tables differ by 9 % (mu-dip). The user regenerates the PID tables first
-  (2026-12-23); then 5a and the tuning are rerun and the dip is looked at again.
+  (2026-12-23) with `scripts/1_create_PIDweights.py` (pid-tables); the MC then gets both lepton tables, two-photon at low and Bhabha / radiative μμ at
+  higher lab momentum (pid-switch; switch at 1.5 GeV, provisional). Then 5a and the tuning are rerun and the dip is looked at again. The tunings made before
+  pid-switch are refused by the later scripts; the settings have the new tag `kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_fdtilt`.
 - If the model fails in the new CC-comb: one more iteration from B6 (design topic 6).
 - Redo at the tuned point (`BBBAR_FIT.md`, section 15): linearization and truncation of M5, ν_nonres at its
   fitted value, parameter block from the data fit.

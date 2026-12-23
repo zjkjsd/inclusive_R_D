@@ -1524,7 +1524,8 @@ def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weigh
 
 
 PD_FORM_NP = 'bbbar_pd_form'     # SR nuisance of the p*_D form (B4-mx-nominal, 2026-12-10): +1 sigma = bins - mx
-PD_FORM_SAME_CONFIG = ('fit_model', 'regions', 'channels', 'runs', 'd_window', 'd_sidebands', 'mc_scale')
+PD_FORM_SAME_CONFIG = ('fit_model', 'regions', 'channels', 'runs', 'd_window', 'd_sidebands', 'mc_scale',
+                       'mu_eff_table', 'lepton_switch_p')          # the lepton ID tables (pid-switch, 2026-12-23)
 
 
 def _tuning_doc(tuning):

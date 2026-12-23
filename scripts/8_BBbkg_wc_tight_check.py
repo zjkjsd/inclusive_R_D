@@ -198,7 +198,7 @@ def main(argv=None):
     import uproot
     import utilities as util
     ts = bio.tuning_settings(args.tuning)
-    bio.check_mu_eff(ts)
+    bio.check_lepton_eff(ts, util)
     base = os.path.basename(args.tuning)
     tag = args.tag or (base[len('bbbar_tuning_'):-len('.json')] if base.startswith('bbbar_tuning_') else
                        os.path.splitext(base)[0])

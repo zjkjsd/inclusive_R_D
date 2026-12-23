@@ -200,9 +200,9 @@ def main(argv=None):
     import uproot
     import utilities as util
     ts = bio.tuning_settings(args.tuning)
-    bio.check_mu_eff(ts)
     if ts['dplus_up']:                               # before the loading (b6-dplus-diag)
         raise SystemExit(f'{args.tuning} fits the study factor {bm.DPUP_PARAM} (--dplus-up): not for the cut scan')
+    bio.check_lepton_eff(ts, util)
     u = u_of(args.u, ts['channels'])                  # before the loading
     base = os.path.basename(args.tuning)
     tag = args.tag or (base[len('bbbar_tuning_'):-len('.json')] if base.startswith('bbbar_tuning_') else

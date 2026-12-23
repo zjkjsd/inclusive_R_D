@@ -57,8 +57,8 @@ outputs, options, who runs it): [scripts/README.md](scripts/README.md).
 7. **Validate** with the data/MC notebooks in `Notebooks/Plotting/` in unblinded control regions; these checks do
    not unblind the SR.
 
-Other notebooks: `0_Print_MCDecayString.ipynb` (MC classification against decay trees),
-`1_create_PIDweights.ipynb` (PID corrections from the Belle II systematics framework).
+PID correction tables (Belle II systematics framework): `scripts/1_create_PIDweights.py`; it replaces the notebook
+`1_create_PIDweights.ipynb`. Other notebooks: `0_Print_MCDecayString.ipynb` (MC classification against decay trees).
 
 ## Environment
 

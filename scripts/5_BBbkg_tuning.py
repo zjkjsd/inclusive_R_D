@@ -316,7 +316,7 @@ def plot_terms(obj, data, p_before, p_after, path, title='', status=None):
 
 PV_SUFFIX = '_kpv'             # tag suffix of a --pv-up tuning (b6-dplus, user 2026-12-21)
 DPUP_SUFFIX = '_dpup'          # tag suffix of a --dplus-up tuning (b6-dplus-diag, user 2026-12-21)
-MU_EFF_SUFFIX = '_muRad'       # tag suffix of a tuning with the radiative mu mu efficiency table (mu-dip, 2026-12-23)
+MU_EFF_SUFFIX = '_muRad'       # tag suffix of a tuning with the radiative mu mu table at every momentum (mu-dip, 2026-12-23)
 DPUP_REGION = 'CC-comb'        # k_dpup is fitted only in a tuning with this region (flat in WC-comb alone)
 
 
@@ -837,8 +837,9 @@ def main(argv=None):
                          'D is a true D+- from the upper vertex of its B (no prior; needs CC-comb among the regions); '
                          'off (k_dpup = 0) without it; the tag ends in _dpup with it and never without it')
     ap.add_argument('--mu-eff-table', default=bio.MU_EFF_TABLES[0], choices=list(bio.MU_EFF_TABLES),
-                    help='study (mu-dip, 2026-12-23): the control sample of the muon ID efficiency correction; the tag '
-                         f'ends in {MU_EFF_SUFFIX} with Radmumu and never without it')
+                    help='study (mu-dip, 2026-12-23): the control sample of the muon ID efficiency correction: both = the '
+                         'nominal (two-photon at low, radiative mu mu at higher momentum; pid-switch), Radmumu = the '
+                         f'radiative one at every momentum; the tag ends in {MU_EFF_SUFFIX} with it and never without it')
     ap.add_argument('--no-v3', action='store_true', help='skip the V3 monitor after the fit (v3-monitor; standalone: '
                                                           'scripts/12_BBbkg_v3_projections.py)')
     ap.add_argument('--tag', default=None, help='default: the settings tag when fit model, regions, channels and '
@@ -881,7 +882,8 @@ def main(argv=None):
     run(samples, data, priors, tag, open_samples=opens, regions=args.regions, fit_model=args.fit_model,
         alpha=args.alpha, separate_channels=args.separate_channels, fix=args.fix, no_prior=args.no_prior,
         minos=args.minos, toys=args.toys, model_table=model_table,
-        extra_config=dict(runs=args.runs, mu_eff_table=args.mu_eff_table, comb_cut=bio.normalize_cut(bio.comb_cut(util)),
+        extra_config=dict(runs=args.runs, mu_eff_table=args.mu_eff_table, lepton_switch_p=dict(util.LEPTON_EFF_SWITCH_P),
+                          comb_cut=bio.normalize_cut(bio.comb_cut(util)),
                           settings=os.path.relpath(bio.SETTINGS_JSON, bio.ROOT)),
         plots=not args.no_plots, free_pd_p0=args.free_pd_p0, pd_a_start=args.pd_a_start,
         pd_form=args.pd_form, estimator=args.estimator, v3=not args.no_v3, fakeD_tilt=args.fakeD_tilt,

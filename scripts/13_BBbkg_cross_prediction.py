@@ -4,14 +4,14 @@ criteria: scripts/tools/bbbar_v4.py, docs/PART_B_PLAN.md section 13).
 Fit CC-comb alone, predict WC-comb, and the reverse. Needs two single-region tunings of 5_BBbkg_tuning.py with the
 nominal settings, e.g. (they can run at the same time):
 
-    python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --tag kinematic-3d_CC_run1+run2_nominal_b7_fdtilt
-    python3 scripts/5_BBbkg_tuning.py --regions WC-comb --pd-form mx --tag kinematic-3d_WC_run1+run2_nominal_b7_fdtilt
+    python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --tag kinematic-3d_CC_run1+run2_nominal_b7_pid2_fdtilt
+    python3 scripts/5_BBbkg_tuning.py --regions WC-comb --pd-form mx --tag kinematic-3d_WC_run1+run2_nominal_b7_pid2_fdtilt
 
 then, from the repository top directory:
 
     python3 scripts/13_BBbkg_cross_prediction.py \
-        --cc BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_b7_fdtilt.json \
-        --wc BBbkg_weights/bbbar_tuning_kinematic-3d_WC_run1+run2_nominal_b7_fdtilt.json
+        --cc BBbkg_weights/bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_b7_pid2_fdtilt.json \
+        --wc BBbkg_weights/bbbar_tuning_kinematic-3d_WC_run1+run2_nominal_b7_pid2_fdtilt.json
 
 Run by the analyst (control-region data and MC; Belle II rule: data and MC are not passed to agents; the SR is not
 read). Per direction the shared parameters (BBbar model, fakeTracks) are held at the source tuning's values and the

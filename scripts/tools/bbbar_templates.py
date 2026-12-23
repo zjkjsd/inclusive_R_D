@@ -105,6 +105,10 @@ def check_inputs(nominal, alternative, np_doc):
         if bool(meta.get(k, False)) != bool(cn.get(k, False)):
             raise ValueError(f"the NP JSON was made with {k} {bool(meta.get(k, False))}, the nominal "
                              f"tuning has {bool(cn.get(k, False))} (rerun 5b --tuning)")
+    for k in ('mu_eff_table', 'lepton_switch_p'):          # the lepton ID tables of the MC weights (pid-switch)
+        if meta.get(k) != cn.get(k):
+            raise ValueError(f'the NP JSON was made with {k} {meta.get(k)}, the nominal tuning has {cn.get(k)} '
+                             f'(rerun 5b --tuning)')
     if cn.get('pd_form') != 'mx':
         raise ValueError(f"the nominal tuning has p*_D form {cn.get('pd_form')}, not mx (B4-mx-nominal)")
     if alternative['config'].get('pd_form') == cn.get('pd_form'):

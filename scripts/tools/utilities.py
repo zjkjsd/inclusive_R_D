@@ -546,8 +546,48 @@ def _booster(model_file):
     return lgb.Booster(model_file=model_file)
 
 
+# Lepton ID efficiency: the control sample depends on the lab momentum of the track, the momentum the tables are binned
+# in (pid-switch, user 2026-12-23, Belle II note): the two-photon sample (e+e- -> e+e- l+l-) at low momentum, Bhabha (e)
+# and radiative mu mu (mu) at higher momentum. The J/psi samples are not used.
+LEPTON_EFF_SAMPLES = {'e': ('TwophotonEe', 'Bhabha'), 'mu': ('TwophotonMumu', 'Radmumu')}      # (low p, high p)
+# GeV: at and below it the first sample, above it the second one; it must be a p edge of both tables. PROVISIONAL: our
+# choice, not a Belle II number (the note names no momentum); reasons in docs/DECISIONS_LOG.md, pid-switch
+LEPTON_EFF_SWITCH_P = {'e': 1.5, 'mu': 1.5}
+
+
+def lepton_efficiency_table(channel, run='run1', MC='MC16', sample='both', switch_p=None):
+    """The data/MC table of the lepton ID efficiency of a channel ('e' or 'mu') and run.
+
+    sample: 'both' (nominal): the two samples of LEPTON_EFF_SAMPLES joined at switch_p (default LEPTON_EFF_SWITCH_P);
+        or the name of one sample, used at every momentum (studies).
+    sysvar gives a track in a missing bin the weight 1 without a message, so the two parts must fit together exactly:
+    switch_p has to be a p edge of both tables, and their other bins and the PID cut have to be the same.
+    """
+    low, high = LEPTON_EFF_SAMPLES[channel]
+    if sample not in ('both', low, high):
+        raise ValueError(f"lepton_efficiency_table: sample {sample!r} is not 'both', {low!r} or {high!r}")
+
+    def read(name):
+        return _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/'
+                          f'{channel}_efficiency_{run}_{name}.csv')
+    if sample != 'both':
+        return read(sample)
+    p = LEPTON_EFF_SWITCH_P[channel] if switch_p is None else switch_p
+    below, above = read(low), read(high)
+    for name, table in ((low, below), (high, above)):
+        edges = sorted(set(table['p_min']) | set(table['p_max']))
+        if not np.isclose(edges, p).any():
+            raise ValueError(f'lepton_efficiency_table: {p} GeV is not a momentum edge of the {run} {name} table {edges}')
+    below, above = below[below['p_max'] < p + 1e-6], above[above['p_min'] > p - 1e-6]
+    rest = ['cosTheta_min', 'cosTheta_max', 'charge_min', 'charge_max', 'variable', 'threshold']
+    if set(below[rest].itertuples(index=False, name=None)) != set(above[rest].itertuples(index=False, name=None)):
+        raise ValueError(f'lepton_efficiency_table: the {run} tables of {low} (below {p} GeV) and {high} (above) differ '
+                         f'in their cos(theta) or charge bins or in the PID cut')
+    return pd.concat([below, above], ignore_index=True)
+
+
 def apply_pid_corrections(df, MC='MC16', run='run1', channel='e', corr_col_name='total_PIDweight',
-                          n_variations=100, seed=1, keep_particle_variations=False, mu_eff='TwophotonMumu'):
+                          n_variations=100, seed=1, keep_particle_variations=False, lepton_eff='both'):
     """Add the PID correction weight `corr_col_name` (product over the lepton, K, pi1, pi2
     weights) and, for n_variations > 0, its variations `corr_col_name`_0 ... _{n-1}.
 
@@ -565,15 +605,19 @@ def apply_pid_corrections(df, MC='MC16', run='run1', channel='e', corr_col_name=
         MC sample that ends up in one plot.
     keep_particle_variations: keep the per-particle variation columns (4 x n_variations
         columns; dropped by default to save memory).
-    mu_eff: control sample of the muon efficiency table, 'TwophotonMumu' (nominal) or 'Radmumu'.
+    lepton_eff: control sample of the lepton efficiency table: 'both' (nominal; two-photon
+        at low and Bhabha / radiative mu mu at higher momentum) or one sample at every
+        momentum, see lepton_efficiency_table. sysvar treats the lepton's tables as one
+        table, so the sys of the two samples is fully correlated, also with the fakes.
     """
     import sysvar
 
-    e_eff_table = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/e_efficiency_{run}_TwophotonEe.csv')
+    assert channel in ['e', 'mu'], 'channel must be either e or mu'
+    lepton_eff_table = lepton_efficiency_table(channel, run=run, MC=MC, sample=lepton_eff)
+
     pi_e_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/pi_e_fake_{run}.csv')
     K_e_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/K_e_fake_{run}.csv')
 
-    mu_eff_table = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/mu_efficiency_{run}_{mu_eff}.csv')
     pi_mu_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/pi_mu_fake_{run}.csv')
     K_mu_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/K_mu_fake_{run}.csv')
 
@@ -586,12 +630,12 @@ def apply_pid_corrections(df, MC='MC16', run='run1', channel='e', corr_col_name=
     e_pi_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/e_pi_fake_{run}_TwophotonEe.csv')
     mu_pi_fake = _pid_table(f'/home/belle/zhangboy/inclusive_R_D/{MC}_sys_tables/{MC}_pid_tables/mu_pi_fake_{run}_TwophotonMumu.csv')
     
-    e_tables = {(11, 11): e_eff_table,
+    e_tables = {(11, 11): lepton_eff_table,
                 (11, 211): pi_e_fake,
                 (11, 321): K_e_fake}
     e_thresholds = {11: ('electronIDNN', 0.9)}
 
-    mu_tables = {(13, 13): mu_eff_table,
+    mu_tables = {(13, 13): lepton_eff_table,
                  (13, 211): pi_mu_fake,
                  (13, 321): K_mu_fake}
     mu_thresholds = {13: ('muonIDNN', 0.9)}
@@ -607,8 +651,6 @@ def apply_pid_corrections(df, MC='MC16', run='run1', channel='e', corr_col_name=
                  (211, 11):  e_pi_fake}
     pi_thresholds = {211: ('pionIDNN', 0.1)}
 
-
-    assert channel in ['e', 'mu'], 'channel must be either e or mu'
     # sysvar silently ignores keyword arguments it does not know, so check for `seed`
     seed_supported = hasattr(sysvar, '_derive_seed')
     if n_variations > 0 and seed is not None and not seed_supported:

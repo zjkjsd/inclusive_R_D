@@ -2,7 +2,7 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-23 (toys and scans checked, V2 fails in CC-comb win μ; b8-toys-scans-run, mu-dip). 2026-12-23 (5b and SR templates checked, loading job of 10b and 11 fixed; b8-5b-sr-run, chunk-load). 2026-12-23 (joint tuning at the new cut checked, B7 done; b7-joint-run). 2026-12-23 (runs at the new cut checked, u 1.11; b7-cut-run). 2026-12-22 (new control-region cut chosen and set; b7-cut). 2026-12-22 (B7 scan checked; b7-scan-run). 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
+Last updated: 2026-12-23 (script for the PID tables and both lepton tables in the MC weights; pid-tables, pid-switch). 2026-12-23 (toys and scans checked, V2 fails in CC-comb win μ; b8-toys-scans-run, mu-dip). 2026-12-23 (5b and SR templates checked, loading job of 10b and 11 fixed; b8-5b-sr-run, chunk-load). 2026-12-23 (joint tuning at the new cut checked, B7 done; b7-joint-run). 2026-12-23 (runs at the new cut checked, u 1.11; b7-cut-run). 2026-12-22 (new control-region cut chosen and set; b7-cut). 2026-12-22 (B7 scan checked; b7-scan-run). 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
 b7-transfer; the analyst's scan is next). Earlier on 2026-12-21 (the user chose to carry the V4 gap as the transfer term u × D and keep the nominal model,
 b6-dplus-run; next B7). Earlier on 2026-12-21: rerun of k_pv and the upper-vertex D⁺ diagnostic checked
 (b6-dplus-run: upper-vertex D⁺ ruled out, V4 still fails). Earlier on 2026-12-21: diagnostic k_dpup implemented
@@ -91,8 +91,12 @@ checked (b8-toys-scans-run): the SR yield pulls pass; r_bg fails through paramet
 **V2 deviance fails in the CC-comb μ window**. Cause (mu-dip): in μ only, data / model is 0.943 ± 0.008 at p\*_ℓ 0.6-0.9 GeV, where the two muon ID
 efficiency tables differ by 9 %. **Decision (user 2026-12-23): test the
 muon table, but first regenerate the PID correction tables** and use the two-photon table at low and the Bhabha / radiative μμ table at higher momentum
-(separate project thread). **B8 waits for the new tables.** Then: 5a, `python3 scripts/5_BBbkg_tuning.py`, and look at the dip again; the test with the radiative
-table at low momentum only if the dip is still there. How to read it is fixed in the log (mu-dip). Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
+(separate project thread "Update PID correction tables"). **Code ready 2026-12-23:** `scripts/1_create_PIDweights.py` makes the 30 tables (pid-tables) and the MC gets
+both lepton tables, switched at 1.5 GeV lab momentum (pid-switch; the switch is our provisional choice, the user's Belle II plots may change it:
+`utilities.LEPTON_EFF_SWITCH_P`). **B8 waits for the new tables** (analyst: `--runs run1` and `--runs run2` at the same time, then `--check`, then commit). Then: 5a,
+`python3 scripts/5_BBbkg_tuning.py` (scripts 5b and 7 to 14 refuse the older tunings), and look at the dip again; the test with the radiative
+table at low momentum (`--mu-eff-table Radmumu`) only if the dip is still there. The settings have a new tag, `kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_fdtilt`, so the
+b7 files stay and 10b and 11 do not take the older toys and scans for finished. How to read it is fixed in the log (mu-dip). Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
 The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
 
 ---
@@ -101,7 +105,7 @@ The WC-comb binning sample contains WC-tight data (blind until B9); they set bin
 > FEI-tagged, MC16rd, decay file `Samples/dec/DECAY_BELLE2_rel08.DEC`), Part B (BBbar background model), on branch
 > `claude/tender-meitner-g5nvri`. The model, the tuning (`scripts/5_BBbkg_tuning.py`), the σ_c propagation (5b),
 > the SR templates (7), the toys (10, 10b), scans (11), V3 (12) and V4 (13) are done at the old control-region cut
-> (`lgb_comb`); that nominal tuning is `..._nominal_fdtilt`, the one at the new cut `..._nominal_b7_fdtilt`. V4 fails (CC-comb and WC-comb want different N1 and r_SL); a free fake-D window factor did
+> (`lgb_comb`); that nominal tuning is `..._nominal_fdtilt`, the one at the new cut `..._nominal_b7_fdtilt` (with the new PID tables: `..._nominal_b7_pid2_fdtilt`). V4 fails (CC-comb and WC-comb want different N1 and r_SL); a free fake-D window factor did
 > not explain it. The pair-truth check (script 14, b6-pairs-run) points at too much upper-vertex D⁺ in the MC
 > (W → c̄s → D⁻ from a B̄): it fits the gap's p\*_ℓ × p\*_D shape best; mixing is excluded. The parameter k_pv
 > (P/V share of PYTHIA upper-vertex charm) is implemented behind `--pv-up` (b6-dplus-code); its expected reach is
@@ -113,20 +117,20 @@ The WC-comb binning sample contains WC-tight data (blind until B9); they set bin
 > sections 14 and 15);
 > `docs/BBBAR_FIT.md` sections 6.4 (V4) and 6.5 (pair truth); `docs/BBBAR_MODEL.md` sections 2.5 (why WC has a
 > different mix), 6.2, 6.5, 6.6, 6.16, 6.17 and 10; `docs/DECISIONS_LOG.md` entries v4-run, v4-split-run, fdwin,
-> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, b6-dplus-run, b7-transfer, b7-scan-run, b7-cut, b7-cut-run, b7-joint-run, b8-5b-sr-run, chunk-load, b8-toys-scans-run, mu-dip, model-size.
+> v4-fdwin-run, b6-pairs, b6-pairs-run, b6-dplus, b6-dplus-code, b6-dplus-diag, b6-dplus-run, b7-transfer, b7-scan-run, b7-cut, b7-cut-run, b7-joint-run, b8-5b-sr-run, chunk-load, b8-toys-scans-run, mu-dip, pid-tables, pid-switch, model-size.
 >
 > Step B7, the CC-comb cut optimization, is done (PART_B_PLAN.md section 9; DECISIONS_LOG b7-transfer); next is B8. The cut scan
 > (`scripts/9_BBbkg_cut_scan.py`) computes σ_B/B, D(CC-comb, SR) and u × D per cut. The scan is
 > checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % at `lgb_comb`. I took
 > this cut (b7-cut) and it is set in the settings file. 5a, the CC-only and WC-only tunings and
 > V4 at it are checked (b7-cut-run): u = 1.11, target 6.0 %. I keep the cut with this u. The joint
-> tuning is checked too (b7-joint-run). 5b and the templates are checked (b8-5b-sr-run). The toys and the scans are checked (b8-toys-scans-run); the CC-comb μ window fails V2 (mu-dip). The PID tables are regenerated first; then I rerun
+> tuning is checked too (b7-joint-run). 5b and the templates are checked (b8-5b-sr-run). The toys and the scans are checked (b8-toys-scans-run); the CC-comb μ window fails V2 (mu-dip). The PID tables are regenerated first (`scripts/1_create_PIDweights.py`; the MC now gets two lepton tables, pid-switch); then I rerun
 > 5a and the joint tuning; check the dip again when I say they are committed (step B8, PART_B_PLAN.md section 10).
 > k_pv stays behind `--pv-up` until the trim stage.
 >
-> Tests (169 passing 2026-12-21, then `test_cut_scan_transfer`, `test_cc_comb_open_sample`, `test_chunked_loading` and `test_mu_eff_table` added: 173; run each file as its own background task, they take up to ~1 h):
+> Tests (169 passing 2026-12-21, then `test_cut_scan_transfer`, `test_cc_comb_open_sample`, `test_chunked_loading`, `test_mu_eff_table`, `test_old_tunings_refused` and `test_pid_tables.py` (5) added: 179; run each file as its own background task, they take up to ~1 h):
 > `scripts/tests/test_bbbar_tuning.py` (~1 h), `test_bbbar_fit.py`, `test_bbbar_toys.py`, `test_bbbar_model.py`,
-> `test_bbbar_v4.py`, `test_bbbar_pairs.py` (4, ~40 s), `test_bbbar_diagnostics.py`, `test_bbbar_b2luigi.py`,
+> `test_pid_tables.py` (seconds), `test_bbbar_v4.py`, `test_bbbar_pairs.py` (4, ~40 s), `test_bbbar_diagnostics.py`, `test_bbbar_b2luigi.py`,
 > `test_pdg_match.py`, `test_decay_table.py`, `test_bdt_cut_optimization.py`; a fresh container needs
 > `pip install iminuit uproot lightgbm matplotlib scipy pytest uncertainties`.
 >

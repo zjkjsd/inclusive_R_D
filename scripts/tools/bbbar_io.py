@@ -80,10 +80,12 @@ MONITOR_MODELS = {
     'v3-dm': (('', (DM,), 'poisson', 1.0),),
 }
 LOAD_COLUMNS = (MISSM2, PDL, ROE, DM) + KIN3D_AXES
-# control sample of the muon ID efficiency table (utilities.apply_pid_corrections); 5_BBbkg_tuning.py --mu-eff-table sets
-# the other one for a study (mu-dip, 2026-12-23)
-MU_EFF_TABLES = ('TwophotonMumu', 'Radmumu')
+# control sample of the muon ID efficiency table (utilities.lepton_efficiency_table): 'both' = two-photon at low, radiative
+# mu mu at higher lab momentum (nominal, pid-switch 2026-12-23); 5_BBbkg_tuning.py --mu-eff-table sets the radiative one at
+# every momentum for a study (mu-dip). Electrons always use 'both' (two-photon and Bhabha)
+MU_EFF_TABLES = ('both', 'Radmumu')
 MU_EFF_TABLE = MU_EFF_TABLES[0]
+OLD_MU_EFF_TABLE = 'TwophotonMumu'     # tunings before pid-switch: the two-photon tables at every momentum, for e and mu
 CHUNK_ENTRIES = 500_000           # tree entries read at a time by _load_selected (chunk-load, 2026-12-23)
 
 
@@ -202,7 +204,7 @@ def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False, 
     if not data:                                               # the open sample stays unweighted (binning only)
         # nominal weight only (2026-12-08): the 100 default toys were never used and only cost time; n_variations=1,
         # not 0 (0 fails in sysvar, analyst run 2026-12-06); the nominal weight does not depend on the toys
-        kw = {} if MU_EFF_TABLE == MU_EFF_TABLES[0] else dict(mu_eff=MU_EFF_TABLE)
+        kw = dict(lepton_eff=MU_EFF_TABLE) if ch == 'mu' and MU_EFF_TABLE != MU_EFF_TABLES[0] else {}
         sel = util.apply_pid_corrections(df=sel, run=run, channel=ch, corr_col_name=PID_COL, n_variations=1, **kw)
         sel = sel.drop(columns=[c for c in sel.columns if c.startswith(PID_COL + '_')])
         sel[BASE_COL] = sel[PID_COL].to_numpy(dtype=float) * MC_SCALE
@@ -487,23 +489,31 @@ def tuning_settings(tuning):
                 fakeD_win=bool(cfg.get('fakeD_win', False)),    # fdwin study (2026-12-20); older tunings: none
                 pv_up=bool(cfg.get('pv_up', False)),            # b6-dplus k_pv (2026-12-21); older tunings: none
                 dplus_up=bool(cfg.get('dplus_up', False)),      # b6-dplus-diag k_dpup (2026-12-21, study)
-                mu_eff_table=cfg.get('mu_eff_table') or MU_EFF_TABLES[0])   # mu-dip (2026-12-23, study)
+                mu_eff_table=cfg.get('mu_eff_table') or OLD_MU_EFF_TABLE,   # pid-switch, mu-dip (2026-12-23)
+                lepton_switch_p=cfg.get('lepton_switch_p'))     # pid-switch (2026-12-23); older tunings: none
 
 
-def check_mu_eff(settings):
-    """Raise when a tuning (tuning_settings) was made with another muon efficiency table than the one load_region uses
-    now (mu-dip, 2026-12-23; tunings before it: the nominal table)."""
-    table = settings.get('mu_eff_table') or MU_EFF_TABLES[0]
-    if table != MU_EFF_TABLE:
-        raise ValueError(f'the tuning was made with the muon efficiency table {table}, the samples are loaded with '
-                         f'{MU_EFF_TABLE}: a study tuning (5_BBbkg_tuning.py --mu-eff-table), not for this script')
+def check_lepton_eff(settings, util):
+    """Raise when a tuning (tuning_settings) was made with other lepton ID efficiency tables than the ones load_region
+    uses now: another muon table (mu-dip) or another switch momentum (pid-switch, 2026-12-23; tunings before it used the
+    two-photon tables at every momentum). The content of the tables is not compared."""
+    then = settings.get('mu_eff_table') or OLD_MU_EFF_TABLE, settings.get('lepton_switch_p')
+    now = MU_EFF_TABLE, util.LEPTON_EFF_SWITCH_P
+    if then == now:
+        return
+    if then[0] == OLD_MU_EFF_TABLE or then[1] != now[1]:
+        raise ValueError(f'the tuning was made with other lepton ID corrections (muon table, switch momenta: {then}) than '
+                         f'the samples are loaded with now {now} (pid-switch): rerun 5a_continuum_priors.py and '
+                         f'5_BBbkg_tuning.py')
+    raise ValueError(f'the tuning was made with the muon efficiency table {then[0]}, the samples are loaded with {now[0]}: '
+                     f'a study tuning (5_BBbkg_tuning.py --mu-eff-table), not for this script')
 
 
 def check_comb_cut(settings, util):
     """Raise when a tuning (tuning_settings) was made at another control-region cut than the current one
-    (bbbar_settings.json; b5-settings), or with another muon efficiency table than the one loaded now (mu-dip).
+    (bbbar_settings.json; b5-settings), or with other lepton ID efficiency tables than the ones loaded now (pid-switch).
     Tunings from before b5-settings record no cut: lgb_comb is assumed."""
-    check_mu_eff(settings)
+    check_lepton_eff(settings, util)
     then = normalize_cut(settings.get('comb_cut') or util.lgb_comb)
     now = normalize_cut(comb_cut(util))
     if then != now:

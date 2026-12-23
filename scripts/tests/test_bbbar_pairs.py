@@ -193,8 +193,21 @@ def _driver_refuses():
     base = os.path.join(ROOT, 'BBbkg_weights', 'bbbar_tuning_kinematic-3d_{}_run1+run2_nominal_{}.json')
     if not os.path.exists(base.format('CC', 'fdtilt_fdwin')):
         return
-    util = types.SimpleNamespace(lgb_comb='fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5')
-    ok = {'CC': json.load(open(base.format('CC', 'fdtilt')))}
+    switch = {'e': 1.5, 'mu': 1.5}
+    util = types.SimpleNamespace(lgb_comb='fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5',
+                                 LEPTON_EFF_SWITCH_P=switch)
+
+    def tuning(kind):
+        doc = json.load(open(base.format('CC', kind)))
+        try:                                             # a tuning made with the old lepton ID tables: refused (pid-switch)
+            drv.check_tunings({'CC': doc}, util)
+        except ValueError as e:
+            assert 'pid-switch' in str(e)
+        else:
+            raise AssertionError('a tuning made with the old lepton ID tables was accepted')
+        doc['config'].update(mu_eff_table='both', lepton_switch_p=switch)
+        return doc
+    ok = {'CC': tuning('fdtilt')}
     assert drv.check_tunings(ok, util)['runs']
     with tf.comb_cut_setting('combinatorial_prob>0.4'):
         try:
@@ -203,7 +216,7 @@ def _driver_refuses():
             assert 'control-region cut' in str(e)
         else:
             raise AssertionError('a tuning at another control-region cut was accepted')
-    bad = dict(ok, F=json.load(open(base.format('CC', 'fdtilt_fdwin'))))
+    bad = dict(ok, F=tuning('fdtilt_fdwin'))
     try:
         drv.check_tunings(bad, util)
     except SystemExit as e:

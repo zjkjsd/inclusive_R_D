@@ -1162,12 +1162,14 @@ def test_b5_settings():
             raise AssertionError('read_settings accepted fakeD_tilt "yes"')
         except ValueError:
             pass
+    lep = dict(mu_eff_table=bio.MU_EFF_TABLE, lepton_switch_p={'e': 1.5, 'mu': 1.5})          # pid-switch
     util = types.SimpleNamespace(lgb_comb='fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5',
-                                 lgb_tight='sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11')
+                                 lgb_tight='sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11',
+                                 LEPTON_EFF_SWITCH_P=lep['lepton_switch_p'])
     # the committed cut is the one chosen at B7 (b7-cut, user 2026-12-22), as the scan wrote it (SR veto included)
     new = ('fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.4 and sig_prob>0.05 and not (%s)'
            % util.lgb_tight)
-    assert st['comb_cut'] == new and '_b7' in st['tag']
+    assert st['comb_cut'] == new and '_b7_pid2' in st['tag']            # a new tag with pid-switch (toys, scans)
     assert bio.region_cut('CC-comb', util) == new and bio.region_cut('SR', util) == util.lgb_tight
     scan = pd.read_csv(os.path.join(ROOT, 'BBbkg_weights', 'bbbar_cutscan_b7_comb-sig.csv'))
     assert new in set(scan['cut'])
@@ -1181,10 +1183,10 @@ def test_b5_settings():
         try:
             assert bio.region_cut('CC-comb', util) == new and bio.region_cut('WC-comb', util) == new
             assert bio.region_cut('WC-tight', util) == util.lgb_tight and bio.custom_comb_cut(util)
-            bio.check_comb_cut(dict(comb_cut=new), util)
+            bio.check_comb_cut(dict(comb_cut=new, **lep), util)
             for then in (None, util.lgb_comb):                  # an old tuning (lgb_comb) at the new cut: refused
                 try:
-                    bio.check_comb_cut(dict(comb_cut=then), util)
+                    bio.check_comb_cut(dict(comb_cut=then, **lep), util)
                     raise AssertionError('check_comb_cut accepted a tuning at another cut')
                 except ValueError:
                     pass
@@ -1208,9 +1210,9 @@ def test_b5_settings():
                 bio._load = orig
             bio.SETTINGS_JSON = path0                            # back at lgb_comb
             assert not bio.custom_comb_cut(util) and bio.region_cut('CC-comb', util) == util.lgb_comb
-            bio.check_comb_cut(dict(comb_cut=None), util)
+            bio.check_comb_cut(dict(comb_cut=None, **lep), util)
             try:
-                bio.check_comb_cut(dict(comb_cut=new), util)
+                bio.check_comb_cut(dict(comb_cut=new, **lep), util)
                 raise AssertionError('check_comb_cut accepted a tuning at another cut')
             except ValueError:
                 pass
@@ -1357,14 +1359,15 @@ def test_chunked_loading():
 
 
 def test_mu_eff_table():
-    """mu-dip (2026-12-23): 5_BBbkg_tuning.py --mu-eff-table loads the MC with the other muon efficiency table, marks
-    the tag and the config, and the scripts that load samples at the nominal table refuse such a tuning."""
+    """pid-switch and mu-dip (2026-12-23): the MC is loaded with both lepton efficiency tables (two-photon at low, the
+    radiative one at higher momentum); 5_BBbkg_tuning.py --mu-eff-table Radmumu loads the muons with the radiative one
+    at every momentum and marks the tag and the config; a tuning made with other lepton tables is refused."""
     import types
     import utilities as util
     tun = _tuning()
     st, seen = bio.read_settings(), {}
     nominal, study = bio.MU_EFF_TABLES
-    assert bio.MU_EFF_TABLE == nominal == 'TwophotonMumu'
+    assert bio.MU_EFF_TABLE == nominal == 'both' and study == util.LEPTON_EFF_SAMPLES['mu'][1]
 
     class Stop(Exception):
         pass
@@ -1376,17 +1379,29 @@ def test_mu_eff_table():
     raw = pd.DataFrame({v: np.linspace(0.2, 1.0, 5) for v in bio.LOAD_COLUMNS})
     u = types.SimpleNamespace(
         lgb_comb='D_M>0', lgb_tight='D_M>0', training_variables=[], add_derived_variables=lambda dfs: None,
-        apply_mva_bcs=lambda df, features, cut, **kw: df,
+        LEPTON_EFF_SWITCH_P=util.LEPTON_EFF_SWITCH_P, apply_mva_bcs=lambda df, features, cut, **kw: df,
         apply_pid_corrections=lambda df, corr_col_name, **kw: seen.update(pid=kw) or df.assign(**{corr_col_name: 1.0}))
-    # utilities.apply_pid_corrections with a stand-in sysvar: only the muon efficiency table changes
+    # utilities.apply_pid_corrections with a stand-in sysvar: which tables the lepton gets
     tables, saved = {}, (sys.modules.get('sysvar'), util._pid_table, bio._load)
 
     def add_weights(prefix, df, custom_tables=None, **kw):
         tables[prefix] = custom_tables
         df[f'{prefix}_Weight'] = 1.0
     sys.modules['sysvar'] = types.SimpleNamespace(add_weights_to_dataframe=add_weights, _derive_seed=None)
-    util._pid_table = lambda path: os.path.basename(path)
+    local = os.path.join(ROOT, 'MC16_sys_tables', 'MC16_pid_tables')
+    util._pid_table = lambda path: pd.read_csv(os.path.join(local, os.path.basename(path))).assign(
+        file=os.path.basename(path))
     bio._load = lambda paths, tree, ut, uproot: raw.copy()
+
+    def used(ch):
+        """{file: momentum range} of the lepton's efficiency table, and the files of its fake-rate tables"""
+        util.apply_pid_corrections(raw.copy(), run='run2', channel=ch, n_variations=0, **(
+            {k: v for k, v in seen['pid'].items() if k == 'lepton_eff'}))
+        lep = tables.pop('ell_BFbrems' if ch == 'e' else 'ell')
+        eff = lep.pop((11, 11) if ch == 'e' else (13, 13))
+        assert not eff.duplicated(['p_min', 'cosTheta_min', 'charge_min']).any()
+        return ({f: (g['p_min'].min(), g['p_max'].max()) for f, g in eff.groupby('file')},
+                sorted(t['file'].iloc[0] for t in lep.values()))
     try:
         for argv, table, tag in (([], nominal, st['tag']), (['--mu-eff-table', study], study, st['tag'] + '_muRad'),
                                  (['--tag', 'x_muRad'], nominal, 'x_fdtilt')):
@@ -1396,19 +1411,23 @@ def test_mu_eff_table():
                 pass
             assert seen['tag'] == tag and seen['table'] == table, (argv, seen)
             bio.load_region('WC-comb', 'run1', 'mu', '', '{run}', u, None)
-            assert seen['pid'].get('mu_eff', nominal) == table and ('mu_eff' in seen['pid']) == (table == study)
-            util.apply_pid_corrections(raw.copy(), run='run2', channel='mu', n_variations=0, **(
-                {k: v for k, v in seen['pid'].items() if k == 'mu_eff'}))
-            name = tables['ell'].pop((13, 13))
-            assert name == f'mu_efficiency_run2_{table}.csv'
-            assert os.path.exists(os.path.join(ROOT, 'MC16_sys_tables', 'MC16_pid_tables', name))
-            assert sorted(tables['ell'].values()) == ['K_mu_fake_run2.csv', 'pi_mu_fake_run2.csv']
-            for made in bio.MU_EFF_TABLES:                      # a tuning made with `made`, samples loaded with `table`
+            assert seen['pid'].get('lepton_eff', nominal) == table and ('lepton_eff' in seen['pid']) == (table == study)
+            want = ({'mu_efficiency_run2_TwophotonMumu.csv': (0.6, 1.5), 'mu_efficiency_run2_Radmumu.csv': (1.5, 4.5)}
+                    if table == nominal else {'mu_efficiency_run2_Radmumu.csv': (0.6, 4.5)})
+            assert used('mu') == (want, ['K_mu_fake_run2.csv', 'pi_mu_fake_run2.csv'])
+            bio.load_region('WC-comb', 'run1', 'e', '', '{run}', u, None)       # the study changes the muons only
+            assert 'lepton_eff' not in seen['pid']
+            assert used('e') == ({'e_efficiency_run2_TwophotonEe.csv': (0.3, 1.5),
+                                  'e_efficiency_run2_Bhabha.csv': (1.5, 4.5)}, ['K_e_fake_run2.csv', 'pi_e_fake_run2.csv'])
+            switch = dict(util.LEPTON_EFF_SWITCH_P)
+            for made, at, word in ((nominal, switch, 'study'), (study, switch, 'study'), (None, None, 'rerun'),
+                                   ('TwophotonMumu', None, 'rerun'), (nominal, dict(switch, mu=1.8), 'rerun')):
+                ts = dict(comb_cut=st['comb_cut'], mu_eff_table=made, lepton_switch_p=at)
                 try:
-                    bio.check_comb_cut(dict(comb_cut=st['comb_cut'], mu_eff_table=made), u)
-                    assert made == table
+                    bio.check_comb_cut(ts, u)
+                    assert (made, at) == (table, switch), (made, at)
                 except ValueError as err:
-                    assert made != table and 'muon efficiency' in str(err), err
+                    assert (made, at) != (table, switch) and word in str(err), (made, at, err)
     finally:
         bio.MU_EFF_TABLE = nominal
         bio._load, util._pid_table = saved[2], saved[1]
@@ -1416,6 +1435,64 @@ def test_mu_eff_table():
             sys.modules.pop('sysvar', None)
         else:
             sys.modules['sysvar'] = saved[0]
+
+
+def test_old_tunings_refused():
+    """pid-switch (2026-12-23): 5_BBbkg_tuning.py records the lepton ID tables in the config; tunings made before (the
+    committed ones of b7-cut) are refused by the scripts that load samples, before the loading; script 7 refuses an
+    alternative tuning or a 5b NP file made with other lepton ID tables than the nominal tuning."""
+    import types
+    import pytest
+    pytest.importorskip('uproot')
+    import bbbar_templates as btp
+    import utilities as util
+
+    def script(name):
+        spec = importlib.util.spec_from_file_location('drv_' + name[:2].strip('_'), os.path.join(ROOT, 'scripts', name))
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        return m
+    tun, seen = _tuning(), {}
+    tun._driver_5b = lambda: types.SimpleNamespace(load_all=lambda args, mt, with_data: ({}, {}, {}, util))
+    tun.run = lambda *a, extra_config, **kw: seen.update(json.loads(json.dumps(extra_config)))
+    saved = bio.read_continuum_priors
+    bio.read_continuum_priors = lambda *a, **kw: {}
+    try:
+        for argv, ok in (([], True), (['--mu-eff-table', 'Radmumu'], False)):
+            tun.main(argv)
+            assert seen['mu_eff_table'] == ('both' if ok else 'Radmumu') and seen['lepton_switch_p'] == util.LEPTON_EFF_SWITCH_P
+            bio.MU_EFF_TABLE = bio.MU_EFF_TABLES[0]                  # a later script loads the nominal tables
+            if ok:
+                bio.check_comb_cut(seen, util)
+                new = dict(seen)
+            else:
+                with pytest.raises(ValueError, match='study'):
+                    bio.check_comb_cut(seen, util)
+    finally:
+        bio.read_continuum_priors, bio.MU_EFF_TABLE = saved, bio.MU_EFF_TABLES[0]
+    base = os.path.join(ROOT, 'BBbkg_weights', 'bbbar_{}_kinematic-3d_{}_run1+run2_nominal_b7_fdtilt{}.json')
+    mx, bins = (base.format('tuning', 'CC+WC', f) for f in ('_mx', '_bins'))
+    nps = base.format('c_nps', 'CC+WC', '_mx')
+    if not all(os.path.exists(p) for p in (mx, bins, nps)):
+        return
+    for name, argv in (('5b_BBbkg_c_propagation.py', ['--tuning', mx]), ('8_BBbkg_wc_tight_check.py', ['--tuning', mx]),
+                       ('7_BBbkg_sr_templates.py', ['--tuning', mx, '--alternative', bins, '--nps', nps]),
+                       ('9_BBbkg_cut_scan.py', ['--tuning', mx]), ('12_BBbkg_v3_projections.py', ['--tuning', mx]),
+                       ('13_BBbkg_cross_prediction.py', ['--cc', base.format('tuning', 'CC', ''),
+                                                         '--wc', base.format('tuning', 'WC', '')])):
+        with pytest.raises(ValueError, match='pid-switch'):
+            script(name).main(argv)
+    doc = {k: json.load(open(p)) for k, p in (('mx', mx), ('bins', bins), ('nps', nps))}
+    lep = {k: new[k] for k in ('mu_eff_table', 'lepton_switch_p')}
+
+    def now(d):
+        return dict(d, config=dict(d['config'], **lep))
+    btp.check_inputs(doc['mx'], doc['bins'], doc['nps'])
+    with pytest.raises(ValueError, match='mu_eff_table .*rerun 5b'):
+        btp.check_inputs(now(doc['mx']), now(doc['bins']), doc['nps'])
+    btp.check_inputs(now(doc['mx']), now(doc['bins']), dict(doc['nps'], meta=now(doc['nps']['meta'])))
+    with pytest.raises(ValueError, match='mu_eff_table'):
+        bm.pd_form_shift({}, now(doc['mx']), doc['bins'], 'SR', 'e')
 
 
 def test_5b_relinearize():

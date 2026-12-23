@@ -132,7 +132,9 @@ n-body classes, mode replacement) is deprecated (`BBBAR_MODEL.md`, sections 1.2 
 
 1. Start from Belle II collaboration-recommended corrections
    (`b2help-recommendation`): track momentum scale & energy loss, PID
-   efficiency/fake-rate tables (`utilities.apply_pid_corrections`).
+   efficiency/fake-rate tables (made by `scripts/1_create_PIDweights.py`, applied by
+   `utilities.apply_pid_corrections`; the lepton efficiency comes from the two-photon sample at low and from
+   Bhabha (e) or radiative μμ (μ) at higher lab momentum, `DECISIONS_LOG.md`, pid-switch).
 2. Global corrections that act on every component: a K_L correction if the Part C check needs one
    (`PART_C_KL.md`); form-factor (HAMMER) and lineshape (MCAmbulance) weights at step B10
    (`BBBAR_MODEL.md`, section 6.14).
@@ -175,6 +177,7 @@ pending an updated MC16rd table (expected summer 2026).
 | `Recon_scripts/submit_local_jobs.sh` | Local batch submission helper for the steering scripts |
 | `scripts/2_LightGBM_Tuner.py` | Optuna/LightGBMTunerCV tuning for the binary off-resonance data/MC check; currently does not tune the final four-class classifier |
 | `scripts/3_LightGBM_Binary_Training.py` | Binary data/MC BDT (off-resonance validation) |
+| `scripts/1_create_PIDweights.py` | PID correction tables from the Belle II systematics framework |
 | `scripts/4_LightGBM_Multiclass_Training.py` | Final 4-class signal-selection BDT training |
 | `scripts/5_BBbkg_tuning.py`, `5a_continuum_priors.py`, `5b_BBbkg_c_propagation.py` | BBbar tuning, its continuum priors, the σ_c propagation into the SR (`BBBAR_FIT.md`, section 13) |
 | `scripts/tools/utilities.py` | Shared library: variable lists, MC classification (`classify_mc_dict`), corrections, MVA/BCS, the deprecated old BBbar reweighting, decorrelation study |
