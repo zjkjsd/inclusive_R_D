@@ -1,6 +1,6 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-22 (new control-region cut, sections 2.1, 2.7, 6.4; b7-cut); 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
+Last updated: 2026-12-23 (priors rerun at the new cut, b7-cut-run); 2026-12-22 (new control-region cut, sections 2.1, 2.7, 6.4; b7-cut); 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
 `--dplus-up`, k_dpup, b6-dplus-diag: section 2 option, section 6.5, command table); 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
 command table); 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
@@ -1200,7 +1200,7 @@ Tests (no ntuples needed; all pass 2026-12-05). Run from the repository root:
 | Fit mask ≥ 1 raw MC event vs ≥ 10 or merged bins | revisit | B5 |
 | Linearization and truncation at the tuned point; ν_nonres at its fitted value; parameter block from the data fit | to do | B8 |
 | s_gap limit and flag until the recommended gap MC replaces the toy maps | recorded | M3 follow-up |
-| Continuum priors stale at the new control-region cut (b7-cut): rerun 5a | analyst's rerun next (2026-12-22) | B7 |
+| Continuum priors stale at the new control-region cut (b7-cut): rerun 5a | DONE 2026-12-23 (b7-cut-run) | B7 |
 | fakeL misID systematic from the Belle II PID fake-rate uncertainty | to do | – |
 | nROE term only after the origin of the nROE mismatch is known (I11) | AGREED condition | B3 / validation |
 | B10: SR templates from `event_factors` with the SR's own mask (histosys + normsys); a MissM2 tail-width shape nuisance on the SR comb + hadB templates (±5 % low tail, ±8 % high tail; v3-wce-accept 2026-12-19); named NPs tied to the SR fit's NPs; tuned and PID weights on the SR templates (`create_workspace` has no modifier hook yet); pyhf normsys convention (exponential) vs the linear one here; whether the SR keeps PID weights | to do | B10, `PART_B_PLAN.md` |

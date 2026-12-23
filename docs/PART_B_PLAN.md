@@ -1,6 +1,6 @@
 # Part B plan: BBbar background control regions and the BBbar background model
 
-Last updated: 2026-12-22 (new control-region cut chosen and set, section 9; b7-cut); 2026-12-22 (B7 scan checked, section 9; b7-scan-run); 2026-12-22 (B7 target settled: u = 0.96 for e and μ, σ_B/B and u × D in quadrature, user; b7-transfer); 2026-12-21 (B7 started: section 9 target, D over all classes, u × D in the scan tool; section 15;
+Last updated: 2026-12-23 (runs at the new cut checked, u 1.11, section 9; b7-cut-run); 2026-12-22 (new control-region cut chosen and set, section 9; b7-cut); 2026-12-22 (B7 scan checked, section 9; b7-scan-run); 2026-12-22 (B7 target settled: u = 0.96 for e and μ, σ_B/B and u × D in quadrature, user; b7-transfer); 2026-12-21 (B7 started: section 9 target, D over all classes, u × D in the scan tool; section 15;
 b7-transfer); 2026-12-21 (summary, B6 row, V4 row, section 15 and history: V4 non-closure carried as u × D, user
 decision, b6-dplus-run; next B7); 2026-12-21 (k_pv and diagnostic rerun checked, upper-vertex D⁺ ruled out,
 b6-dplus-run); 2026-12-21 (free upper-vertex D⁺ diagnostic k_dpup behind `--dplus-up`, b6-dplus-diag); 2026-12-21 (summary, V4 row and history: k_pv coded behind `--pv-up`, b6-dplus-code; model-size rule);
@@ -47,7 +47,9 @@ and item ids I1-I13 refer to the design-time review; their records are in `DECIS
   9-12 % μ of the SR comb + hadB) and keep the nominal model. **Next:** B7, the CC-comb cut optimization with
   σ_B/B + u × D (section 9); the target is settled (u = 0.96 for e and μ, in quadrature; user 2026-12-22) and the scan is
   checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % at
-  `lgb_comb`. The user took this cut (b7-cut, 2026-12-22); 5a, the tunings and V4 are rerun at it before any toys. Model size (user, 2026-12-21): parameters only with a
+  `lgb_comb`. The user took this cut (b7-cut, 2026-12-22); at it V4 gives u = 1.11 ± 0.15, so the
+  target is 6.0 % (b7-cut-run, 2026-12-23); keeping the cut with this u is with the user, and the joint tuning's files are
+  missing. Model size (user, 2026-12-21): parameters only with a
   physics reason; once the model works in both regions, trim (first candidate: θ with k_pv). The SR data are never
   unblinded (`DECISIONS_LOG.md`, SR-blind).
 - **What is not started.** The model choice at B6 (waits for V4), the final tuning B8, the WC-tight check B9
@@ -67,7 +69,7 @@ at B8, one more iteration from B6. Step contents are PROPOSED unless marked.
 | B4 | Fisher model design (Use A): which parameters free, with prior, merged or fixed | MC only; committed 5b Fisher matrix | parameter list | method AGREED; next | section 6 |
 | B5 | settings of the tuning (fit model, regions, free/constrained/fixed, mask) | B4; tuning code | settings | code DONE (M6); settings to decide | section 7 |
 | B6 | pre-tuning at the baseline CC-comb: models simple → complex, cross-predictions, choice of model, u | MC + data; C1 done | chosen model, u, class set of D | model: the tilt nominal (V1, V2 passed, V3 31 of 40 documented, V4 FAILED); the V4 non-closure carried as u × D, u ≈ 0.8-1.5 (user 2026-12-21, b6-dplus-run); exact u at B7 | section 8 |
-| B7 | CC-comb cut optimization (Use B): the cut that best predicts SR comb + hadB | MC only (+ fakeD, continuum measurements) | new CC-comb cut | target AGREED 2026-12-22 (u = 0.96, in quadrature; b7-transfer); cut AGREED 2026-12-22 (b7-cut): `comb` > 0.4, `sig` > 0.05, set in the settings; next: 5a, tunings and V4 at it (analyst) | section 9 |
+| B7 | CC-comb cut optimization (Use B): the cut that best predicts SR comb + hadB | MC only (+ fakeD, continuum measurements) | new CC-comb cut | target AGREED 2026-12-22 (u = 0.96, in quadrature; b7-transfer); cut AGREED 2026-12-22 (b7-cut): `comb` > 0.4, `sig` > 0.05, set in the settings; V4 at it checked 2026-12-23 (b7-cut-run): u = 1.11, target 6.0 %; confirmation with the user, joint tuning's files missing | section 9 |
 | B8 | final tuning in the new CC-comb | MC + data | weights + covariance = SR prior | not started | section 10 |
 | B9 | WC-tight check of the frozen model | MC + data | pass / fail | not started | section 11 |
 | B10 | hand-over to the SR: replace Part A's comb placeholder, NPs in pyhf, re-check the SR optimum | B8 output; SR fit | SR templates and NPs | not started; to-do list collected | section 12 |
@@ -377,8 +379,10 @@ result replaces the combinatorial placeholder of Part A.
   `scripts/tools/bbbar_settings.json`, tag `kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt`.
 - **After the cut** (analyst, before any toys): (1) `5a_continuum_priors.py --regions CC-comb WC-comb` (the priors are
   stale otherwise); (2) the joint, the CC-only and the WC-only tuning; (3) V4 (script 13; its D is computed at the cut
-  of the run). To check: does u stay near 0.96, and are the fits and V3 as good as before? fakeD needs no separate
-  step (free in the fit).
+  of the run). fakeD needs no separate step (free in the fit).
+- **Result at the new cut** (b7-cut-run, checked 2026-12-23): the fits are valid and V4 fails in the same direction, with a larger gap. u
+  (e + μ, CC → WC) is 1.11 ± 0.15 instead of 0.96 ± 0.14, so the target is 6.0 % (e 5.1, μ 8.8) instead of the 5.3 % of the scan, against 7.0 %
+  (6.7 / 8.3) at `lgb_comb`. OPEN, with the user: keep the cut with u = 1.11 (PROPOSED). Missing: the joint tuning's files.
 - Superseded: the design-time "HESSE check with the trees' exact old chain" (I8 part); `common_cut` is dropped
   and the Fisher tool is checked by the Asimov closure instead (`BBBAR_FIT.md`, section 12).
 
