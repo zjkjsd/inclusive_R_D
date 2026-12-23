@@ -48,8 +48,8 @@ and item ids I1-I13 refer to the design-time review; their records are in `DECIS
   σ_B/B + u × D (section 9); the target is settled (u = 0.96 for e and μ, in quadrature; user 2026-12-22) and the scan is
   checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % at
   `lgb_comb`. The user took this cut (b7-cut, 2026-12-22); at it V4 gives u = 1.11 ± 0.15, so the
-  target is 6.0 % (b7-cut-run, 2026-12-23); keeping the cut with this u is with the user, and the joint tuning's files are
-  missing. Model size (user, 2026-12-21): parameters only with a
+  target is 6.0 % (b7-cut-run, 2026-12-23); the user keeps the cut with this u; the joint tuning's files are
+  still missing. Model size (user, 2026-12-21): parameters only with a
   physics reason; once the model works in both regions, trim (first candidate: θ with k_pv). The SR data are never
   unblinded (`DECISIONS_LOG.md`, SR-blind).
 - **What is not started.** The model choice at B6 (waits for V4), the final tuning B8, the WC-tight check B9
@@ -69,7 +69,7 @@ at B8, one more iteration from B6. Step contents are PROPOSED unless marked.
 | B4 | Fisher model design (Use A): which parameters free, with prior, merged or fixed | MC only; committed 5b Fisher matrix | parameter list | method AGREED; next | section 6 |
 | B5 | settings of the tuning (fit model, regions, free/constrained/fixed, mask) | B4; tuning code | settings | code DONE (M6); settings to decide | section 7 |
 | B6 | pre-tuning at the baseline CC-comb: models simple → complex, cross-predictions, choice of model, u | MC + data; C1 done | chosen model, u, class set of D | model: the tilt nominal (V1, V2 passed, V3 31 of 40 documented, V4 FAILED); the V4 non-closure carried as u × D, u ≈ 0.8-1.5 (user 2026-12-21, b6-dplus-run); exact u at B7 | section 8 |
-| B7 | CC-comb cut optimization (Use B): the cut that best predicts SR comb + hadB | MC only (+ fakeD, continuum measurements) | new CC-comb cut | target AGREED 2026-12-22 (u = 0.96, in quadrature; b7-transfer); cut AGREED 2026-12-22 (b7-cut): `comb` > 0.4, `sig` > 0.05, set in the settings; V4 at it checked 2026-12-23 (b7-cut-run): u = 1.11, target 6.0 %; confirmation with the user, joint tuning's files missing | section 9 |
+| B7 | CC-comb cut optimization (Use B): the cut that best predicts SR comb + hadB | MC only (+ fakeD, continuum measurements) | new CC-comb cut | target AGREED 2026-12-22 (u = 0.96, in quadrature; b7-transfer); cut AGREED 2026-12-22 (b7-cut): `comb` > 0.4, `sig` > 0.05, set in the settings; V4 at it checked 2026-12-23 (b7-cut-run): u = 1.11, target 6.0 %; cut kept with u = 1.11 (user 2026-12-23); joint tuning's files missing | section 9 |
 | B8 | final tuning in the new CC-comb | MC + data | weights + covariance = SR prior | not started | section 10 |
 | B9 | WC-tight check of the frozen model | MC + data | pass / fail | not started | section 11 |
 | B10 | hand-over to the SR: replace Part A's comb placeholder, NPs in pyhf, re-check the SR optimum | B8 output; SR fit | SR templates and NPs | not started; to-do list collected | section 12 |
@@ -345,7 +345,7 @@ result replaces the combinatorial placeholder of Part A.
   this text said "the classes the chosen model does not float", but the V4 gap is N1 + r_SL, which are floated;
   b7-transfer; `BBBAR_MODEL.md`, section 3.3). u is calibrated at B6: a cross-prediction that misses by Δ gives u = Δ / D,
   with the same D definition, so its arbitrary parts cancel.
-- **u** (AGREED, user 2026-12-22, b7-transfer): one number for e and μ, 0.96 (V4, e + μ, CC → WC; its error ± 0.14 is
+- **u** (AGREED, user 2026-12-22, b7-transfer; at the new cut 1.11, user 2026-12-23, b7-cut-run): one number for e and μ, for the scan 0.96 (V4, e + μ, CC → WC; its error ± 0.14 is
   not used in the choice of the cut: it scales every cut alike).
 - **MC only** (AGREED): data enter only through the fakeD (D_M sidebands) and continuum (off-resonance)
   measurements at the candidate cut; CC-comb data are not looked at while the cut is chosen.
@@ -382,7 +382,8 @@ result replaces the combinatorial placeholder of Part A.
   of the run). fakeD needs no separate step (free in the fit).
 - **Result at the new cut** (b7-cut-run, checked 2026-12-23): the fits are valid and V4 fails in the same direction, with a larger gap. u
   (e + μ, CC → WC) is 1.11 ± 0.15 instead of 0.96 ± 0.14, so the target is 6.0 % (e 5.1, μ 8.8) instead of the 5.3 % of the scan, against 7.0 %
-  (6.7 / 8.3) at `lgb_comb`. OPEN, with the user: keep the cut with u = 1.11 (PROPOSED). Missing: the joint tuning's files.
+  (6.7 / 8.3) at `lgb_comb`. **The cut is kept, with u = 1.11** (AGREED, user 2026-12-23): transfer term 5.8 % of the SR comb + hadB. Missing: the
+  joint tuning's files; when they are checked, B7 is done.
 - Superseded: the design-time "HESSE check with the trees' exact old chain" (I8 part); `common_cut` is dropped
   and the Fisher tool is checked by the Asimov closure instead (`BBBAR_FIT.md`, section 12).
 
@@ -506,7 +507,7 @@ check, B10 list) are kept there; this table lists only those with no step-sectio
 | Notebooks to `tuned_weights` (`6_Plot_BBbkg_{e,mu}_{run1,run2}`, `5_Plot_WC_e_run1`, `3_Plot_norm_e_run1` still plot the old `BB_weight`) | after a usable tuning | B1 |
 | Validation ladder V1-V5 | AGREED 2026-12-13 (section 13) | before B6 |
 | B7 target: σ_B/B and u × D combined linearly or in quadrature (section 9) | AGREED 2026-12-22: in quadrature (b7-transfer) | B7 |
-| u from V4 (b6-dplus-run decision, 2026-12-21): per channel or e + μ, CC → WC, WC → CC, the larger or the mean, and its error | AGREED 2026-12-22: one number for e and μ, 0.96 (e + μ, CC → WC; b7-transfer) | B7 |
+| u from V4 (b6-dplus-run decision, 2026-12-21): per channel or e + μ, CC → WC, WC → CC, the larger or the mean, and its error | AGREED 2026-12-22: one number for e and μ, 0.96 (e + μ, CC → WC; b7-transfer); at the new cut 1.11 (2026-12-23, b7-cut-run) | B7 |
 | `ANALYSIS_CONTEXT.md` (and the August slides) still define the old BDT sideband (`combinatorial_prob>0.6, ...`) | to update | – |
 | File layout of the design (I12): notebook 8 (MC only, writes the CC-comb definition), the tuning script, a validation notebook 9 | AGREED in principle; notebooks 8 and 9 do not exist; the model lives in `scripts/tools/` (piece 5) | B5-B9 |
 

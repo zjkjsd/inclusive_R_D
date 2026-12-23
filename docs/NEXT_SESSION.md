@@ -84,10 +84,10 @@ tag `kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt`; the files of the old cut s
 **Runs at the new cut checked 2026-12-23 (b7-cut-run, analyst commit a61ceda).** 5a, the CC-only and WC-only tunings and V4 are fine; the
 **files of the joint tuning are missing** in the commit (`python3 scripts/5_BBbkg_tuning.py` → `BBbkg_weights/` and
 `Notebooks/Plotting/plots/bbbar_tuning/` `bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt*`): asked the user. V4 fails as
-before with a larger gap: u (e + μ, CC → WC) 1.11 ± 0.15 (0.96 ± 0.14 at lgb_comb), target 6.0 % (7.0 % at lgb_comb; e 5.1, μ 8.8). **Open with the
-user (card 2026-12-23):** keep the cut with u = 1.11 (recommended), first check the transfer on the SR MC, or go back to
-lgb_comb. When it is kept and the joint tuning is checked (status, pulls, N1, r_SL, V3; 31 of 40 at the old cut): B8, i.e. 5b, toys, scans
-and templates at the new cut.
+before with a larger gap: u (e + μ, CC → WC) 1.11 ± 0.15 (0.96 ± 0.14 at lgb_comb), target 6.0 % (7.0 % at lgb_comb; e 5.1, μ 8.8). **Decision
+(user 2026-12-23, card): keep the cut, with u = 1.11** (transfer term 5.8 % of the SR comb + hadB). Next: check the joint tuning when its
+files are in the repository (status, pulls, N1, r_SL, V3; 31 of 40 at the old cut); then B8, i.e. 5b, toys, scans and templates at the
+new cut.
 The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
 
 ---
@@ -114,8 +114,8 @@ The WC-comb binning sample contains WC-tight data (blind until B9); they set bin
 > (`scripts/9_BBbkg_cut_scan.py`) computes σ_B/B, D(CC-comb, SR) and u × D per cut. The scan is
 > checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % at `lgb_comb`. I took
 > this cut (b7-cut) and it is set in the settings file. 5a, the CC-only and WC-only tunings and
-> V4 at it are checked (b7-cut-run): u = 1.11, target 6.0 %. Ask me whether the cut stays if section 9 still says OPEN, and for the joint
-> tuning's files if they are not in the repository.
+> V4 at it are checked (b7-cut-run): u = 1.11, target 6.0 %. I keep the cut with this u. Ask me for the joint
+> tuning's files if they are not in the repository; after checking them, B8.
 > k_pv stays behind `--pv-up` until the trim stage.
 >
 > Tests (169 passing 2026-12-21, then `test_cut_scan_transfer` and `test_cc_comb_open_sample` added: 171; run each file as its own background task, they take up to ~1 h):

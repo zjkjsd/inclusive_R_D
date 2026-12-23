@@ -435,7 +435,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b7-transfer | B7 starts: the cut scan (script 9) now gives, per cut, D(CC-comb at the cut, SR) with its MC error, u × D, and the target as a linear sum and in quadrature; `--from-csv` ranks a finished scan for another u or combination without ntuples; D over all classes (the set of the b6-dplus-run numbers; user 2026-12-22); first look with the committed tables: `sig_prob` ≥ 0.1 lowers D(all) 7.1 → 5.5 %, but raises D(no_model) 1.7 → 2.7 %; u = 0.96, one number for e and μ (user 2026-12-22); σ_B/B and u × D combine in quadrature (user 2026-12-22) | code IMPLEMENTED 2026-12-21; target AGREED 2026-12-22 | user 2026-12-22 | 8 Tuning fit |
 | b7-scan-run | the two B7 scans checked (analyst commit c3bdeec; 46 distinct cuts, 2 failed): D at today's cut equals the step B2 table; smallest target 5.31 % at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05 (today's cut 7.00 %; e 6.73 → 4.47, μ 8.29 → 7.67), the same cut for the linear sum and for u 0.7-1.1; a plateau of three cuts within 0.1 points; the gain rests on D over all classes; choice of the cut: b7-cut | checked 2026-12-22 | analysis here 2026-12-22 | 8 Tuning fit |
 | b7-cut | new control-region cut (CC-comb and WC-comb): `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, `fakeD_prob` < 0.15, `continuum_prob` < 0.5, SR veto; in `bbbar_settings.json` with the tag `..._nominal_b7_fdtilt`; V4's D now comes from the loaded MC at the cut of the run; the binning's reference sample of CC-comb is the selected sample (the raw CC trees contain the SR); next: 5a, the joint, CC-only and WC-only tunings and V4 at the new cut, before any toys | AGREED and IMPLEMENTED 2026-12-22; analyst's reruns next | user 2026-12-22 (card) | 8 Tuning fit |
-| b7-cut-run | the runs at the new cut checked (analyst commit a61ceda: 5a, CC-only, WC-only, V4; the joint tuning's files are missing): fits valid; V4 fails in the same direction with a larger gap (CC → WC +18 %, WC → CC −14 / −23 %); u (e + μ, CC → WC) 0.96 ± 0.14 → 1.11 ± 0.15, all four u up by 6-16 %; with it the target is 6.0 % (7.0 % at `lgb_comb`), e 5.1, μ 8.8; keeping the cut with u = 1.11 put to the user | checked 2026-12-23; decision OPEN | analysis here 2026-12-23 | 8 Tuning fit |
+| b7-cut-run | the runs at the new cut checked (analyst commit a61ceda: 5a, CC-only, WC-only, V4; the joint tuning's files are missing): fits valid; V4 fails in the same direction with a larger gap (CC → WC +18 %, WC → CC −14 / −23 %); u (e + μ, CC → WC) 0.96 ± 0.14 → 1.11 ± 0.15, all four u up by 6-16 %; with it the target is 6.0 % (7.0 % at `lgb_comb`), e 5.1, μ 8.8; decision: keep the cut with u = 1.11 | checked and AGREED 2026-12-23 | user 2026-12-23 (card) | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2688,7 +2688,7 @@ bbbar_model.py during the run changed the samples-cache key between its two runs
 test_pdg_match, test_decay_table and test_bdt_cut_optimization import none of the changed code: their 54 passes of
 the same day stand).
 
-### b7-cut-run: 5a, the single-region tunings and V4 at the new cut (checked 2026-12-23; decision OPEN)
+### b7-cut-run: 5a, the single-region tunings and V4 at the new cut (checked 2026-12-23; cut kept with u = 1.11, AGREED, user 2026-12-23)
 **Context.** Analyst commit a61ceda ran the commands of b7-cut. The question set there: does u stay near 0.96 ± 0.14?
 **Missing.** The commit names the joint tuning (`5_BBbkg_tuning.py`), but none of its `CC+WC ... b7_fdtilt` files are in it. Asked
 the user. Everything below is from the other runs.
@@ -2729,7 +2729,9 @@ k_etapipi in WC (as before), ε in CC (new, flagged at limit).
 **Raised.** Dτν + D\*τν are 1.1 % of the CC-comb windows (0.6 % at the old cut): the tuning now depends a little more on the assumed R(D(\*)).
 **Options for the user** (card 2026-12-23). (a) Keep the cut and take u = 1.11 (recommended: still the smaller target, supported by the
 first-order check). (b) First compute the change of SR / CC-comb between the CC-only and WC-only tunings on the SR MC (a small new script).
-(c) Back to `lgb_comb`. **Now in:** PART_B_PLAN.md, 9.
+(c) Back to `lgb_comb`. **Decision** (user 2026-12-23, card): (a). The transfer term is
+1.11 × D(CC-comb, SR) = 5.8 % of the SR comb + hadB (e + μ). The default `--u` of script 9 stays 0.96, the value the scan was ranked with;
+with 1.11 the same cut is best. **Now in:** PART_B_PLAN.md, 9.
 
 ### b7-cut: the new control-region cut (AGREED, user 2026-12-22; code IMPLEMENTED 2026-12-22; reruns: b7-cut-run)
 **Context.** The scan (b7-scan-run) puts the smallest target, 5.31 % against 7.00 % at `lgb_comb`, at `combinatorial_prob`
