@@ -1270,7 +1270,9 @@ def test_cc_comb_open_sample():
         lgb_tight='sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11', apply_mva_bcs=bcs,
         add_derived_variables=lambda dfs: None,
         apply_pid_corrections=lambda df, run, channel, corr_col_name, n_variations: df.assign(**{corr_col_name: 1.0}))
-    orig, bio._load = bio._load, lambda paths, tree, u, uproot: raw.copy()
+    orig = bio._load, bio._chunks
+    bio._load = lambda paths, tree, u, uproot: raw.copy()
+    bio._chunks = lambda paths, tree, u, uproot: (raw.iloc[i:i + 1500].copy() for i in range(0, n, 1500))
     try:
         assert bio.custom_comb_cut(util)
         for data in (False, True):
@@ -1282,7 +1284,76 @@ def test_cc_comb_open_sample():
             assert bio.load_region('CC-comb', 'run1', 'e', '', '{run}', util, None, data=data, open_sample=False)[1] is None
         assert bio.load_region('SR', 'run1', 'e', '', '{run}', util, None, data=True) == (None, None)
     finally:
-        bio._load = orig
+        bio._load, bio._chunks = orig
+
+
+def test_chunked_loading():
+    """chunk-load (2026-12-23): with open_sample=False the raw trees are read in chunks. On ROOT files with the real
+    BDT the selected candidates equal those of the full loading, also when an event is split between two chunks or two
+    files, for data and MC, CC-comb and WC-comb."""
+    import uproot
+    import utilities as util
+    rng = np.random.default_rng(12)
+    names = list(dict.fromkeys(util.training_variables + list(bio.LOAD_COLUMNS) + [
+        'B0_vtxReChi2', 'D_vtxReChi2', 'ell_CMS_p', 'ell_p', 'B0_dr']))
+    names = [v for v in names if v != 'p_D_l']                          # derived
+
+    def tree(n, first):
+        """n candidates, about 3 per event in consecutive rows; the first event number is `first`."""
+        t = {v: rng.normal(0.0, 1.0, n) for v in names}
+        t.update(__experiment__=np.full(n, 26, np.int32), __run__=np.ones(n, np.int32),
+                 __event__=(first + np.arange(n) // 3).astype(np.int64), __production__=np.ones(n, np.int32),
+                 B0_roeMbc_my_mask=rng.uniform(4.9, 5.29, n), B0_roeDeltae_my_mask=rng.uniform(-4.5, 1.5, n),
+                 B0_dr=rng.uniform(0.0, 0.11, n), ell_p=rng.uniform(0.3, 4.2, n), B0_vtxReChi2=rng.uniform(0, 5, n),
+                 D_vtxReChi2=rng.uniform(0, 5, n), not_used=np.zeros(n))
+        return t
+
+    def write(path, first):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with uproot.recreate(path) as f:                                # TTrees, as the ntuples
+            for name in ('B0_e', 'B0_wc_e'):
+                t = tree(4000, first)
+                f.mktree(name, {b: v.dtype for b, v in t.items()})
+                f[name].extend(t)
+
+    model = os.path.join(ROOT, 'BDTs', 'LightGBM', 'lgbm_multiclass_v3.txt')
+    saved = util._booster, util.apply_pid_corrections, bio.CHUNK_ENTRIES
+    booster = saved[0](model)
+    util._booster = lambda path: booster
+    util.apply_pid_corrections = lambda df, run, channel, corr_col_name, n_variations: df.assign(**{corr_col_name: 1.0})
+    # a loose cut on the real BDT outputs, so that several candidates per event pass and the BCS has work to do
+    settings, loose = bio.region_cut, 'combinatorial_prob>0.1 and sig_prob>0.01'
+    bio.region_cut = lambda region, u, settings=None: loose
+    seen = []
+    chunks = bio._chunks
+
+    def counted(*args, **kw):
+        for df in chunks(*args, **kw):
+            seen.append(len(df))
+            yield df
+    bio._chunks = counted
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            # 4000 candidates per file in groups of 3: the last event of the first MC file goes on in the second one
+            write(os.path.join(d, 'mc_run1', 'a.root'), 0)
+            write(os.path.join(d, 'mc_run1', 'b.root'), 4000 // 3)
+            write(os.path.join(d, 'Data', '4S_run1_deimos_1.root'), 0)
+            for region in bio.CR_REGIONS:
+                for data in (False, True):
+                    args = (region, 'run1', 'e', d, os.path.join(d, 'mc_{run}'), util, uproot)
+                    want = bio.load_region(*args, data=data)[0].reset_index(drop=True)
+                    for entries in (700, 10 ** 6):
+                        bio.CHUNK_ENTRIES = entries
+                        seen.clear()
+                        got, opn = bio.load_region(*args, data=data, open_sample=False)
+                        assert opn is None and len(seen) == ((6 if entries == 700 else 1) * (1 if data else 2)), seen
+                        assert 100 < len(got) < 0.6 * sum(seen), (len(got), sum(seen))
+                        assert not got.duplicated(['__experiment__', '__run__', '__event__', '__production__']).any()
+                        pd.testing.assert_frame_equal(got.reset_index(drop=True), want, rtol=1e-12, atol=0)
+                        assert 'not_used' not in got
+    finally:
+        util._booster, util.apply_pid_corrections, bio.CHUNK_ENTRIES = saved
+        bio.region_cut, bio._chunks = settings, chunks
 
 
 def test_5b_relinearize():

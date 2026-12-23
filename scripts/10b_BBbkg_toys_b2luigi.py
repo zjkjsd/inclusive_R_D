@@ -29,7 +29,7 @@ run the same command again: finished jobs are skipped (their CSV exists) and onl
 Without --batch the jobs run on this machine (--workers at a time, default 1: each job loads the samples).
 
 Samples cache and memory (samples-cache, 2026-12-14): one job (PrepareSamplesTask, --prepare-slots, default 8 = 32
-GB on KEKCC; the loading peaked at 19.4 GB in the probe of 2026-12-14) loads, selects, classifies and slims the
+GB on KEKCC, at most 12 on queue s; trees read in chunks since 2026-12-23, chunk-load) loads, selects, classifies and slims the
 tuning's samples and the CR data once and pickles them to b2luigi_work/cache/samples_<tuning tag>_<fingerprint>.pkl;
 the toy jobs read that file (--job-slots, default 1). Reading the raw WC trees and evaluating the BDT needs more
 than 4 GB (toy-mem: one slot was killed at 4 GB), the slim samples far less. The fingerprint covers the tuning JSON,

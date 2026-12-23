@@ -18,7 +18,7 @@ read). From the repository top directory:
 
 Without --batch the jobs run on this machine (--workers at a time, default 1). Rerunning the same command submits
 only the jobs whose file is missing; --remerge merges again. Memory and time (samples-cache, 2026-12-14): one job
-(--prepare-slots, default 8 = 32 GB on KEKCC; the loading peaked at 19.4 GB in the probe of 2026-12-14) loads the
+(--prepare-slots, default 8 = 32 GB on KEKCC, at most 12 on queue s; read in chunks since 2026-12-23) loads the
 samples and the CR data once into b2luigi_work/cache/samples_<tuning tag>_<fingerprint>.pkl, shared with the toys
 (10b); the scan jobs read it (--job-slots, default 1) and make up to --points-per-job fits each; each job prints its loading time,
 fit time per point and peak memory. --no-cache: every job loads the ntuples itself. Details:

@@ -4,8 +4,9 @@ under MAX_JOB_HOURS; per_job_for, job_plan_message).
 
 PrepareSamplesTask is one batch job that loads, selects, classifies and slims the tuning's samples and the CR data
 (bbbar_io.load_tuning_samples) and pickles them to b2luigi_work/cache/samples_<tuning tag>_<fingerprint>.pkl. The
-toy and scan jobs require it and read the file instead of the ntuples: the raw WC trees and the BDT evaluation need
-more than 4 GB (toy-mem, 2026-12-14), the slim samples far less, and the loading runs once instead of in every job.
+toy and scan jobs require it and read the file instead of the ntuples: the raw trees and the BDT evaluation need
+more than 4 GB (toy-mem, 2026-12-14; read in chunks since 2026-12-23, chunk-load), the slim samples far less, and the
+loading runs once instead of in every job.
 The job gets its own LSF slots (PrepareSamplesTask.job_slots, set by the drivers' --prepare-slots); the toy and scan
 jobs keep --job-slots. The fingerprint (bbbar_io.samples_fingerprint) covers the tuning JSON, the loading code and
 the ntuples (name, size, time): a change gives a new cache file, and a job refuses a cache whose inputs changed
@@ -19,7 +20,8 @@ import b2luigi
 
 import bbbar_io as bio
 
-DEFAULT_PREPARE_SLOTS = 8      # 32 GB on KEKCC: the loading peaked at 19.4 GB (LSF Max Memory, probe 2026-12-14)
+DEFAULT_PREPARE_SLOTS = 8      # 32 GB on KEKCC (4 GB per slot; queues s, l and h take at most 12 slots per job). The
+                               # loading peaked at 19.4 GB in the probe of 2026-12-14, before it read in chunks
 
 # batch-jobs rule (user 2026-12-19): use the batch system fully. KEKCC queue s runs up to 800 jobs per user at a higher
 # priority than l (s: CPU limit 150 min per job, run limit 300 min; l: 1200 / 2400 min; bqueues -l, analyst

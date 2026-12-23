@@ -436,7 +436,9 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b7-scan-run | the two B7 scans checked (analyst commit c3bdeec; 46 distinct cuts, 2 failed): D at today's cut equals the step B2 table; smallest target 5.31 % at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05 (today's cut 7.00 %; e 6.73 → 4.47, μ 8.29 → 7.67), the same cut for the linear sum and for u 0.7-1.1; a plateau of three cuts within 0.1 points; the gain rests on D over all classes; choice of the cut: b7-cut | checked 2026-12-22 | analysis here 2026-12-22 | 8 Tuning fit |
 | b7-cut | new control-region cut (CC-comb and WC-comb): `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, `fakeD_prob` < 0.15, `continuum_prob` < 0.5, SR veto; in `bbbar_settings.json` with the tag `..._nominal_b7_fdtilt`; V4's D now comes from the loaded MC at the cut of the run; the binning's reference sample of CC-comb is the selected sample (the raw CC trees contain the SR); next: 5a, the joint, CC-only and WC-only tunings and V4 at the new cut, before any toys | AGREED and IMPLEMENTED 2026-12-22; analyst's reruns next | user 2026-12-22 (card) | 8 Tuning fit |
 | b7-cut-run | the runs at the new cut checked (analyst commit a61ceda: 5a, CC-only, WC-only, V4; the joint tuning's files are missing): fits valid; V4 fails in the same direction with a larger gap (CC → WC +18 %, WC → CC −14 / −23 %); u (e + μ, CC → WC) 0.96 ± 0.14 → 1.11 ± 0.15, all four u up by 6-16 %; with it the target is 6.0 % (7.0 % at `lgb_comb`), e 5.1, μ 8.8; decision: keep the cut with u = 1.11 | checked and AGREED 2026-12-23 | user 2026-12-23 (card) | 8 Tuning fit |
-| b7-joint-run | the joint tuning at the new cut checked (analyst commit 80a9119): both p\*_D forms valid and usable; N1 0.755, r_SL 1.113, SR comb + hadB +0.2 % at first order; V3 29 of 40 (was 31): new failures in MissM2 and MissM2 × p_D_l, mostly CC-comb μ, partly the r_SL tension (the joint r_SL overpredicts the D(\*)ℓν peak); k_dds now at its limit; B7 done, next B8 at the new cut (5b, toys, scans, templates) | checked 2026-12-23 | analysis here 2026-12-23 | 8 Tuning fit |
+| b7-joint-run | the joint tuning at the new cut checked (analyst commit 80a9119): both p\*_D forms valid and usable; N1 0.755, r_SL 1.113; V3 29 of 40 (was 31): new failures in MissM2 and MissM2 × p_D_l, mostly CC-comb μ, partly the r_SL tension (the joint r_SL overpredicts the D(\*)ℓν peak); k_dds now at its limit; B7 done, next B8 at the new cut (5b, toys, scans, templates) | checked 2026-12-23 | analysis here 2026-12-23 | 8 Tuning fit |
+| b8-5b-sr-run | 5b and 7 at the new cut checked (analyst commit 275963b): fine; SR comb + hadB +1.4 % (win e), +1.0 % (win μ) against the old cut, mainly from θ, ε (corrects the +0.2 % of b7-joint-run); 5b uncertainty 1.55 / 2.01 %, with the p\*_D form 1.64 / 2.24 % (was 1.72 / 2.47 %) | checked 2026-12-23 | analysis here 2026-12-23 | 8 Tuning fit |
+| chunk-load | the loading job of 10b and 11 reads the raw trees in chunks of 500,000 candidates and keeps only the selected ones (same candidates, about constant memory); at the new cut it failed with 8 slots, and KEKCC's queue s refuses 16 (at most 12 slots per job) | IMPLEMENTED 2026-12-23 | analyst's failed runs 2026-12-23 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
 | 1.22 / Piece 5 | code layout and committed inputs | AGREED | 2026-11-12; final form PROPOSED 2026-12-04 | 9 Docs/layout |
 | B1-P2-docs | structure of the piece-2 documentation | record | 2026-11-18 and 2026-12-01 | 9 Docs/layout |
@@ -2689,6 +2691,44 @@ bbbar_model.py during the run changed the samples-cache key between its two runs
 test_pdg_match, test_decay_table and test_bdt_cut_optimization import none of the changed code: their 54 passes of
 the same day stand).
 
+### b8-5b-sr-run: 5b and the SR templates at the new cut (checked 2026-12-23)
+**Context.** B8 runs of the analyst (commit 275963b): 5b `--validate 3` and 7 on `kinematic-3d_CC+WC_run1+run2_nominal_b7_fdtilt`. 10b and 11 failed in
+their loading job (chunk-load). In brackets: the old cut (tilt-chain-1219).
+- **Inputs.** 5b reads the new mx tuning, linearized at the tuned values; 7 reads the new mx, bins and 5b files. 59 NPs as before; kept fraction 0.977 (0.977).
+- **5b validation.** SR miss, linear against full refit: 1.6 / 1.0 / 1.4 % (1.0 / 0.8 / 0.5; the three sources with the largest refit, not the same as
+  before); parameters within 4 % of the linear shift (2 %). ν_nonres check: 0.10σ (0.15σ). The linear propagation holds.
+- **SR yields** (templates of 7, comb + hadB; the MC is the same, only the weights changed): 15104 win e, 6232 win μ (data luminosity), i.e. +1.4 % and +1.0 %;
+  sidebands +1.7 % and +0.7 %. By parameter (linear, 5b response, win e): θ +1.7, ε +0.8, N2 +0.7, a +0.6, r_SL −1.0, r_s −0.9, r_bg −0.3; the sum, +1.33 %,
+  agrees with the templates. This is within the 5b uncertainty.
+- **Correction.** b7-joint-run first gave +0.2 % from the decay-mode tables. That estimate leaves out the weight of the other B in comb and the momentum
+  dependence (a, s_gap), so it is only a rough guide. Its −3.1 % / +9.0 % for the CC-only and WC-only tunings is as rough: the 5b response gives 0.0 / +3.4 %
+  (win e) and +1.6 / +4.0 % (win μ), itself linear over large shifts.
+- **SR uncertainty** (comb + hadB yield, %, quadrature):
+
+  | | c | parameters | ν_nonres | 5b total | p\*_D form | all |
+  |---|---|---|---|---|---|---|
+  | win e | 1.08 (1.18) | 1.10 (1.03) | 0.09 (0.03) | 1.55 (1.57) | 0.55 (0.72) | 1.64 (1.72) |
+  | win μ | 1.60 (1.67) | 1.20 (1.15) | 0.08 (0.01) | 2.01 (2.03) | 1.01 (1.42) | 2.24 (2.47) |
+  | sb e | 1.06 (1.21) | 1.24 (1.13) | 0.08 (0.02) | 1.64 (1.66) | 0.91 (1.56) | 1.87 (2.27) |
+  | sb μ | 1.92 (2.02) | 1.47 (1.37) | 0.10 (0.03) | 2.42 (2.44) | 1.38 (1.97) | 2.79 (3.13) |
+
+  The transfer term u × D (5.8 %, b7-cut-run) comes on top and dominates.
+- **k_dds** is at its limit but propagated as free: σ 0.30 in 5b, about 0.1 % of the SR yield.
+**Next.** 10b and 11 (V1, V2). **Now in:** PART_B_PLAN.md, 10; NEXT_SESSION.md.
+
+### chunk-load: the loading job reads the raw trees in chunks (IMPLEMENTED 2026-12-23)
+**Context.** At the new cut (b7-cut) CC-comb is read from the raw `B0_<ch>` trees, so the loading job of 10b and 11 needs more memory than the 19.4 GB of
+probe-1214. The analyst's runs failed with the default 8 slots (32 GB; reason in the job's log not seen here, memory assumed), and `--prepare-slots 16`
+(recommended here) was refused by LSF: "Too many tasks requested". KEKCC's
+[queue list](https://kekcc.kek.jp/service/kekcc/support/en/12/) (read 2026-12-23) gives at most 12 slots per job on s, l and h, i.e. 48 GB.
+**Change.** `bbbar_io._load_selected`: raw trees are read 500,000 entries at a time (`CHUNK_ENTRIES`), BDT and cut run per chunk, only passing candidates
+are kept, and the BCS runs once on all of them. Used when no open sample is asked for (`open_sample=False`: the loading job of 10b and 11, and
+`load_tuning_samples` elsewhere). The tuning, 5a and 5b need the open sample for the binning and load as before.
+**Checks.** `test_chunked_loading` (ROOT files, the real BDT, events split between chunks and files; data and MC, CC-comb and WC-comb): the same candidates
+in the same order, all columns equal. Memory on a synthetic file of 1.5 million candidates with 132 branches: 6.2 GB before, 2.7 GB now; before it grew
+with the sample, now it is set by the chunk size. The three tests of `test_bbbar_b2luigi.py` pass. The default stays 8 slots; the job's log prints its peak memory.
+**Now in:** the docstrings of 10b and 11; NEXT_SESSION.md.
+
 ### b7-joint-run: the joint tuning at the new cut (checked 2026-12-23)
 **Context.** The last run of b7-cut: `5_BBbkg_tuning.py` with the settings (mx and bins), analyst commit 80a9119.
 **Checks.** New cut, new priors, binning edges as before; both forms valid and usable, HESSE accurate, closures passed. Deviance / bins (mx)
@@ -2697,7 +2737,7 @@ the same day stand).
   0.07 ± 0.04, θ −0.38 → −0.06 ± 0.24. The CC-only and WC-only values stay on both sides (N1 0.55 / 0.77, r_SL 1.03 / 1.21).
 - **Prior pulls:** θ_qq CC e +1.9 (was +3.1: the new prior is wider), r_SL +2.3 (was +2.9), N2 −2.6 (−2.7), k_dds −2.0 (was −1.8). At a limit: ν_nonres,
   k_etapipi (as before) and now k_dds (−1.999: no D-type gap lines). k_dds changes all regions almost alike (`BBBAR_MODEL.md`, 6.15).
-- **SR prediction** (first order, decay-mode tables, comb + hadB): joint new against joint old +0.2 %; CC-only −3.1 %, WC-only +9.0 % against joint new.
+- **SR prediction:** corrected in b8-5b-sr-run. The +0.2 % given here first (decay-mode tables) was too small; the templates give +1.0 to +1.7 %.
 - **p\*_D form:** mx and bins differ by ≤ 0.29 % per control-region term (was ≤ 0.22 %).
 - **V3:** 29 of 40 pass (31 at the old cut), the same 11 failures in both forms. As before: nROE (6), MissM2 WC win e. New: MissM2
   CC win μ (p 5e-4), MissM2 × p_D_l CC win μ (1e-5), CC sb μ (2e-3), WC win μ (5e-3). Passing now: MissM2 × p_D_l WC win e, WC sb e.

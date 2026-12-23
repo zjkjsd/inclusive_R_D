@@ -14,6 +14,7 @@ Decisions: M6.3 (2026-12-04): one joint e + mu fit with shared physics parameter
 CC-comb + WC-comb (option CC-comb alone), fit model kinematic-2d (options missm2-roe-2d and, for studies only,
 kinematic-2d-plus-roe); addendum of 2026-12-03 (binning, MC statistics, normalizations).
 """
+import contextlib
 import datetime
 import glob
 import hashlib
@@ -79,6 +80,7 @@ MONITOR_MODELS = {
     'v3-dm': (('', (DM,), 'poisson', 1.0),),
 }
 LOAD_COLUMNS = (MISSM2, PDL, ROE, DM) + KIN3D_AXES
+CHUNK_ENTRIES = 500_000           # tree entries read at a time by _load_selected (chunk-load, 2026-12-23)
 
 
 # ------------------------------------------------------------------------------------------------
@@ -87,6 +89,31 @@ LOAD_COLUMNS = (MISSM2, PDL, ROE, DM) + KIN3D_AXES
 def _load(paths, tree, util, uproot):
     return uproot.concatenate([f'{p}:{tree}' for p in paths], library='pd', cut=util.offline_cut,
                               filter_branch=lambda b: b.name in util.all_relevant_variables)
+
+
+def _chunks(paths, tree, util, uproot, entries=None):
+    """The candidates of _load, at most `entries` (default CHUNK_ENTRIES) tree entries at a time."""
+    return uproot.iterate([f'{p}:{tree}' for p in paths], library='pd', cut=util.offline_cut,
+                          filter_branch=lambda b: b.name in util.all_relevant_variables,
+                          step_size=entries or CHUNK_ENTRIES)
+
+
+def _load_selected(paths, tree, cut, util, uproot):
+    """The selected candidates (BDT, cut, BCS) of raw trees with little memory (chunk-load, 2026-12-23): BDT and cut
+    run chunk by chunk, only the candidates that pass are kept, and the BCS runs once on all of them, so an event split
+    between two chunks or files is treated correctly. Same candidates in the same order as _load +
+    add_derived_variables + apply_mva_bcs; only the row labels differ."""
+    kept = []
+    for df in _chunks(paths, tree, util, uproot):
+        if not len(df):
+            continue
+        util.add_derived_variables([df])
+        with open(os.devnull, 'w') as null, contextlib.redirect_stdout(null):    # the BCS below prints the totals
+            kept.append(util.apply_mva_bcs(df, util.training_variables, cut, library='lgbm', model='multiclass',
+                                           bcs=None))
+    if not kept:
+        raise SystemExit(f'no candidates of {tree} pass the offline cut in {paths}')
+    return util.apply_mva_bcs(pd.concat(kept, ignore_index=True), util.training_variables, cut, library=None)
 
 
 SETTINGS_JSON = os.path.join(ROOT, 'scripts', 'tools', 'bbbar_settings.json')
@@ -135,41 +162,39 @@ def load_region(region, run, ch, samples_dir, wc_dir, util, uproot, data=False, 
     CC-comb: the open candidates are the selected ones, never the CC candidates without a BDT cut, which contain the
     SR (SR-blind): at lgb_comb because the *_comb trees are preselected with it, at another cut by construction
     (b7-cut, 2026-12-22).
-    open_sample=False: the open candidates are not built (None; samples-cache, 2026-12-14: memory)."""
+    open_sample=False: the open candidates are not built (None; samples-cache, 2026-12-14: memory), and trees that
+    need the BDT are read in chunks (_load_selected; chunk-load, 2026-12-23)."""
     bdt_file = os.path.join(samples_dir, f'4S_{run}_deimos_BDT_{ch}_3.root')
-    if region == 'CC-comb' and custom_comb_cut(util):
-        # a cut other than lgb_comb (chosen at B7, bbbar_settings.json): the BDT ntuple's *_comb trees are
+    lib, kw = 'lgbm', dict(model='multiclass')
+    if region == 'CC-comb' and not custom_comb_cut(util):
+        paths, tree = [bdt_file], f'{"Data" if data else "MC"}_{ch}_comb'
+        lib, kw = None, {}
+    elif region in ('CC-comb', 'WC-comb', 'WC-tight'):   # WC-tight: same trees as WC-comb, lgb_tight (wctight-check)
+        # CC-comb at a cut other than lgb_comb (chosen at B7, bbbar_settings.json): the BDT ntuple's *_comb trees are
         # preselected with lgb_comb, so read the raw B0_<ch> trees and evaluate the BDT (b5-settings, 2026-12-12)
         paths = ([os.path.join(samples_dir, 'Data', f'4S_{run}_deimos_1.root')] if data else
                  sorted(glob.glob(os.path.join(wc_dir.format(run=run), '*.root'))))
-        df = _load(paths, f'B0_{ch}', util, uproot)
-        util.add_derived_variables([df])
-        lib, kw = 'lgbm', dict(model='multiclass')
-    elif region == 'CC-comb':
-        df = _load([bdt_file], f'{"Data" if data else "MC"}_{ch}_comb', util, uproot)
-        util.add_derived_variables([df])
-        lib, kw = None, {}
-    elif region in ('WC-comb', 'WC-tight'):              # WC-tight: same trees, lgb_tight (wctight-check)
-        paths = ([os.path.join(samples_dir, 'Data', f'4S_{run}_deimos_1.root')] if data else
-                 sorted(glob.glob(os.path.join(wc_dir.format(run=run), '*.root'))))
-        df = _load(paths, f'B0_wc_{ch}', util, uproot)
-        util.add_derived_variables([df])
-        lib, kw = 'lgbm', dict(model='multiclass')
+        tree = f'B0_{ch}' if region == 'CC-comb' else f'B0_wc_{ch}'
     elif region == 'SR':
         if data:
             return None, None                                  # never unblinded (SR-blind, 2026-12-06)
-        df = _load([bdt_file], f'MC_{ch}_loose', util, uproot)
-        lib, kw = 'lgbm', dict(model='multiclass')
+        paths, tree = [bdt_file], f'MC_{ch}_loose'
     else:
         raise ValueError(region)
-    sel = util.apply_mva_bcs(df, util.training_variables, region_cut(region, util), library=lib, **kw)
-    if not open_sample:
-        opn = None
-    elif region == 'CC-comb' and lib is not None:              # raw B0_<ch> trees: no open data, they contain the SR
-        opn = _cols(sel).copy()
+    cut = region_cut(region, util)
+    if lib is not None and not open_sample:
+        sel, opn = _load_selected(paths, tree, cut, util, uproot), None
     else:
-        opn = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library=None)
-    del df
+        df = _load(paths, tree, util, uproot)
+        util.add_derived_variables([df])
+        sel = util.apply_mva_bcs(df, util.training_variables, cut, library=lib, **kw)
+        if not open_sample:
+            opn = None
+        elif region == 'CC-comb' and lib is not None:          # raw B0_<ch> trees: no open data, they contain the SR
+            opn = _cols(sel).copy()
+        else:
+            opn = util.apply_mva_bcs(df, util.training_variables, 'ell_p>0', library=None)
+        del df
     if not data:                                               # the open sample stays unweighted (binning only)
         # nominal weight only (2026-12-08): the 100 default toys were never used and only cost time; n_variations=1,
         # not 0 (0 fails in sysvar, analyst run 2026-12-06); the nominal weight does not depend on the toys
