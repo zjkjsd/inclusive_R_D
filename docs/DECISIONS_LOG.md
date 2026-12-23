@@ -2714,7 +2714,7 @@ k_etapipi in WC (as before), ε in CC (new, flagged at limit).
   events, so the shift is more significant than that comparison says: u is not a constant of the model.
 - **Why.** The r_SL tension grows (CC 1.034 ± 0.017, WC 1.214 ± 0.024: 6.1σ, was 4.7σ); that of N1 falls (0.550 ± 0.043 against 0.770 ± 0.046:
   3.5σ, was 4.3σ). Likely reading, not tested: the D, D\*, narrow D\*\* ℓν modes, which r_SL scales too, rise from 18.5k to 28.8k in the CC-comb
-  windows while comb + hadB falls, so they hold the CC-comb r_SL near 1; WC-comb has none of them.
+  windows (at the WC-only parameters, as V4 writes them) while comb + hadB falls, so they hold the CC-comb r_SL near 1; WC-comb has none of them.
 **What it means for the target** (scan σ_B/B and D; u of the same cut, same rule: e + μ, CC → WC):
 
   | Cut | u | u × D | target | e / μ |
