@@ -399,7 +399,7 @@ covariance are the SR prior.
   parameters at their limits, and the **V2 deviance fails in the CC-comb μ window**. Cause: a 6 % dip at p\*_ℓ 0.6-0.9 GeV in all μ terms, where the two muon ID
   efficiency tables differ by 9 % (mu-dip). The user regenerates the PID tables first
   (2026-12-23) with `scripts/1_create_PIDweights.py` (pid-tables); the MC then gets both lepton tables, two-photon at low and Bhabha / radiative μμ at
-  higher lab momentum (pid-switch; switch at 1.5 GeV, the first and last cos θ bin from Bhabha / radiative μμ at every momentum). The new tables are checked (2026-12-24, pid-tables-run): the lowest pion bins need a fix first, and the run 2 two-photon tables are an open question to the
+  higher lab momentum (pid-switch; switch at 1.5 GeV, the first and last cos θ bin from Bhabha / radiative μμ at every momentum). The new tables are checked (2026-12-24, pid-tables-run): the lowest momentum bins of the pion tables are merged first (pid-pi-bins, four tables again), and the run 2 two-photon tables are an open question to the
   framework's experts. Then 5a and the tuning are rerun and the dip is looked at again. The tunings made before
   pid-switch are refused by the later scripts; the settings have the new tag `kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_fdtilt`.
 - If the model fails in the new CC-comb: one more iteration from B6 (design topic 6).

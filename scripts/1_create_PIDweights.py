@@ -1,8 +1,8 @@
 """PID correction tables (data / MC) from the Belle II Systematics Framework (SF): the script version of
 Notebooks/1_create_PIDweights.ipynb (2026-12-23, docs/DECISIONS_LOG.md, pid-tables).
 
-It makes the 30 tables utilities.apply_pid_corrections reads (15 per run), with the settings of the notebook, and the
-heatmap of each one. A table replaces the old file only when it is complete (every bin once, no missing value); the
+It makes the 30 tables utilities.apply_pid_corrections reads (15 per run), with the settings of the notebook but for the
+lowest momentum bins of pi_efficiency and pi_k_fake (merged, pid-pi-bins, user 2026-12-24), and the heatmap of each one. A table replaces the old file only when it is complete (every bin once, no missing value); the
 script then prints what changed. pid_tables_<run>.json records the date, the SF version and the settings of each table.
 --check lists for every table whether and when this script made it, and compares the two control samples of the lepton
 efficiencies (two-photon against Bhabha / radiative mu mu, lepton_efficiency_samples.pdf);
@@ -59,7 +59,10 @@ P_MU = [0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3]
 P_K = [0.2, 0.4, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.5, 3, 3.5]
 
 # (table name without the run, true particle, ID cut, control sample, p edges, cos(theta) edges); edges that differ
-# between the runs: {run: edges}. {run} in the name is filled in
+# between the runs: {run: edges}. {run} in the name is filled in.
+# pid-pi-bins (user 2026-12-24): D* -> D0(K pi) gives almost no pions below 0.2 GeV at forward angles, and few pions that
+# pass the kaon ID below 0.5 GeV: there the notebook's lowest bins held noise (ratio 0 to 13). So pi_efficiency starts
+# with 0-0.4 GeV (notebook: 0-0.2, 0.2-0.4) and pi_k_fake with 0.2-1.1 GeV (notebook: 0.2-0.5, 0.5-1.1)
 TABLES = [
     ('e_efficiency_{run}_TwophotonEe', 'e', 'e', 'TwophotonEe', P_E, COS_LEP),
     ('e_efficiency_{run}_Bhabha', 'e', 'e', 'Bhabha', P_E + [3.3, 3.6, 4, 4.5], COS_LEP),
@@ -73,11 +76,11 @@ TABLES = [
     ('K_mu_fake_{run}', 'K', 'mu', 'Dst', {'run1': [0.5, 1, 1.5, 2, 2.5, 3], 'run2': [0.5, 0.9, 1.5, 2, 2.5, 3]},
      [-0.866, -0.4226, -0.1045, 0.225, 0.766, 0.9563]),
     ('k_efficiency_{run}', 'K', 'k', 'Dst', P_K, COS_HAD),
-    ('pi_k_fake_{run}', 'pi', 'k', 'Dst', [0.2, 0.5, 1.1, 1.4, 1.7, 2, 2.4, 3],
+    ('pi_k_fake_{run}', 'pi', 'k', 'Dst', [0.2, 1.1, 1.4, 1.7, 2, 2.4, 3],
      [-0.866, -0.423, 0.225, 0.766, 0.8829, 0.9563]),
     ('e_k_fake_{run}_TwophotonEe', 'e', 'k', 'TwophotonEe', [0.3, 0.7, 1.1, 1.5, 3.5],
      [-0.866, -0.423, 0, 0.33, 0.66, 0.956]),
-    ('pi_efficiency_{run}', 'pi', 'pi', 'Dst', [0] + P_K, COS_HAD),
+    ('pi_efficiency_{run}', 'pi', 'pi', 'Dst', [0] + P_K[1:], COS_HAD),
     ('k_pi_fake_{run}', 'K', 'pi', 'Dst', [0, 0.6, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.5, 3, 3.5], COS_HAD),
     ('mu_pi_fake_{run}_TwophotonMumu', 'mu', 'pi', 'TwophotonMumu', [0.2, 0.5, 0.8, 1.1, 1.4, 1.7, 2, 2.3, 2.6, 3],
      [-0.866, -0.55, -0.25, 0, 0.25, 0.5, 0.75, 0.9563]),

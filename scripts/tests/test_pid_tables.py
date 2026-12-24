@@ -26,6 +26,7 @@ import utilities as util          # noqa: E402
 
 TABLES = os.path.join(ROOT, 'MC16_sys_tables', 'MC16_pid_tables')
 KEYS = ['p_min', 'p_max', 'cosTheta_min', 'cosTheta_max', 'charge_min', 'charge_max']
+MERGED = {'pi_efficiency': 0.2, 'pi_k_fake': 0.5}      # pid-pi-bins: the notebook's momentum edge the script leaves out
 
 
 def _script():
@@ -57,7 +58,7 @@ def raises(error, text, f, *args, **kw):
 
 def test_settings_are_those_of_the_notebook():
     """The script asks the framework for exactly the 30 tables of the notebook, with the same settings (the code cells
-    that call the framework are executed here with a stand-in)."""
+    that call the framework are executed here with a stand-in), but for the merged lowest pion bins (pid-pi-bins)."""
     s, want = _script(), {}
 
     def produce(output, **cfg):
@@ -74,14 +75,36 @@ def test_settings_are_those_of_the_notebook():
     # the notebook gives no sample for this table; the framework's own choice for kaons is the D* sample
     assert 'model_names' not in want['k_efficiency_run1']
     want['k_efficiency_run1']['model_names'] = ['Dst']
+    notebook = {name: json.loads(json.dumps(cfg)) for name, cfg in want.items()}
     for name in want:
+        edge = MERGED.get(name[:-len('_run1')])
+        if edge is not None:
+            want[name]['binning'][0].remove(edge)
         assert got[name] == want[name], name
+    assert got['pi_efficiency_run1']['binning'][0][:3] == [0, 0.4, 0.6]
+    assert got['pi_k_fake_run2']['binning'][0][:3] == [0.2, 1.1, 1.4]
     # the committed tables have these bins; the lepton samples' tables are the ones '--tables e_* mu_*' selects
     for name, cfg in got.items():
-        s.check_table(pd.read_csv(os.path.join(TABLES, name + '.csv')), cfg)
+        table = pd.read_csv(os.path.join(TABLES, name + '.csv'))
+        s.check_table(table, notebook[name] if _old_bins(name, table) else cfg)
     lepton = s.table_configs(patterns=['e_*', 'mu_*'])
     assert set(lepton) == {n for n, c in got.items() if c['model_names'] != ['Dst']} and len(lepton) == 14
     assert set(s.table_configs(['run2'], ['mu_eff*'])) == {f'mu_efficiency_run2_{x}' for x in ('TwophotonMumu', 'Radmumu')}
+
+
+def _old_bins(name, table):
+    """True for a pion table still made with the notebook's bins (before the analyst's run after pid-pi-bins)."""
+    return MERGED.get(name[:-len('_run1')]) in set(table['p_min'])
+
+
+def _copy_tables(s, out_dir):
+    """The committed tables; one that still has the notebook's bins is replaced by a stand-in with the script's."""
+    for name, cfg in s.table_configs().items():
+        shutil.copy(os.path.join(TABLES, name + '.csv'), out_dir)
+        path = os.path.join(out_dir, name + '.csv')
+        if _old_bins(name, pd.read_csv(path)):
+            _framework()[0].produce_data_mc_ratio(**cfg, output=path[:-len('.csv')] + '_new.csv')
+            os.replace(path[:-len('.csv')] + '_new.csv', path)
 
 
 def _framework(bad=()):
@@ -173,9 +196,7 @@ def test_check_and_sample_comparison():
     s = _script()
     s.heatmap = lambda *a: None
     with tempfile.TemporaryDirectory() as d:
-        for f in os.listdir(TABLES):
-            if f.endswith('.csv'):
-                shutil.copy(os.path.join(TABLES, f), d)
+        _copy_tables(s, d)
         out, code = _run(s, ['--check', '--out-dir', d])
         assert code is None and '30 of 30 tables are complete' in out
         assert open(os.path.join(d, 'lepton_efficiency_samples.pdf'), 'rb').read(5) == b'%PDF-'
