@@ -648,13 +648,12 @@
   "sf_version": "20261119"
  },
  "pi_efficiency_run2": {
-  "made": "2026-12-24T11:24:31",
+  "made": "2026-12-24T23:50:04",
   "settings": {
    "apply_std_constraints": false,
    "binning": [
     [
      0,
-     0.2,
      0.4,
      0.6,
      0.8,
@@ -709,13 +708,12 @@
   "sf_version": "20261119"
  },
  "pi_k_fake_run2": {
-  "made": "2026-12-24T11:21:42",
+  "made": "2026-12-24T23:49:51",
   "settings": {
    "apply_std_constraints": false,
    "binning": [
     [
      0.2,
-     0.5,
      1.1,
      1.4,
      1.7,
