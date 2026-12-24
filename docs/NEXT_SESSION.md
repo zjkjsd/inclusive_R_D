@@ -96,7 +96,9 @@ both lepton tables (pid-switch, decided by the user 2026-12-24: two-photon up to
 radiative μμ above and at every momentum in the first and last cos θ bin, which the two-photon sample covers only in part; `utilities.LEPTON_EFF_TWOPHOTON`). **New tables checked 2026-12-24 (pid-tables-run, analyst commit 0c0515f):** complete; the run 1 two-photon μ table is 10 % lower at 0.6-0.9 GeV, so the dip should shrink (rough
 estimate 0.943 → 0.98). Two things are open: (1) the pion tables from D\* only are noise below 0.2 GeV at cos θ > 0.77 (card to the user: merge the lowest bins; then four
 tables again); (2) the run 2 two-photon tables did not change: the user may ask the framework's experts whether the llXX fix covers `MC16rd_prompt`. **B8 waits for (1), not for (2).** Then: 5a,
-`python3 scripts/5_BBbkg_tuning.py` (scripts 5b and 7 to 14 refuse the older tunings), and look at the dip again; the test with the radiative
+`python3 scripts/5_BBbkg_tuning.py` (scripts 5b and 7 to 14 refuse the older tunings), and look at the dip again. The dip was in run 1 only (pid-tables-run), so
+also `python3 scripts/6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2_pid2` (can run in parallel with 5a): the μ / e double ratio of data / MC at p\*_ℓ 0.6-0.9 GeV per run,
+before the tuning, against 0.929 ± 0.008 (run 1) and 1.017 ± 0.015 (run 2) with the old tables; the test with the radiative
 table at low momentum (`--mu-eff-table Radmumu`) only if the dip is still there. The settings have a new tag, `kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_fdtilt`, so the
 b7 files stay and 10b and 11 do not take the older toys and scans for finished. How to read it is fixed in the log (mu-dip). Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
 The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
