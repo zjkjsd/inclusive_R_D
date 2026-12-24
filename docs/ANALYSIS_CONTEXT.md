@@ -134,7 +134,7 @@ n-body classes, mode replacement) is deprecated (`BBBAR_MODEL.md`, sections 1.2 
    (`b2help-recommendation`): track momentum scale & energy loss, PID
    efficiency/fake-rate tables (made by `scripts/1_create_PIDweights.py`, applied by
    `utilities.apply_pid_corrections`; the lepton efficiency comes from the two-photon sample at low and from
-   Bhabha (e) or radiative μμ (μ) at higher lab momentum, `DECISIONS_LOG.md`, pid-switch).
+   Bhabha (e) or radiative μμ (μ) at higher lab momentum and in the outer cos θ bins, `DECISIONS_LOG.md`, pid-switch).
 2. Global corrections that act on every component: a K_L correction if the Part C check needs one
    (`PART_C_KL.md`); form-factor (HAMMER) and lineshape (MCAmbulance) weights at step B10
    (`BBBAR_MODEL.md`, section 6.14).

@@ -202,31 +202,50 @@ def test_check_and_sample_comparison():
 
 
 def test_lepton_efficiency_table():
-    """pid-switch: the rows of the two-photon table below the switch momentum, of the other sample above it, every
-    momentum once from the lowest to the highest edge; tables that do not fit together are refused."""
+    """pid-switch: the rows of the two-photon table in its region (low momentum, inner cos(theta) bins), of the other
+    sample everywhere else, every momentum once from the lowest to the highest edge in every cos(theta) and charge bin;
+    tables that do not fit together are refused."""
     with repo_tables():
         for ch, run in itertools.product(('e', 'mu'), ('run1', 'run2')):
             low, high = (util.lepton_efficiency_table(ch, run, sample=x) for x in util.LEPTON_EFF_SAMPLES[ch])
-            for switch in (None, 1.2, 2.1):
-                t = util.lepton_efficiency_table(ch, run, switch_p=switch)
-                at = util.LEPTON_EFF_SWITCH_P[ch] if switch is None else switch
-                pd.testing.assert_frame_equal(t[t.p_max <= at].reset_index(drop=True),
-                                              low[low.p_max <= at].reset_index(drop=True))
-                pd.testing.assert_frame_equal(t[t.p_min >= at].reset_index(drop=True),
-                                              high[high.p_min >= at].reset_index(drop=True))
+            for region in (None, {'p_max': 1.2, 'cos': [-0.682, 0.8829]}, {'p_max': 2.1, 'cos': [-0.866, 0.9563]}):
+                t = util.lepton_efficiency_table(ch, run, twophoton=region)
+                at, (c0, c1) = (1.5, (-0.682, 0.8829)) if region is None else region.values()
+                n = {}
+                for name, x in (('low', low), ('high', high), ('both', t)):
+                    two = (x.p_max <= at) & (x.cosTheta_min >= c0) & (x.cosTheta_max <= c1)
+                    n[name] = x[two].reset_index(drop=True), x[~two].reset_index(drop=True)
+                pd.testing.assert_frame_equal(n['both'][0], n['low'][0])
+                pd.testing.assert_frame_equal(n['both'][1], n['high'][1])
+                assert n['low'][0].cosTheta_min.nunique() == (6 if c0 == -0.682 else 8)
                 for _, g in t.groupby(['cosTheta_min', 'charge_min']):
                     g = g.sort_values('p_min')
                     assert (g.p_min.to_numpy()[1:] == g.p_max.to_numpy()[:-1]).all() and g.p_max.max() == 4.5
                     assert g.p_min.min() == low.p_min.min()
                 assert len(t) == t[['cosTheta_min', 'charge_min']].drop_duplicates().shape[0] * t.p_min.nunique()
-            raises(ValueError, 'not a momentum edge', util.lepton_efficiency_table, ch, run, switch_p=1.6)
-            raises(ValueError, 'not a momentum edge', util.lepton_efficiency_table, ch, run, switch_p=4)
+            for p, cos, word in ((1.6, [-0.682, 0.8829], '1.6 is not a p edge'), (4, [-0.682, 0.8829], '4 is not a p edge'),
+                                 (1.5, [-0.7, 0.8829], '-0.7 is not a cosTheta edge'),
+                                 (1.5, [-0.682, 0.92], '0.92 is not a cosTheta edge')):
+                raises(ValueError, word, util.lepton_efficiency_table, ch, run, twophoton={'p_max': p, 'cos': cos})
             raises(ValueError, 'is not', util.lepton_efficiency_table, ch, run, sample='Jpsi')
         read = util._pid_table
-        for col, change in (('cosTheta_max', 0.95), ('threshold', 0.8), ('variable', 'muonID')):
+        # sysvar cuts all tracks in one set of edges: other momentum bins below 1.5 GeV or a missing bin are refused
+        broken = {'other momentum bins': ('Radmumu', lambda t: t.replace({'p_min': {0.9: 1.0}, 'p_max': {0.9: 1.0}})),
+                  'wide bin': ('Radmumu', lambda t: t[t.p_min != 1.2].replace({'p_max': {1.2: 1.5}})),
+                  'hole': ('Twophoton', lambda t: t[~((t.p_max < 1.6) & (t.cosTheta_min == 0.225))]),
+                  'one bin': ('Radmumu', lambda t: t.drop(index=t.index[-1])),
+                  'double': ('Radmumu', lambda t: pd.concat([t, t.tail(1)]))}
+        for name, (sample, change) in broken.items():
+            util._pid_table = lambda path: change(read(path)) if sample in path else read(path)
+            try:
+                raises(ValueError, 'do not fit together', util.lepton_efficiency_table, 'mu')
+            finally:
+                util._pid_table = read
+        for col, change in (('cosTheta_max', 0.95), ('threshold', 0.8), ('variable', 'muonID'), ('p_min', 0.7)):
             def other(path):
                 t = read(path)
-                return t.replace({col: {0.9563: change, 0.9: change, 'muonIDNN': change}}) if 'Radmumu' in path else t
+                old = {0.6: change} if col == 'p_min' else {0.9563: change, 0.9: change, 'muonIDNN': change}
+                return t.replace({col: old}) if 'Radmumu' in path else t
             util._pid_table = other
             try:
                 raises(ValueError, 'differ', util.lepton_efficiency_table, 'mu')
@@ -236,14 +255,14 @@ def test_lepton_efficiency_table():
 
 def test_weights_with_sysvar():
     """apply_pid_corrections with the real sysvar (skipped without it): every true lepton gets the ratio of the
-    two-photon table up to the switch momentum (included) and of Bhabha / radiative mu mu above it, up to 4.5 GeV."""
+    two-photon table up to 1.5 GeV (included) in cos(theta) -0.682 to 0.8829, of Bhabha / radiative mu mu elsewhere."""
     if importlib.util.find_spec('sysvar') is None:
         raise unittest.SkipTest('sysvar is not installed')
     rng, n = np.random.default_rng(5), 600
     with repo_tables():
         for ch, run in itertools.product(('e', 'mu'), ('run1', 'run2')):
             pre, code, var = ('ell_BFbrems', 11, 'electronIDNN') if ch == 'e' else ('ell', 13, 'muonIDNN')
-            switch = util.LEPTON_EFF_SWITCH_P[ch]
+            switch, (c0, c1) = 1.5, (-0.682, 0.8829)
             df = pd.DataFrame({'__weight__': np.ones(n)})
             for name, pdg, v in ((pre, code, var), ('K', 321, 'kaonIDNN'), ('pi1', 211, 'pionIDNN'), ('pi2', 211, 'pionIDNN')):
                 q = rng.choice([-1, 1], n)
@@ -251,7 +270,9 @@ def test_weights_with_sysvar():
                 df[f'{name}_cosTheta'] = rng.uniform(-0.86, 0.95, n)
                 df[f'{name}_charge'], df[f'{name}_{v}'] = q, 0.95
                 df[f'{name}_PDG'] = df[f'{name}_mcPDG'] = -q * pdg if name == pre else q * pdg
-            df.loc[:1, f'{pre}_p'] = [switch, np.nextafter(switch, 9)]
+            df.loc[:1, f'{pre}_p'], df.loc[:1, f'{pre}_cosTheta'] = [switch, np.nextafter(switch, 9)], 0.1
+            df.loc[2:5, f'{pre}_p'] = 1.0                       # the borders in cos(theta); bins are closed on the right
+            df.loc[2:5, f'{pre}_cosTheta'] = [c0, np.nextafter(c0, 9), c1, np.nextafter(c1, 9)]
             p, c, q = (df[f'{pre}_{x}'].to_numpy() for x in ('p', 'cosTheta', 'charge'))
 
             def ratio(sample):
@@ -265,7 +286,9 @@ def test_weights_with_sysvar():
                 return out, found == 1
             (low, in_low), (high, in_high) = (ratio(x) for x in util.LEPTON_EFF_SAMPLES[ch])
             assert (in_low == (p <= 3)).all() and in_high.all() and (low != high)[in_low].all()
-            for sample, want in zip(('both',) + util.LEPTON_EFF_SAMPLES[ch], (np.where(p > switch, high, low), low, high)):
+            two = (p <= switch) & (c > c0) & (c <= c1)
+            assert list(two[:6]) == [True, False, False, True, True, False] and ((p <= switch) & ~two).sum() > 10
+            for sample, want in zip(('both',) + util.LEPTON_EFF_SAMPLES[ch], (np.where(two, low, high), low, high)):
                 got = util.apply_pid_corrections(df.copy(), run=run, channel=ch, n_variations=1, lepton_eff=sample)
                 assert np.allclose(got[f'{pre}_Weight'], want, rtol=0, atol=1e-9), (ch, run, sample)
 

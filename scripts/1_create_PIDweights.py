@@ -4,8 +4,9 @@ Notebooks/1_create_PIDweights.ipynb (2026-12-23, docs/DECISIONS_LOG.md, pid-tabl
 It makes the 30 tables utilities.apply_pid_corrections reads (15 per run), with the settings of the notebook, and the
 heatmap of each one. A table replaces the old file only when it is complete (every bin once, no missing value); the
 script then prints what changed. pid_tables_<run>.json records the date, the SF version and the settings of each table.
---check lists for every table whether and when this script made it, and compares the two control samples of the lepton efficiencies (two-photon against Bhabha / radiative mu mu,
-lepton_efficiency_samples.pdf); utilities.lepton_efficiency_table joins them at LEPTON_EFF_SWITCH_P.
+--check lists for every table whether and when this script made it, and compares the two control samples of the lepton
+efficiencies (two-photon against Bhabha / radiative mu mu, lepton_efficiency_samples.pdf);
+utilities.lepton_efficiency_table joins them at the borders of LEPTON_EFF_TWOPHOTON.
 
 Run by the analyst on KEKCC, from the repository root, in the basf2 environment of the notebook's kernel:
 
@@ -219,23 +220,26 @@ def compare_lepton_samples(out_dir, runs):
     ink, muted, colors = '#191919', '#666666', ('#257de0', '#f47230')
     with PdfPages(path) as pdf:
         for channel, (low, high) in util.LEPTON_EFF_SAMPLES.items():
-            switch = util.LEPTON_EFF_SWITCH_P[channel]
+            switch, (cos0, cos1) = (util.LEPTON_EFF_TWOPHOTON[channel][k] for k in ('p_max', 'cos'))
             for run in runs:
                 a, b = lepton_samples(channel, run, out_dir)
                 m = a.merge(b, on=KEYS[:4], suffixes=('_low', '_high'))
                 m['r'] = m['ratio_high'] / m['ratio_low']
-                print(f'\n{channel} efficiency, {run}: data/MC of {high} / data/MC of {low} (used: {low} up to {switch} GeV, '
-                      f'{high} above)')
+                print(f'\n{channel} efficiency, {run}: data/MC of {high} / data/MC of {low} (used: {low} up to {switch} GeV '
+                      f'in cos(theta) {cos0} to {cos1}, {high} elsewhere)')
                 print(m.pivot_table(index=['p_min', 'p_max'], columns='cosTheta_min', values='r').round(3).to_string())
                 fig, axes = plt.subplots(4, 2, figsize=(8.5, 11), sharex=True, sharey=True)
                 bins = sorted(set(zip(a['cosTheta_min'], a['cosTheta_max'])))
                 for ax, (c0, c1) in zip(axes.flat, bins):
-                    ax.axvline(switch, color=muted, lw=1.5, ls=(0, (6, 4)), zorder=1)
+                    inside = c0 > cos0 - 1e-6 and c1 < cos1 + 1e-6
+                    if inside:
+                        ax.axvline(switch, color=muted, lw=1.5, ls=(0, (6, 4)), zorder=1)
                     for t, name, color, marker, dx in ((a, low, colors[0], 'o', -0.02), (b, high, colors[1], 's', 0.02)):
                         t = t[t['cosTheta_min'] == c0]
                         ax.errorbar((t['p_min'] + t['p_max']) / 2 + dx, t['ratio'], t['err'], color=color, marker=marker,
                                     ms=5.5, lw=1.8, elinewidth=1, mec='white', mew=0.6, label=name, zorder=3)
-                    ax.set_title(f'cos θ {c0:g} to {c1:g}', fontsize=9, color=ink, loc='left')
+                    ax.set_title(f'cos θ {c0:g} to {c1:g}' + ('' if inside else f' (only {high} used)'), fontsize=9,
+                                 color=ink, loc='left')
                     ax.grid(axis='y', color='#e6e6e6', lw=0.6)
                     ax.tick_params(labelsize=8, colors=muted)
                     ax.spines[['top', 'right']].set_visible(False)

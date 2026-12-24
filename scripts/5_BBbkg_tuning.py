@@ -838,8 +838,8 @@ def main(argv=None):
                          'off (k_dpup = 0) without it; the tag ends in _dpup with it and never without it')
     ap.add_argument('--mu-eff-table', default=bio.MU_EFF_TABLES[0], choices=list(bio.MU_EFF_TABLES),
                     help='study (mu-dip, 2026-12-23): the control sample of the muon ID efficiency correction: both = the '
-                         'nominal (two-photon at low, radiative mu mu at higher momentum; pid-switch), Radmumu = the '
-                         f'radiative one at every momentum; the tag ends in {MU_EFF_SUFFIX} with it and never without it')
+                         'nominal (two-photon at low momentum, radiative mu mu elsewhere; pid-switch), Radmumu = the '
+                         f'radiative one everywhere; the tag ends in {MU_EFF_SUFFIX} with it and never without it')
     ap.add_argument('--no-v3', action='store_true', help='skip the V3 monitor after the fit (v3-monitor; standalone: '
                                                           'scripts/12_BBbkg_v3_projections.py)')
     ap.add_argument('--tag', default=None, help='default: the settings tag when fit model, regions, channels and '
@@ -882,7 +882,7 @@ def main(argv=None):
     run(samples, data, priors, tag, open_samples=opens, regions=args.regions, fit_model=args.fit_model,
         alpha=args.alpha, separate_channels=args.separate_channels, fix=args.fix, no_prior=args.no_prior,
         minos=args.minos, toys=args.toys, model_table=model_table,
-        extra_config=dict(runs=args.runs, mu_eff_table=args.mu_eff_table, lepton_switch_p=dict(util.LEPTON_EFF_SWITCH_P),
+        extra_config=dict(runs=args.runs, mu_eff_table=args.mu_eff_table, lepton_twophoton=util.LEPTON_EFF_TWOPHOTON,
                           comb_cut=bio.normalize_cut(bio.comb_cut(util)),
                           settings=os.path.relpath(bio.SETTINGS_JSON, bio.ROOT)),
         plots=not args.no_plots, free_pd_p0=args.free_pd_p0, pd_a_start=args.pd_a_start,

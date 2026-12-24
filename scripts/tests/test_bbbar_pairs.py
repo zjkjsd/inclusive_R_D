@@ -193,9 +193,9 @@ def _driver_refuses():
     base = os.path.join(ROOT, 'BBbkg_weights', 'bbbar_tuning_kinematic-3d_{}_run1+run2_nominal_{}.json')
     if not os.path.exists(base.format('CC', 'fdtilt_fdwin')):
         return
-    switch = {'e': 1.5, 'mu': 1.5}
+    region = {ch: {'p_max': 1.5, 'cos': [-0.682, 0.8829]} for ch in ('e', 'mu')}
     util = types.SimpleNamespace(lgb_comb='fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5',
-                                 LEPTON_EFF_SWITCH_P=switch)
+                                 LEPTON_EFF_TWOPHOTON=region)
 
     def tuning(kind):
         doc = json.load(open(base.format('CC', kind)))
@@ -205,7 +205,7 @@ def _driver_refuses():
             assert 'pid-switch' in str(e)
         else:
             raise AssertionError('a tuning made with the old lepton ID tables was accepted')
-        doc['config'].update(mu_eff_table='both', lepton_switch_p=switch)
+        doc['config'].update(mu_eff_table='both', lepton_twophoton=region)
         return doc
     ok = {'CC': tuning('fdtilt')}
     assert drv.check_tunings(ok, util)['runs']

@@ -440,7 +440,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b8-toys-scans-run | V1 toys and V2 scans at the new cut (analyst commit 44f58bb): SR yield pulls pass; r_bg fails (toys and scan, through ν_nonres and k_dds at their limits); **V2 deviance fails in the CC-comb μ window** (259 against 190 ± 19) | checked 2026-12-23; r_bg open | analysis here 2026-12-23 | 8 Tuning fit |
 | mu-dip | in μ only, data / model is 0.943 ± 0.008 at p\*_ℓ 0.6-0.9 GeV, in all μ terms and at both cuts; the two muon ID efficiency tables (two-photon, used; radiative μμ) differ by 9 % at lab p 0.6-0.9 GeV and agree above 1.2 GeV; test: the tuning with the other table (`--mu-eff-table Radmumu`, tag `_muRad`) | AGREED 2026-12-23: test, after the PID tables are regenerated | user 2026-12-23 | 8 Tuning fit |
 | pid-tables | the PID correction tables are made by `scripts/1_create_PIDweights.py` (30 tables, the settings of the notebook, no J/ψ), to be run again because of bugs in the Belle II systematics framework; five pion tables will also change because the committed ones were made with more samples than the notebook's | IMPLEMENTED 2026-12-23; analyst's run next | user 2026-12-23 | 8 Tuning fit |
-| pid-switch | lepton ID efficiency of true leptons from two control samples: two-photon at low, Bhabha (e) / radiative μμ (μ) at higher lab momentum; switch at 1.5 GeV, **provisional** (`utilities.LEPTON_EFF_SWITCH_P`); all tunings made before are refused by the later scripts until 5a and 5 are rerun | both samples: AGREED (user 2026-12-23), implemented 2026-12-23; the switch momentum: PROPOSED | user 2026-12-23 | 8 Tuning fit |
+| pid-switch | lepton ID efficiency of true leptons from two control samples: two-photon up to 1.5 GeV lab momentum in the six inner cos θ bins, Bhabha (e) / radiative μμ (μ) above and at every momentum in the first and last cos θ bin, which the two-photon sample covers only in part (`utilities.LEPTON_EFF_TWOPHOTON`); all tunings made before are refused by the later scripts until 5a and 5 are rerun | AGREED (user 2026-12-23, region 2026-12-24), implemented 2026-12-24 | user 2026-12-23, 2026-12-24 | 8 Tuning fit |
 | b8-5b-sr-run | 5b and 7 at the new cut checked (analyst commit 275963b): fine; SR comb + hadB +1.4 % (win e), +1.0 % (win μ) against the old cut, mainly from θ, ε (corrects the +0.2 % of b7-joint-run); 5b uncertainty 1.55 / 2.01 %, with the p\*_D form 1.64 / 2.24 % (was 1.72 / 2.47 %) | checked 2026-12-23 | analysis here 2026-12-23 | 8 Tuning fit |
 | chunk-load | the loading job of 10b and 11 reads the raw trees in chunks of 500,000 candidates and keeps only the selected ones (same candidates, about constant memory); at the new cut it failed with 8 slots, and KEKCC's queue s refuses 16 (at most 12 slots per job) | IMPLEMENTED 2026-12-23 | analyst's failed runs 2026-12-23 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
@@ -2728,7 +2728,7 @@ separately (project thread "Update PID correction tables").
 **What follows for the test:** at lab p 0.6-0.9 GeV the recommendation keeps the two-photon table, so the new nominal tables are looked at first: 5a (its MC has PID
 weights too), then the joint tuning, then the p\*_ℓ table above again. The test with the radiative table at low momentum is only needed if the dip is still there.
 **Since pid-switch (2026-12-23)** the study option means the radiative table at every momentum (for μ only), the nominal is both tables, and the check is
-`bbbar_io.check_lepton_eff`. The empty two-photon bin of run 2 lies above the switch momentum and is no longer used.
+`bbbar_io.check_lepton_eff`. The empty two-photon bin of run 2 lies outside the region of the two-photon sample and is no longer used.
 
 ### pid-tables: a script for the PID correction tables (2026-12-23)
 **Context.** The PID weights of the MC come from data/MC tables of the Belle II systematics framework (SF), made so far by hand in
@@ -2753,30 +2753,48 @@ Not converted: the J/ψ cell and the displays of the signal density.
 ### pid-switch: two control samples for the lepton ID efficiency (2026-12-23)
 **Context.** Up to now a true lepton got its efficiency correction from the two-photon sample at every momentum. That table ends at 3 GeV; above it the weight was 1.
 **Input (user 2026-12-23, a note from Belle II):** electrons: two-photon ee at low, Bhabha at higher momentum; muons: two-photon μμ at low, radiative μμ at higher
-momentum; J/ψ not used. The plots of the samples' phase space were not in the message, and the note names no momentum.
-**Implemented.** `utilities.lepton_efficiency_table` joins the two tables at `LEPTON_EFF_SWITCH_P` (lab momentum of the track, the variable of the tables; the
-edge itself belongs to the two-photon table) and `apply_pid_corrections` uses the joined table (`lepton_eff='both'`). It stops when the momentum is not a bin edge
-of both tables or when their other bins differ, because `sysvar` would silently give weight 1 in a gap. The script that makes the tables does not change. The
-fake rates of true leptons (e → K, e → π, μ → π) exist from the two-photon samples only and stay. `sysvar` treats the joined table as one, so the systematic
-error of the two samples is fully correlated in its variations (the BBbar tuning uses the nominal weight only).
-**The switch momentum is our choice, not a Belle II number: 1.5 GeV for e and μ (PROPOSED).** Reasons, from the present tables:
+momentum; J/ψ not used. The note names no momentum. The two plots of the samples' phase space (tracks in lab p × cos θ; Belle II internal, not in the repository)
+came on 2026-12-24. The first version (commit 955f9c2) switched at 1.5 GeV in every cos θ bin.
+**What the plots show** (counts read off the color scale):
+- The two-photon sample (panel eeℓℓ) peaks below 1 GeV, ends at about 3 GeV in the barrel (5 GeV forward) and **covers cos θ from about −0.72 to 0.92 only**. The
+  ℓℓ(γ) sample (Bhabha, radiative μμ) covers all momenta and cos θ −0.92 to 0.96.
+- So in our first cos θ bin (−0.866 to −0.682) the two-photon sample fills only the inner edge, and in the last one (0.883 to 0.956) about half. The tables
+  confirm it: for run 2 muons at 0.9-1.2 GeV in the first bin the MC efficiency is 0.82 in the two-photon and 0.48 in the radiative table, while in the inner bins
+  the two agree within a few % above 0.9 GeV. The two-photon ratio does not represent these two bins.
+- Both samples have more than 10⁵ tracks per momentum bin of the table from 1.2 to 2.4 GeV (sum over the inner cos θ bins), so the counts do not fix the switch.
+**Decision (user 2026-12-24, card):** switch at 1.5 GeV for e and μ in the six inner cos θ bins; **in the first and last cos θ bin
+Bhabha (e) or radiative μμ (μ) at every momentum**. Alternatives offered: the same with 1.8 GeV; 1.5 GeV in every bin. The user calls 1.5 GeV negotiable.
+**Implemented.** `utilities.LEPTON_EFF_TWOPHOTON` gives the region of the two-photon sample per channel (`p_max` 1.5 GeV, `cos` −0.682 to 0.8829);
+`utilities.lepton_efficiency_table` takes its rows there and those of the other table everywhere else, and `apply_pid_corrections` uses the joined table
+(`lepton_eff='both'`). p is the lab momentum of the track, the variable of the tables; an upper edge belongs to the bin below it. The function stops when a border
+is not a bin edge of both tables, when their cos θ or charge bins, lowest momentum or PID cut differ, or when the joined table does not have every bin exactly once,
+because `sysvar` would silently give weight 1 in a gap. The script that
+makes the tables does not depend on the region. The fake rates of true leptons (e → K, e → π, μ → π) exist from the two-photon samples only and stay, also in the
+outer cos θ bins. `sysvar` treats the joined table as one, so the systematic error of the two samples is fully correlated in its variations (the BBbar tuning uses the
+nominal weight only).
+**Why 1.5 GeV** (from the present tables; our choice, not a Belle II number):
 - It is a bin edge of all eight tables.
 - The two μ samples agree there: radiative / two-photon, mean over cos θ −0.68 to 0.88 and charge, is 0.996 / 0.988 (run 1 / run 2) in the bin below and
   1.003 / 0.996 in the bin above. At 0.6-0.9 GeV it is 0.91 / 0.90, at 2.7-3.0 GeV 1.04 / 1.03.
 - The two e samples agree within about 0.5 % in run 1 and 1-2 % in run 2 (same mean) at every momentum up to 2.7 GeV, so for e the choice matters little.
-- For e the errors of the two samples cross at about 1.5 GeV (for μ at about 2.1 GeV).
-- Outside that cos θ range the μ samples do not agree: at 1.5-1.8 GeV by +10 / +4 % (cos θ < −0.68) and +14 / +13 % (cos θ > 0.88), so the weight has a step there.
-**Effect on the mu-dip:** none expected from the switch itself, since muons at lab p 0.6-0.9 GeV keep the two-photon table.
+- Any switch from 1.2 to 2.1 GeV gives the same mean weight within 1 % (toy: leptons emitted evenly in all directions in the CM frame).
+**Effect of the outer bins** (same toy, against 1.5 GeV in every bin; each outer bin holds 6-7 % of the leptons above p\*_ℓ 0.9 GeV; for μ at 0.6-0.9 GeV 3 % backward, 7 % forward): the mean μ weight rises by 1.0 / 0.6 % (run 1 / run 2) at
+p\*_ℓ 0.6-0.9 GeV, 2.0 / 1.4 % at 0.9-1.3, 1.3 / 0.8 % at 1.3-1.7, 0.5 / 0.2 % at 1.7-2.1; e changes by less than 0.4 %.
+**Effect on the mu-dip:** the two-photon table stays for most muons at lab p 0.6-0.9 GeV. The outer bins raise the MC at p\*_ℓ 0.6-0.9 GeV by about 1 %, so by itself this
+makes the dip slightly deeper, not smaller.
 **Consequence.** Every tuning made so far used the two-photon tables only. `bbbar_io.check_lepton_eff` therefore stops 5b, 7, 8, 9 and 10b to 14 on them (also after
-a later change of the switch momentum) until 5a and 5 are rerun. It compares the settings, not the content of the tables. Script 7 also refuses an
-alternative tuning or a 5b file made with other lepton tables than the nominal tuning (5b now records them).
+a later change of the region) until 5a and 5 are rerun. It compares the settings (config keys `mu_eff_table`, `lepton_twophoton`), not the content of the tables. Script 7 also
+refuses an alternative tuning or a 5b file made with other lepton tables than the nominal tuning (5b now records them).
 **New settings tag** `kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_fdtilt` (`bbbar_settings.json`; `_pid2` = second version of the PID corrections). With the old tag a
 rerun would overwrite the b7 tunings, and 10b and 11 would find the toys and scans of the older tuning finished and run nothing.
-**Checked.** With the Belle II `sysvar` code and 600 synthetic tracks per channel and run, every track gets the ratio of the expected row, up to 4.4 GeV, also at the edge.
-Tests: `test_pid_tables.py` (5), `test_mu_eff_table`, `test_old_tunings_refused`. An independent review (2026-12-23) found four problems, all fixed: `--check` did not name
-tables that were not made again, the unchanged tag, the missing check in script 7, and the wrong message of script 9 on `--dplus-up` tunings.
-Suite on the final code (2026-12-23): 178 of 179 pass, `test_weights_with_sysvar` with the public basf2 `sysvar`; `test_review_report` of `test_pdg_match.py` (code not
-changed) did not finish within 9 minutes in this container (slow with its pandas version).
+**Checked.** With the Belle II `sysvar` code and 600 synthetic tracks per channel and run, every track gets the ratio of the expected row, up to 4.4 GeV, also at the
+momentum border and at both cos θ borders. Tests: `test_pid_tables.py` (5), `test_mu_eff_table`, `test_old_tunings_refused`.
+- First version (commit 955f9c2, 2026-12-23): suite 178 of 179 pass; `test_review_report` of `test_pdg_match.py` (code not changed) did not finish within 9 minutes in this
+  container (slow with its pandas version). An independent review found four problems, all fixed: `--check` did not name tables that were not made again, the unchanged
+  tag, the missing check in script 7, and the wrong message of script 9 on `--dplus-up` tunings.
+- With the region (2026-12-24): all 141 tests of the other files pass (`test_pdg_match.py` does not use the changed code and was not run again). An independent review found no
+  wrong weight with the present tables. It found that two tables with different momentum bins below 1.5 GeV, or with a missing bin, would have been joined without a
+  message (now refused), and that no test covered the region in script 5b and in the two checks of script 7 (added).
 
 ### b8-toys-scans-run: V1 toys and V2 scans at the new cut (checked 2026-12-23)
 **Context.** B8 runs of the analyst (commit 44f58bb): 10b (200 toys, all valid) and 11 (650 points, all valid, reference = tuning deviance). Toy merge rerun here with

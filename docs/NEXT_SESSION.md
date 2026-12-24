@@ -2,7 +2,7 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-23 (script for the PID tables and both lepton tables in the MC weights; pid-tables, pid-switch). 2026-12-23 (toys and scans checked, V2 fails in CC-comb win μ; b8-toys-scans-run, mu-dip). 2026-12-23 (5b and SR templates checked, loading job of 10b and 11 fixed; b8-5b-sr-run, chunk-load). 2026-12-23 (joint tuning at the new cut checked, B7 done; b7-joint-run). 2026-12-23 (runs at the new cut checked, u 1.11; b7-cut-run). 2026-12-22 (new control-region cut chosen and set; b7-cut). 2026-12-22 (B7 scan checked; b7-scan-run). 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
+Last updated: 2026-12-24 (both lepton tables: the outer cos θ bins get Bhabha / radiative μμ at every momentum; pid-switch). 2026-12-23 (script for the PID tables and both lepton tables in the MC weights; pid-tables, pid-switch). 2026-12-23 (toys and scans checked, V2 fails in CC-comb win μ; b8-toys-scans-run, mu-dip). 2026-12-23 (5b and SR templates checked, loading job of 10b and 11 fixed; b8-5b-sr-run, chunk-load). 2026-12-23 (joint tuning at the new cut checked, B7 done; b7-joint-run). 2026-12-23 (runs at the new cut checked, u 1.11; b7-cut-run). 2026-12-22 (new control-region cut chosen and set; b7-cut). 2026-12-22 (B7 scan checked; b7-scan-run). 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
 b7-transfer; the analyst's scan is next). Earlier on 2026-12-21 (the user chose to carry the V4 gap as the transfer term u × D and keep the nominal model,
 b6-dplus-run; next B7). Earlier on 2026-12-21: rerun of k_pv and the upper-vertex D⁺ diagnostic checked
 (b6-dplus-run: upper-vertex D⁺ ruled out, V4 still fails). Earlier on 2026-12-21: diagnostic k_dpup implemented
@@ -92,8 +92,8 @@ checked (b8-toys-scans-run): the SR yield pulls pass; r_bg fails through paramet
 efficiency tables differ by 9 %. **Decision (user 2026-12-23): test the
 muon table, but first regenerate the PID correction tables** and use the two-photon table at low and the Bhabha / radiative μμ table at higher momentum
 (separate project thread "Update PID correction tables"). **Code ready 2026-12-23:** `scripts/1_create_PIDweights.py` makes the 30 tables (pid-tables) and the MC gets
-both lepton tables, switched at 1.5 GeV lab momentum (pid-switch; the switch is our provisional choice, the user's Belle II plots may change it:
-`utilities.LEPTON_EFF_SWITCH_P`). **B8 waits for the new tables** (analyst: `--runs run1` and `--runs run2` at the same time, then `--check`, then commit). Then: 5a,
+both lepton tables (pid-switch, decided by the user 2026-12-24: two-photon up to 1.5 GeV lab momentum in the six inner cos θ bins, Bhabha /
+radiative μμ above and at every momentum in the first and last cos θ bin, which the two-photon sample covers only in part; `utilities.LEPTON_EFF_TWOPHOTON`). **B8 waits for the new tables** (analyst: `--runs run1` and `--runs run2` at the same time, then `--check`, then commit). Then: 5a,
 `python3 scripts/5_BBbkg_tuning.py` (scripts 5b and 7 to 14 refuse the older tunings), and look at the dip again; the test with the radiative
 table at low momentum (`--mu-eff-table Radmumu`) only if the dip is still there. The settings have a new tag, `kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_fdtilt`, so the
 b7 files stay and 10b and 11 do not take the older toys and scans for finished. How to read it is fixed in the log (mu-dip). Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).

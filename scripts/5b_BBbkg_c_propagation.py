@@ -254,7 +254,7 @@ def main(argv=None):
     model_table = bm.ModelTable()
     samples, opens, _, util = load_all(args, model_table)
     run_pipeline(samples, tag, args.validate, model_table, extra_config=dict(
-                     runs=args.runs, mu_eff_table=ts['mu_eff_table'], lepton_switch_p=ts['lepton_switch_p']),
+                     runs=args.runs, mu_eff_table=ts['mu_eff_table'], lepton_twophoton=ts['lepton_twophoton']),
                  open_samples=opens, separate_channels=args.separate_channels, tuning=args.tuning,
                  linearize_at=args.linearize_at, nu_sigma=args.nu_sigma)
 

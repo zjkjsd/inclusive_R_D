@@ -1162,10 +1162,11 @@ def test_b5_settings():
             raise AssertionError('read_settings accepted fakeD_tilt "yes"')
         except ValueError:
             pass
-    lep = dict(mu_eff_table=bio.MU_EFF_TABLE, lepton_switch_p={'e': 1.5, 'mu': 1.5})          # pid-switch
+    region = {'p_max': 1.5, 'cos': [-0.682, 0.8829]}                                          # pid-switch
+    lep = dict(mu_eff_table=bio.MU_EFF_TABLE, lepton_twophoton={'e': region, 'mu': region})
     util = types.SimpleNamespace(lgb_comb='fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.5',
                                  lgb_tight='sig_prob>0.52 and fakeD_prob<0.13 and continuum_prob<0.11',
-                                 LEPTON_EFF_SWITCH_P=lep['lepton_switch_p'])
+                                 LEPTON_EFF_TWOPHOTON=lep['lepton_twophoton'])
     # the committed cut is the one chosen at B7 (b7-cut, user 2026-12-22), as the scan wrote it (SR veto included)
     new = ('fakeD_prob<0.15 and continuum_prob<0.5 and combinatorial_prob>0.4 and sig_prob>0.05 and not (%s)'
            % util.lgb_tight)
@@ -1359,9 +1360,9 @@ def test_chunked_loading():
 
 
 def test_mu_eff_table():
-    """pid-switch and mu-dip (2026-12-23): the MC is loaded with both lepton efficiency tables (two-photon at low, the
-    radiative one at higher momentum); 5_BBbkg_tuning.py --mu-eff-table Radmumu loads the muons with the radiative one
-    at every momentum and marks the tag and the config; a tuning made with other lepton tables is refused."""
+    """pid-switch and mu-dip (2026-12-23): the MC is loaded with both lepton efficiency tables (two-photon at low
+    momentum in the inner cos(theta) bins, the other one elsewhere); 5_BBbkg_tuning.py --mu-eff-table Radmumu loads the
+    muons with the radiative one everywhere and marks the tag and the config; a tuning made with other lepton tables is refused."""
     import types
     import utilities as util
     tun = _tuning()
@@ -1379,7 +1380,7 @@ def test_mu_eff_table():
     raw = pd.DataFrame({v: np.linspace(0.2, 1.0, 5) for v in bio.LOAD_COLUMNS})
     u = types.SimpleNamespace(
         lgb_comb='D_M>0', lgb_tight='D_M>0', training_variables=[], add_derived_variables=lambda dfs: None,
-        LEPTON_EFF_SWITCH_P=util.LEPTON_EFF_SWITCH_P, apply_mva_bcs=lambda df, features, cut, **kw: df,
+        LEPTON_EFF_TWOPHOTON=util.LEPTON_EFF_TWOPHOTON, apply_mva_bcs=lambda df, features, cut, **kw: df,
         apply_pid_corrections=lambda df, corr_col_name, **kw: seen.update(pid=kw) or df.assign(**{corr_col_name: 1.0}))
     # utilities.apply_pid_corrections with a stand-in sysvar: which tables the lepton gets
     tables, saved = {}, (sys.modules.get('sysvar'), util._pid_table, bio._load)
@@ -1394,12 +1395,16 @@ def test_mu_eff_table():
     bio._load = lambda paths, tree, ut, uproot: raw.copy()
 
     def used(ch):
-        """{file: momentum range} of the lepton's efficiency table, and the files of its fake-rate tables"""
+        """{file: momentum range in the inner cos(theta) bins} of the lepton's efficiency table, and the files of its
+        fake-rate tables; in the two outer cos(theta) bins it has to be the second sample alone"""
         util.apply_pid_corrections(raw.copy(), run='run2', channel=ch, n_variations=0, **(
             {k: v for k, v in seen['pid'].items() if k == 'lepton_eff'}))
         lep = tables.pop('ell_BFbrems' if ch == 'e' else 'ell')
         eff = lep.pop((11, 11) if ch == 'e' else (13, 13))
         assert not eff.duplicated(['p_min', 'cosTheta_min', 'charge_min']).any()
+        outer = (eff['cosTheta_min'] < -0.7) | (eff['cosTheta_max'] > 0.9)
+        assert list(eff[outer]['file'].unique()) == [f"{ch}_efficiency_run2_{util.LEPTON_EFF_SAMPLES[ch][1]}.csv"]
+        eff = eff[~outer]
         return ({f: (g['p_min'].min(), g['p_max'].max()) for f, g in eff.groupby('file')},
                 sorted(t['file'].iloc[0] for t in lep.values()))
     try:
@@ -1419,15 +1424,17 @@ def test_mu_eff_table():
             assert 'lepton_eff' not in seen['pid']
             assert used('e') == ({'e_efficiency_run2_TwophotonEe.csv': (0.3, 1.5),
                                   'e_efficiency_run2_Bhabha.csv': (1.5, 4.5)}, ['K_e_fake_run2.csv', 'pi_e_fake_run2.csv'])
-            switch = dict(util.LEPTON_EFF_SWITCH_P)
-            for made, at, word in ((nominal, switch, 'study'), (study, switch, 'study'), (None, None, 'rerun'),
-                                   ('TwophotonMumu', None, 'rerun'), (nominal, dict(switch, mu=1.8), 'rerun')):
-                ts = dict(comb_cut=st['comb_cut'], mu_eff_table=made, lepton_switch_p=at)
+            region = json.loads(json.dumps(util.LEPTON_EFF_TWOPHOTON))
+            other = [dict(region, mu=dict(region['mu'], **x)) for x in ({'p_max': 1.8}, {'cos': [-0.866, 0.9563]})]
+            for made, at, word in ((nominal, region, 'study'), (study, region, 'study'), (None, None, 'rerun'),
+                                   ('TwophotonMumu', None, 'rerun'), (nominal, other[0], 'rerun'),
+                                   (nominal, other[1], 'rerun')):
+                ts = dict(comb_cut=st['comb_cut'], mu_eff_table=made, lepton_twophoton=at)
                 try:
                     bio.check_comb_cut(ts, u)
-                    assert (made, at) == (table, switch), (made, at)
+                    assert (made, at) == (table, region), (made, at)
                 except ValueError as err:
-                    assert (made, at) != (table, switch) and word in str(err), (made, at, err)
+                    assert (made, at) != (table, region) and word in str(err), (made, at, err)
     finally:
         bio.MU_EFF_TABLE = nominal
         bio._load, util._pid_table = saved[2], saved[1]
@@ -1460,7 +1467,8 @@ def test_old_tunings_refused():
     try:
         for argv, ok in (([], True), (['--mu-eff-table', 'Radmumu'], False)):
             tun.main(argv)
-            assert seen['mu_eff_table'] == ('both' if ok else 'Radmumu') and seen['lepton_switch_p'] == util.LEPTON_EFF_SWITCH_P
+            assert seen['mu_eff_table'] == ('both' if ok else 'Radmumu')
+            assert seen['lepton_twophoton'] == util.LEPTON_EFF_TWOPHOTON
             bio.MU_EFF_TABLE = bio.MU_EFF_TABLES[0]                  # a later script loads the nominal tables
             if ok:
                 bio.check_comb_cut(seen, util)
@@ -1483,7 +1491,7 @@ def test_old_tunings_refused():
         with pytest.raises(ValueError, match='pid-switch'):
             script(name).main(argv)
     doc = {k: json.load(open(p)) for k, p in (('mx', mx), ('bins', bins), ('nps', nps))}
-    lep = {k: new[k] for k in ('mu_eff_table', 'lepton_switch_p')}
+    lep = {k: new[k] for k in ('mu_eff_table', 'lepton_twophoton')}
 
     def now(d):
         return dict(d, config=dict(d['config'], **lep))
@@ -1493,6 +1501,22 @@ def test_old_tunings_refused():
     btp.check_inputs(now(doc['mx']), now(doc['bins']), dict(doc['nps'], meta=now(doc['nps']['meta'])))
     with pytest.raises(ValueError, match='mu_eff_table'):
         bm.pd_form_shift({}, now(doc['mx']), doc['bins'], 'SR', 'e')
+    # the same muon table, another region of the two-photon sample: refused as well
+    other = {'lepton_twophoton': dict(lep['lepton_twophoton'], mu={'p_max': 1.5, 'cos': [-0.866, 0.9563]})}
+    with pytest.raises(ValueError, match='lepton_twophoton .*rerun 5b'):
+        btp.check_inputs(now(doc['mx']), now(doc['bins']), dict(doc['nps'], meta=dict(
+            doc['nps']['meta'], config=dict(now(doc['nps']['meta'])['config'], **other))))
+    with pytest.raises(ValueError, match='lepton_twophoton'):
+        bm.pd_form_shift({}, now(doc['mx']), dict(doc['bins'], config=dict(now(doc['bins'])['config'], **other)), 'SR', 'e')
+    # 5b on a tuning made now writes the tables of the tuning into the NP file
+    c5b, made = script('5b_BBbkg_c_propagation.py'), {}
+    c5b.load_all = lambda args, model_table: ({}, {}, {}, util)
+    c5b.run_pipeline = lambda *a, extra_config, **kw: made.update(extra_config)
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, 'bbbar_tuning_now.json')
+        json.dump(dict(doc['mx'], config=dict(now(doc['mx'])['config'], comb_cut=new['comb_cut'])), open(path, 'w'))
+        c5b.main(['--tuning', path])
+    assert {k: made[k] for k in lep} == lep
 
 
 def test_5b_relinearize():

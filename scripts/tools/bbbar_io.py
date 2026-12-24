@@ -80,9 +80,10 @@ MONITOR_MODELS = {
     'v3-dm': (('', (DM,), 'poisson', 1.0),),
 }
 LOAD_COLUMNS = (MISSM2, PDL, ROE, DM) + KIN3D_AXES
-# control sample of the muon ID efficiency table (utilities.lepton_efficiency_table): 'both' = two-photon at low, radiative
-# mu mu at higher lab momentum (nominal, pid-switch 2026-12-23); 5_BBbkg_tuning.py --mu-eff-table sets the radiative one at
-# every momentum for a study (mu-dip). Electrons always use 'both' (two-photon and Bhabha)
+# control sample of the muon ID efficiency table (utilities.lepton_efficiency_table): 'both' = two-photon in
+# utilities.LEPTON_EFF_TWOPHOTON (low lab momentum), radiative mu mu outside (nominal, pid-switch 2026-12-23);
+# 5_BBbkg_tuning.py --mu-eff-table sets the radiative one everywhere for a study (mu-dip). Electrons always use 'both'
+# (two-photon and Bhabha)
 MU_EFF_TABLES = ('both', 'Radmumu')
 MU_EFF_TABLE = MU_EFF_TABLES[0]
 OLD_MU_EFF_TABLE = 'TwophotonMumu'     # tunings before pid-switch: the two-photon tables at every momentum, for e and mu
@@ -490,21 +491,21 @@ def tuning_settings(tuning):
                 pv_up=bool(cfg.get('pv_up', False)),            # b6-dplus k_pv (2026-12-21); older tunings: none
                 dplus_up=bool(cfg.get('dplus_up', False)),      # b6-dplus-diag k_dpup (2026-12-21, study)
                 mu_eff_table=cfg.get('mu_eff_table') or OLD_MU_EFF_TABLE,   # pid-switch, mu-dip (2026-12-23)
-                lepton_switch_p=cfg.get('lepton_switch_p'))     # pid-switch (2026-12-23); older tunings: none
+                lepton_twophoton=cfg.get('lepton_twophoton'))   # pid-switch (2026-12-23); older tunings: none
 
 
 def check_lepton_eff(settings, util):
     """Raise when a tuning (tuning_settings) was made with other lepton ID efficiency tables than the ones load_region
-    uses now: another muon table (mu-dip) or another switch momentum (pid-switch, 2026-12-23; tunings before it used the
-    two-photon tables at every momentum). The content of the tables is not compared."""
-    then = settings.get('mu_eff_table') or OLD_MU_EFF_TABLE, settings.get('lepton_switch_p')
-    now = MU_EFF_TABLE, util.LEPTON_EFF_SWITCH_P
+    uses now: another muon table (mu-dip) or another region of the two-photon sample (pid-switch, 2026-12-23; tunings
+    before it used the two-photon tables everywhere). The content of the tables is not compared."""
+    then = settings.get('mu_eff_table') or OLD_MU_EFF_TABLE, settings.get('lepton_twophoton')
+    now = MU_EFF_TABLE, util.LEPTON_EFF_TWOPHOTON
     if then == now:
         return
     if then[0] == OLD_MU_EFF_TABLE or then[1] != now[1]:
-        raise ValueError(f'the tuning was made with other lepton ID corrections (muon table, switch momenta: {then}) than '
-                         f'the samples are loaded with now {now} (pid-switch): rerun 5a_continuum_priors.py and '
-                         f'5_BBbkg_tuning.py')
+        raise ValueError(f'the tuning was made with other lepton ID corrections (muon table, region of the two-photon '
+                         f'sample: {then}) than the samples are loaded with now {now} (pid-switch): rerun '
+                         f'5a_continuum_priors.py and 5_BBbkg_tuning.py')
     raise ValueError(f'the tuning was made with the muon efficiency table {then[0]}, the samples are loaded with {now[0]}: '
                      f'a study tuning (5_BBbkg_tuning.py --mu-eff-table), not for this script')
 

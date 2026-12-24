@@ -546,22 +546,26 @@ def _booster(model_file):
     return lgb.Booster(model_file=model_file)
 
 
-# Lepton ID efficiency: the control sample depends on the lab momentum of the track, the momentum the tables are binned
-# in (pid-switch, user 2026-12-23, Belle II note): the two-photon sample (e+e- -> e+e- l+l-) at low momentum, Bhabha (e)
-# and radiative mu mu (mu) at higher momentum. The J/psi samples are not used.
-LEPTON_EFF_SAMPLES = {'e': ('TwophotonEe', 'Bhabha'), 'mu': ('TwophotonMumu', 'Radmumu')}      # (low p, high p)
-# GeV: at and below it the first sample, above it the second one; it must be a p edge of both tables. PROVISIONAL: our
-# choice, not a Belle II number (the note names no momentum); reasons in docs/DECISIONS_LOG.md, pid-switch
-LEPTON_EFF_SWITCH_P = {'e': 1.5, 'mu': 1.5}
+# Lepton ID efficiency: the control sample depends on the lab momentum and the polar angle of the track, the variables of
+# the tables (pid-switch, user 2026-12-23, Belle II note): the two-photon sample (e+e- -> e+e- l+l-) at low momentum,
+# Bhabha (e) and radiative mu mu (mu) at higher momentum. The J/psi samples are not used.
+LEPTON_EFF_SAMPLES = {'e': ('TwophotonEe', 'Bhabha'), 'mu': ('TwophotonMumu', 'Radmumu')}      # (two-photon, the other)
+# where the two-photon sample is used: up to the lab momentum p_max (GeV) and in this cos(theta) range; the other sample
+# everywhere else. All three numbers must be edges of both tables. Outside the range the two-photon sample fills only
+# a part of the table's bins (it ends at cos(theta) about -0.72 and 0.92, Belle II plots of the samples). 1.5 GeV is our
+# choice (user 2026-12-24): the two tables agree there; the note names no number. docs/DECISIONS_LOG.md, pid-switch.
+# Recorded in every tuning (bbbar_io.check_lepton_eff)
+LEPTON_EFF_TWOPHOTON = {'e': {'p_max': 1.5, 'cos': [-0.682, 0.8829]}, 'mu': {'p_max': 1.5, 'cos': [-0.682, 0.8829]}}
 
 
-def lepton_efficiency_table(channel, run='run1', MC='MC16', sample='both', switch_p=None):
+def lepton_efficiency_table(channel, run='run1', MC='MC16', sample='both', twophoton=None):
     """The data/MC table of the lepton ID efficiency of a channel ('e' or 'mu') and run.
 
-    sample: 'both' (nominal): the two samples of LEPTON_EFF_SAMPLES joined at switch_p (default LEPTON_EFF_SWITCH_P);
-        or the name of one sample, used at every momentum (studies).
+    sample: 'both' (nominal): the two-photon table in the region `twophoton` (default LEPTON_EFF_TWOPHOTON[channel]) and
+        the other one of LEPTON_EFF_SAMPLES outside it; or the name of one sample, used everywhere (studies).
     sysvar gives a track in a missing bin the weight 1 without a message, so the two parts must fit together exactly:
-    switch_p has to be a p edge of both tables, and their other bins and the PID cut have to be the same.
+    the borders of the region have to be edges of both tables, the tables must have the same cos(theta) and charge bins,
+    lowest momentum and PID cut, and the joined table must have every bin exactly once.
     """
     low, high = LEPTON_EFF_SAMPLES[channel]
     if sample not in ('both', low, high):
@@ -572,18 +576,30 @@ def lepton_efficiency_table(channel, run='run1', MC='MC16', sample='both', switc
                           f'{channel}_efficiency_{run}_{name}.csv')
     if sample != 'both':
         return read(sample)
-    p = LEPTON_EFF_SWITCH_P[channel] if switch_p is None else switch_p
-    below, above = read(low), read(high)
-    for name, table in ((low, below), (high, above)):
-        edges = sorted(set(table['p_min']) | set(table['p_max']))
-        if not np.isclose(edges, p).any():
-            raise ValueError(f'lepton_efficiency_table: {p} GeV is not a momentum edge of the {run} {name} table {edges}')
-    below, above = below[below['p_max'] < p + 1e-6], above[above['p_min'] > p - 1e-6]
+    region = twophoton or LEPTON_EFF_TWOPHOTON[channel]
+    a, b = read(low), read(high)
+    for name, table in ((low, a), (high, b)):
+        for var, borders in (('p', [region['p_max']]), ('cosTheta', region['cos'])):
+            edges = sorted(set(table[f'{var}_min']) | set(table[f'{var}_max']))
+            for x in borders:
+                if not np.isclose(edges, x).any():
+                    raise ValueError(f'lepton_efficiency_table: {x} is not a {var} edge of the {run} {name} table {edges}')
     rest = ['cosTheta_min', 'cosTheta_max', 'charge_min', 'charge_max', 'variable', 'threshold']
-    if set(below[rest].itertuples(index=False, name=None)) != set(above[rest].itertuples(index=False, name=None)):
-        raise ValueError(f'lepton_efficiency_table: the {run} tables of {low} (below {p} GeV) and {high} (above) differ '
-                         f'in their cos(theta) or charge bins or in the PID cut')
-    return pd.concat([below, above], ignore_index=True)
+    if (set(a[rest].itertuples(index=False, name=None)) != set(b[rest].itertuples(index=False, name=None))
+            or not np.isclose(a['p_min'].min(), b['p_min'].min())):
+        raise ValueError(f'lepton_efficiency_table: the {run} tables of {low} and {high} differ in their cos(theta) or '
+                         f'charge bins, in their lowest momentum or in the PID cut')
+
+    def inside(table):
+        return ((table['p_max'] < region['p_max'] + 1e-6) & (table['cosTheta_min'] > region['cos'][0] - 1e-6)
+                & (table['cosTheta_max'] < region['cos'][1] + 1e-6))
+    joined = pd.concat([a[inside(a)], b[~inside(b)]], ignore_index=True)
+    # sysvar cuts the tracks in all p, cos(theta) and charge edges of the table: every such cell has to be there once
+    cells = np.prod([len(set(joined[f'{v}_min']) | set(joined[f'{v}_max'])) - 1 for v in ('p', 'cosTheta', 'charge')])
+    if len(joined) != cells or joined.duplicated(['p_min', 'cosTheta_min', 'charge_min']).any():
+        raise ValueError(f'lepton_efficiency_table: the {run} tables of {low} and {high} do not fit together: {len(joined)} '
+                         f'rows for {cells} bins (other momentum bins, or a bin missing)')
+    return joined
 
 
 def apply_pid_corrections(df, MC='MC16', run='run1', channel='e', corr_col_name='total_PIDweight',
@@ -606,8 +622,8 @@ def apply_pid_corrections(df, MC='MC16', run='run1', channel='e', corr_col_name=
     keep_particle_variations: keep the per-particle variation columns (4 x n_variations
         columns; dropped by default to save memory).
     lepton_eff: control sample of the lepton efficiency table: 'both' (nominal; two-photon
-        at low and Bhabha / radiative mu mu at higher momentum) or one sample at every
-        momentum, see lepton_efficiency_table. sysvar treats the lepton's tables as one
+        in LEPTON_EFF_TWOPHOTON, Bhabha / radiative mu mu outside) or one sample
+        everywhere, see lepton_efficiency_table. sysvar treats the lepton's tables as one
         table, so the sys of the two samples is fully correlated, also with the fakes.
     """
     import sysvar
