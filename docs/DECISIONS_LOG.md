@@ -439,8 +439,9 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b7-joint-run | the joint tuning at the new cut checked (analyst commit 80a9119): both p\*_D forms valid and usable; N1 0.755, r_SL 1.113; V3 29 of 40 (was 31): new failures in MissM2 and MissM2 × p_D_l, mostly CC-comb μ, partly the r_SL tension (the joint r_SL overpredicts the D(\*)ℓν peak); k_dds now at its limit; B7 done, next B8 at the new cut (5b, toys, scans, templates) | checked 2026-12-23 | analysis here 2026-12-23 | 8 Tuning fit |
 | b8-toys-scans-run | V1 toys and V2 scans at the new cut (analyst commit 44f58bb): SR yield pulls pass; r_bg fails (toys and scan, through ν_nonres and k_dds at their limits); **V2 deviance fails in the CC-comb μ window** (259 against 190 ± 19) | checked 2026-12-23; r_bg open | analysis here 2026-12-23 | 8 Tuning fit |
 | mu-dip | in μ only, data / model is 0.943 ± 0.008 at p\*_ℓ 0.6-0.9 GeV, in all μ terms and at both cuts; the two muon ID efficiency tables (two-photon, used; radiative μμ) differ by 9 % at lab p 0.6-0.9 GeV and agree above 1.2 GeV; test: the tuning with the other table (`--mu-eff-table Radmumu`, tag `_muRad`) | AGREED 2026-12-23: test, after the PID tables are regenerated | user 2026-12-23 | 8 Tuning fit |
-| pid-tables | the PID correction tables are made by `scripts/1_create_PIDweights.py` (30 tables, the settings of the notebook, no J/ψ), to be run again because of bugs in the Belle II systematics framework; five pion tables will also change because the committed ones were made with more samples than the notebook's | IMPLEMENTED 2026-12-23; analyst's run next | user 2026-12-23 | 8 Tuning fit |
+| pid-tables | the PID correction tables are made by `scripts/1_create_PIDweights.py` (30 tables, the settings of the notebook, no J/ψ), to be run again because of bugs in the Belle II systematics framework; five pion tables will also change because the committed ones were made with more samples than the notebook's | IMPLEMENTED 2026-12-23; tables made 2026-12-24 (pid-tables-run) | user 2026-12-23 | 8 Tuning fit |
 | pid-switch | lepton ID efficiency of true leptons from two control samples: two-photon up to 1.5 GeV lab momentum in the six inner cos θ bins, Bhabha (e) / radiative μμ (μ) above and at every momentum in the first and last cos θ bin, which the two-photon sample covers only in part (`utilities.LEPTON_EFF_TWOPHOTON`); all tunings made before are refused by the later scripts until 5a and 5 are rerun | AGREED (user 2026-12-23, region 2026-12-24), implemented 2026-12-24 | user 2026-12-23, 2026-12-24 | 8 Tuning fit |
+| pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix PROPOSED; run 2 question open | analysis here 2026-12-24 | 8 Tuning fit |
 | b8-5b-sr-run | 5b and 7 at the new cut checked (analyst commit 275963b): fine; SR comb + hadB +1.4 % (win e), +1.0 % (win μ) against the old cut, mainly from θ, ε (corrects the +0.2 % of b7-joint-run); 5b uncertainty 1.55 / 2.01 %, with the p\*_D form 1.64 / 2.24 % (was 1.72 / 2.47 %) | checked 2026-12-23 | analysis here 2026-12-23 | 8 Tuning fit |
 | chunk-load | the loading job of 10b and 11 reads the raw trees in chunks of 500,000 candidates and keeps only the selected ones (same candidates, about constant memory); at the new cut it failed with 8 slots, and KEKCC's queue s refuses 16 (at most 12 slots per job) | IMPLEMENTED 2026-12-23 | analyst's failed runs 2026-12-23 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
@@ -2795,6 +2796,33 @@ momentum border and at both cos θ borders. Tests: `test_pid_tables.py` (5), `te
 - With the region (2026-12-24): all 141 tests of the other files pass (`test_pdg_match.py` does not use the changed code and was not run again). An independent review found no
   wrong weight with the present tables. It found that two tables with different momentum bins below 1.5 GeV, or with a missing bin, would have been joined without a
   message (now refused), and that no test covered the region in script 5b and in the two checks of script 7 (added).
+
+### pid-tables-run: the new PID tables checked (2026-12-24)
+**Context.** The analyst ran `scripts/1_create_PIDweights.py` for both runs (commit 0c0515f). Compared with the tables of commit 98a07aa; three independent rechecks.
+**Fine:** 30 of 30 tables complete, all made on 2026-12-24 with framework tag 20261119 and the settings of the script. Unchanged, as expected: the central values of
+the Bhabha tables and of the kaon, `k_pi_fake`, `K_*_fake`, `pi_mu_fake` and `pi_e_fake_run1` tables (all D\*).
+**Lepton tables:**
+- **Run 1 two-photon μμ:** −4 to −12 % at lab p 0.6-0.9 GeV in the inner cos θ bins, −9 % at 0.9-1.2 GeV and cos θ 0.77-0.88, at most 1.4 % above 1.5 GeV (means of the two charges). Radiative / two-photon, mean over the inner
+  cos θ bins at 0.6-0.9 GeV: 0.911 before, 1.006 now (single bins 0.94 to 1.11). Only the data efficiency changed (background subtraction), as the framework's fix of the llXX luminosity says.
+  Run 1 two-photon ee: at most 1 % where the table is used. The fakes from two-photon samples in run 1 (`mu_pi`, `e_k`, `e_pi`) rise, typically by 1 to 16 %, some bins far more.
+- **Run 2 two-photon tables:** practically unchanged (μμ below 0.4 %, ee below 0.01 %), although made again. Radiative / two-photon μμ stays 0.907 at 0.6-0.9 GeV, with
+  the cos θ pattern of the old run 1. Radiative μμ of run 2 rose by 0.4 %.
+- **Open: is the run 2 two-photon table right?** *Against:* the old run 1 pattern; with the run 1 correction applied run 2 would agree too (1.001); the subtracted background per
+  fb⁻¹, estimated from the systematic error, equals the old run 1; a negative e → π data efficiency (−0.002 at p 0.5-1.0 GeV, cos θ −0.42 to 0), as in the old run 1. *For:* our own data. With the old
+  weights and before any tuning (`bbbar_diagnostics_CC+WC_e+mu_run1+run2.csv`, `lgb_comb`), (data / MC of μ) / (data / MC of e) at p\*_ℓ 0.6-0.9 GeV is
+  0.929 ± 0.008 in run 1 and 1.017 ± 0.015 in run 2: the dip is in run 1 only. The tables cannot decide it. **Suggested to the user:** ask the framework's experts whether the llXX luminosity
+  was also corrected for the `MC16rd_prompt` two-photon samples. If the tables change: `--runs run2 --tables 'e_*' 'mu_*'` again, then 5a and the tuning.
+**Expected effect on the mu-dip** (toy: isotropic leptons, new tables with pid-switch against the old two-photon table everywhere; no fit): mean μ weight at p\*_ℓ 0.6-0.9 GeV −6.6 % in run 1,
++0.6 % in run 2, −4.8 % together, about −4 % when the fake leptons (unchanged tables) are counted; between −1 and +1.5 % above 0.9 GeV. Data / model there: 0.943 → 0.98 before a refit. It may still miss the
+2σ rule of mu-dip. The bin 0.4-0.6 GeV gets a little worse (1.024 ± 0.020 → about 1.04). e: at most −0.6 %. To do after the tuning: the p\*_ℓ table also per run.
+**Pion tables (D\* only since the notebook of 2026-11-11, the old ones used all pion samples):**
+- `pi_efficiency`, p < 0.2 GeV and cos θ > 0.766: ratio 0.81 to 2.90 in run 1 and 0, 0.99, 0, 0.86 in run 2, with efficiencies above 1 or negative. D\* → D⁰(Kπ) gives almost no
+  pions there. In a toy of D⁺ → Kππ, 0.1 to 1 % of the D candidates have such a pion (it depends on the tracking at low p_T); they get a weight from 0 to about 3.
+- Above 0.2 GeV the table is fine, but the mean D weight rises by about 2 % (run 1) and 1 % (run 2) against the old tables: a difference between the control samples that the table errors do not cover.
+- `pi_k_fake`: 10 of 70 bins in each run have ratio 0 or an error above 100 % (before: 2 and 1), mostly at 0.2-0.5 GeV (largest ratio 12.8 ± 36). `pi_e_fake_run2` now agrees with run 1.
+**Proposed (card 2026-12-24):** (A, recommended) D\* only, first bin 0-0.4 GeV in `pi_efficiency` and 0.2-1.1 GeV in `pi_k_fake`; (B) D\*, K_S and Λ again; (C) keep.
+**Seen on the way, not new:** `k_pi_fake_run2` has ratio 0 in 13 of 14 bins below 0.6 GeV; `K_e_fake` as in pid-tables.
+**Next:** the pion decision, then the four tables again, then 5a and the joint tuning.
 
 ### b8-toys-scans-run: V1 toys and V2 scans at the new cut (checked 2026-12-23)
 **Context.** B8 runs of the analyst (commit 44f58bb): 10b (200 toys, all valid) and 11 (650 points, all valid, reference = tuning deviance). Toy merge rerun here with
