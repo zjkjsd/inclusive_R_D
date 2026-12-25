@@ -91,6 +91,9 @@ V1_ACCEPTED = {
     ('kinematic-3d_CC+WC_run1+run2_nominal_mx', 'norm_fakeD_WC-comb_mu'):
         'v1-leftovers (user 2026-12-18): pull mean -0.22 +- 0.07 in toys-1217, also with nu_nonres at its limit; '
         'the SR yield pulls pass; tracked under mc-template-bias',
+    ('kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_fdtilt_mx', 'r_bg'):
+        'b8-pid2-chain (user 2026-12-25): pull mean -0.69 +- 0.07, 0.00 +- 0.15 with nu_nonres and k_dds both at '
+        'their limits; worth 0.16 % of the SR comb + hadB yield; the SR yield pulls pass',
 }
 
 
