@@ -443,6 +443,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-switch | lepton ID efficiency of true leptons from two control samples: two-photon up to 1.5 GeV lab momentum in the six inner cos θ bins, Bhabha (e) / radiative μμ (μ) above and at every momentum in the first and last cos θ bin, which the two-photon sample covers only in part (`utilities.LEPTON_EFF_TWOPHOTON`); all tunings made before are refused by the later scripts until 5a and 5 are rerun | AGREED (user 2026-12-23, region 2026-12-24), implemented 2026-12-24 | user 2026-12-23, 2026-12-24 | 8 Tuning fit |
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question open | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
+| b8-pid2-run | the joint tuning with the new PID tables checked (analyst commit 46f27d1): fine; r_SL 1.113 → 1.088, V3 30 of 40 (29), CC-comb μ window deviance 259 → 233; the mu-dip shrinks from 0.943 to 0.962 ± 0.008; before the tuning μ / e is 0.979 ± 0.009 in run 1 (0.929) and 1.015 ± 0.015 in run 2; the test with the radiative μμ table would only change run 2, where there is no dip | checked 2026-12-25; proposed: skip the test, go on with B8 | analysis here 2026-12-25 | 8 Tuning fit |
 | b8-5b-sr-run | 5b and 7 at the new cut checked (analyst commit 275963b): fine; SR comb + hadB +1.4 % (win e), +1.0 % (win μ) against the old cut, mainly from θ, ε (corrects the +0.2 % of b7-joint-run); 5b uncertainty 1.55 / 2.01 %, with the p\*_D form 1.64 / 2.24 % (was 1.72 / 2.47 %) | checked 2026-12-23 | analysis here 2026-12-23 | 8 Tuning fit |
 | chunk-load | the loading job of 10b and 11 reads the raw trees in chunks of 500,000 candidates and keeps only the selected ones (same candidates, about constant memory); at the new cut it failed with 8 slots, and KEKCC's queue s refuses 16 (at most 12 slots per job) | IMPLEMENTED 2026-12-23 | analyst's failed runs 2026-12-23 | 8 Tuning fit |
 | 1.F4 | Piece-1 role in step B1 and the five pieces | record | 2026-11-12 to 2026-11-30 | 9 Docs/layout |
@@ -2841,6 +2842,36 @@ ratio 0.973 to 1.004 in run 1 and 0.958 to 0.992 in run 2, errors 0.005 to 0.031
 The mean D weight in the toy is 0.987 (run 1) and 0.985 (run 2), 2.3 and 1.3 % above the old tables (pid-tables-run). Test `test_pid_tables.py` 5 of 5.
 **Next (analyst):** `5a_continuum_priors.py` for all four regions (without `--regions`: the SR and WC-tight entries are of 2026-12-04, with the old PID weights), then
 the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2_pid2`.
+
+### b8-pid2-run: the joint tuning with the new PID tables (checked 2026-12-25)
+**Context.** Analyst commit 46f27d1: 5a (all four regions), the joint tuning (tag `..._nominal_b7_pid2_fdtilt`, mx and bins) and script 6 (tag
+`CC+WC_e+mu_run1+run2_pid2`), all with the tables of pid-tables-run and pid-pi-bins. In brackets: the b7 tuning (old tables).
+**Fit: fine.** Both forms valid and usable, HESSE accurate, closures passed, same cut, priors equal to the new 5a file. Fit deviance (mx) 1843.5 (1882.4); without the
+priors 1807.5 (1843.3) over 1661 bins. At their limits as before: k_dds, k_etapipi, ν_nonres.
+- **Priors (5a):** all shifts small (n of WC-comb e 0.247 → 0.262, the largest in the control regions; SR and WC-tight, before of 2026-12-04, by at most 0.017).
+- **Parameters** (mx): r_SL 1.113 → 1.088 ± 0.011, the only clear change; N1 0.755 → 0.762, N2 0.594 → 0.595, θ −0.06 → −0.11, s_gap 0.47 → 0.36 (0.6σ), θ_qq CC-comb μ −0.82 → −0.32
+  (1.4σ), fake-D norms +0.9 to +1.7 %. The difference of the two p\*_D forms is unchanged (at most 0.3 % per term).
+- **V3:** 30 of 40 (29) in mx, 29 (29) in bins. The μ projections improve: MissM2 of the CC-comb μ window p 0.0005 → 0.008 (bins form 0.001 → 0.039, passes), its MissM2 × p_D_l
+  1e-5 → 7e-4, WC-comb μ window 2D passes. Slightly worse: WC-comb e window, MissM2 p 0.009 → 0.001; in the bins form also its p_D_l (0.005) and 2D (0.004) fail. nROE fails in the same six terms.
+- **Deviance per term** against the 200 toys of the b7 tuning (new toys decide): CC-comb μ window 233.4 (259.4), 2 toys above, so it is at the limit p = 0.01; WC-comb e window 265.2 (255.4), 5 toys above; the
+  others are not critical. The sum fails as before.
+**The mu-dip, by the reading fixed in mu-dip:** half-way. Data / fitted model, all terms of a channel together (mx; the bins form agrees within 0.002):
+
+| p\*_ℓ (GeV) | 0.2-0.4 | 0.4-0.6 | 0.6-0.9 | 0.9-1.3 | 1.3-1.7 | 1.7-2.1 | > 2.1 |
+|---|---|---|---|---|---|---|---|
+| μ, new | – | 1.003 ± 0.020 | **0.962 ± 0.008** | 1.016 ± 0.007 | 1.000 ± 0.006 | 0.988 ± 0.009 | 0.923 ± 0.031 |
+| μ, b7 | – | 1.024 | 0.943 | 1.018 | 1.005 | 0.992 | 0.935 |
+| e, new | 1.073 ± 0.010 | 0.964 ± 0.007 | 0.985 ± 0.007 | 1.013 ± 0.006 | 1.008 ± 0.006 | 0.993 ± 0.008 | 1.020 ± 0.027 |
+
+- Criterion 1 (agrees with 1 within 2σ): **no**, −4.6σ (was −7σ). Criterion 2 (no other μ bin moves away by more than 2σ): yes. Criterion 3 (deviance at most 240): yes.
+- **Per run, before the tuning** (script 6, `comb`, all terms, each channel normalized at 0.9-2.1 GeV): (data / MC of μ) / (data / MC of e) at 0.6-0.9 GeV is 0.979 ± 0.009 in run 1 (0.929) and
+  1.015 ± 0.015 in run 2 (1.017), together 0.988 ± 0.008. So the regenerated run 1 table removed most of the μ-only dip, and the two runs now agree within about 2σ.
+- What is left after the tuning is partly common to e and μ: μ / e there is 0.977 ± 0.011. The model's p\*_ℓ shape is off by a similar size in e (7 % at 0.2-0.4, −4 % at 0.4-0.6 GeV; also in b7).
+**Does the radiative-table test (`--mu-eff-table Radmumu`) still help?** Estimated from the committed tables (toy: isotropic leptons, boost, lab p > 0.6 GeV; no fit). Mean weight of true
+muons at p\*_ℓ 0.6-0.9 GeV, radiative / nominal: 1.002 in run 1, 0.922 in run 2. So the test changes run 2 only: its μ / e ratio would go from 1.015 to about 1.08 ± 0.016, i.e. wrong by 5σ, while run 1,
+where the rest of the dip is, stays. The common factor would rise to about 0.98 for the wrong reason. This also supports the run 2 two-photon table as it is (open question of pid-tables-run).
+**Proposed to the user (2026-12-25, card):** skip that test and go on with B8 (5b, 10b, 11, then 7) with this tuning; the V2 deviance of the CC-comb μ window is judged by the new toys.
+**Now in:** PART_B_PLAN.md, 10; NEXT_SESSION.md.
 
 ### b8-toys-scans-run: V1 toys and V2 scans at the new cut (checked 2026-12-23)
 **Context.** B8 runs of the analyst (commit 44f58bb): 10b (200 toys, all valid) and 11 (650 points, all valid, reference = tuning deviance). Toy merge rerun here with
