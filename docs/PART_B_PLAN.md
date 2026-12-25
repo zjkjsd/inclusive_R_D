@@ -404,7 +404,7 @@ covariance are the SR prior.
   pid-switch are refused by the later scripts; the settings have the new tag `kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_fdtilt`.
 - **Tuning with the new PID tables** (b8-pid2-run, checked 2026-12-25): `kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_fdtilt_mx` is valid; N1 0.762 ± 0.028, r_SL 1.088 ± 0.011; V3 30 of 40. The
   dip shrinks from 0.943 to 0.962 ± 0.008, and the CC-comb μ window deviance from 259 to 233 (at the V2 limit in the older toys). The test with the radiative μμ table would only change run 2, where there is no
-  dip; proposed to the user: skip it. Next: 5b, 10b, 11, then 7 with this tuning.
+  dip, so it is skipped (user 2026-12-25). Next: 5b, 10b, 11, then 7 with this tuning.
 - If the model fails in the new CC-comb: one more iteration from B6 (design topic 6).
 - Redo at the tuned point (`BBBAR_FIT.md`, section 15): linearization and truncation of M5, ν_nonres at its
   fitted value, parameter block from the data fit.
