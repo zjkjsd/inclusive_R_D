@@ -443,6 +443,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-switch | lepton ID efficiency of true leptons from two control samples: two-photon up to 1.5 GeV lab momentum in the six inner cos θ bins, Bhabha (e) / radiative μμ (μ) above and at every momentum in the first and last cos θ bin, which the two-photon sample covers only in part (`utilities.LEPTON_EFF_TWOPHOTON`); all tunings made before are refused by the later scripts until 5a and 5 are rerun | AGREED (user 2026-12-23, region 2026-12-24), implemented 2026-12-24 | user 2026-12-23, 2026-12-24 | 8 Tuning fit |
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question sent to the experts 2026-12-25, answer open | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
+| trim-run | rerun of the trimmed model checked (analyst commit 90a41e7): deviance +3.9 for 7 parameters, SR comb + hadB unchanged (+0.04 / −0.05 %), the r_bg bias is gone; u = 0.92, transfer term 4.8 %, target 5.1 %; three results just over their limits (one V1 pull, one V2 term, one V3 term) | checked 2026-12-26; leftovers PROPOSED (card) | runs of the trimmed model | 8 Tuning fit |
 | trim | trim stage before B9 (user 2026-12-26): from the existing fit, 7 of the 29 free parameters are fixed at their prior centers (k_d1, θ_fakeTracks e and μ, k_etapipi, θ, r_s, ν_nonres): deviance +4.5, SR comb + hadB +0.4 %, 0.46 % of uncertainty lost; reasons per parameter, also for the 22 that stay free; settings key `fix`, tag `..._b7_pid2_trim_fdtilt` | AGREED 2026-12-26 (trim, then B9; all seven), implemented; rerun next | user 2026-12-26 (card, message) | 8 Tuning fit |
 | b8-pid2-v4 | V4 with the new PID tables (analyst commit dbf8c3d): fails as before (r_SL 1.01 against 1.19, 6σ), carried as u × D; **u = 1.05** (was 1.11), transfer term 5.5 % (5.8), target 5.7 % (6.0), same cut; the σ of CC → WC in the files is too large (HESSE of ε at its limit), recomputed 7.2σ; V3 of the joint tuning: 7 of the 10 failures are known, 3 CC-comb μ terms come from the same tension | checked 2026-12-26; V3 terms AGREED as leftovers, B8 complete | user 2026-12-26 (card) | 8 Tuning fit |
 | b8-pid2-chain | 5b, SR templates, toys and scans with the new PID tables checked (analyst commit 96b031d): all complete; **V2 deviance passes in all 8 terms** (CC-comb μ window p = 0.04, was < 0.005); SR yield pulls pass; r_bg still fails its toy pull (−0.69) and the scan width (1.22), through ν_nonres and k_dds at their limits, worth 0.16 % of the SR yield; SR yield +0.9 % (win e), −0.5 % (win μ), uncertainty 1.64 / 2.26 % without u × D | checked 2026-12-25; r_bg AGREED as a leftover | user 2026-12-25 (card) | 8 Tuning fit |
@@ -2847,6 +2848,51 @@ ratio 0.973 to 1.004 in run 1 and 0.958 to 0.992 in run 2, errors 0.005 to 0.031
 The mean D weight in the toy is 0.987 (run 1) and 0.985 (run 2), 2.3 and 1.3 % above the old tables (pid-tables-run). Test `test_pid_tables.py` 5 of 5.
 **Next (analyst):** `5a_continuum_priors.py` for all four regions (without `--regions`: the SR and WC-tight entries are of 2026-12-04, with the old PID weights), then
 the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2_pid2`.
+
+### trim-run: the rerun of the trimmed model, u = 0.92 (checked 2026-12-26)
+**Context.** Analyst commit 90a41e7: the whole chain of the trimmed model (trim), tag `..._b7_pid2_trim_fdtilt`: joint tuning (mx, bins), CC-only and WC-only tunings, 5b, toys, scans, SR templates, V4. All complete, inputs right:
+the seven parameters fixed at their centers in all four tunings, same binning, cut and PID tables as the full model. Toys 200 of 200 valid, scans 513 of 513 points valid. Toy merge rerun here with the 5b file. In brackets: the full model (b8-pid2-run, -chain, -v4).
+**The trim works as intended.**
+
+  | | Expected (trim) | Found |
+  |---|---|---|
+  | Fit deviance, joint mx | +4.5 | +3.9 for 7 parameters (1847.4 against 1843.5); bins form +3.5 |
+  | SR comb + hadB | +0.4 % | +0.04 % win e (15246), −0.05 % win μ (6198) |
+  | N₂ | about +1σ | 0.595 → 0.641 ± 0.036, +1.0σ |
+  | Others | within 1σ | yes, but r_bg: 0.409 → 0.358 ± 0.031, −1.4σ (its link to ν_nonres at the limit is not in the quadratic estimate; this also explains part of the smaller SR change) |
+
+- **Fits:** all four valid, usable, HESSE accurate. At a limit only k_dds in the joint fits (before k_dds, k_etapipi, ν_nonres), ε in CC-only, none in WC-only. CC-only pays +10.7 for the seven (p = 0.15; mostly ν_nonres and θ), WC-only +2.6.
+- **5b and templates:** no ν_nonres NP, 22 parameter NPs (29); validation SR miss at most 1.2 % (limit 5 %). SR uncertainty without u × D: 1.61 / 2.26 % (1.64 / 2.26).
+- **Toys, V1:** the SR yield pulls pass (+0.15 / +0.09 / +0.14 / +0.15, widths 1.05-1.09). **r_bg passes now** (−0.18 ± 0.07, was −0.69): the leftover accepted at b8-pid2-chain is gone. All parameters together are closer to
+  no bias, but not free of it (Hotelling T² 60 for 21 parameters, was 260 for 26; k_dds at its limit and the known small estimator bias).
+- **Scans, V2:** all 22 pass (before, r_bg failed).
+
+**V4: fails as before and as expected.** r_SL 1.032 ± 0.015 (CC) against 1.194 ± 0.024 (WC), 5.7σ (6.0σ); N₁ 0.568 against 0.764, 3.1σ (3.2σ).
+
+  | Direction | Δ (%) | u |
+  |---|---|---|
+  | CC → WC e | +15.6 (+17.5) | 0.94 (1.06) |
+  | CC → WC μ | +14.2 (+16.5) | 1.00 (1.16) |
+  | CC → WC e + μ | +15.1 (+17.1) | **0.92 ± 0.15** (1.05 ± 0.15) |
+  | WC → CC e | −13.7 (−15.2) | 0.83 (0.92) |
+  | WC → CC μ | −21.3 (−23.9) | 1.51 (1.69) |
+  | WC → CC e + μ | −15.9 (−17.7) | 0.97 ± 0.16 (1.08 ± 0.20) |
+
+- The errors in the files are usable now (HESSE of ε at its limit in CC-only 0.17, was 0.78): 6.1σ for CC → WC e + μ.
+- **u = 0.92** by the rule of b7-cut-run (CC → WC, e + μ, at the cut in use): **transfer term 4.8 %** of the SR comb + hadB (5.5), target 5.1 % (5.7). The cut stays the best one. With fewer free parameters the two regions have less room to
+  move apart. The change is within the error of u.
+- First-order check: the CC-only / WC-only parameters move the SR comb + hadB by −1.0 / +4.1 % (win e) and +0.6 / +5.1 % (win μ), the size of the transfer term.
+
+**Three results are just over their limits** (not accepted yet):
+- **V2, CC-comb μ window:** deviance 235.5 over 192 bins (233.4), but p = 0.005 (0.04), limit 0.01. The data hardly changed; the difference is the statistics of 200 toys (1 toy above against 6 for the same number). The toy distributions of the
+  three tunings at this cut agree (means 190.0, 188.6, 190.2): together 9 of 600 toys are above, p = 0.015; a χ² with 190 degrees of freedom gives 0.014. In both models the window is at p = 0.01-0.02. In the CC-only fit it is fine (212).
+  Same cause as the CC-comb μ V3 terms: the CC / WC tension.
+- **V1, norm_fakeD_WC-comb_mu:** pull mean +0.25 ± 0.07, limit 0.2 (−0.01 in the full model; −0.22 in toys-1217, accepted then). It is 0.5 % of the WC-comb μ fake-D yield and has no term in the SR.
+- **V3, WC-comb μ window, MissM2 × p_D_l:** p 0.0096 (0.011), limit 0.01; χ² 187.8 over 145 bins (186.5).
+- **V3, the rest:** 11 of 40 fail (10): that term and the known ten (6 nROE, I11; WC-comb e MissM2, B10 tail nuisance; 3 CC-comb μ terms accepted 2026-12-26, p 0.005, 0.0005, 0.006). Bins form 13 (11): also MissM2 in the CC-comb μ window (p 0.005).
+**Proposal (card to the user 2026-12-26):** accept the three as documented leftovers; the trimmed model is then the final one. The alternative is 400 more toys first (`10b --toys 600 --remerge`): p of the window to ± 0.5 %, the pull to ± 0.04.
+**Then:** B9: the pass / fail check in script 8 (V5); WC-tight data stay closed until the experts' answer on the run 2 tables.
+**Now in:** PART_B_PLAN.md, 9 and 10; BBBAR_FIT.md, 2.8; NEXT_SESSION.md.
 
 ### trim: seven parameters of the BBbar tuning fixed at their prior centers (AGREED and implemented 2026-12-26)
 **Context.** Decision (user 2026-12-26, card): trim the model first, then B9, because WC-tight is looked at only once and trimming afterwards would change the model it tested. Not chosen: B9 with the current model. The rule is

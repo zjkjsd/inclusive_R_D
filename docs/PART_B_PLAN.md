@@ -1,6 +1,6 @@
 # Part B plan: BBbar background control regions and the BBbar background model
 
-Last updated: 2026-12-26 (seven parameters fixed, rerun next, section 10; trim); 2026-12-26 (V4 with the new PID tables checked, u 1.05, transfer term 5.5 %, sections 9 and 10; b8-pid2-v4); 2026-12-25 (5b, SR templates, toys and scans with the new PID tables checked, section 10; b8-pid2-chain); 2026-12-25 (joint tuning with the new PID tables checked, section 10; b8-pid2-run); 2026-12-23 (toys and scans at the new cut checked, section 10; b8-toys-scans-run, mu-dip); 2026-12-23 (5b and SR templates at the new cut checked, section 10; b8-5b-sr-run); 2026-12-23 (joint tuning at the new cut checked, B7 done, section 10; b7-joint-run); 2026-12-23 (runs at the new cut checked, u 1.11, section 9; b7-cut-run); 2026-12-22 (new control-region cut chosen and set, section 9; b7-cut); 2026-12-22 (B7 scan checked, section 9; b7-scan-run); 2026-12-22 (B7 target settled: u = 0.96 for e and μ, σ_B/B and u × D in quadrature, user; b7-transfer); 2026-12-21 (B7 started: section 9 target, D over all classes, u × D in the scan tool; section 15;
+Last updated: 2026-12-26 (rerun of the trimmed model checked, u 0.92, transfer term 4.8 %, sections 9 and 10; trim-run); 2026-12-26 (seven parameters fixed, section 10; trim); 2026-12-26 (V4 with the new PID tables checked, u 1.05, transfer term 5.5 %, sections 9 and 10; b8-pid2-v4); 2026-12-25 (5b, SR templates, toys and scans with the new PID tables checked, section 10; b8-pid2-chain); 2026-12-25 (joint tuning with the new PID tables checked, section 10; b8-pid2-run); 2026-12-23 (toys and scans at the new cut checked, section 10; b8-toys-scans-run, mu-dip); 2026-12-23 (5b and SR templates at the new cut checked, section 10; b8-5b-sr-run); 2026-12-23 (joint tuning at the new cut checked, B7 done, section 10; b7-joint-run); 2026-12-23 (runs at the new cut checked, u 1.11, section 9; b7-cut-run); 2026-12-22 (new control-region cut chosen and set, section 9; b7-cut); 2026-12-22 (B7 scan checked, section 9; b7-scan-run); 2026-12-22 (B7 target settled: u = 0.96 for e and μ, σ_B/B and u × D in quadrature, user; b7-transfer); 2026-12-21 (B7 started: section 9 target, D over all classes, u × D in the scan tool; section 15;
 b7-transfer); 2026-12-21 (summary, B6 row, V4 row, section 15 and history: V4 non-closure carried as u × D, user
 decision, b6-dplus-run; next B7); 2026-12-21 (k_pv and diagnostic rerun checked, upper-vertex D⁺ ruled out,
 b6-dplus-run); 2026-12-21 (free upper-vertex D⁺ diagnostic k_dpup behind `--dplus-up`, b6-dplus-diag); 2026-12-21 (summary, V4 row and history: k_pv coded behind `--pv-up`, b6-dplus-code; model-size rule);
@@ -47,7 +47,7 @@ and item ids I1-I13 refer to the design-time review; their records are in `DECIS
   9-12 % μ of the SR comb + hadB) and keep the nominal model. **Next:** B7, the CC-comb cut optimization with
   σ_B/B + u × D (section 9); the target is settled (u = 0.96 for e and μ, in quadrature; user 2026-12-22) and the scan is
   checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % at
-  `lgb_comb`. The user took this cut (b7-cut, 2026-12-22); at it V4 gives u = 1.11 ± 0.15 (1.05 ± 0.15 with the new PID tables, b8-pid2-v4), so the
+  `lgb_comb`. The user took this cut (b7-cut, 2026-12-22); at it V4 gives u = 1.11 ± 0.15 (1.05 ± 0.15 with the new PID tables, b8-pid2-v4; 0.92 ± 0.15 with the trimmed model, trim-run), so the
   target is 6.0 % (b7-cut-run, 2026-12-23); the user keeps the cut with this u; the joint tuning is
   checked (b7-joint-run), so B7 is done and B8 starts. Model size (user, 2026-12-21): parameters only with a
   physics reason; once the model works in both regions, trim (first candidate: θ with k_pv). The SR data are never
@@ -71,7 +71,7 @@ at B8, one more iteration from B6. Step contents are PROPOSED unless marked.
 | B6 | pre-tuning at the baseline CC-comb: models simple → complex, cross-predictions, choice of model, u | MC + data; C1 done | chosen model, u, class set of D | model: the tilt nominal (V1, V2 passed, V3 31 of 40 documented, V4 FAILED); the V4 non-closure carried as u × D, u ≈ 0.8-1.5 (user 2026-12-21, b6-dplus-run); exact u at B7 | section 8 |
 | B7 | CC-comb cut optimization (Use B): the cut that best predicts SR comb + hadB | MC only (+ fakeD, continuum measurements) | new CC-comb cut | target AGREED 2026-12-22 (u = 0.96, in quadrature; b7-transfer); cut AGREED 2026-12-22 (b7-cut): `comb` > 0.4, `sig` > 0.05, set in the settings; V4 at it checked 2026-12-23 (b7-cut-run): u = 1.11, target 6.0 %; cut kept with u = 1.11 (user 2026-12-23), 1.05 with the new PID tables (b8-pid2-v4); joint tuning checked (b7-joint-run): DONE | section 9 |
 | B8 | final tuning in the new CC-comb | MC + data | weights + covariance = SR prior | started 2026-12-23: tuning, 5b, SR templates, toys, scans checked; V2 fails in CC-comb win μ (mu-dip); tuning with the new PID tables checked 2026-12-25 (b8-pid2-run), 5b, toys, scans and templates too (b8-pid2-chain): V1 and V2 pass, with r_bg as an accepted leftover (user 2026-12-25); V4 with the new tables checked, u = 1.05 (b8-pid2-v4); three CC-comb μ V3 terms accepted (user 2026-12-26): DONE | section 10 |
-| B9 | WC-tight check of the frozen model | MC + data | pass / fail | not started; after the rerun of the trimmed model (trim) and the experts' answer on the run 2 PID tables | section 11 |
+| B9 | WC-tight check of the frozen model | MC + data | pass / fail | not started; the trimmed model is checked (trim-run); WC-tight data only after the experts' answer on the run 2 PID tables | section 11 |
 | B10 | hand-over to the SR: replace Part A's comb placeholder, NPs in pyhf, re-check the SR optimum | B8 output; SR fit | SR templates and NPs | not started; to-do list collected | section 12 |
 
 Part C steps C1-C3 (K_L) belong to `PART_C_KL.md`; C1 runs before B6 (section 16).
@@ -345,7 +345,7 @@ result replaces the combinatorial placeholder of Part A.
   this text said "the classes the chosen model does not float", but the V4 gap is N1 + r_SL, which are floated;
   b7-transfer; `BBBAR_MODEL.md`, section 3.3). u is calibrated at B6: a cross-prediction that misses by Δ gives u = Δ / D,
   with the same D definition, so its arbitrary parts cancel.
-- **u** (AGREED, user 2026-12-22, b7-transfer; at the new cut 1.11, user 2026-12-23, b7-cut-run; 1.05 with the new PID tables, b8-pid2-v4): one number for e and μ, for the scan 0.96 (V4, e + μ, CC → WC; its error ± 0.14 is
+- **u** (AGREED, user 2026-12-22, b7-transfer; at the new cut 1.11, user 2026-12-23, b7-cut-run; 1.05 with the new PID tables, b8-pid2-v4; now 0.92 with the trimmed model, trim-run): one number for e and μ, for the scan 0.96 (V4, e + μ, CC → WC; its error ± 0.14 is
   not used in the choice of the cut: it scales every cut alike).
 - **MC only** (AGREED): data enter only through the fakeD (D_M sidebands) and continuum (off-resonance)
   measurements at the candidate cut; CC-comb data are not looked at while the cut is chosen.
@@ -382,7 +382,7 @@ result replaces the combinatorial placeholder of Part A.
   of the run). fakeD needs no separate step (free in the fit).
 - **Result at the new cut** (b7-cut-run, checked 2026-12-23): the fits are valid and V4 fails in the same direction, with a larger gap. u
   (e + μ, CC → WC) is 1.11 ± 0.15 instead of 0.96 ± 0.14, so the target is 6.0 % (e 5.1, μ 8.8) instead of the 5.3 % of the scan, against 7.0 %
-  (6.7 / 8.3) at `lgb_comb`. **The cut is kept, with u = 1.11** (AGREED, user 2026-12-23): transfer term 5.8 % of the SR comb + hadB. With the new PID tables u = 1.05 and 5.5 % (b8-pid2-v4, 2026-12-26). The joint
+  (6.7 / 8.3) at `lgb_comb`. **The cut is kept, with u = 1.11** (AGREED, user 2026-12-23): transfer term 5.8 % of the SR comb + hadB. With the new PID tables u = 1.05 and 5.5 % (b8-pid2-v4, 2026-12-26), with the trimmed model **u = 0.92 and 4.8 %** (trim-run, 2026-12-26). The joint
   tuning is checked too (b7-joint-run). **B7 is done.**
 - Superseded: the design-time "HESSE check with the trees' exact old chain" (I8 part); `common_cut` is dropped
   and the Fisher tool is checked by the Asimov closure instead (`BBBAR_FIT.md`, section 12).
@@ -409,7 +409,8 @@ covariance are the SR prior.
   (0.16 % of the SR yield) and is accepted as a leftover (user 2026-12-25), so V1 and V2 pass. SR comb + hadB 15240 (win e), 6201 (win μ), uncertainty 1.64 / 2.26 % without u × D. V4 with the new tables
   (b8-pid2-v4, 2026-12-26) fails as before and gives **u = 1.05, transfer term 5.5 %**. V3: 10 of 40 terms fail, 7 of them known; the 3 CC-comb μ terms in MissM2 come from the same CC / WC tension and are accepted as leftovers (user 2026-12-26). **B8 is complete**.
 - **Trim stage** (user 2026-12-26: before B9, since WC-tight is looked at only once): 7 of the 29 free parameters are fixed at their prior centers (k_d1, θ_fakeTracks e and μ, k_etapipi, θ, r_s, ν_nonres; user 2026-12-26),
-  with the reasons for these and for the 22 that stay in the log (trim). Settings key `fix`, tag `..._b7_pid2_trim_fdtilt`. Expected: deviance +4.5, SR +0.4 %. **Next (analyst): the tuning chain and V4 with this tag** (commands in NEXT_SESSION.md).
+  with the reasons for these and for the 22 that stay in the log (trim). Settings key `fix`, tag `..._b7_pid2_trim_fdtilt`. Rerun checked 2026-12-26 (trim-run): deviance +3.9, SR yield unchanged (15246 / 6198, uncertainty 1.61 / 2.26 % without u × D),
+  the r_bg bias is gone, **u = 0.92, transfer term 4.8 %, target 5.1 %**. Open (card to the user): accept three results just over their limits (V2 CC-comb μ window p 0.005, 0.015 with 600 toys; one V1 pull +0.25; one V3 term p 0.0096).
 - If the model fails in the new CC-comb: one more iteration from B6 (design topic 6).
 - Redo at the tuned point (`BBBAR_FIT.md`, section 15): linearization and truncation of M5, ν_nonres at its
   fitted value, parameter block from the data fit.
