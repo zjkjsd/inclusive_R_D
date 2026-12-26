@@ -2887,6 +2887,18 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
   they would remove the D-type gap, the part that feeds D⁺ directly, from a background that looks like Dτν (missing particles). fakeL and fakeD are mixtures of all B decays, like comb, so the tuned model describes them. *Against:* the same D\*\* decay has another weight in comb than in its own template.
 - **B.** The full tuned weights on every BB̄ template, as in the control regions. *For:* one model everywhere. *Against:* see A; R(D⁺) then rests on r_bg and k_dds.
 - **C.** No weights, as now. Not advised: wrong D\*\* mixture and D\*\*τν rate.
+**Question of the user (2026-12-26): do fakeL and fakeD need the tuned weights at all?** fakeL gets the Belle II PID tables, fakeD is fitted in the D_M sidebands.
+- **fakeL: yes, both corrections.** The PID tables correct the probability that a hadron of given momentum and angle passes as a lepton. The tuned weights correct how often, and with which momenta, a B decay gives the D⁺ that goes with it. They do not overlap, and the control regions use both. In the CC-comb window the tuned weights change fakeL by −13 % (e) and −5 % (μ), and
+  above MissM2 ≈ 5 GeV² by −36 % / −43 %; WC-tight: −22 / −18 %. fakeL is small for e, but not for μ: in the old SR notebook (older cut, no PID weights) it is 3 % (e) and 32 % (μ) of comb + hadB. No data test of fakeL alone exists (2-5 % of the control regions).
+- **fakeD: the size needs none, the shape does.** The free normalization is set by the sidebands, so the mean weight drops out. The shape in MissM2 × p_D_l stays that of the MC. Test on the control-region sidebands (82-90 % fake D; 4 terms, free fake-D normalization, all other components as tuned), χ² of the data:
+
+  | Projection (ndf) | fake D without weights | with the tuned weights | and with the p\*_D tilt |
+  |---|---|---|---|
+  | MissM2 (76) | 524 | 116 | 85 |
+  | p_D_l (71) | 451 | 122 | 78 |
+  | MissM2 × p_D_l (683) | 1348 | 803 | 739 |
+
+  Not an independent test, because the tuning was fitted to these sidebands too (in p\*_D, p\*_ℓ, cos θ). The SR sidebands will be one. A fake-D shape taken from the sideband data would need no weights, but a correction from the sidebands to the window. The tilt is a point for the fit script.
 **In A the size of D\*\*ℓν + gap needs its own uncertainty** in the SR fit (Part B plan, section 12, item 7): normalization free or with a prior, and the difference B − A as a shape variation. Proposed when the workspace is set up.
 
 ### b10-nps: how many BBbar NPs the SR fit keeps (AGREED and IMPLEMENTED 2026-12-26)
