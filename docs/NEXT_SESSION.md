@@ -103,7 +103,8 @@ checked 2026-12-25 (b8-pid2-chain, analyst commit 96b031d):** the V2 deviance pa
 (toy pull −0.69, scan width 1.22) through ν_nonres and k_dds at their limits; it is worth 0.16 % of the SR yield. **Decision (user 2026-12-25, card):** r_bg is
 accepted as a leftover of this tuning (`V1_ACCEPTED` in `scripts/10_BBbkg_toys.py`), so V1 and V2 pass. **V4 with the new tables checked 2026-12-26
 (b8-pid2-v4, analyst commit dbf8c3d):** fails as before, carried as u × D; **u = 1.05 (was 1.11), transfer term 5.5 %, target 5.7 %**. The CC → WC errors in the V4 files are too large (HESSE of ε at its limit); recomputed: 7.2σ. V3 of the joint
-tuning: 10 of 40 fail, 7 known; **open (card to the user 2026-12-26):** accept the 3 CC-comb μ terms (MissM2, MissM2 × p_D_l) as leftovers; they come from the same CC / WC tension. Then B8 is complete. Then B9; proposed: do not unblind WC-tight before the experts have answered on the run 2 tables, since it is looked at only once. Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
+tuning: 10 of 40 fail, 7 known; the 3 CC-comb μ terms (MissM2, MissM2 × p_D_l) come from the same CC / WC tension and are accepted
+as leftovers (user 2026-12-26). **B8 is complete.** Then B9; proposed: do not unblind WC-tight before the experts have answered on the run 2 tables, since it is looked at only once. Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
 The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
 
 ---
