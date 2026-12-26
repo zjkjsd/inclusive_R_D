@@ -70,15 +70,6 @@ def check_docs(nominal, alternative):
             raise ValueError(f'v5: the tuning does not fit {NEAREST}')
 
 
-def read_u(v4):
-    """(u, u_err) of a V4 verdict JSON of scripts/13 (path or dict): CC-comb -> WC-comb, e + mu, class set all."""
-    doc = json.load(open(v4)) if isinstance(v4, str) else v4
-    for r in doc['rows']:
-        if r['source'] == 'CC-comb' and r['target'] == 'WC-comb' and r['channel'] == 'all':
-            return float(r['u_all']), float(r['u_err_all'])
-    raise ValueError('v5: the V4 file has no CC-comb -> WC-comb row of e + mu')
-
-
 # ------------------------------------------------------------------------------------------------
 # objectives
 # ------------------------------------------------------------------------------------------------

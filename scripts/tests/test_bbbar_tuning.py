@@ -880,8 +880,13 @@ def test_sr_templates():
             nps = os.path.join(d, 'bbbar_c_nps_tp_mx.json')
             arrays, info, summ = s7.run(sr, nom, alt, nps, util, 'tp_mx', out_dir=d, model_table=mt,
                                         binning='partA')
-            # template-binning (2026-12-13): the default 'auto' takes the 5b SR edges, overflow folded
-            arr_a, info_a, summ_a = s7.run(sr, nom, alt, nps, util, 'tp_auto', out_dir=d, model_table=mt)
+            # template-binning (2026-12-13): the default 'auto' takes the 5b SR edges, overflow folded; with the transfer
+            # NP (b10-transfer), from two tunings around the nominal one
+            def moved(**dp):
+                par = {k: dict(v, value=v['value'] + dp.get(k, 0.0)) for k, v in nom['parameters'].items()}
+                return dict(nom, parameters=par)
+            tr = dict(cc=moved(N1=-0.2, N2=0.1), wc=moved(r_SL=0.2), u=0.9, D=0.05, size=0.045)
+            arr_a, info_a, summ_a = s7.run(sr, nom, alt, nps, util, 'tp_auto', out_dir=d, model_table=mt, transfer=tr)
             arr2, info2 = btp.read_templates(os.path.join(d, 'bbbar_sr_templates_tp_mx'))
             csv = pd.read_csv(os.path.join(d, 'bbbar_sr_templates_tp_mx_summary.csv'))
             npdoc = bt.load_np_outputs(nps, bt.SourceModel(None, None, mt, components_json=bt.COMMON_JSON))
@@ -940,6 +945,28 @@ def test_sr_templates():
                 assert abs(arr_a[f'{key}|nominal'].sum() - tot) < 1e-9 * tot           # nothing dropped
                 assert arr_a[f'{key}|nominal'].shape == (len(eb[kind][0]) - 1, len(eb[kind][1]) - 1)
                 assert arr_a[f'{key}|nominal'].sum() >= arrays[f'{key}|nominal'].sum() - 1e-9
+    # the transfer NP: absent without its inputs; one scale, the e + mu window yield moves by u x D, shape by hand
+    TN = btp.TRANSFER_NP
+    assert TN not in info['nps'] and 'transfer' not in info and TN in info_a['nps']
+    win = [f'{bio.term_name("SR", "win", ch)}|{comp}' for ch in ('e', 'mu') for comp in btp.COMPONENTS]
+    y0, dy = (sum(arr_a[f'{k}|{x}'].sum() for k in win) for x in ('nominal', f'delta|{TN}'))
+    assert abs(dy / y0 - 0.045) < 1e-12 and info_a['transfer']['size'] == 0.045
+    scale, halves = info_a['transfer']['scale'], []
+    for k in win:
+        term, comp = k.split('|')
+        sub = {comp: sr[term.split('_')[-1]][comp].query(btp.SR_CUTS['win']).copy()}
+        for col in ('cc', 'wc'):
+            bm.tuned_weights(sub, tr[col], 'SR', term.split('_')[-1], model=mt, column=col)
+        x = sub[comp]
+        half = 0.5 * float((x[bio.BASE_COL] * (x['wc'] - x['cc'])).sum())
+        halves.append(half)
+        assert abs(arr_a[f'{k}|delta|{TN}'].sum() - scale * half) < 1e-9 * y0
+    assert abs(info_a['transfer']['unscaled'] - sum(halves) / y0) < 1e-12
+    row = summ_a[(summ_a.np == TN) & (summ_a.term + '|' + summ_a.component == win[0])]
+    assert len(row) == 1 and len(summ_a) == 2 * 2 * 2 * len(info_a['nps'])
+    assert TN in [m['name'] for m in btp.pyhf_samples(arr_a, info_a, win[0].split('|')[0])[0]['modifiers']]
+    with pytest.raises(ValueError, match='too little'):
+        btp.scale_transfer({win[0]: 1e-4 * arr_a[f'{win[0]}|nominal']}, arr_a, info_a['terms'], 0.045)
     try:
         btp.np_binning(dict(meta=dict(config=dict(binning={}))), 'e')
         raise AssertionError('np_binning accepted a file without SR binning')
@@ -963,6 +990,54 @@ def test_sr_templates():
     model = ws.model()
     assert bm.PD_FORM_NP in model.config.parameters and model.config.npars > 20
     assert np.isfinite(model.logpdf(model.config.suggested_init(), ws.data(model))).all()
+
+
+def test_transfer_inputs():
+    """b10-transfer: script 7 finds the files of the transfer term by the name of the nominal tuning and checks that they
+    belong together; the command itself runs with the committed files of the final tuning (only the loading and the output
+    directory are replaced)."""
+    import pytest
+    pytest.importorskip('uproot')
+    import bbbar_templates as btp
+    import utilities as util
+    W = os.path.join(ROOT, 'BBbkg_weights')
+    tag = 'kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx'
+    mx, nps = os.path.join(W, f'bbbar_tuning_{tag}.json'), os.path.join(W, f'bbbar_c_nps_{tag}.json')
+    if not (os.path.exists(mx) and os.path.exists(nps)):
+        pytest.skip('final tuning not committed')
+    spec = importlib.util.spec_from_file_location('s7', os.path.join(ROOT, 'scripts', '7_BBbkg_sr_templates.py'))
+    s7 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(s7)
+    files = bio.companion_files(mx)
+    alt = files.pop('alternative')
+    tr = btp.read_transfer(mx, scan=s7.SCAN, **files)
+    assert abs(tr['u'] - 0.92) < 0.005 and abs(tr['D'] - 0.0524) < 1e-4 and tr['size'] == tr['u'] * tr['D']
+    for bad, msg in ((dict(files, cc=files['wc'], wc=files['cc']), 'CC-comb-only tuning first'),
+                     (dict(files, cc=mx), 'single-region'),
+                     (dict(files, v4=files['v4'].replace('_pid2_trim', '_pid2')), 'was made with')):
+        with pytest.raises(ValueError, match=msg):
+            btp.read_transfer(mx, scan=s7.SCAN, **bad)
+    with pytest.raises(ValueError, match='0 rows'):
+        btp.scan_distance(s7.SCAN, 'comb > 0.99')
+    assert bio.companion_files('other.json') == {}
+    sr = {}
+    for ch, seed in (('e', 43), ('mu', 44)):
+        sr[ch] = tf._cr_samples(None, 'SR', seed, n_comb=1500, n_hadb=600)
+        for df in sr[ch].values():
+            df['D_M'] = np.random.default_rng(len(df)).uniform(1.80, 1.95, len(df))
+    saved, run = bio.samples_of, s7.run
+    out = {}
+    try:
+        bio.samples_of = lambda region, ch, *a, **kw: (sr[ch] if region == 'SR' else None, None, None)
+        with tempfile.TemporaryDirectory() as d:
+            s7.run = lambda *a, **kw: out.update(zip(('arrays', 'info', 'summ'), run(*a, out_dir=d, **kw)))
+            s7.main(['--tuning', mx, '--alternative', alt, '--nps', nps])
+            doc = json.load(open(os.path.join(d, f'bbbar_sr_templates_{tag}.json')))
+    finally:
+        bio.samples_of, s7.run = saved, run
+    t = doc['transfer']
+    assert t['size'] == tr['size'] and t['files']['v4'] == os.path.basename(files['v4']) and t['scale'] > 0
+    assert doc['nps'][-1] == btp.TRANSFER_NP and len(doc['nps']) == 54
 
 
 def test_wc_tight_check():

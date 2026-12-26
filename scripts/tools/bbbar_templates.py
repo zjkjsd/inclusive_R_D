@@ -13,7 +13,10 @@ Templates (per channel, D_M interval, component):
     (2026-12-12) theta_0 is the tuned point, w_0 = w_t and delta = base x dw; NP files made with --linearize-at start
     keep the relative form;
   * bbbar_pd_form: delta = base x (w(bins) - w(mx)) (bbbar_model.pd_form_shift);
-  * the 5b remainder per SR term as one yield normsys (both components).
+  * the 5b remainder per SR term as one yield normsys (both components);
+  * bbbar_transfer (b10-transfer, user 2026-12-26): the V4 non-closure u x D(CC-comb, SR). delta = s x base x
+    (w(WC-only tuning) - w(CC-only tuning)) / 2, one scale s for all terms and both components, set so that the
+    comb + hadB yield of the D_M window, e + mu, moves by u x D. Shape from the disagreement, size from u x D.
 All variations linear and symmetric: up = nominal + delta, down = nominal - delta (M5 convention).
 
 Binning (template-binning, user 2026-12-13: the automatic rule wherever it applies, the same binning within one
@@ -37,6 +40,7 @@ import pandas as pd
 import bbbar_io as bio
 import bbbar_model as bm
 import bbbar_toys as bt
+import bbbar_v4 as bv4
 
 COMPONENTS = ('bkg_combinatorial', 'bkg_hadronicB_secondaryL')
 SR_CUTS = {'win': '1.855 < D_M < 1.885', 'sb': 'D_M < 1.85 or 1.9 < D_M'}   # as fitting.create_templates_new
@@ -44,6 +48,8 @@ AXES = ('B0_recMissM2', 'p_D_l')
 
 
 BINNINGS = ('auto', 'partA')
+TRANSFER_NP = 'bbbar_transfer'
+MAX_TRANSFER_SCALE = 3.0     # above it the CC-only / WC-only difference hardly moves the yield: no measure of the shape
 
 
 def sr_binning(util):
@@ -117,11 +123,50 @@ def check_inputs(nominal, alternative, np_doc):
         raise ValueError('one joint tuning setup expected in the NP JSON (M6.3)')
 
 
-def build_templates(sr_samples, nominal, alternative, np_doc, model_table, source_model, util, binning='auto'):
+def scan_distance(scan, cut):
+    """D(CC-comb, SR), e + mu, all decay classes, of the CC-comb cut `cut` in a cut-scan CSV of script 9."""
+    tab = pd.read_csv(scan)
+    tab = tab[(tab['channel'] == 'all') & (tab['cut'].map(bio.normalize_cut) == bio.normalize_cut(cut))]
+    if len(tab) != 1:
+        raise ValueError(f'transfer term: {len(tab)} rows of e + mu with the cut of the tuning in {scan}')
+    return float(tab['D_all'].iloc[0])
+
+
+def read_transfer(nominal, cc, wc, v4, scan):
+    """Inputs of the transfer NP (b10-transfer): the CC-only and WC-only tunings (paths; same settings as the nominal joint
+    one), u from the V4 verdict made with them, D(CC-comb, SR) from the cut scan. Returns {cc, wc, u, D, size, files}."""
+    ts, docs = bio.tuning_settings(_doc(nominal)), (_doc(cc), _doc(wc))
+    if bv4.check_pair(*docs) != ('CC-comb', 'WC-comb'):
+        raise ValueError('transfer term: the CC-comb-only tuning first, then the WC-comb-only one')
+    diff = bv4.setting_differences(ts, bio.tuning_settings(docs[0]))
+    if diff:
+        raise ValueError(f'transfer term: the nominal tuning and the single-region ones differ in {", ".join(diff)}')
+    verdict = _doc(v4)
+    used = {r: os.path.basename(f) for r, f in verdict['meta']['tunings'].items()}
+    if used != {'CC-comb': os.path.basename(cc), 'WC-comb': os.path.basename(wc)}:
+        raise ValueError(f'transfer term: {v4} was made with {used}')
+    u, D = bv4.read_u(verdict)[0], scan_distance(scan, ts['comb_cut'])
+    return dict(cc=docs[0], wc=docs[1], u=u, D=D, size=u * D,
+                files={k: os.path.basename(f) for k, f in (('cc', cc), ('wc', wc), ('v4', v4), ('scan', scan))})
+
+
+def scale_transfer(raw, arrays, terms, size):
+    """(s, unscaled): s such that s x raw moves the comb + hadB yield of the window, all channels, by `size`; unscaled =
+    the relative shift of raw itself. raw {'<term>|<component>': delta}."""
+    keys = [k for k in raw if terms[k.split('|')[0]]['interval'] == 'win']
+    rel = sum(raw[k].sum() for k in keys) / sum(arrays[f'{k}|nominal'].sum() for k in keys)
+    if abs(rel) * MAX_TRANSFER_SCALE < size:
+        raise ValueError(f'transfer term: the CC-only / WC-only difference moves the SR yield by {100 * rel:.2f} % only, '
+                         f'too little to be scaled to {100 * size:.2f} %')
+    return size / rel, rel
+
+
+def build_templates(sr_samples, nominal, alternative, np_doc, model_table, source_model, util, binning='auto',
+                    transfer=None):
     """binning: 'auto' (the 5b NP file's SR edges, overflow folded; default) or 'partA' (utilities' fixed edges, no
     overflow). sr_samples {channel: {component: DataFrame}} (classified, BASE_COL). nominal / alternative: tuning JSONs (path
     or dict); np_doc: bbbar_toys.load_np_outputs result (loaded with source_model, the bbbar_toys.SourceModel);
-    model_table: bbbar_model.ModelTable. Returns (arrays {key: ndarray}, info dict, summary DataFrame)."""
+    model_table: bbbar_model.ModelTable; transfer: read_transfer's result or None (no transfer NP). Returns (arrays {key: ndarray}, info dict, summary DataFrame)."""
     nominal, alternative = _doc(nominal), _doc(alternative)
     check_inputs(nominal, alternative, np_doc)
     W = bm.ModelWeights(model_table)
@@ -132,7 +177,16 @@ def build_templates(sr_samples, nominal, alternative, np_doc, model_table, sourc
     if binning not in BINNINGS:
         raise ValueError(f'binning must be one of {BINNINGS}, not {binning!r}')
     fold = binning == 'auto'
-    arrays, rows, normsys, terms = {}, [], {}, {}
+    arrays, rows, normsys, terms, raw = {}, [], {}, {}, {}
+
+    def add_rows(key, names):
+        (term, comp), nom = key.split('|'), arrays[f'{key}|nominal']
+        y = float(nom.sum())
+        for n in names:
+            d = arrays[f'{key}|delta|{n}']
+            rows.append(dict(term=term, component=comp, np=n, nominal=y, delta=float(d.sum()),
+                             rel=float(d.sum()) / y if y else np.nan,
+                             shape_rel=float(np.abs(d).sum()) / y if y else np.nan))
     for ch, comps in sr_samples.items():
         edges = np_binning(np_doc, ch) if binning == 'auto' else sr_binning(util)
         for kind, cut in SR_CUTS.items():
@@ -167,14 +221,20 @@ def build_templates(sr_samples, nominal, alternative, np_doc, model_table, sourc
                     arrays[f'{key}|delta|{n}'] = d
                 arrays[f'{key}|delta|{bm.PD_FORM_NP}'] = _hist(s1, base * s1['BB_dw_pd_form'].to_numpy(float),
                                                                edges[kind], fold)
-                y = float(nom.sum())
-                for n in all_nps:
-                    dy = float(arrays[f'{key}|delta|{n}'].sum())
-                    rows.append(dict(term=term, component=comp, np=n, nominal=y, delta=dy,
-                                     rel=dy / y if y else np.nan,
-                                     shape_rel=float(np.abs(arrays[f'{key}|delta|{n}']).sum()) / y if y else np.nan))
+                add_rows(key, all_nps)
+                if transfer is not None:
+                    for k in ('cc', 'wc'):
+                        bm.tuned_weights(one, transfer[k], 'SR', ch, model=model_table, column=f'w_{k}')
+                    raw[key] = _hist(s1, base * 0.5 * (s1['w_wc'] - s1['w_cc']).to_numpy(float), edges[kind], fold)
     info = dict(terms=terms, nps=all_nps, normsys=normsys, components=list(COMPONENTS), setup=label,
                 axes=list(AXES), binning=binning)
+    if transfer is not None:
+        s, rel = scale_transfer(raw, arrays, terms, transfer['size'])
+        for key, d in raw.items():
+            arrays[f'{key}|delta|{TRANSFER_NP}'] = s * d
+            add_rows(key, [TRANSFER_NP])
+        info['nps'] = all_nps + [TRANSFER_NP]
+        info['transfer'] = dict({k: transfer[k] for k in ('u', 'D', 'size', 'files') if k in transfer}, unscaled=rel, scale=s)
     return arrays, info, pd.DataFrame(rows)
 
 
@@ -184,7 +244,7 @@ def write_templates(arrays, info, summary, tag, out_dir, inputs):
     base = os.path.join(out_dir, f'bbbar_sr_templates_{tag}')
     np.savez_compressed(base + '.npz', **{k: v.astype(np.float64) for k, v in arrays.items()})
     meta = dict(written_by='scripts/7_BBbkg_sr_templates.py', date=datetime.date.today().isoformat(),
-                decisions='docs/BBBAR_FIT.md, section 7.4; docs/DECISIONS_LOG.md, sr-templates',
+                decisions='docs/BBBAR_FIT.md, section 7.4; docs/DECISIONS_LOG.md, sr-templates, b10-transfer',
                 convention='up = nominal + delta, down = nominal - delta (linear, symmetric); arrays (n_MissM2, '
                            'n_p_D_l); binning auto = the 5b SR edges with overflow folded, partA = utilities edges without '
                            'overflow (see binning); 5b NPs applied relative to the 5b '

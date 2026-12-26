@@ -271,9 +271,9 @@ def test_v5_committed_inputs():
     path = FINAL
     if not os.path.exists(path):
         pytest.skip('tuning not committed')
-    alt, v4 = _script8().default_paths(path)
+    alt, v4 = (bio.companion_files(path)[k] for k in ('alternative', 'v4'))
     bv5.check_docs(json.load(open(path)), json.load(open(alt)))
-    u, err = bv5.read_u(v4)
+    u, err = bv4.read_u(v4)
     assert abs(u - 0.92) < 0.005 and 0.1 < err < 0.2
     with pytest.raises(ValueError, match='p\\*_D form'):
         bv5.check_docs(json.load(open(path)), json.load(open(path)))

@@ -206,16 +206,6 @@ def run(samples, tuning, tag, data=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, mod
     return yields, allh
 
 
-def default_paths(tuning):
-    """(alternative, V4 JSON) next to a nominal tuning bbbar_tuning_<tag>_mx.json."""
-    folder, base = os.path.split(tuning)
-    if not (base.startswith('bbbar_tuning_') and base.endswith('_mx.json') and '_CC+WC_' in base):
-        return None, None
-    tag = base[len('bbbar_tuning_'):-len('_mx.json')]
-    return (os.path.join(folder, f'bbbar_tuning_{tag}_bins.json'),
-            os.path.join(folder, f'bbbar_v4_{tag.replace("_CC+WC_", "_xpred_")}.json'))
-
-
 def check_order(stage, tag, tuning, out_dir):
     """The window is opened only after the sidebands stage of the same tuning with a valid fake-D fit."""
     if stage != 'window':
@@ -260,14 +250,14 @@ def main(argv=None):
     import utilities as util
     ts = bio.tuning_settings(args.tuning)
     bio.check_comb_cut(ts, util)
-    alternative, v4 = default_paths(args.tuning)
-    alternative, v4 = args.alternative or alternative, args.v4 or v4
+    files = bio.companion_files(args.tuning)
+    alternative, v4 = args.alternative or files.get('alternative'), args.v4 or files.get('v4')
     for name, path in (('--alternative', alternative), ('--v4', v4)):
         if path is None or not os.path.exists(path):
             raise SystemExit(f'{name}: {path} not found')
     docs = {'nominal': json.load(open(args.tuning)), 'alternative': json.load(open(alternative))}
     bv5.check_docs(docs['nominal'], docs['alternative'])
-    u, u_err = bv5.read_u(v4)
+    u, u_err = bv4.read_u(v4)
     base = os.path.basename(args.tuning)
     tag = args.tag or (base[len('bbbar_tuning_'):-len('.json')] if base.startswith('bbbar_tuning_') else
                        os.path.splitext(base)[0])

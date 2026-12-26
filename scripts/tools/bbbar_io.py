@@ -451,6 +451,18 @@ def start_overrides(pd_a_start=0.0, pv_up=False):
     return out
 
 
+def companion_files(tuning):
+    """The files that belong to a nominal joint tuning bbbar_tuning_<tag>_mx.json, by name: {'alternative': the bins
+    form, 'cc' / 'wc': the CC-comb-only and WC-comb-only tunings, 'v4': the V4 verdict of script 13}; {} for another name."""
+    folder, base = os.path.split(tuning)
+    if not (base.startswith('bbbar_tuning_') and base.endswith('_mx.json') and '_CC+WC_' in base):
+        return {}
+    tag = base[len('bbbar_tuning_'):-len('_mx.json')]
+    names = dict(alternative=f'bbbar_tuning_{tag}_bins.json', cc=f'bbbar_tuning_{tag.replace("_CC+WC_", "_CC_")}.json',
+                 wc=f'bbbar_tuning_{tag.replace("_CC+WC_", "_WC_")}.json', v4=f'bbbar_v4_{tag.replace("_CC+WC_", "_xpred_")}.json')
+    return {k: os.path.join(folder, v) for k, v in names.items()}
+
+
 def tuning_settings(tuning):
     """The settings of a tuning JSON of scripts/5_BBbkg_tuning.py (path or dict) that the M5 propagation
     (5b_BBbkg_c_propagation.py) must share with it (5b-align, user 2026-12-10): fit model, regions, channels, runs,

@@ -116,7 +116,7 @@ below (`--open sidebands`), later the same with `--open window`, only after the 
 
     python3 scripts/8_BBbkg_wc_tight_check.py --tuning "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx.json" --open sidebands
 
-**In the meantime (user 2026-12-26, b10-start): B10**, the hand-over to the SR fit; its design does not depend on the PID answer. Open points in order: `PART_B_PLAN.md`, section 12. **Open (card to the user, b10-transfer):** the transfer term u × D as one NP with the shape of the CC-only / WC-only difference (recommended) or flat. Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
+**In the meantime (user 2026-12-26, b10-start): B10**, the hand-over to the SR fit; its design does not depend on the PID answer. Open points in order: `PART_B_PLAN.md`, section 12. **Transfer term: agreed and coded** (b10-transfer: NP `bbbar_transfer` in script 7). **Open (card to the user, b10-tails):** two MissM2 tail NPs (recommended) or one; after that one run of script 7 by the analyst. Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
 The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
 
 ---
@@ -152,7 +152,7 @@ The WC-comb binning sample contains WC-tight data (blind until B9); they set bin
 > checked (trim-run): u = 0.92, transfer term 4.8 %. Next is B9 (PART_B_PLAN.md section 11).
 > k_pv stays off behind `--pv-up`.
 >
-> Tests (169 passing 2026-12-21, then `test_cut_scan_transfer`, `test_cc_comb_open_sample`, `test_chunked_loading`, `test_mu_eff_table`, `test_old_tunings_refused`, `test_trim_fixed` and `test_pid_tables.py` (5) and `test_bbbar_v5.py` (8) added: 188; run each file as its own background task, they take up to ~1 h):
+> Tests (169 passing 2026-12-21, then `test_cut_scan_transfer`, `test_cc_comb_open_sample`, `test_chunked_loading`, `test_mu_eff_table`, `test_old_tunings_refused`, `test_trim_fixed` and `test_pid_tables.py` (5) and `test_bbbar_v5.py` (8), `test_transfer_inputs` added: 189; run each file as its own background task, they take up to ~1 h):
 > `scripts/tests/test_bbbar_tuning.py` (~1 h), `test_bbbar_fit.py`, `test_bbbar_toys.py`, `test_bbbar_model.py`,
 > `test_pid_tables.py` (seconds), `test_bbbar_v4.py`, `test_bbbar_pairs.py` (4, ~40 s), `test_bbbar_diagnostics.py`, `test_bbbar_b2luigi.py`,
 > `test_pdg_match.py`, `test_decay_table.py`, `test_bdt_cut_optimization.py`; a fresh container needs

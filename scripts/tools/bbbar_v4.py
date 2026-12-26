@@ -96,6 +96,22 @@ def own_names(names, region):
     return [n for n in names if (f'_{region}_' in n or n == bm.WIN_NORM.format(region=region)) and not is_shared(n)]
 
 
+def setting_differences(s, t):
+    """The names in SAME_SETTINGS that differ between two tunings (bbbar_io.tuning_settings of each)."""
+    def norm(ts, k):
+        v = ts.get(k)
+        if k == 'fixed':                         # k_pv off is in the fixed list of plain tunings from 2026-12-21 on
+            return sorted(n for n in (v or []) if (n != bm.PV_PARAM or ts.get('pv_up'))   # (b6-dplus)
+                          and n != bm.DPUP_PARAM)       # the study factor may differ (b6-dplus-diag)
+        if k in ('runs', 'channels'):
+            return sorted(v or [])
+        if k == 'comb_cut':                      # None (tunings before b5-settings) = lgb_comb: script 13 checks both
+            return None if v is None else bio.normalize_cut(v)   # against the current cut (check_comb_cut)
+        return v
+    return [k for k in SAME_SETTINGS if norm(s, k) != norm(t, k)
+            and not (k == 'comb_cut' and None in (norm(s, k), norm(t, k)))]
+
+
 def check_pair(source_doc, target_doc):
     """(source region, target region) of two single-region tunings with the same settings; raises otherwise."""
     for doc in (source_doc, target_doc):           # before tuning_settings, which may fail first on such a tuning
@@ -110,22 +126,20 @@ def check_pair(source_doc, target_doc):
     if s['regions'] == t['regions']:
         raise ValueError(f'v4: source and target are the same region {s["regions"][0]}')
 
-    def norm(ts, k):
-        v = ts.get(k)
-        if k == 'fixed':                         # k_pv off is in the fixed list of plain tunings from 2026-12-21 on
-            return sorted(n for n in (v or []) if (n != bm.PV_PARAM or ts.get('pv_up'))   # (b6-dplus)
-                          and n != bm.DPUP_PARAM)       # the study factor may differ (b6-dplus-diag)
-        if k in ('runs', 'channels'):
-            return sorted(v or [])
-        if k == 'comb_cut':                      # None (tunings before b5-settings) = lgb_comb: script 13 checks both
-            return None if v is None else bio.normalize_cut(v)   # against the current cut (check_comb_cut)
-        return v
-    diff = [k for k in SAME_SETTINGS if norm(s, k) != norm(t, k)
-            and not (k == 'comb_cut' and None in (norm(s, k), norm(t, k)))]
+    diff = setting_differences(s, t)
     if diff:
         raise ValueError('v4: the two tunings differ in ' +
                          ', '.join(f'{k} ({s.get(k)!r} vs {t.get(k)!r})' for k in diff))
     return s['regions'][0], t['regions'][0]
+
+
+def read_u(v4):
+    """(u, u_err) of a V4 verdict JSON of scripts/13 (path or dict): CC-comb -> WC-comb, e + mu, class set all."""
+    doc = json.load(open(v4)) if isinstance(v4, str) else v4
+    for r in doc['rows']:
+        if r['source'] == 'CC-comb' and r['target'] == 'WC-comb' and r['channel'] == 'all':
+            return float(r['u_all']), float(r['u_err_all'])
+    raise ValueError('the V4 file has no CC-comb -> WC-comb row of e + mu')
 
 
 def sample_distances(samples, a='CC-comb', b='WC-comb'):

@@ -1,6 +1,6 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-26 (section 6.6: WC-tight check V5, v5-rule); 2026-12-23 (priors rerun at the new cut, b7-cut-run); 2026-12-22 (new control-region cut, sections 2.1, 2.7, 6.4; b7-cut); 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
+Last updated: 2026-12-26 (section 7.4: transfer term, b10-transfer); 2026-12-26 (section 6.6: WC-tight check V5, v5-rule); 2026-12-23 (priors rerun at the new cut, b7-cut-run); 2026-12-22 (new control-region cut, sections 2.1, 2.7, 6.4; b7-cut); 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
 `--dplus-up`, k_dpup, b6-dplus-diag: section 2 option, section 6.5, command table); 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
 command table); 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
@@ -743,7 +743,9 @@ N₂, ... to the form is included):
     linearization point θ₀ and w₀ the weight there. Since 5b-relin (2026-12-12) θ₀ is the tuned point, so w₀ = w_t
     and Δ = base × dw (the formula stays general for NP files made with `--linearize-at start`);
   - `bbbar_pd_form`: Δ = base × (w(bins) − w(mx)) (section 7.3);
-  - the 5b remainder per SR term: one yield normsys `bbbar_c_remainder_<term>` (both components).
+  - the 5b remainder per SR term: one yield normsys `bbbar_c_remainder_<term>` (both components);
+  - `bbbar_transfer` (b10-transfer, user 2026-12-26): the V4 non-closure. Δ = s × base × (w(WC-only tuning) − w(CC-only tuning)) / 2, one s for all terms and both components, so that the e + μ window yield moves by u × D(CC-comb, SR) = 4.8 %. The single-region tunings, the V4 file (u) and
+    the cut scan (D) are found by name (`--cc`, `--wc`, `--v4`, `--scan`); JSON key `transfer`.
 - **Checks of the inputs:** the NP JSON was made from the nominal (fit model and p\*_D form), the nominal is mx, the
   alternative another form of the same run (`pd_form_shift` checks configuration and binning), one joint setup.
 - **Outputs** `BBbkg_weights/bbbar_sr_templates_<tag>`: `.npz` (keys `<term>|<component>|nominal`, `|sumw2`,
