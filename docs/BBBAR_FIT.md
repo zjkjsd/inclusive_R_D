@@ -1,6 +1,6 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-23 (priors rerun at the new cut, b7-cut-run); 2026-12-22 (new control-region cut, sections 2.1, 2.7, 6.4; b7-cut); 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
+Last updated: 2026-12-26 (section 6.6: WC-tight check V5, v5-rule); 2026-12-23 (priors rerun at the new cut, b7-cut-run); 2026-12-22 (new control-region cut, sections 2.1, 2.7, 6.4; b7-cut); 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
 `--dplus-up`, k_dpup, b6-dplus-diag: section 2 option, section 6.5, command table); 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
 command table); 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
@@ -663,6 +663,15 @@ and the CR cut; fdwin tunings refused; the tilt-nominal V4 table for the gap).
   upper-vertex D⁺ is not the cause: the first-order pair-truth lead does not survive the refit. **Decision** (user
   2026-12-21): V4 FAILED, its non-closure is carried as the transfer term u × D (u ≈ 0.8-1.0 e, 1.1-1.5 μ from the
   nominal V4), the nominal model stays; the exact u is decided at B7 (`PART_B_PLAN.md`, sections 9 and 15).
+
+### 6.6 V5 WC-tight check (v5-rule, IMPLEMENTED 2026-12-26)
+
+Ladder rung V5 (step B9): the frozen tuning predicts the D_M window of WC-tight, a region it was not fitted to. Code `scripts/tools/bbbar_v5.py`, driver `scripts/8_BBbkg_wc_tight_check.py --tuning <mx JSON>`.
+- **Held at the tuning:** every BBbar model parameter and theta_fakeTracks. **Fitted to the WC-tight D_M sidebands only:** norm_fakeD and tilt_fakeD per channel, with the continuum at its 5a prior (θ_qq = 0 ± 1). The window is a pure prediction.
+- **Yield test** per channel: |data − prediction| ≤ 2 σ_tot, in units of the predicted comb + hadB. σ_tot = quadrature of u × D(WC-comb, WC-tight) (u from the V4 file of the same tag), the tuning covariance, the continuum prior, c (1.06 %), the p\*_D form (bins − mx),
+  the fake-D fit, the Poisson error of the predicted window yield and the MC statistics. The tuning parameters and the continuum also move the fake-D fit; this is propagated linearly.
+- **Shape tests:** MissM2 and p_D_l in the window, per channel, χ² with the full covariance and the MissM2 tail uncertainty (±5 % below −3.8 GeV², ±8 % above 7.7 GeV²), p ≥ 0.01.
+- **Stages:** `--open none` (default; reads no WC-tight data, prints σ_tot and the limits with the fake-D values of WC-comb), `--open sidebands` (the fake-D fit and the final limits), `--open window` (the verdict; refused without the sidebands stage of the same tuning).
 
 ## 7. Outputs and use of the result
 

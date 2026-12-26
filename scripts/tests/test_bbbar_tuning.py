@@ -968,7 +968,7 @@ def test_sr_templates():
 def test_wc_tight_check():
     """wctight-check (skeleton step 3, 2026-12-12): 8_BBbkg_wc_tight_check.py applies the frozen tuning to WC-tight
     (every BB event weighted, normalizations 1); blind by default (no data anywhere in the outputs); with data
-    (--unblind, B9) the data yields and projections are added; yields equal base x tuned weight; US Letter PDF."""
+    (B9) the data yields and projections are added; yields equal base x tuned weight; US Letter PDF."""
     spec = importlib.util.spec_from_file_location('s8', os.path.join(ROOT, 'scripts', '8_BBbkg_wc_tight_check.py'))
     s8 = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(s8)
