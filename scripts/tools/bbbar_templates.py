@@ -16,9 +16,10 @@ Templates (per channel, D_M interval, component):
   * the 5b remainder per SR term as one yield normsys (both components);
   * bbbar_missm2_low, bbbar_missm2_high (b10-tails, user 2026-12-26): +5 % of the candidates below -3.8 GeV^2, +8 % of
     those above 7.7 GeV^2 (bbbar_model.MISSM2_TAILS), rest fixed; two NPs, each shared by e and mu and by comb and hadB;
-  * bbbar_transfer (b10-transfer, user 2026-12-26): the V4 non-closure u x D(CC-comb, SR). delta = s x base x
-    (w(WC-only tuning) - w(CC-only tuning)) / 2, one scale s for all terms and both components, set so that the
-    comb + hadB yield of the D_M window, e + mu, moves by u x D. Shape from the disagreement, size from u x D.
+  * the V4 non-closure u x D(CC-comb, SR) (b10-transfer, b10-templates-run, user 2026-12-26) in two parts:
+    bbbar_transfer, delta = base x (w(WC-only tuning) - w(CC-only tuning)) / 2, the measured disagreement (comb and hadB
+    move in opposite directions), and bbbar_transfer_yield, one normsys for all terms and both components that completes
+    the comb + hadB yield uncertainty of the D_M window, e + mu, to u x D in quadrature.
 All variations linear and symmetric: up = nominal + delta, down = nominal - delta (M5 convention).
 
 Binning (template-binning, user 2026-12-13: the automatic rule wherever it applies, the same binning within one
@@ -50,9 +51,8 @@ AXES = ('B0_recMissM2', 'p_D_l')
 
 
 BINNINGS = ('auto', 'partA')
-TRANSFER_NP = 'bbbar_transfer'
+TRANSFER_NP, TRANSFER_YIELD_NP = 'bbbar_transfer', 'bbbar_transfer_yield'
 TAIL_NPS = {'tail_low': 'bbbar_missm2_low', 'tail_high': 'bbbar_missm2_high'}     # of bbbar_model.MISSM2_TAILS
-MAX_TRANSFER_SCALE = 3.0     # above it the CC-only / WC-only difference hardly moves the yield: no measure of the shape
 
 
 def sr_binning(util):
@@ -153,15 +153,16 @@ def read_transfer(nominal, cc, wc, v4, scan):
                 files={k: os.path.basename(f) for k, f in (('cc', cc), ('wc', wc), ('v4', v4), ('scan', scan))})
 
 
-def scale_transfer(raw, arrays, terms, size):
-    """(s, unscaled): s such that s x raw moves the comb + hadB yield of the window, all channels, by `size`; unscaled =
-    the relative shift of raw itself. raw {'<term>|<component>': delta}."""
-    keys = [k for k in raw if terms[k.split('|')[0]]['interval'] == 'win']
-    rel = sum(raw[k].sum() for k in keys) / sum(arrays[f'{k}|nominal'].sum() for k in keys)
-    if abs(rel) * MAX_TRANSFER_SCALE < size:
-        raise ValueError(f'transfer term: the CC-only / WC-only difference moves the SR yield by {100 * rel:.2f} % only, '
-                         f'too little to be scaled to {100 * size:.2f} %')
-    return size / rel, rel
+def transfer_sizes(shifts, arrays, terms, size):
+    """(half, flat, table) of the transfer term. shifts {'<term>|<component>': (delta CC-only, delta WC-only)}, each
+    tuning minus the nominal one. half: relative change of the comb + hadB yield of the window, all channels, for half
+    the WC-only - CC-only difference; flat: the yield part that completes it to `size` in quadrature; table: relative
+    yield shifts per term, component and tuning (the nominal should lie between the two)."""
+    y = {k: float(arrays[f'{k}|nominal'].sum()) for k in shifts}
+    win = [k for k in shifts if terms[k.split('|')[0]]['interval'] == 'win']
+    half = float(sum(0.5 * (shifts[k][1] - shifts[k][0]).sum() for k in win) / sum(y[k] for k in win))
+    table = {k: dict(cc=float(c.sum()) / y[k], wc=float(w.sum()) / y[k]) for k, (c, w) in shifts.items()}
+    return half, float(np.sqrt(max(size ** 2 - half ** 2, 0.0))), table
 
 
 def build_templates(sr_samples, nominal, alternative, np_doc, model_table, source_model, util, binning='auto',
@@ -180,7 +181,7 @@ def build_templates(sr_samples, nominal, alternative, np_doc, model_table, sourc
     if binning not in BINNINGS:
         raise ValueError(f'binning must be one of {BINNINGS}, not {binning!r}')
     fold = binning == 'auto'
-    arrays, rows, normsys, terms, raw = {}, [], {}, {}, {}
+    arrays, rows, normsys, terms, shifts = {}, [], {}, {}, {}
 
     def add_rows(key, names):
         (term, comp), nom = key.split('|'), arrays[f'{key}|nominal']
@@ -232,16 +233,20 @@ def build_templates(sr_samples, nominal, alternative, np_doc, model_table, sourc
                 if transfer is not None:
                     for k in ('cc', 'wc'):
                         bm.tuned_weights(one, transfer[k], 'SR', ch, model=model_table, column=f'w_{k}')
-                    raw[key] = _hist(s1, base * 0.5 * (s1['w_wc'] - s1['w_cc']).to_numpy(float), edges[kind], fold)
+                    shifts[key] = tuple(_hist(s1, base * (s1[f'w_{k}'].to_numpy(float) - wt), edges[kind], fold)
+                                        for k in ('cc', 'wc'))
     info = dict(terms=terms, nps=all_nps, normsys=normsys, components=list(COMPONENTS), setup=label,
                 axes=list(AXES), binning=binning)
     if transfer is not None:
-        s, rel = scale_transfer(raw, arrays, terms, transfer['size'])
-        for key, d in raw.items():
-            arrays[f'{key}|delta|{TRANSFER_NP}'] = s * d
+        half, flat, table = transfer_sizes(shifts, arrays, terms, transfer['size'])
+        for key, (cc, wc) in shifts.items():
+            arrays[f'{key}|delta|{TRANSFER_NP}'] = 0.5 * (wc - cc)
             add_rows(key, [TRANSFER_NP])
+        if flat > 0:
+            normsys[TRANSFER_YIELD_NP] = dict.fromkeys(terms, flat)
         info['nps'] = all_nps + [TRANSFER_NP]
-        info['transfer'] = dict({k: transfer[k] for k in ('u', 'D', 'size', 'files') if k in transfer}, unscaled=rel, scale=s)
+        info['transfer'] = dict({k: transfer[k] for k in ('u', 'D', 'size', 'files') if k in transfer}, half_difference=half,
+                                flat=flat, shifts=table)
     return arrays, info, pd.DataFrame(rows)
 
 

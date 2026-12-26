@@ -116,8 +116,11 @@ below (`--open sidebands`), later the same with `--open window`, only after the 
 
     python3 scripts/8_BBbkg_wc_tight_check.py --tuning "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx.json" --open sidebands
 
-**In the meantime (user 2026-12-26, b10-start): B10**, the hand-over to the SR fit; its design does not depend on the PID answer. Open points in order: `PART_B_PLAN.md`, section 12. **Transfer term: agreed and coded** (b10-transfer: NP `bbbar_transfer` in script 7). **MissM2 tails: agreed and coded** (b10-tails: NPs `bbbar_missm2_low`, `bbbar_missm2_high`). **Run of script 7 checked (b10-templates-run, analyst commit b457773):** complete, but the transfer scale is 2.16 instead of ≈ 0.75, because comb and hadB cancel in the yield. **Open (card to the user):** shape at its measured size plus a flat 4.3 % yield NP (recommended; one more run of script 7) or keep the scaling. Then point (c),
-how many NPs to keep (table in b10-templates-run). Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
+**In the meantime (user 2026-12-26, b10-start): B10**, the hand-over to the SR fit; its design does not depend on the PID answer. Open points in order: `PART_B_PLAN.md`, section 12. **Transfer term: agreed and coded** (b10-transfer: NP `bbbar_transfer` in script 7). **MissM2 tails: agreed and coded** (b10-tails: NPs `bbbar_missm2_low`, `bbbar_missm2_high`). **Run of script 7 checked (b10-templates-run, analyst commit b457773):** complete, but the transfer scale is 2.16 instead of ≈ 0.75, because comb and hadB cancel in the yield. **Decision (user 2026-12-26): shape at its measured size (half the CC / WC difference, `bbbar_transfer`) plus a flat 4.3 % yield NP (`bbbar_transfer_yield`)**, coded. **Next (analyst): run script 7 again**, then commit:
+
+    python3 scripts/7_BBbkg_sr_templates.py --tuning "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx.json" --alternative "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_bins.json" --nps "BBbkg_weights/bbbar_c_nps_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx.json"
+
+Then check: half difference 2.23 %, flat part 4.27 %, and whether the nominal yield lies between the CC-only and WC-only ones. **Open (card to the user, b10-nps):** how many NPs the SR fit keeps (16 recommended). Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
 The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
 
 ---

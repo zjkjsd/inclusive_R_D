@@ -745,7 +745,7 @@ N₂, ... to the form is included):
   - `bbbar_pd_form`: Δ = base × (w(bins) − w(mx)) (section 7.3);
   - the 5b remainder per SR term: one yield normsys `bbbar_c_remainder_<term>` (both components);
   - `bbbar_missm2_low`, `bbbar_missm2_high` (b10-tails, user 2026-12-26): +5 % of the candidates below −3.8 GeV², +8 % of those above 7.7 GeV² (`bbbar_model.MISSM2_TAILS`), the rest fixed; each shared by e and μ and by comb and hadB;
-  - `bbbar_transfer` (b10-transfer, user 2026-12-26): the V4 non-closure. Δ = s × base × (w(WC-only tuning) − w(CC-only tuning)) / 2, one s for all terms and both components, so that the e + μ window yield moves by u × D(CC-comb, SR) = 4.8 %. The single-region tunings, the V4 file (u) and
+  - `bbbar_transfer` (b10-transfer, user 2026-12-26): the V4 non-closure, Δ = base × (w(WC-only tuning) − w(CC-only tuning)) / 2, and the normsys `bbbar_transfer_yield`, which completes the e + μ window yield to u × D(CC-comb, SR) = 4.8 % in quadrature (b10-templates-run). The single-region tunings, the V4 file (u) and
     the cut scan (D) are found by name (`--cc`, `--wc`, `--v4`, `--scan`); JSON key `transfer`.
 - **Checks of the inputs:** the NP JSON was made from the nominal (fit model and p\*_D form), the nominal is mx, the
   alternative another form of the same run (`pd_form_shift` checks configuration and binning), one joint setup.

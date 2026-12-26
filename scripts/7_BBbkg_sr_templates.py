@@ -11,9 +11,9 @@ Run by the analyst on the ntuples (Belle II rule: MC is not passed to agents), a
 
 The MissM2 tails of comb + hadB are two nuisances, bbbar_missm2_low and bbbar_missm2_high (b10-tails, user 2026-12-26).
 
-The transfer term u x D (b10-transfer, user 2026-12-26) is the nuisance bbbar_transfer: its shape is the difference of the
-WC-comb-only and the CC-comb-only tuning, its size u (V4 file of script 13) x D(CC-comb, SR) (cut scan of script 9). These
-files are found by the name of the nominal tuning; --cc, --wc, --v4 and --scan choose others.
+The transfer term u x D (b10-transfer, user 2026-12-26) has two nuisances: bbbar_transfer, half the difference of
+the WC-comb-only and the CC-comb-only tuning in every bin, and bbbar_transfer_yield, a flat yield part that completes the
+total to u (V4 file of script 13) x D(CC-comb, SR) (cut scan of script 9). These files are found by the name of the nominal tuning; --cc, --wc, --v4 and --scan choose others.
 
 Channels and runs come from the tuning. SR MC only (no data is read). Outputs in BBbkg_weights/:
 bbbar_sr_templates_<tag>.npz (histograms), .json (meta, binning, NP list, normsys), _summary.csv (yields per NP).
@@ -67,7 +67,9 @@ def run(sr_samples, tuning, alternative, nps_path, util, tag, out_dir=OUT_DIR, m
     if transfer is not None:
         t = info['transfer']
         print(f'transfer term: u x D = {t["u"]:.3f} x {100 * t["D"]:.2f} % = {100 * t["size"]:.2f} % of the window yield, '
-              f'e + mu; half the WC-only - CC-only difference is {100 * t["unscaled"]:.2f} %, scale {t["scale"]:.3f}')
+              f'e + mu: half the WC-only - CC-only difference {100 * t["half_difference"]:.2f} %, flat part {100 * t["flat"]:.2f} %')
+        print('yield of the CC-only and the WC-only tuning relative to the nominal one (%; the nominal should lie between):')
+        print((100 * pd.DataFrame(t['shifts']).T).round(2).to_string())
     return arrays, info, summ
 
 

@@ -885,7 +885,7 @@ def test_sr_templates():
             def moved(**dp):
                 par = {k: dict(v, value=v['value'] + dp.get(k, 0.0)) for k, v in nom['parameters'].items()}
                 return dict(nom, parameters=par)
-            tr = dict(cc=moved(N1=-0.2, N2=0.1), wc=moved(r_SL=0.2), u=0.9, D=0.05, size=0.045)
+            tr = dict(cc=moved(N1=-0.2, N2=0.1), wc=moved(r_SL=0.2), u=2.0, D=0.05, size=0.1)
             arr_a, info_a, summ_a = s7.run(sr, nom, alt, nps, util, 'tp_auto', out_dir=d, model_table=mt, transfer=tr)
             arr2, info2 = btp.read_templates(os.path.join(d, 'bbbar_sr_templates_tp_mx'))
             csv = pd.read_csv(os.path.join(d, 'bbbar_sr_templates_tp_mx_summary.csv'))
@@ -949,13 +949,16 @@ def test_sr_templates():
                 assert abs(arr_a[f'{key}|nominal'].sum() - tot) < 1e-9 * tot           # nothing dropped
                 assert arr_a[f'{key}|nominal'].shape == (len(eb[kind][0]) - 1, len(eb[kind][1]) - 1)
                 assert arr_a[f'{key}|nominal'].sum() >= arrays[f'{key}|nominal'].sum() - 1e-9
-    # the transfer NP: absent without its inputs; one scale, the e + mu window yield moves by u x D, shape by hand
+    # the transfer term: absent without its inputs; half the difference of the two tunings by hand, and a flat part that
+    # completes the e + mu window yield to u x D in quadrature
     TN = btp.TRANSFER_NP
     assert TN not in info['nps'] and 'transfer' not in info and TN in info_a['nps']
     win = [f'{bio.term_name("SR", "win", ch)}|{comp}' for ch in ('e', 'mu') for comp in btp.COMPONENTS]
     y0, dy = (sum(arr_a[f'{k}|{x}'].sum() for k in win) for x in ('nominal', f'delta|{TN}'))
-    assert abs(dy / y0 - 0.045) < 1e-12 and info_a['transfer']['size'] == 0.045
-    scale, halves = info_a['transfer']['scale'], []
+    t, YN = info_a['transfer'], btp.TRANSFER_YIELD_NP
+    assert abs(dy / y0 - t['half_difference']) < 1e-12 and YN not in info['normsys']
+    assert set(info_a['normsys'][YN]) == set(info_a['terms']) and set(info_a['normsys'][YN].values()) == {t['flat']}
+    assert abs(np.hypot(t['half_difference'], t['flat']) - 0.1) < 1e-12 and t['flat'] > 0
     for k in win:
         term, comp = k.split('|')
         sub = {comp: sr[term.split('_')[-1]][comp].query(btp.SR_CUTS['win']).copy()}
@@ -963,14 +966,15 @@ def test_sr_templates():
             bm.tuned_weights(sub, tr[col], 'SR', term.split('_')[-1], model=mt, column=col)
         x = sub[comp]
         half = 0.5 * float((x[bio.BASE_COL] * (x['wc'] - x['cc'])).sum())
-        halves.append(half)
-        assert abs(arr_a[f'{k}|delta|{TN}'].sum() - scale * half) < 1e-9 * y0
-    assert abs(info_a['transfer']['unscaled'] - sum(halves) / y0) < 1e-12
+        assert abs(arr_a[f'{k}|delta|{TN}'].sum() - half) < 1e-9 * y0
+        yk = arr_a[f'{k}|nominal'].sum()
+        assert abs(0.5 * (t['shifts'][k]['wc'] - t['shifts'][k]['cc']) - half / yk) < 1e-9
     row = summ_a[(summ_a.np == TN) & (summ_a.term + '|' + summ_a.component == win[0])]
     assert len(row) == 1 and len(summ_a) == 2 * 2 * 2 * len(info_a['nps'])
     assert TN in [m['name'] for m in btp.pyhf_samples(arr_a, info_a, win[0].split('|')[0])[0]['modifiers']]
-    with pytest.raises(ValueError, match='too little'):
-        btp.scale_transfer({win[0]: 1e-4 * arr_a[f'{win[0]}|nominal']}, arr_a, info_a['terms'], 0.045)
+    one = {win[0]: (0 * arr_a[f'{win[0]}|nominal'], 0.06 * arr_a[f'{win[0]}|nominal'])}
+    assert np.allclose(btp.transfer_sizes(one, arr_a, info_a['terms'], 0.05)[:2], (0.03, 0.04))
+    assert np.allclose(btp.transfer_sizes(one, arr_a, info_a['terms'], 0.02)[:2], (0.03, 0.0))    # no flat part needed
     try:
         btp.np_binning(dict(meta=dict(config=dict(binning={}))), 'e')
         raise AssertionError('np_binning accepted a file without SR binning')
@@ -1041,7 +1045,7 @@ def test_transfer_inputs():
     finally:
         bio.samples_of, s7.run = saved, run
     t = doc['transfer']
-    assert t['size'] == tr['size'] and t['files']['v4'] == os.path.basename(files['v4']) and t['scale'] > 0
+    assert t['size'] == tr['size'] and t['files']['v4'] == os.path.basename(files['v4']) and np.isclose(np.hypot(t['half_difference'], t['flat']), max(t['size'], abs(t['half_difference'])))
     assert doc['nps'][-1] == btp.TRANSFER_NP and len(doc['nps']) == 56
     # the MissM2 tails (b10-tails): every event of the tail counts, overflow included, and only the tail moves
     seen = {}
