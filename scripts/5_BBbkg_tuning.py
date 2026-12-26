@@ -13,7 +13,8 @@ What it does:
   2. builds the objective of bbbar_fit (the same function M5 differentiates): one joint e + mu fit with shared
      physics parameters and per channel the fakeD normalization of each region (free, with the D_M sidebands), the
      continuum prior of each region (5a) and the fakeTracks prior (20 %); Barlow-Beeston-lite MC statistics; all M2
-     parameters with their priors (nu_nonres within [0, 1]);
+     parameters with their priors (nu_nonres within [0, 1]), but the ones of the settings list 'fix', which are held
+     at their start values = prior centers (trim, user 2026-12-26; docs/DECISIONS_LOG.md; --fix replaces the list);
   3. closure (M6.4 C1): fits its own Asimov data set (the prediction at the start values) with Minuit; the fit must
      return the start values and HESSE must match the expected covariance (the inverse Fisher information that M5
      uses) within CLOSURE_SIGMA_TOL; nu_nonres starts on its boundary and is fixed there in the closure (as in M5);
@@ -80,6 +81,11 @@ def prior_info(obj, name, value):
     if pr[0] == 'mvn':
         k = bm.MVN_PRIOR['names'].index(name)
         mu, sg = bm.MVN_PRIOR['mu'][k], bm.MVN_PRIOR['sigma'][k]
+        other = bm.MVN_PRIOR['names'][1 - k]
+        if other not in obj.fitted:                  # N2 with r_s fixed (trim): the prior given the fixed value
+            rho = bm.MVN_PRIOR['rho']
+            mu += rho * sg * (obj.theta0[other] - bm.MVN_PRIOR['mu'][1 - k]) / bm.MVN_PRIOR['sigma'][1 - k]
+            sg *= float(np.sqrt(1 - rho ** 2))
         return mu, sg, (value - mu) / sg
     return None, None, None
 
@@ -349,14 +355,29 @@ def dpup_fixed(fix, dplus_up=False):
     return tuple(dict.fromkeys(tuple(fix) + (() if dplus_up else (bm.DPUP_PARAM,))))
 
 
+def norm_names(channels, regions, fakeD_tilt=False, fakeD_win=False):
+    """The names of the Norms of a tuning of these channels and regions."""
+    return {f'{k}_{r}_{c}' for r in regions for c in channels for k in ('norm_fakeD', 'theta_qq')} | \
+        {f'theta_fakeTracks_{c}' for c in channels} | \
+        ({f'tilt_fakeD_{r}_{c}' for r in regions for c in channels} if fakeD_tilt else set()) | \
+        ({bm.WIN_NORM.format(region=r) for r in regions} if fakeD_win else set())
+
+
+def settings_fix(fix, channels, regions, fakeD_tilt=False, fakeD_win=False):
+    """The settings' list of fixed parameters ('fix'; trim, user 2026-12-26) for a tuning of these channels and
+    regions: Norms of other channels or regions are left out, an unknown name stops."""
+    unknown = set(fix) - set(bm.PARAMETERS) - norm_names(('e', 'mu'), bio.CR_REGIONS, True, True)
+    if unknown:
+        raise SystemExit(f'settings key fix: unknown parameters {sorted(unknown)}')
+    known = set(bm.PARAMETERS) | norm_names(channels, regions, fakeD_tilt, fakeD_win)
+    return [n for n in fix if n in known]
+
+
 def check_options(channels, regions, fix, no_prior, fakeD_tilt=False, fakeD_win=False, pv_up=False, dplus_up=False):
     """--fix: an M2 parameter or a Norm of any of the channels; --no-prior: an M2 parameter with a prior (the
     normsys priors are the continuum and fakeTracks measurements and stay); k_pv's prior only with --pv-up;
     --dplus-up only with CC-comb among the regions."""
-    norms = {f'{k}_{r}_{c}' for r in regions for c in channels for k in ('norm_fakeD', 'theta_qq')} | \
-            {f'theta_fakeTracks_{c}' for c in channels} | \
-            ({f'tilt_fakeD_{r}_{c}' for r in regions for c in channels} if fakeD_tilt else set()) | \
-            ({bm.WIN_NORM.format(region=r) for r in regions} if fakeD_win else set())
+    norms = norm_names(channels, regions, fakeD_tilt, fakeD_win)
     bad = set(fix) - set(bm.PARAMETERS) - norms
     if bad:
         raise SystemExit(f'--fix: unknown parameters {sorted(bad)}')
@@ -554,7 +575,8 @@ def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regi
     config = dict(channels=chs, joint_channels=len(chs) > 1, regions=list(regions), fit_model=fit_model,
                   alpha=alpha if fit_model == 'kinematic-2d-plus-roe' else None,
                   covariance_valid=(fit_model != 'kinematic-2d-plus-roe') and bool(res['status']['usable']),
-                  fixed=list(fix), no_prior=list(no_prior),
+                  fixed=list(fix), fixed_values={n: float(obj.theta0[n]) for n in fix if n in obj.theta0},
+                  no_prior=list(no_prior),
                   pd_a_start=obj.theta0['pd_A'], free_pd_p0=bool(free_pd_p0),
                   fakeD_tilt=bool(fakeD_tilt),
                   fakeD_tilt_form=(f'1 + t (clip({bf.TILT_COL}, 0, {bf.TILT_X_MAX}) - {bf.TILT_P0}) on BB fake D, '
@@ -794,7 +816,10 @@ def main(argv=None):
                     help=f'default from the settings ({st["fit_model"]})')
     ap.add_argument('--alpha', type=float, default=1.0, help='weight of the nROE shape term (kinematic-2d-plus-roe)')
     ap.add_argument('--separate-channels', action='store_true', help='one fit per channel (cross-check)')
-    ap.add_argument('--fix', nargs='*', default=[], help='parameters fixed at their start values')
+    ap.add_argument('--fix', nargs='*', default=None,
+                    help=f'parameters fixed at their start values, instead of the settings list ({st["fix"]}; trim, '
+                         'user 2026-12-26); --fix without names: none of them. Another list than the settings one needs '
+                         '--tag')
     ap.add_argument('--no-prior', nargs='*', default=[], help='parameters whose prior is dropped')
     ap.add_argument('--free-pd-p0', action='store_true',
                     help='fit pd_p0 too (default fixed at 0.4 GeV: not identifiable at pd_A = 0; B4-pD-form)')
@@ -848,6 +873,7 @@ def main(argv=None):
     if args.settings:
         st = bio.read_settings(args.settings)
         bio.SETTINGS_JSON = os.path.abspath(args.settings)          # region_cut follows the same file
+    user_tag = args.tag is not None
     from_settings = all(getattr(args, k) is None for k in ('channels', 'runs', 'regions', 'fit_model'))
     args.channels = args.channels or list(st['channels'])
     args.runs = args.runs or list(st['runs'])
@@ -869,6 +895,12 @@ def main(argv=None):
     bio.MU_EFF_TABLE = args.mu_eff_table            # read by bio.load_region
     tag += MU_EFF_SUFFIX if args.mu_eff_table != bio.MU_EFF_TABLES[0] else ''
     args.tag = tag                                  # the tag used (recorded in args for the loaders and tests)
+    nominal_fix = settings_fix(st['fix'], args.channels, args.regions, args.fakeD_tilt, args.fakeD_win)
+    if args.fix is None:
+        args.fix = nominal_fix
+    elif set(args.fix) != set(nominal_fix) and not user_tag:   # else it would overwrite the nominal files
+        raise SystemExit(f'--fix {args.fix} is not the settings list {nominal_fix}: give a --tag of its own')
+    print(f'fixed at their start values: {args.fix or "none"}')
     args.regions = tuple(args.regions)
     args.with_sr = False
     args.slim_columns = True                        # only the columns the tuning reads (memory; S1, 2026-12-08)

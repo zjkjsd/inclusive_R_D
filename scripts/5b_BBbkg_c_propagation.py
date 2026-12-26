@@ -30,6 +30,9 @@ bbbar_par_nu_nonres_<setup>: its linear uncertainty from the tuning's Fisher wit
 curvature from the inside of the bound), and the refit of the other parameters when it moves (r_bg most). The V1
 toys of 2026-12-17 found a spread of 0.90 where the tuning's at-limit HESSE error is 0.153 (toys-1217).
 --nu-sigma S replaces the linear sigma.
+With nu_nonres fixed in the tuning (trim, user 2026-12-26) it has no NP; with r_s fixed the r_s - LHCb correlation
+(M5.3) is left out and a warning says so (it moves r_s by 0.09, against its prior width of 0.25: below 0.1 % of the
+SR yield).
 
 The setup label of the joint fit is 'e+mu' (bbbar_toys.event_factors takes it as `channel`).
 
@@ -124,7 +127,12 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
         print(f'  {joint_label(chs)}: tuning bins in the fit {[int(m.sum()) for m in tune.mask.values()]}; SR bins '
               f'{[int(m.sum()) for m in masks.values()]}')
     print('propagating')
-    prop = bt.propagate(setups, model, bound_sigma=None if nu_sigma is None else {'nu_nonres': float(nu_sigma)})
+    # nu_nonres gets its NP when the tuning fitted it; fixed in the tuning (trim, user 2026-12-26) it has none
+    bound = bt.BOUND_PARAMS if ts is None or 'nu_nonres' in ts['tuned'] else ()
+    if nu_sigma is not None and not bound:
+        raise ValueError('nu_sigma: nu_nonres is fixed in this tuning, it has no NP')
+    prop = bt.propagate(setups, model, bound=bound,
+                        bound_sigma=None if nu_sigma is None else {'nu_nonres': float(nu_sigma)})
     nps = bt.eigen_nps(prop, model)
     out_dir = out_dir or os.path.join(ROOT, 'BBbkg_weights')
     out_json = os.path.join(out_dir, f'bbbar_c_nps_{tag}.json')
@@ -147,7 +155,8 @@ def run_pipeline(samples, tag, validate=0, model_table=None, out_dir=None, extra
                   mc_statistics='Barlow-Beeston-lite', fake_tracks_width=bio.FAKE_TRACKS_WIDTH,
                   continuum_priors={f'{r}|{c}': v for (r, c), v in pr.items()},
                   nu_nonres_np=dict(decision='nu-np (2026-12-17)',
-                                    sigma_from='--nu-sigma' if nu_sigma is not None else 'linear Fisher'),
+                                    sigma_from='--nu-sigma' if nu_sigma is not None else 'linear Fisher')
+                  if bound else None,
                   **(extra_config or {}))
     bt.write_np_outputs(prop, nps, model, out_json, out_csv, config=config, date=datetime.date.today().isoformat())
     print(f'wrote {out_json} and {out_csv}')
@@ -248,7 +257,8 @@ def main(argv=None):
     tag = args.tag or (base[len('bbbar_tuning_'):-len('.json')] if base.startswith('bbbar_tuning_') else
                        os.path.splitext(base)[0]) + ('_start' if args.linearize_at == 'start' and not args.tag else '')
     print(f'tuning {args.tuning}: fit model {ts["fit_model"]}, p*_D form {ts["pd_form"]}, regions {ts["regions"]}, '
-          f'channels {ts["channels"]}, runs {ts["runs"]}, {len(ts["fitted"])} fitted (nu_nonres held, own NP)')
+          f'channels {ts["channels"]}, runs {ts["runs"]}, {len(ts["fitted"])} fitted'
+          + (' (nu_nonres held, own NP)' if 'nu_nonres' in ts['tuned'] else ' (nu_nonres fixed in the tuning, no NP)'))
     import utilities as util
     bio.check_comb_cut(ts, util)                    # the CRs are loaded at the current cut (b5-settings)
     model_table = bm.ModelTable()

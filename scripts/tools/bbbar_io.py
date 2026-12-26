@@ -144,6 +144,10 @@ def read_settings(path=None):
     out['fakeD_tilt'] = doc.get('fakeD_tilt', False)        # wcsb-tilt nominal (tilt-nominal, user 2026-12-18)
     if not isinstance(out['fakeD_tilt'], bool):
         raise ValueError(f'read_settings: fakeD_tilt must be true or false, not {out["fakeD_tilt"]!r}')
+    fix = doc.get('fix') or []                              # parameters fixed at their start values (trim, user 2026-12-26)
+    if not isinstance(fix, list) or not all(isinstance(n, str) for n in fix) or len(set(fix)) != len(fix):
+        raise ValueError(f'read_settings: fix must be a list of different parameter names, not {fix!r}')
+    out['fix'] = list(fix)
     return out
 
 

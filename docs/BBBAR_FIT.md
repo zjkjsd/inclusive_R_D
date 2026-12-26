@@ -50,13 +50,13 @@ B7 cut, validation ladder → `PART_B_PLAN.md`; physics and MC categories → `A
 | Variables, bins | `kinematic-2d`: B0_recMissM2 × p_D_l, 20 × 20 automatic bins per region and interval (Part A rule), overflow folded | 2.2 |
 | Bin mask | raw MC count (all components) ≥ 1 (1382 bins in the first run) | 2.2 |
 | Event weight | PID weight × 0.25 (MC = 4 × data) × model weight × group scale | 2.3 |
-| Model parameters | all 13 M2/M3 parameters with their priors (`BBBAR_MODEL.md`, "Parameters at a glance"); ν_nonres in [0, 1] in two stages | 3.4, 5.3 |
+| Model parameters | all 13 M2/M3 parameters with their priors (`BBBAR_MODEL.md`, "Parameters at a glance"); ν_nonres in [0, 1] in two stages. Since trim (2026-12-26) five of them are held at their prior centers: k_d1, k_etapipi, θ, r_s, ν_nonres | 2.8, 3.4, 5.3 |
 | fakeD | free, one per region and channel (4), fixed by the D_M sideband terms | 2.5 |
 | fakeD p\*_D tilt | free, one per region and channel (4), factor 1 + t·(p\*_D − 1 GeV); nominal since tilt-nominal (2026-12-18; settings `fakeD_tilt`, tag `..._nominal_fdtilt`) | 2.5 |
 | qq̄ (continuum, qq̄ fake D, qq̄ fakeTracks) | normsys, one per region and channel (4), width from off-resonance data (5a) | 2.5 |
-| fakeTracks (BB̄) | normsys, one per channel (2), width 20 % | 2.5 |
+| fakeTracks (BB̄) | normsys, one per channel (2), width 20 %; fixed at the MC yield since trim (2026-12-26) | 2.5, 2.8 |
 | Signal and normalization modes, hadB, fakeL | weighted by the model, no separate prior | 2.5 |
-| Fitted in total | with the tilt (nominal since 2026-12-18): 29 = 12 free + 17 with a prior; before (kinematic-3d, mx, 2026-12-16): 25 = 8 free + 17 with a prior; 12 p\*_D parameters of the other forms fixed; 24 in M5 (ν_nonres held, own NP since nu-np) | 2.8, 9.2 |
+| Fitted in total | since trim (2026-12-26): 22 = 12 free + 10 with a prior; with the tilt (2026-12-18 to trim): 29 = 12 free + 17 with a prior; before (kinematic-3d, mx, 2026-12-16): 25 = 8 free + 17 with a prior; 12 p\*_D parameters of the other forms fixed; 24 in M5 (ν_nonres held, own NP since nu-np) | 2.8, 9.2 |
 | Likelihood | Poisson deviance + Barlow-Beeston-lite (closed form) + priors | 3 |
 | Minimizer | iminuit MIGRAD → restarts (strategy 2, safe Gauss-Newton, SIMPLEX), best attempt kept, HESSE; MINOS optional | 5 |
 | Fit ranges | physical limits (every event weight ≥ 0) in the data fit; none in the Asimov closure | 5.2 |
@@ -348,6 +348,16 @@ bit-identical, the predictions equal to 1e-12 (`test_s1_speedup_exact`). Synthet
 
 ### 2.8 Parameters of the nominal tuning: free and constrained (recorded 2026-12-17)
 
+**Since 2026-12-26 (trim, user) seven of them are fixed at their prior centers** by the settings key `fix`: k_d1, k_etapipi, θ_fakeTracks e and μ (0),
+θ (−0.35), r_s (1), ν_nonres (0). 22 are fitted: 12 free (N1, a, pd_kt, pd_beta, four fake-D norms, four fake-D tilts) and 10 with a prior (N2, ε, r_SL,
+r_bg, k_dds, s_gap, four θ_qq). Why these seven, why at the centers, why not the others: `DECISIONS_LOG.md`, trim. Tag `..._b7_pid2_trim_fdtilt`; the
+tuning is not run yet, so the tables below are still the full model of 2026-12-16. What follows from it:
+- The JSON's `parameters` hold only the fitted ones; the fixed ones are in `config.fixed` with their values in `config.fixed_values`. Every later
+  step (`tuned_weights`, 5b, V3, V4, toys, scans, templates) takes a parameter that is not in `parameters` at its start value, which is that center.
+- N2's prior is the bivariate one at r_s = 1: 0.93 ± 0.104; the summary shows its pull against this width.
+- 5b makes no ν_nonres NP, and leaves out the r_s - LHCb correlation (M5.3) with a warning (below 0.1 % of the SR yield).
+- `--fix NAMES` replaces the settings list for one run, `--fix` alone frees all; both then need their own `--tag`.
+
 Source: `BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_mx.json` (written 2026-12-16; quasi
 estimator, qlfix-run-1216). Meanings: `BBBAR_MODEL.md`, "Parameters at a glance". **25 fitted: 8 free, 17 with a
 prior.** Fixed (12): the parameters of the other p\*_D forms, `pd_A`, `pd_p0`, `pd_f1`-`pd_f8`, `pd_k`, `pd_lam`
@@ -433,7 +443,7 @@ point. The textbook form left a noise of 10⁻¹² that HESSE picked up in the f
 - Model parameters: `bbbar_model.prior_penalty` (Gaussian, lognormal, half-Gaussian, joint Gaussian N₂/r_s;
   values `BBBAR_MODEL.md`, "Parameters at a glance"). Plus θ_k² per normsys.
 - `--no-prior NAME` (for B4): the prior of an M2 parameter is dropped (N₂ and r_s only together); the measured
-  normsys priors cannot be dropped. `--fix NAME`: held at its start value. Unknown names stop the run
+  normsys priors cannot be dropped. `--fix NAME`: held at its start value (default: the settings list `fix`, section 2.8). Unknown names stop the run
   (`check_options`).
 - The fit starts at `start_params` (prior centers; N₁ = 1, a = 0; 4.1 D, AGREED 2026-11-24).
 
@@ -499,6 +509,8 @@ is ≥ 0; open bounds are moved 10⁻³ inside (`LIMIT_MARGIN`); free normalizat
 - Options were a1 Minuit limits / a2 reparameterize / a3 penalty for negative weights.
 
 ### 5.3 ν_nonres in two stages (M6.7 f1)
+
+(Not used when ν_nonres is fixed, as in the nominal tuning since trim, 2026-12-26.)
 
 Stage 1 with ν_nonres fixed at its start value 0 (its boundary), stage 2 freed from the best point of stage 1;
 the best of all attempts is kept (`TWO_STAGE`). Reason: a minimum on a limit often makes MIGRAD or HESSE
@@ -900,7 +912,7 @@ enters them as histosys + normsys with one name per NP in every channel, and has
 - **c block** `bbbar_c_eig_k`: the D_SR of all sources, refit included. **Parameter block**
   `bbbar_par_eig_<setup>_k`: eigenvectors of C, dθ = Q √λ (λ > 10⁻¹² λ_max), kept whole. Independent by
   construction (c fixed in the tuning), so the covariances add.
-- **ν_nonres NP** `bbbar_par_nu_nonres_<setup>` (nu-np, 2026-12-17): ν_nonres is held at its bound 1 in the
+- **ν_nonres NP** `bbbar_par_nu_nonres_<setup>` (nu-np, 2026-12-17; only if the tuning fitted ν_nonres, so none since trim, 2026-12-26): ν_nonres is held at its bound 1 in the
   refits, so the parameter block C is conditional on it. The V1 toys (toys-1217) showed that the data barely
   constrain it (spread 0.90, not the at-limit HESSE 0.153) and that r_bg moves with it. `bound_block`: Fisher over
   the fitted parameters plus ν_nonres (the prior's curvature from the inside of the bound), C_full = its inverse;

@@ -2,7 +2,7 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
 
-Last updated: 2026-12-26 (trim stage before B9, list proposed; trim). 2026-12-26 (V4 with the new PID tables checked, u 1.05; b8-pid2-v4). 2026-12-25 (5b, SR templates, toys and scans with the new PID tables checked; b8-pid2-chain). 2026-12-25 (joint tuning with the new PID tables checked; b8-pid2-run). 2026-12-24 (new PID tables complete and checked, 5a and the joint tuning are next; pid-tables-run, pid-pi-bins). 2026-12-24 (both lepton tables: the outer cos θ bins get Bhabha / radiative μμ at every momentum; pid-switch). 2026-12-23 (script for the PID tables and both lepton tables in the MC weights; pid-tables, pid-switch). 2026-12-23 (toys and scans checked, V2 fails in CC-comb win μ; b8-toys-scans-run, mu-dip). 2026-12-23 (5b and SR templates checked, loading job of 10b and 11 fixed; b8-5b-sr-run, chunk-load). 2026-12-23 (joint tuning at the new cut checked, B7 done; b7-joint-run). 2026-12-23 (runs at the new cut checked, u 1.11; b7-cut-run). 2026-12-22 (new control-region cut chosen and set; b7-cut). 2026-12-22 (B7 scan checked; b7-scan-run). 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
+Last updated: 2026-12-26 (trim: seven parameters fixed, code ready, rerun next). 2026-12-26 (V4 with the new PID tables checked, u 1.05; b8-pid2-v4). 2026-12-25 (5b, SR templates, toys and scans with the new PID tables checked; b8-pid2-chain). 2026-12-25 (joint tuning with the new PID tables checked; b8-pid2-run). 2026-12-24 (new PID tables complete and checked, 5a and the joint tuning are next; pid-tables-run, pid-pi-bins). 2026-12-24 (both lepton tables: the outer cos θ bins get Bhabha / radiative μμ at every momentum; pid-switch). 2026-12-23 (script for the PID tables and both lepton tables in the MC weights; pid-tables, pid-switch). 2026-12-23 (toys and scans checked, V2 fails in CC-comb win μ; b8-toys-scans-run, mu-dip). 2026-12-23 (5b and SR templates checked, loading job of 10b and 11 fixed; b8-5b-sr-run, chunk-load). 2026-12-23 (joint tuning at the new cut checked, B7 done; b7-joint-run). 2026-12-23 (runs at the new cut checked, u 1.11; b7-cut-run). 2026-12-22 (new control-region cut chosen and set; b7-cut). 2026-12-22 (B7 scan checked; b7-scan-run). 2026-12-22 (B7 target settled: u = 0.96 for e and μ, in quadrature, user; b7-transfer). 2026-12-21 (B7 started: u × D in the cut scan,
 b7-transfer; the analyst's scan is next). Earlier on 2026-12-21 (the user chose to carry the V4 gap as the transfer term u × D and keep the nominal model,
 b6-dplus-run; next B7). Earlier on 2026-12-21: rerun of k_pv and the upper-vertex D⁺ diagnostic checked
 (b6-dplus-run: upper-vertex D⁺ ruled out, V4 still fails). Earlier on 2026-12-21: diagnostic k_dpup implemented
@@ -105,8 +105,15 @@ accepted as a leftover of this tuning (`V1_ACCEPTED` in `scripts/10_BBbkg_toys.p
 (b8-pid2-v4, analyst commit dbf8c3d):** fails as before, carried as u × D; **u = 1.05 (was 1.11), transfer term 5.5 %, target 5.7 %**. The CC → WC errors in the V4 files are too large (HESSE of ε at its limit); recomputed: 7.2σ. V3 of the joint
 tuning: 10 of 40 fail, 7 known; the 3 CC-comb μ terms (MissM2, MissM2 × p_D_l) come from the same CC / WC tension and are accepted
 as leftovers (user 2026-12-26). **B8 is complete.** **Decision (user 2026-12-26, card): trim the model first, then B9**, since
-WC-tight is looked at only once; it also waits for the experts' answer on the run 2 tables. **Open (card to the user 2026-12-26; log entry trim):** fix k_d1, θ_fakeTracks e and μ, k_etapipi, θ, r_s and ν_nonres at their prior
-centres (recommended), or only the first four. Then settings with a new tag, the joint tuning, 5b, toys, scans, templates and V4 again. Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
+WC-tight is looked at only once; it also waits for the experts' answer on the run 2 tables. **Decision (user 2026-12-26): seven parameters are fixed at their prior centers** (k_d1,
+k_etapipi, θ_fakeTracks e and μ, θ, r_s, ν_nonres; 29 → 22 fitted). Why these, why at the centers and why not the others: log entry trim. The list is the settings key `fix`, the new tag is
+`kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt`; code and tests are done. Expected against the full model: deviance +4.5, SR yield +0.4 %, N₂ up by about 1σ, V4 and u about as before.
+**Next (analyst; 5a is not needed, cut and PID tables are the same).** With `W=BBbkg_weights/bbbar_tuning_kinematic-3d` and `S=run1+run2_nominal_b7_pid2_trim_fdtilt`, in parallel: `python3 scripts/5_BBbkg_tuning.py`,
+`python3 scripts/5_BBbkg_tuning.py --regions CC-comb --pd-form mx --tag kinematic-3d_CC_${S}`, `python3 scripts/5_BBbkg_tuning.py --regions WC-comb --pd-form mx --tag kinematic-3d_WC_${S}`.
+After the joint one, in parallel: `python3 scripts/5b_BBbkg_c_propagation.py --tuning ${W}_CC+WC_${S}_mx.json --validate 3`, `python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning ${W}_CC+WC_${S}_mx.json --batch`,
+`python3 scripts/11_BBbkg_profile_scans.py --tuning ${W}_CC+WC_${S}_mx.json --batch`; after 5b: `python3 scripts/7_BBbkg_sr_templates.py --tuning ${W}_CC+WC_${S}_mx.json --alternative ${W}_CC+WC_${S}_bins.json
+--nps BBbkg_weights/bbbar_c_nps_kinematic-3d_CC+WC_${S}_mx.json`. After the CC-only and WC-only ones: `python3 scripts/13_BBbkg_cross_prediction.py --cc ${W}_CC_${S}.json --wc ${W}_WC_${S}.json`.
+Then Claude checks all of it against the full model. After that B9, once the experts have answered on the run 2 tables. Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
 The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
 
 ---
@@ -137,10 +144,11 @@ The WC-comb binning sample contains WC-tight data (blind until B9); they set bin
 > tuning is checked too (b7-joint-run). 5b and the templates are checked (b8-5b-sr-run). The toys and the scans are checked (b8-toys-scans-run); the CC-comb μ window fails V2 (mu-dip). The PID tables are regenerated and checked (`scripts/1_create_PIDweights.py`; the MC now gets two lepton tables, pid-switch); 5a and
 > the joint tuning with them are checked (b8-pid2-run). 5b, the toys, the scans and the templates of
 > this tuning are checked (b8-pid2-chain). V4 with the new
-> tables is checked: u = 1.05, transfer term 5.5 % (b8-pid2-v4). B8 is complete. Next is the trim stage (trim), then B9 (PART_B_PLAN.md section 11).
-> k_pv stays behind `--pv-up` until the trim stage.
+> tables is checked: u = 1.05, transfer term 5.5 % (b8-pid2-v4). B8 is complete. I trimmed the model: seven parameters are
+> fixed at their prior centers (trim); the rerun with the tag `..._b7_pid2_trim_fdtilt` is next, then B9 (PART_B_PLAN.md section 11).
+> k_pv stays off behind `--pv-up`.
 >
-> Tests (169 passing 2026-12-21, then `test_cut_scan_transfer`, `test_cc_comb_open_sample`, `test_chunked_loading`, `test_mu_eff_table`, `test_old_tunings_refused` and `test_pid_tables.py` (5) added: 179; run each file as its own background task, they take up to ~1 h):
+> Tests (169 passing 2026-12-21, then `test_cut_scan_transfer`, `test_cc_comb_open_sample`, `test_chunked_loading`, `test_mu_eff_table`, `test_old_tunings_refused`, `test_trim_fixed` and `test_pid_tables.py` (5) added: 180; run each file as its own background task, they take up to ~1 h):
 > `scripts/tests/test_bbbar_tuning.py` (~1 h), `test_bbbar_fit.py`, `test_bbbar_toys.py`, `test_bbbar_model.py`,
 > `test_pid_tables.py` (seconds), `test_bbbar_v4.py`, `test_bbbar_pairs.py` (4, ~40 s), `test_bbbar_diagnostics.py`, `test_bbbar_b2luigi.py`,
 > `test_pdg_match.py`, `test_decay_table.py`, `test_bdt_cut_optimization.py`; a fresh container needs

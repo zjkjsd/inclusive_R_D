@@ -443,7 +443,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-switch | lepton ID efficiency of true leptons from two control samples: two-photon up to 1.5 GeV lab momentum in the six inner cos θ bins, Bhabha (e) / radiative μμ (μ) above and at every momentum in the first and last cos θ bin, which the two-photon sample covers only in part (`utilities.LEPTON_EFF_TWOPHOTON`); all tunings made before are refused by the later scripts until 5a and 5 are rerun | AGREED (user 2026-12-23, region 2026-12-24), implemented 2026-12-24 | user 2026-12-23, 2026-12-24 | 8 Tuning fit |
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question sent to the experts 2026-12-25, answer open | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
-| trim | trim stage before B9 (user 2026-12-26): from the existing fit, 7 of the 29 free parameters can be fixed at their prior centres (k_d1, θ_fakeTracks e and μ, k_etapipi, θ, r_s, ν_nonres): deviance +4.5, SR comb + hadB +0.4 %, 0.46 % of uncertainty lost | order AGREED 2026-12-26 (trim, then B9); list PROPOSED | user 2026-12-26 (card) | 8 Tuning fit |
+| trim | trim stage before B9 (user 2026-12-26): from the existing fit, 7 of the 29 free parameters are fixed at their prior centers (k_d1, θ_fakeTracks e and μ, k_etapipi, θ, r_s, ν_nonres): deviance +4.5, SR comb + hadB +0.4 %, 0.46 % of uncertainty lost; reasons per parameter, also for the 22 that stay free; settings key `fix`, tag `..._b7_pid2_trim_fdtilt` | AGREED 2026-12-26 (trim, then B9; all seven), implemented; rerun next | user 2026-12-26 (card, message) | 8 Tuning fit |
 | b8-pid2-v4 | V4 with the new PID tables (analyst commit dbf8c3d): fails as before (r_SL 1.01 against 1.19, 6σ), carried as u × D; **u = 1.05** (was 1.11), transfer term 5.5 % (5.8), target 5.7 % (6.0), same cut; the σ of CC → WC in the files is too large (HESSE of ε at its limit), recomputed 7.2σ; V3 of the joint tuning: 7 of the 10 failures are known, 3 CC-comb μ terms come from the same tension | checked 2026-12-26; V3 terms AGREED as leftovers, B8 complete | user 2026-12-26 (card) | 8 Tuning fit |
 | b8-pid2-chain | 5b, SR templates, toys and scans with the new PID tables checked (analyst commit 96b031d): all complete; **V2 deviance passes in all 8 terms** (CC-comb μ window p = 0.04, was < 0.005); SR yield pulls pass; r_bg still fails its toy pull (−0.69) and the scan width (1.22), through ν_nonres and k_dds at their limits, worth 0.16 % of the SR yield; SR yield +0.9 % (win e), −0.5 % (win μ), uncertainty 1.64 / 2.26 % without u × D | checked 2026-12-25; r_bg AGREED as a leftover | user 2026-12-25 (card) | 8 Tuning fit |
 | b8-pid2-run | the joint tuning with the new PID tables checked (analyst commit 46f27d1): fine; r_SL 1.113 → 1.088, V3 30 of 40 (29), CC-comb μ window deviance 259 → 233; the mu-dip shrinks from 0.943 to 0.962 ± 0.008; before the tuning μ / e is 0.979 ± 0.009 in run 1 (0.929) and 1.015 ± 0.015 in run 2; the test with the radiative μμ table would only change run 2, where there is no dip | checked 2026-12-25; AGREED: skip the test, go on with B8 | user 2026-12-25 (card) | 8 Tuning fit |
@@ -2848,29 +2848,75 @@ The mean D weight in the toy is 0.987 (run 1) and 0.985 (run 2), 2.3 and 1.3 % a
 **Next (analyst):** `5a_continuum_priors.py` for all four regions (without `--regions`: the SR and WC-tight entries are of 2026-12-04, with the old PID weights), then
 the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2_pid2`.
 
-### trim: which parameters of the BBbar tuning can go (PROPOSED 2026-12-26)
+### trim: seven parameters of the BBbar tuning fixed at their prior centers (AGREED and implemented 2026-12-26)
 **Context.** Decision (user 2026-12-26, card): trim the model first, then B9, because WC-tight is looked at only once and trimming afterwards would change the model it tested. Not chosen: B9 with the current model. The rule is
 model-size (few parameters, each with a physics reason). The tuning `kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_fdtilt_mx` has 29 free parameters: 15 of the BBbar model and the p\*_D form, 14 of the other components.
-**Method.** From the committed files, no new fit: a parameter is fixed at its start value (the prior centre), the others follow by the HESSE covariance (quadratic). ΔD = rise of the fit deviance (with priors); SR = change of the
+**Method.** From the committed files, no new fit: a parameter is fixed at its start value (the prior center), the others follow by the HESSE covariance (quadratic). ΔD = rise of the fit deviance (with priors); SR = change of the
 SR comb + hadB yield (win e / win μ, linear 5b response). Scans confirm ΔD where they reach the start value (θ 1.1, r_s 1.2, k_d1 0.3, s_gap 3.4; ν_nonres about 2.0, more than the 1.4 of the covariance, since it sits at a limit).
-**Fix** if ΔD < 4 for the parameter, the whole set is well below its number of parameters in units of 2σ, the SR yield moves by less than 0.5 % (a tenth of the transfer term), and the prior centre has a reason of its own.
+**Fix** if ΔD < 4 for the parameter, the whole set is well below its number of parameters in units of 2σ, the SR yield moves by less than 0.5 % (a tenth of the transfer term), and the prior center has a reason of its own.
 
   | Parameter | Fitted | Fixed at | ΔD | SR e / μ (%) | Why it can go |
   |---|---|---|---|---|---|
   | k_d1 | 0.56 ± 0.96 | 0 | 0.3 | 0.0 / 0.0 | the data do not see it (σ_post / σ_prior 0.96) |
   | θ_fakeTracks e, μ | 0.07 ± 0.94, −0.45 ± 0.94 | 0 | 0.0, 0.2 | 0.0 / 0.0 | same (0.94) |
-  | k_etapipi | 0.00 ± 0.20 (limit) | 0 | 0.0 | 0.0 / 0.0 | sits at its prior centre |
+  | k_etapipi | 0.00 ± 0.20 (limit) | 0 | 0.0 | 0.0 / 0.0 | sits at its prior center |
   | θ | −0.11 ± 0.24 | −0.35 | 1.1 | −0.1 / −0.1 | N₂ takes its place in the fit |
   | r_s | 1.21 ± 0.20 | 1 | 1.2 | +0.2 / +0.1 | mostly prior (0.79) |
   | ν_nonres | 1.00 (limit) | 0 | 2.0 | +0.3 / +0.3 | mostly prior; 0 is the recommendation for the generic MC ("no room"); part of the r_bg toy bias comes from it (−0.69 in all toys, −0.41 with ν_nonres at its limit) |
 
 - **All seven together:** ΔD about 4.5 for 7 parameters, SR +0.4 / +0.35 %, the others move by at most 1σ (N₂ +1.0σ); 29 → 22 free parameters (15 → 10 of the model with the p\*_D form). Only the four without effect: ΔD 0.6, SR 0.0 %.
 - **What is lost:** one prior σ of a fixed parameter moves the SR yield, after the refit, by 0.02 (k_d1), 0.14 / 0.05 (fakeTracks e / μ), 0.12 (θ), 0.23 (r_s), 0.31 % (ν_nonres), and one posterior σ of k_etapipi by 0.11 %: 0.46 % in quadrature, against 5.5 % of u × D.
-- **Kept:** N₁, N₂, ε (ΔD 13), a (6), r_SL (64), r_bg (268), the two p\*_D parameters; k_dds (above 100; at its limit, "no D-type gap", but the data ask for it); s_gap (3.6 at 0, 11 at 1, SR −0.4 %: the data choose between the two gap shapes);
-  the four θ_qq and the fake-D norms and tilts (own measurements or large ΔD; θ_qq CC-comb μ alone could go, but the four belong together).
-- **Not proposed now:** one fake-D tilt for e and μ per region (ΔD 4.5 for 2; needs new code; WC-comb e and μ differ by 1.9σ). k_pv stays off, so there is nothing to merge θ with.
-**After the decision:** the list goes into the settings with a new tag; analyst: the joint tuning (mx and bins), then 5b, toys, scans, templates and V4. If the experts' answer brings new PID tables, one round covers both.
-**Now in:** PART_B_PLAN.md, 10; NEXT_SESSION.md.
+- Not chosen: fix only the four parameters without effect; keep all 29.
+
+**Decision (user 2026-12-26): fix all seven at their prior centers,** and record why these can be fixed, why at the prior centers, and why the others cannot. The numbers below are from the same committed fit.
+
+**1. Why these seven can be fixed.** All four conditions hold for each of them: (a) the control-region data do not measure it, or agree with its center; (b) the fit hardly gets worse; (c) the SR comb + hadB yield hardly
+moves; (d) there is a center from outside the fit. "Data alone" = the fit error with the prior taken out (quadratic estimate).
+
+  | Parameter | Prior | Data alone | Reason |
+  |---|---|---|---|
+  | k_d1 (D₁ → D\*π against Dππ) | 0 ± 1 | ± 3.4 | The D₁(2420) decays are measured (Belle 2023, LHCb, PDG). The factor changes the transfer between the regions by only 0.01 % (`BBBAR_MODEL.md` 6.8), so the fit returns the prior. |
+  | θ_fakeTracks e, μ (BB̄ fakeTracks yield, 20 % per unit) | 0 ± 1 | ± 2.7, ± 2.8 | A small component without a feature of its own in the fit variables: the data know its yield to 55 %, the prior to 20 %. |
+  | k_etapipi (D(\*)η against D(\*)ππ in the gap) | 0 ± 1 | ± 0.20 | The data do measure it, and find 0.00, its center. Fixing it changes nothing. 0 is also its lower limit, where errors and toys misbehave. |
+  | θ (direct D± in D(\*)D̄(\*)K\*) | −0.35 ± 0.35 | ± 0.32 | The data alone would give +0.1, 0.9σ from the center. It acts almost like N₂, which takes its place in the fit (+0.6σ): the data see mostly the two together. |
+  | r_s (D_s part of N₂) | 1.00 ± 0.25, ρ(N₂, r_s) = −0.6 | ± 0.43 | The data alone would give 0.76, below 1. The fitted 1.21 comes from the prior: N₂ is fitted 2.6σ low, and the correlation then asks for r_s = 1.39 ± 0.20. It is not a measurement of r_s. |
+  | ν_nonres (non-resonant D(\*)πℓν in the gap) | 0, half-Gaussian σ 1, on [0, 1] | no usable error (at its limit) | The data only prefer 1 to 0 by ΔD 2.0 (1.4σ). It moves about 0.3 % of the B decays (per lepton flavor) from D(\*)η to D(\*)π, and the refit absorbs most of it. Sitting at its limit, it adds to the r_bg bias in the toys. |
+
+**2. Why at the prior centers and not at the fitted values.**
+- The center is outside knowledge: the measured D₁ ratios (`BBBAR_MODEL.md` 6.8), the pattern of the measured D(\*)D̄(\*)K modes (θ, 6.6), the fit to the measured D_s X and D X rates (r_s, 6.5), the generic-MC recommendation "no room" for
+  non-resonant Dπ (ν_nonres, 6.11), the MC rate (fakeTracks, `BBBAR_FIT.md` 2.5), the recipe's split of the gap (k_etapipi, 6.11; a judgment, but the data agree).
+- The fitted values are mostly noise, a limit, or the pull of another parameter (r_s). They also move from fit to fit: CC-only / WC-only give θ −0.02 / −0.50, r_s 0.85 / 1.09, k_d1 0.01 / 0.05 against 0.56 in the joint fit.
+- Fixing at a fitted value would use the data to choose a number and then not count it: the fit would look better than it is, with a parameter hidden and its uncertainty lost. At the center the fit pays the ΔD openly.
+- The centers do not depend on the region, the cut or the PID tables, so the CC-only and WC-only fits (V4) and a later rerun use the same numbers. Fitted values would have to be chosen again each time.
+
+**3. Why the other 22 cannot be fixed.** Each fails one of the conditions: no center from outside, or the data measure it and it moves the SR yield, or its center is not our best knowledge. ΔD and SR (e / μ) are for fixing it alone at the start value.
+
+  | Parameter | ΔD | SR (%) | Why it stays |
+  |---|---|---|---|
+  | N₁ (unmeasured single-charm hadronic decays) | 74 | −2.9 / −5.7 | No measurement, so no center. The largest unknown of the model; fitted 0.76 ± 0.03, not 1. |
+  | N₂ (unmeasured b → cc̄s(d)) | 52 | +4.4 / +5.6 | The data measure it three times better than the prior and want 0.60, 2.6σ below the center. |
+  | ε (isospin split of PYTHIA single charm) | 13 | −0.7 / −0.1 | Measured by the data (error 0.18 of the prior). |
+  | a (multiplicity slope of PYTHIA) | 6.2 | −0.9 / −1.2 | No prior, no outside value. It shapes the D and lepton momenta of the largest classes. |
+  | r_SL (B → D, D\*, D₁, D₂\* ℓν) | 64 | +2.3 / +1.7 | Measured by the data (0.22 of the prior), and the parameter of the CC / WC tension (V4): fixed, it would hide it. |
+  | r_bg (broad D\*\* and gap ℓν) | 268 | −4.6 / −3.5 | Its prior is a factor 1.86; the data give 0.41 ± 0.04. |
+  | k_dds (D against D\* in the gap) | 136 | +0.9 / +0.9 | The data exclude the center 0. It sits at its limit −2 (no D-type gap), but that limit is not an outside number to fix it at. |
+  | s_gap (gap shape: 0 phase space, 1 resonant) | 3.6 (11 at 1) | −0.4 / −0.4 (+0.8 / +0.7 at 1) | The closest call. 0 is only the shape in our MC; the recommended model is 1. The data choose between them (0.36 ± 0.19, prior ± 1), so neither end can be taken as known. |
+  | pd_kt, pd_beta (p\*_D form) | 69, 203 | – | No prior. Without them PYTHIA has too many soft D, and the fit gets much worse. |
+  | four fake-D norms (region × channel) | – | – | No prior: they set the fake-D yield from the D_M sidebands, 2-4σ away from the MC (1.03-1.08 ± 0.02). |
+  | four fake-D tilts | 6-88 | – | No prior: the fake-D p\*_D shape is wrong in the MC, most of all in WC-comb (66, 88). |
+  | four θ_qq (continuum yields) | 20, 22 (e); 0.7, 2.5 (μ) | – | Each has its own off-resonance measurement with a known error. The e ones are far from the center. The μ ones could go, but the four are the same measurement and are treated alike. |
+
+- One fake-D tilt for e and μ per region: not now (ΔD 4.5 for 2; new code; WC-comb e and μ differ by 1.9σ). k_pv stays off, so there is nothing to merge θ with.
+
+**Implementation.** Settings key `fix` (`scripts/tools/bbbar_settings.json`; default of script 5's `--fix`), new tag `kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt`; the files of the full model stay. The single-region
+fits take the same list. `--fix NAMES` replaces the list for one run and `--fix` without names frees all; both need a `--tag` of their own, so they cannot overwrite the nominal files. The JSON records the values (`config.fixed_values`). Consequences:
+- N₂'s prior is now the one for r_s = 1: 0.93 ± 0.104 (0.13 × √(1 − 0.6²)). Included in the estimates above; the summary table shows the pull against this width.
+- 5b makes no NP for ν_nonres (before: `bbbar_par_nu_nonres_<setup>`), like for the other six. With r_s fixed it also leaves out the correlation of r_s with the LHCb lines (M5.3) and prints a warning: it moves r_s by 0.09, below 0.1 % of the SR yield.
+- Tests: `test_trim_fixed` (tuning, per-candidate weights, toy / scan objective, 5b, SR templates with the list), `test_b5_settings` extended; V4, two toys and a scan point run once with the list on synthetic samples.
+
+**Expected from the rerun:** deviance +4.5, SR yield +0.4 %, N₂ up by about 1σ, all others within 1σ, V4 and u about as before. A clearly larger change would mean that the quadratic estimate was wrong: look again before B9.
+**Next (analyst):** the joint tuning (mx and bins) and the CC-only and WC-only ones, then 5b, toys, scans, templates and V4 (commands in NEXT_SESSION.md). If the experts' answer brings new PID tables, one round covers both.
+**Now in:** `BBBAR_MODEL.md`, "Parameters at a glance"; `BBBAR_FIT.md`, 2.8; PART_B_PLAN.md, 10; NEXT_SESSION.md.
 
 ### b8-pid2-v4: V4 with the new PID tables, u = 1.05, and the V3 leftovers (checked 2026-12-26)
 **Context.** Analyst commit dbf8c3d: the CC-only and WC-only tunings and script 13 with the tag `..._b7_pid2_fdtilt`. The user saw V3 and V4 FAILED in the terminal. In brackets: the old tables (b7-cut-run).

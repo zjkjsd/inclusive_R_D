@@ -767,6 +767,83 @@ def test_5b_follows_tuning():
         bio.SR_MIN_MC = old_min
 
 
+def test_trim_fixed():
+    """trim (user 2026-12-26): a tuning with the settings list 'fix' holds these parameters at their prior centers;
+    they are not in the JSON's parameters, and every later step uses the same fixed values: the per-candidate weights,
+    the toy / scan objective, 5b (no nu_nonres NP), the V1 yield rule and the SR templates; N2's prior is the one given r_s."""
+    import types
+    fix = bio.read_settings()['fix']
+    centres = dict(k_d1=0.0, k_etapipi=0.0, theta=-0.35, r_s=1.0, nu_nonres=0.0)
+    for n, v in centres.items():
+        assert n in fix and bm.PARAMETERS[n]['start'] == v == bm.prior_centre(n)
+    tun = _tuning()
+    s = _samples(n_comb=1500, n_hadb=400)
+    data = _data(s)
+    mt, W = tf.ctx()['mt'], tf.ctx()['W']
+    mods = {}
+    for name, f in (('s5b', '5b_BBbkg_c_propagation.py'), ('s7', '7_BBbkg_sr_templates.py'), ('s10', '10_BBbkg_toys.py')):
+        spec = importlib.util.spec_from_file_location(name, os.path.join(ROOT, 'scripts', f))
+        mods[name] = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mods[name])
+    old_min, bio.SR_MIN_MC = bio.SR_MIN_MC, 2
+    try:
+        with tempfile.TemporaryDirectory() as d:
+            nom, alt = tun.run(s, data, PRIORS, 'tr', regions=bio.CR_REGIONS, fit_model='kinematic-3d', out_dir=d,
+                               plot_dir=d, model_table=mt, plots=False, pd_form=['mx', 'bins'], fix=tuple(fix))
+            sr = {ch: tf._cr_samples(None, 'SR', seed, n_comb=1500, n_hadb=400) for ch, seed in (('e', 43), ('mu', 44))}
+            for df in (x for v in sr.values() for x in v.values()):
+                df['D_M'] = np.random.default_rng(len(df)).uniform(1.80, 1.95, len(df))
+            s5 = {ch: dict(s[ch], SR=sr[ch]) for ch in s}
+            mods['s5b'].run_pipeline(s5, 'tr_mx', validate=0, model_table=mt, out_dir=d, tuning=nom)
+            nps = json.load(open(os.path.join(d, 'bbbar_c_nps_tr_mx.json')))
+            util = types.SimpleNamespace(MM2_bins_sr=np.linspace(-2.5, 10, 11), p_D_l_bins_sr=np.linspace(0.4, 4.8, 9),
+                                         MM2_bins_sb=np.linspace(-2.5, 10, 6), p_D_l_bins_sb=np.linspace(0.4, 4.8, 5))
+            _, info, _ = mods['s7'].run(sr, nom, alt, os.path.join(d, 'bbbar_c_nps_tr_mx.json'), util, 'tr_mx',
+                                        out_dir=d, model_table=mt)
+            try:
+                mods['s5b'].run_pipeline(s5, 'x', model_table=mt, out_dir=d, tuning=nom, nu_sigma=0.9)
+                raise AssertionError('5b accepted --nu-sigma with nu_nonres fixed')
+            except ValueError as err:
+                assert 'nu_nonres is fixed' in str(err), err
+    finally:
+        bio.SR_MIN_MC = old_min
+    for doc in (nom, alt):
+        assert doc['status']['valid'] and doc['closure']['passed'] and not set(fix) & set(doc['parameters'])
+        assert set(fix) <= set(doc['config']['fixed'])
+        fv = doc['config']['fixed_values']
+        assert all(fv[n] == v for n, v in centres.items()) and fv['theta_fakeTracks_e'] == fv['theta_fakeTracks_mu'] == 0.0
+    # the prior of N2 with r_s fixed at its center: the same center, width sigma sqrt(1 - rho^2)
+    p = nom['parameters']['N2']
+    assert abs(p['prior_centre'] - 0.93) < 1e-12 and abs(p['prior_sigma'] - 0.13 * 0.8) < 1e-12
+    # the toy / scan objective: the same free parameters, the fixed ones at their centers, the tuning's deviance
+    obj = bio.tuning_objective(s, nom, W)
+    assert obj.fitted == [n for n in bio.tuning_settings(nom)['fitted']] and not set(fix) & set(obj.fitted)
+    assert all(obj.theta0[n] == v for n, v in nom['config']['fixed_values'].items())
+    dev = obj.deviance_terms(obj.theta0, bio.data_histograms(obj, data))
+    nu = obj.nu(obj.theta0)
+    for t in obj.terms:
+        assert abs(dev[t.name] - nom['terms'][t.name]['deviance_after']) < 1e-6 * max(1, dev[t.name]), t.name
+        ch = bio.term_channel(t)                             # ... and the per-candidate weights give its prediction
+        h = np.zeros(t.n_bins)
+        smp = {k: v.copy() for k, v in s[ch][t.region].items()}
+        bm.tuned_weights(smp, nom, t.region, ch, model=mt)
+        for df in smp.values():
+            sub = df.query(t.cut)
+            b = t.bin_index(sub)
+            np.add.at(h, b[b >= 0], (sub[bio.BASE_COL] * sub['BB_weight']).to_numpy()[b >= 0])
+        assert np.allclose(h, nu[t.name], rtol=1e-9, atol=1e-9), t.name
+    # 5b: linearized with the fixed values, no NP of nu_nonres; the V1 yield rule takes the fit covariance
+    st = nps['setups'][0]
+    assert not st.get('held') and not set(fix) & set(st['fitted']) and nps['meta']['config']['nu_nonres_np'] is None
+    assert not [q for q in nps['par_nps'] if 'nu_nonres' in q['name']] and not [q for q in info['nps'] if 'nu_nonres' in q]
+    assert all(st['theta0'][n] == v for n, v in centres.items())
+    C = np.asarray(st['covariance'])
+    x = np.random.default_rng(1).multivariate_normal(np.zeros(len(C)), C, 400)
+    tab = pd.DataFrame({f'value_{n}': nom['parameters'][n]['value'] + x[:, i] for i, n in enumerate(st['fitted'])})
+    y = mods['s10'].sr_yield_pulls(tab.assign(valid=True), nom, nps)
+    assert (abs(y['width'] - 1) < 0.15).all() and (y['mean'].abs() < 0.2).all()
+
+
 def test_sr_templates():
     """sr-templates (skeleton step 2, 2026-12-11): from the nominal (mx) and alternative (bins) tunings and the 5b NP
     JSON, 7_BBbkg_sr_templates.py writes the SR comb + hadB templates: nominal = base x tuned weight, the p*_D form
@@ -1219,6 +1296,20 @@ def test_b5_settings():
                 pass
         finally:
             bio.SETTINGS_JSON = old
+    # trim (user 2026-12-26): the parameters fixed at their prior centers; a new tag with them
+    trim = ['k_d1', 'k_etapipi', 'theta_fakeTracks_e', 'theta_fakeTracks_mu', 'theta', 'r_s', 'nu_nonres']
+    assert st['fix'] == trim and '_trim' in st['tag']
+    with tempfile.TemporaryDirectory() as d:                                  # optional key: absent = none; a list of names
+        path = os.path.join(d, 'settings.json')
+        json.dump({k: x for k, x in st.items() if k != 'fix'}, open(path, 'w'))
+        assert bio.read_settings(path)['fix'] == []
+        for wrong in ('theta', ['theta', 'theta'], [1]):
+            json.dump(dict(st, fix=wrong), open(path, 'w'))
+            try:
+                bio.read_settings(path)
+                raise AssertionError(f'read_settings accepted fix {wrong!r}')
+            except ValueError:
+                pass
     # 5_BBbkg_tuning.py: the CLI defaults come from the settings (stopped before the loading)
     tun = _tuning()
     got = {}
@@ -1244,6 +1335,22 @@ def test_b5_settings():
         assert got['pd_form'] == st['pd_forms'] and got['runs'] == st['runs']
         assert got['fit_model'] == ('kinematic-2d' if 'kinematic-2d' in argv else st['fit_model'])
         assert got['fakeD_tilt'] is tilt and got['tag'] == tag, (argv, got['fakeD_tilt'], got['tag'])
+    for argv, want in (([], trim), (['--channels', 'e'], [n for n in trim if n != 'theta_fakeTracks_mu']),
+                       (['--regions', 'CC-comb'], trim), (['--fix'] + trim[::-1], trim[::-1]),
+                       (['--fix', '--tag', 'full'], []), (['--fix', 'theta', '--tag', 'th'], ['theta'])):
+        got.clear()
+        try:
+            tun.main(argv)
+        except Stop:
+            pass
+        assert got['fix'] == want, (argv, got['fix'])
+    for argv, msg in ((['--fix'], '--tag'), (['--fix', 'theta'], '--tag'), (['--fix', 'nix', '--tag', 'x'], 'unknown')):
+        got.clear()
+        try:
+            tun.main(argv)
+            raise AssertionError(f'{argv} accepted')
+        except SystemExit as err:
+            assert msg in str(err) and not got, (argv, err)
     got.clear()
     try:
         tun.main(['--free-pd-p0'])

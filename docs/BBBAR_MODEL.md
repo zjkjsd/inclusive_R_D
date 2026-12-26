@@ -54,15 +54,15 @@ fluctuations) on the joint e + μ setup (point M6.3; `BBbkg_weights/bbbar_tuning
 | N₁ (`N1`) | scale of unmeasured single-charm hadronic B decays | `n1_excl`, `n1_py_*` | free (start 1) | > 0 | 0.031 | none (unitarity 1.134 / 1.170 for comparison) | DONE (M2) | 6.3 |
 | ε (`eps`) | isospin split of PYTHIA single charm | `n1_py_same`, `n1_py_other` | 0.2 ± 0.2 | −0.138 … 0.999 | 0.040 | BaBar 2007 lower-vertex D X rates | DONE (M2) | 6.4 |
 | N₂ (`N2`) | scale of unmeasured b → cc̄s(d) decays | `n2_*` | 0.93 ± 0.13, ρ(N₂, r_s) = −0.6 | > 0 | 0.068 | wrong-sign D X rate | DONE (M2) | 6.5 |
-| r_s (`r_s`) | extra scale of the D_s subset of N₂ | `n2_ds_excl`, `n2_ds_py` | 1.00 ± 0.25 | > 0 | 0.19 | D_s X rate | DONE (M2) | 6.5 |
-| θ (`theta`) | direct-D± share in the D(\*)D̄(\*)K\* family | `n2_theta_direct`, `n2_theta_rest` | −0.35 ± 0.35 | −0.999 … 1.199 | 0.18 | measured D(\*)D̄(\*)K pattern | DONE (M2) | 6.6 |
+| r_s (`r_s`) | extra scale of the D_s subset of N₂ | `n2_ds_excl`, `n2_ds_py` | 1.00 ± 0.25 | > 0 | 0.19 | D_s X rate | DONE (M2); fixed at 1 (trim) | 6.5 |
+| θ (`theta`) | direct-D± share in the D(\*)D̄(\*)K\* family | `n2_theta_direct`, `n2_theta_rest` | −0.35 ± 0.35 | −0.999 … 1.199 | 0.18 | measured D(\*)D̄(\*)K pattern | DONE (M2); fixed at −0.35 (trim) | 6.6 |
 | a (`a`) | multiplicity slope of PYTHIA decays | all `*_py` cells | free (start 0) | none | 0.033 | none | DONE (M2) | 6.7 |
-| k_d1 (`k_d1`) | D₁(2420) → D\*π vs Dππ split | events whose D comes from a D₁ | 0 ± 1 | −23.3 … 12.96 | 0.99 (no power) | PDG and Belle / LHCb D₁ ratios | DONE (M2) | 6.8 |
+| k_d1 (`k_d1`) | D₁(2420) → D\*π vs Dππ split | events whose D comes from a D₁ | 0 ± 1 | −23.3 … 12.96 | 0.99 (no power) | PDG and Belle / LHCb D₁ ratios | DONE (M2); fixed at 0 (trim) | 6.8 |
 | r_SL (`r_SL`) | scale of B → D, D\*, D₁, D₂\* ℓν (and τν) | `sl_rsl`, `sl_tau_rsl` | 1.00 ± 0.05 | > 0 | 0.0096 | HFLAV 2023 exclusive SL | DONE (M2) | 6.9 |
 | r_bg (`r_bg`, "r_broad+gap") | scale of broad D\*\* and gap SL decays | `sl_broad`, `sl_tau_broad`, `sl_gap_*` | lognormal, median 1, σ_ln = ln 1.86 | > 0 | 0.045 | inclusive − exclusive SL (gap 100 %) | DONE (M2) | 6.10 |
 | k_dds (`k_dds`) | D vs D\* split inside the gap | `sl_gap_*` | 0 ± 1 (± 50 % at k = ±1) | −1.999 … 2.273 | 0.19 | judgement (recipe gives no split) | DONE (M2) | 6.11 |
-| ν_nonres (`nu_nonres`) | non-resonant D(\*)πℓν taken from the D(\*)η gap | `sl_gap_*` | half-Gaussian σ 1 on [0, 1], nominal 0 | 0 … 1 | – (fixed in M5) | Belle II recipe ("no room"); SLME reply | DONE (M2) | 6.11 |
-| k_etapipi (`k_etapipi`) | D(\*)η vs D(\*)ππ split inside the gap | `sl_gap_eta`, `sl_gap_pipi` | 0 ± 1 | 0 … 1.599 | 0.18 | judgement | DONE (M2; range 2026-12-05) | 6.11 |
+| ν_nonres (`nu_nonres`) | non-resonant D(\*)πℓν taken from the D(\*)η gap | `sl_gap_*` | half-Gaussian σ 1 on [0, 1], nominal 0 | 0 … 1 | – (fixed in M5) | Belle II recipe ("no room"); SLME reply | DONE (M2); fixed at 0 (trim) | 6.11 |
+| k_etapipi (`k_etapipi`) | D(\*)η vs D(\*)ππ split inside the gap | `sl_gap_eta`, `sl_gap_pipi` | 0 ± 1 | 0 … 1.599 | 0.18 | judgement | DONE (M2; range 2026-12-05); fixed at 0 (trim) | 6.11 |
 | s_gap (`s_gap`) | gap decay shape: phase space (0) to resonant (1) | `sl_gap_eta`, `sl_gap_pipi` | 0 ± 1 | −0.052 … 1.145 | 0.095 | Belle II resonant gap model (toy maps) | DONE (M3) | 6.12 |
 | charmless, X_uℓν, X_s, D_s(\*)Kℓν | fixed weights, no parameter | `charmless_*`, `xu_lnu`, `sl_dsk`, ... | fixed | – | – | – | DONE | 6.13 |
 | FF, lineshape | not a BBbar parameter: global HAMMER + MCAmbulance weights at B10 | every SL B decay | – | – | – | point 4.8 | AGREED | 6.14 |
@@ -73,6 +73,12 @@ Values in code: `PARAMETERS` and `MVN_PRIOR` in `scripts/tools/bbbar_model.py`; 
 `physical_limits` in `scripts/tools/bbbar_fit.py`. Fit normalizations of the other components (fakeD,
 continuum, fakeTracks) are not model parameters: `BBBAR_FIT.md`. Which parameters the nominal tuning fits freely or with a prior, with
 their fitted values and prior pulls: `BBBAR_FIT.md`, section 2.8.
+
+**Fixed in the nominal tuning since 2026-12-26 (trim, user):** r_s, θ, k_d1, ν_nonres and k_etapipi stay in the model but are held at
+their prior centers (settings key `fix`), with the two fakeTracks yields. In short: the data do not measure them (or agree with the center), the SR
+yield hardly depends on them (+0.4 % for all together), and each center comes from a measurement or a recommendation. The others stay
+free because they have no outside center, or the data measure them and they move the SR yield. Reasons one by one: `DECISIONS_LOG.md`, trim.
+With r_s fixed at 1 the prior of N₂ is 0.93 ± 0.104 (the bivariate prior at r_s = 1).
 
 ### Model classes at a glance
 
