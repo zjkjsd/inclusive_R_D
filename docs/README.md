@@ -46,6 +46,7 @@ steps, pieces and point ids, and the status labels.
 | `DECAY_FILE_ISSUES_FOR_BELLE2.md` | Problems found in the Belle II decay file, written up for the collaboration |
 | `SLME_NONRESONANT_DPILNU_NOTE.md` | Note for the SL/ME working group on non-resonant B → D(\*)πℓν, with the reply |
 | `NEXT_REPROCESSING.md` | Variables to add to the ntuples at the next reprocessing |
+| `GAP_MC.md` | Gap mode signal MC (B → D\*\*ℓν and D\*\*τν with D\*\* → D(\*)ππ, D(\*)η): samples, run steps, plan for the SR fit |
 | `NEXT_SESSION.md` | Prompt to start the next working session: where the work stands, working rules, next steps |
 | `B1_PIECE2_CASES.md` | Generated list of the PDG final states whose comparison with the decay file needs a look (written by `scripts/tools/pdg_review_cases.py`; do not edit by hand; `DECAY_TABLE_AND_PDG.md`, section 6.8) |
 

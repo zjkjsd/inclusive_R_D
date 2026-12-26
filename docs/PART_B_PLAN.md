@@ -451,7 +451,8 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
    STATED 2026-12-03 yes, to revisit.
 3. Weights on the other SR templates: DONE (b10-weights): c on the decay templates, the tuned weights on fakeL and fakeD, switchable.
 4. `bkg_model_only`: DONE (b10-comb-signal): the B → Dτν part of comb, hadB, fakeL and fakeD follows the fitted R(D⁺), the B → D\*τν part R(D\*).
-5. Global semileptonic weights (AGREED, point 4.8; `BBBAR_MODEL.md`, section 6.14): HAMMER form factors and
+5. Before it: the gap mode signal MC of the working group (gap-mc; samples, run steps, plan: `GAP_MC.md`), which replaces the phase-space gap
+   template. Global semileptonic weights (AGREED, point 4.8; `BBBAR_MODEL.md`, section 6.14): HAMMER form factors and
    MCAmbulance lineshapes on the signal and own-B templates and the same weights in CC-comb and WC-comb; on
    every semileptonic decay of the other B once its truth is stored (`NEXT_REPROCESSING.md`). Carry the PDG c
    and the D₁ correction into the SR templates. HAMMER 1.4.1 is in the basf2 externals but has no basf2 module

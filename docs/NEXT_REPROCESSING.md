@@ -9,7 +9,7 @@ new variables go in together. Add to this list whenever an analysis step finds a
 The same list is flagged in `Recon_scripts/2_Reconstruction.py`, next to the `Ancestor_info`
 block, so it is seen when the script is edited.
 
-Last updated: 2026-12-08 (section "Added 2026-12-08"; references to other documents updated 2026-12-05).
+Last updated: 2026-12-26 (section "Added 2026-12-26"); 2026-12-08 (section "Added 2026-12-08").
 
 ## To add, unconditionally
 
@@ -98,3 +98,15 @@ final R(D) precision, not on the AUC).**
   momentum in the ancestor-B frame (e.g. from the true four-vectors of the B and its daughters, already listed in
   the section of 2026-11-27).
 
+## Added 2026-12-26 (gap mode signal MC, `GAP_MC.md`): the code exists; notes on the new release
+
+- **Most of the list above is written and can be copied** from `Recon_scripts/3_Reconstruction_gapMC.py` (lines marked "gap MC"): the
+  decay trees of both true B (`mcB1_*`, `mcB2_*`, for MCAmbulance and HAMMER), the B each particle comes from, signed PDG code and number
+  of daughters of the ancestor B, 10 daughter slots, `nMC_K_L`, and an event counter filled before any cut (N_generated).
+  Only `mcDaughter_0_M` keeps its old meaning there; the D\*\* mass is `mcXc_M`.
+- **`2_Reconstruction.py` stops as it is now**: `stdPhotons.stdPhotons(..., path=my_path)`, but `my_path` is not defined (NameError);
+  presumably `main_path`. Reported to the user, not changed.
+- **The ROE track mask of the present ntuples** very likely misses the outer brackets (fixed in the script 2026-09-05): above p_T 0.15 GeV
+  the cut pValue ≥ 0.0005 was not applied, in data and MC alike. To be confirmed with `b2file-metadata-show` (`GAP_MC.md`, section 3).
+- **`light-2611-makemake`** (2026-12-19) changes the photon part of TreeFitter fits, the default of `vertexDistanceOfDaughter` and the
+  building of the rest of event for particles that already have one. Data and all MC have to be processed with one release.

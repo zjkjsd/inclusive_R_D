@@ -449,6 +449,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b10-joint-fit | the final fit is one simultaneous fit of the SR and the D\* veto region; before it the D\* veto region is fitted alone, because the working group needs that result to give the permission for the final fit | AGREED (user 2026-12-26) | B10 | 8 Tuning fit |
 | b10-fit-script | the script of both fits, `scripts/15_RD_fit.py`, on Asimov data; provisional sizes of six uncertainties | IMPLEMENTED 2026-12-26, first run on the real templates to do; the sizes are PROPOSED | B10 | 8 Tuning fit |
 | b10-dss-size | uncertainty of the size and shape of D\*\*ℓν + gap in the SR fit: 3 parameters (narrow 12 %, broad + gap with the factor 1.86 of the tuning, one shape term rates → tuned) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
+| gap-mc | the gap mode signal MC of the working group (BELLE2-NOTE-PH-2025-031): samples, script `Recon_scripts/3_Reconstruction_gapMC.py`, run steps, plan for the SR fit | priority STATED (user 2026-12-26); script IMPLEMENTED, not yet run with basf2; processing setup and SR plan PROPOSED | user 2026-12-26 | 8 Tuning fit |
 | b10-weights | weights on the other SR templates (signal, D(\*)ℓν, D\*\*, gap, fakeL, fakeD): decay rates c on the decay templates and the tuned weights on fakeL and fakeD (recommended), the tuned weights on all, or none; with switches per group in the SR | option A AGREED and IMPLEMENTED 2026-12-26; rerun of script 7 checked | B10 | 8 Tuning fit |
 | b10-nps | how many BBbar NPs the SR fit keeps: 16 of 57 (size ≥ 0.3 % of a window); the yield part of the dropped ones goes to the flat transfer NP (`select_nps`) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
 | b10-templates-run | SR templates with the transfer term and the MissM2 tails checked: complete, but the transfer scale is 2.16 instead of ≈ 0.75 (comb and hadB move in opposite directions and cancel in the yield); now: shape at its measured size plus a flat yield NP | CHECKED; scaling AGREED and IMPLEMENTED 2026-12-26; rerun checked, fine | B10 | 8 Tuning fit |
@@ -2946,6 +2947,20 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
 **Not in the model yet:** form factors, the shape of the fake D, lepton ID and tracking corrections, the momentum dependence of the slow-π⁰ efficiency.
 **Tests** (`scripts/tests/test_rd_fit.py`, 6): same minimum, values and errors as pyhf's own fit with the staterror as parameters; injected R(D⁺) and R(D\*) come back; which parameter acts on what; the list of what the error is made of; the whole script. Numbers from made-up shapes say nothing about the real precision; the first run on the real templates is the user's.
 **For Part C and the gap MC:** `--asimov-from BASE --tag NAME` fits Asimov data made from a second template file with the nominal model and gives the shift of R(D⁺) and R(D\*). The gap is one entry per term of the template file, so a new gap sample replaces only that.
+
+### gap-mc: the gap mode signal MC for the SR templates (script IMPLEMENTED 2026-12-26; setup and SR plan PROPOSED)
+**Context.** The SL/ME working group asks for the resonant gap samples (D₀\*, D₁′ → D(\*)ππ, D(\*)η; ℓ and τ) in place of the generic phase-space gap,
+scaled to the BFs of BELLE2-NOTE-PH-2025-031. Order of the work (user, 2026-12-26): Part C, gap MC, MCAmbulance, HAMMER.
+**Facts.** 12 semileptonic MC16rd samples exist, unskimmed, about 10⁷ events each; for τ no MC16rd sample is known. The B⁺ → D(\*)⁰η samples give no
+true D⁺ from the signal B. The semileptonic luminosities of the note follow from 2 × N_leptons × N_Υ(4S) × f_xx × f × BF within 0.1 %; the τ ones do
+not (3.3 and 30 times too large), so weights come from the formula. The η samples are only 1.2 times the data.
+**Implemented.** `Recon_scripts/3_Reconstruction_gapMC.py`: the selection of the present ntuples (three versions exist under the name deimos_1,
+`--setup`; the user checks which one with `b2file-metadata-show -s`), plus the decay trees of both true B, the B of each particle, `nMC_K_L` and an event
+counter. Test with stand-ins for basf2: `scripts/tests/test_gap_recon.py`, 5 tests, same reconstruction calls as the three old versions.
+**Proposed, to be decided by the user.** (1) Process like the present ntuples (`light-2505-deimos`), not with a new release: BDT, PID weights and the BBbar
+model belong to the present ones. (2) The use in the SR fit (`GAP_MC.md`, section 4): keep only the gap candidates with D and ℓ from one B, replace the
+phase-space gap template, add a small τ gap template, no retuning of the BBbar model.
+**Now in:** `GAP_MC.md`.
 
 ### b10-joint-fit: the D\* veto region and the SR in one fit, or one after the other? (AGREED 2026-12-26: option A, the region alone first)
 **Decision (user 2026-12-26):** option A, one simultaneous fit, for the final fit. The fit of the D\* veto region alone comes first: its result is required material for the Belle II working group, which then gives the permission for the final fit. So it is a result of its own, not only a check. Script: b10-fit-script.

@@ -1,0 +1,44 @@
+{
+ "about": "Gap-mode signal MC samples. Use: docs/GAP_MC.md. BFs and f: BELLE2-NOTE-PH-2025-031 (table given in the working group review). The working group is updating them (2026-12-22): change BF_percent and f here only.",
+ "weight": "2 * n_leptons * N_Y4S * f_xx * f * BF / N_generated; f_xx = f00_MC (B0) or fpm_MC (B+); N_generated = events processed by the jobs (histogram event_counter/expNum), run 1 and run 2 separately",
+ "constants": {
+  "sigma_BB_nb": 1.05,
+  "f00_MC": 0.4857,
+  "fpm_MC": 0.5143,
+  "N_Y4S": {
+   "run1": null,
+   "run2": null
+  }
+ },
+ "constants_note": "f00_MC, fpm_MC = 0.51 / 1.05 and 0.54 / 1.05, the values implied by the note's semileptonic luminosities. N_Y4S: performance value for the release-8 data, to be filled in.",
+ "MC16rd": {
+  "events_per_SL_sample": "about 1e7 (1196708001: 9971981)",
+  "tau_samples": "no MC16rd sample known (docs/GAP_MC.md, open points)"
+ },
+ "MC15rd": {
+  "n_generated_SL": 8000000,
+  "n_generated_tau": 3000000
+ },
+ "samples": [
+  {"event_type": 1196700001, "B": "B0", "lepton": "e,mu", "n_leptons": 2, "decay": "B0 -> D1'- l+ nu, D1'- -> D pi pi", "f": 0.5, "BF_percent": 0.07, "BF_error_percent": 0.08, "gives_Dplus": true, "collection": "/belle/collection/MC/MC16rd_signal_Signal_1196700001_v2", "note_luminosity_fb": 11204.48},
+  {"event_type": 1196700002, "B": "B0", "lepton": "e,mu", "n_leptons": 2, "decay": "B0 -> D1'- l+ nu, D1'- -> D* pi pi", "f": 0.5, "BF_percent": 0.2, "BF_error_percent": 0.1, "gives_Dplus": true, "collection": "/belle/collection/MC/MC16rd_signal_Signal_1196700002_v2", "note_luminosity_fb": 3921.57},
+  {"event_type": 1196700003, "B": "B0", "lepton": "e,mu", "n_leptons": 2, "decay": "B0 -> D0*- l+ nu, D0*- -> D pi pi", "f": 0.5, "BF_percent": 0.07, "BF_error_percent": 0.08, "gives_Dplus": true, "collection": "/belle/collection/MC/MC16rd_signal_Signal_1196700003_v2", "note_luminosity_fb": 11204.48},
+  {"event_type": 1196700004, "B": "B0", "lepton": "e,mu", "n_leptons": 2, "decay": "B0 -> D0*- l+ nu, D0*- -> D* pi pi", "f": 0.5, "BF_percent": 0.2, "BF_error_percent": 0.1, "gives_Dplus": true, "collection": "/belle/collection/MC/MC16rd_signal_Signal_1196700004_v2", "note_luminosity_fb": 3921.57},
+  {"event_type": 1196708000, "B": "B0", "lepton": "e,mu", "n_leptons": 2, "decay": "B0 -> D1'- l+ nu, D1'- -> D*- eta", "f": 1.0, "BF_percent": 0.86, "BF_error_percent": 0.19, "gives_Dplus": true, "collection": "/belle/collection/MC/MC16rd_signal_Signal_1196708000_v2", "note_luminosity_fb": 456.0},
+  {"event_type": 1196708001, "B": "B0", "lepton": "e,mu", "n_leptons": 2, "decay": "B0 -> D0*- l+ nu, D0*- -> D- eta", "f": 1.0, "BF_percent": 0.86, "BF_error_percent": 0.19, "gives_Dplus": true, "collection": "/belle/collection/MC/MC16rd_signal_Signal_1196708001_v2", "note_luminosity_fb": 456.0},
+  {"event_type": 1296700001, "B": "B+", "lepton": "e,mu", "n_leptons": 2, "decay": "B+ -> D1'0 l+ nu, D1'0 -> D pi pi", "f": 0.5, "BF_percent": 0.07, "BF_error_percent": 0.09, "gives_Dplus": true, "collection": "/belle/collection/MC/MC16rd_signal_Signal_1296700001_v2", "note_luminosity_fb": 10582.01},
+  {"event_type": 1296700002, "B": "B+", "lepton": "e,mu", "n_leptons": 2, "decay": "B+ -> D1'0 l+ nu, D1'0 -> D* pi pi", "f": 0.5, "BF_percent": 0.22, "BF_error_percent": 0.1, "gives_Dplus": true, "collection": "/belle/collection/MC/MC16rd_signal_Signal_1296700002_v2", "note_luminosity_fb": 3367.0},
+  {"event_type": 1296700003, "B": "B+", "lepton": "e,mu", "n_leptons": 2, "decay": "B+ -> D0*0 l+ nu, D0*0 -> D pi pi", "f": 0.5, "BF_percent": 0.07, "BF_error_percent": 0.09, "gives_Dplus": true, "collection": "/belle/collection/MC/MC16rd_signal_Signal_1296700003_v2", "note_luminosity_fb": 10582.01},
+  {"event_type": 1296700004, "B": "B+", "lepton": "e,mu", "n_leptons": 2, "decay": "B+ -> D0*0 l+ nu, D0*0 -> D* pi pi", "f": 0.5, "BF_percent": 0.22, "BF_error_percent": 0.1, "gives_Dplus": true, "collection": "/belle/collection/MC/MC16rd_signal_Signal_1296700004_v2", "note_luminosity_fb": 3367.0},
+  {"event_type": 1296708000, "B": "B+", "lepton": "e,mu", "n_leptons": 2, "decay": "B+ -> D1'0 l+ nu, D1'0 -> D*0 eta", "f": 1.0, "BF_percent": 0.9, "BF_error_percent": 0.2, "gives_Dplus": false, "collection": "/belle/collection/MC/MC16rd_signal_Signal_1296708000_v2", "note_luminosity_fb": 411.52},
+  {"event_type": 1296708001, "B": "B+", "lepton": "e,mu", "n_leptons": 2, "decay": "B+ -> D0*0 l+ nu, D0*0 -> D0 eta", "f": 1.0, "BF_percent": 0.9, "BF_error_percent": 0.2, "gives_Dplus": false, "collection": "/belle/collection/MC/MC16rd_signal_Signal_1296708001_v2", "note_luminosity_fb": 411.52},
+  {"event_type": 1196300001, "B": "B0", "lepton": "tau", "n_leptons": 1, "decay": "B0 -> D1'- tau+ nu, D1'- -> D pi pi", "f": 0.125, "BF_percent": 0.3221, "BF_error_percent": 0.0756, "gives_Dplus": true, "collection": null},
+  {"event_type": 1196300004, "B": "B0", "lepton": "tau", "n_leptons": 1, "decay": "B0 -> D0*- tau+ nu, D0*- -> D* pi pi", "f": 0.375, "BF_percent": 0.3221, "BF_error_percent": 0.0756, "gives_Dplus": true, "collection": null},
+  {"event_type": 1196308000, "B": "B0", "lepton": "tau", "n_leptons": 1, "decay": "B0 -> D1'- tau+ nu, D1'- -> D*- eta", "f": 0.375, "BF_percent": 0.3221, "BF_error_percent": 0.0756, "gives_Dplus": true, "collection": null},
+  {"event_type": 1196308001, "B": "B0", "lepton": "tau", "n_leptons": 1, "decay": "B0 -> D0*- tau+ nu, D0*- -> D- eta", "f": 0.125, "BF_percent": 0.3221, "BF_error_percent": 0.0756, "gives_Dplus": true, "collection": null},
+  {"event_type": 1296300001, "B": "B+", "lepton": "tau", "n_leptons": 1, "decay": "B+ -> D1'0 tau+ nu, D1'0 -> D pi pi", "f": 0.125, "BF_percent": 0.3335, "BF_error_percent": 0.0816, "gives_Dplus": true, "collection": null},
+  {"event_type": 1296300004, "B": "B+", "lepton": "tau", "n_leptons": 1, "decay": "B+ -> D0*0 tau+ nu, D0*0 -> D* pi pi", "f": 0.375, "BF_percent": 0.3335, "BF_error_percent": 0.0816, "gives_Dplus": true, "collection": null},
+  {"event_type": 1296308000, "B": "B+", "lepton": "tau", "n_leptons": 1, "decay": "B+ -> D1'0 tau+ nu, D1'0 -> D*0 eta", "f": 0.375, "BF_percent": 0.3335, "BF_error_percent": 0.0816, "gives_Dplus": false, "collection": null},
+  {"event_type": 1296308001, "B": "B+", "lepton": "tau", "n_leptons": 1, "decay": "B+ -> D0*0 tau+ nu, D0*0 -> D0 eta", "f": 0.125, "BF_percent": 0.3335, "BF_error_percent": 0.0816, "gives_Dplus": false, "collection": null}
+ ]
+}

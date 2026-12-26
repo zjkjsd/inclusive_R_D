@@ -150,6 +150,7 @@ python3 scripts/tests/test_bbbar_diagnostics.py      # 28 tests, seconds; 6_BBbk
 python3 scripts/tests/test_pid_tables.py            # 5 tests, seconds; 1_create_PIDweights.py with a stand-in framework, utilities.lepton_efficiency_table; one needs sysvar (basf2), skipped without
 python3 -m pytest scripts/tests/test_bbbar_pairs.py # 4 tests, ~40 s; bbbar_pairs.py and 14_BBbkg_pair_truth.py (labels, fingerprints, verdict, outputs)
 python3 -m pytest scripts/tests/test_rd_fit.py      # 6 tests, ~20 s; rd_fit.py and 15_RD_fit.py (made-up templates, against pyhf)
+python3 -m pytest scripts/tests/test_gap_recon.py   # 5 tests, < 1 s; Recon_scripts/3_Reconstruction_gapMC.py with stand-ins for basf2; needs git
 ```
 
 What each test file covers: `docs/DECAY_TABLE_AND_PDG.md`, section 11; `docs/BBBAR_MODEL.md`, section 8;
