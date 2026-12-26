@@ -443,8 +443,9 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-switch | lepton ID efficiency of true leptons from two control samples: two-photon up to 1.5 GeV lab momentum in the six inner cos θ bins, Bhabha (e) / radiative μμ (μ) above and at every momentum in the first and last cos θ bin, which the two-photon sample covers only in part (`utilities.LEPTON_EFF_TWOPHOTON`); all tunings made before are refused by the later scripts until 5a and 5 are rerun | AGREED (user 2026-12-23, region 2026-12-24), implemented 2026-12-24 | user 2026-12-23, 2026-12-24 | 8 Tuning fit |
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question sent to the experts 2026-12-25, answer open | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
+| b10-templates-run | SR templates with the transfer term and the MissM2 tails checked: complete, but the transfer scale is 2.16 instead of ≈ 0.75 (comb and hadB move in opposite directions and cancel in the yield); proposal: shape at its measured size plus a flat yield NP | CHECKED 2026-12-26; scaling PROPOSED (card) | B10 | 8 Tuning fit |
 | b10-tails | form of the MissM2 tail NP in the SR: two NPs, `bbbar_missm2_low` (±5 %) and `bbbar_missm2_high` (±8 %), each shared by e and μ (script 7) | AGREED and IMPLEMENTED 2026-12-26; run of script 7 next | B10 | 8 Tuning fit |
-| b10-transfer | how the transfer term u × D enters the SR fit: one NP `bbbar_transfer` with the shape of the CC-only / WC-only tuning difference, scaled to 4.8 % of the e + μ window yield (script 7) | AGREED and IMPLEMENTED 2026-12-26; run with b10-tails | B10 | 8 Tuning fit |
+| b10-transfer | how the transfer term u × D enters the SR fit: one NP `bbbar_transfer` with the shape of the CC-only / WC-only tuning difference, scaled to 4.8 % of the e + μ window yield (script 7) | AGREED and IMPLEMENTED 2026-12-26; scaling under review (b10-templates-run) | B10 | 8 Tuning fit |
 | b10-start | B10 (hand-over to the SR fit) started while B9 waits for the PID answer; open points sorted and ordered | AGREED 2026-12-26 | B10 | 8 Tuning fit |
 | v5-blind-run | blind run of the WC-tight check: σ_tot 4.5 % (e), 4.4 % (μ) of comb + hadB, D(WC-comb, WC-tight) 2.7 % at the current cut; limits fixed before any data are opened | CHECKED 2026-12-26 | B9 | 8 Tuning fit |
 | v5-rule | how the WC-tight check (V5, B9) is judged, fixed before looking: fake D from the WC-tight sidebands, u × D(WC-comb, WC-tight) ≈ 3.9 %, σ_tot ≈ 5 % of comb + hadB, shapes with the agreed MissM2 tail uncertainty | AGREED and IMPLEMENTED 2026-12-26; blind run checked (v5-blind-run) | B9 | 8 Tuning fit |
@@ -2855,6 +2856,35 @@ The mean D weight in the toy is 0.987 (run 1) and 0.985 (run 2), 2.3 and 1.3 % a
 **Next (analyst):** `5a_continuum_priors.py` for all four regions (without `--regions`: the SR and WC-tight entries are of 2026-12-04, with the old PID weights), then
 the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2_pid2`.
 
+### b10-templates-run: SR templates with the transfer term and the MissM2 tails (CHECKED 2026-12-26; scaling PROPOSED)
+**Context.** First run of script 7 with b10-transfer and b10-tails (analyst commit b457773). Files complete: 56 NPs, nominal yields and the 53 old NPs identical to the last run, transfer term scaled to exactly 4.82 % of the e + μ window yield, inputs right.
+**Not as expected: the transfer scale is 2.16, not ≈ 0.75.** Half the WC-only − CC-only difference moves the window yield by 2.2 % only; I had estimated 6.4 %.
+
+  | Window, % | comb e / μ | hadB e / μ | comb + hadB e / μ |
+  |---|---|---|---|
+  | half the difference (measured size) | +6.8 / +5.6 | −4.1 / −3.3 | +2.3 / +2.1 |
+  | × 2.16 = `bbbar_transfer` now | +14.7 / +12.1 | −8.9 / −7.1 | +5.0 / +4.4 |
+
+- **Why the estimate was wrong.** It used the first-order change of the mode tables, which has no kinematics: the p\*_D shape (pd_kt, pd_beta), the D\*\* and gap shapes and k_dds are missing, and they compensate part of the yield change. It is too large in the control regions as well: WC-only over CC-only in WC-comb e 30 % (V4 with full weights 18 %), in CC-comb e 15 % (6 %).
+  The same estimate was used in b7-transfer ("half the spread is 7.2 %, the size of u × D"); that sentence is not valid. u × D itself does not use it.
+- **What is wrong with the rule.** comb and hadB move in opposite directions, so the sum is a poor measure of the size. Scaling the sum to 4.8 % makes 1σ of the shape 1.08 × the full difference of the two tunings (4.5 %), twice what is needed to span them. The NP then moves 12 % (e) of the candidates between bins or
+  components; all other BBbar NPs together 3.7 %.
+**Options.**
+- **A (recommended).** Shape NP `bbbar_transfer` at its measured size (half the difference, s = 1) plus one flat yield NP on comb + hadB, shared by e and μ, of √(4.82² − 2.23²) = 4.3 %, so that the total yield uncertainty stays at the agreed 4.8 %. One more NP and one more run of script 7. The run also writes the CC-only and the WC-only shift
+  separately: half the difference is a fair 1σ only if the joint tuning lies between the two, and N₂, r_bg and k_dds of the joint fit do not.
+- **B.** Keep the rule as run: one NP, 1σ ≈ the full CC / WC difference. No new run; conservative, and the largest BBbar uncertainty by far.
+**MissM2 tails in the SR** (% of comb + hadB of the window, 1σ): low tail 0.05 (e) / 0.09 (μ), high tail 0.47 / 0.02. The low tail is negligible in the SR, the high one is an e effect, as expected.
+**First look at point (c), number of NPs** (shape size = Σ|Δ| over the bins, window, larger of e and μ; the transfer term left out of the sums):
+
+  | Keep NPs with shape size ≥ | NPs kept (with the transfer term) | dropped, in quadrature: shape e / μ | yield e / μ |
+  |---|---|---|---|
+  | 0.10 % | 43 | 0.21 / 0.26 % | 0.13 / 0.18 % |
+  | 0.20 % | 23 | 0.60 / 0.69 % | 0.40 / 0.39 % |
+  | 0.30 % | 15 | 0.89 / 0.93 % | 0.63 / 0.58 % |
+  | 0.40 % | 9 | 1.14 / 1.21 % | 0.84 / 0.78 % |
+
+  All of them together: shape 3.7 / 3.5 %, yield 1.7 / 2.3 %. To decide after the scaling.
+
 ### b10-tails: form of the MissM2 tail NP in the SR (AGREED and IMPLEMENTED 2026-12-26)
 **Context.** Agreed: a shape NP on the SR comb + hadB templates, 1 σ = ±5 % below −3.8 GeV² and ±8 % above 7.7 GeV², peak fixed (v3-wce-accept, 2026-12-19). Open: one parameter or separate tails, shared by e and μ or not.
 **Facts** (final model, V3 MissM2 term, D_M window; data − prediction in % of all events and of comb + hadB, error with the model band fully correlated).
@@ -2898,7 +2928,8 @@ model get 56 NPs (53 + 2 tails + transfer) and the 4 remainders.
   | comb, e + μ | −8.4 | +14.0 | +11.2 |
   | hadB, e + μ | +7.5 | +2.2 | −2.6 |
 
-  So the tension moves comb and hadB in opposite directions, and e and μ alike. Half the spread of the sum (6.4 %) is of the size of u × D (4.8 %).
+  So the tension moves comb and hadB in opposite directions, and e and μ alike. Half the spread of the sum (6.4 %) is of the size of u × D (4.8 %). **Correction 2026-12-26 (b10-templates-run):** this estimate has no kinematics and is too large; with the full weights half the spread is
+  comb +6.5, hadB −3.9, sum +2.2 %. The opposite signs stay, the size of the sum does not.
 **Options.**
 - **A (recommended).** One NP, shared by e and μ and by comb and hadB: Δ = s × (template with the WC-only tuning − template with the CC-only tuning) / 2 in every (MissM2, p_D_l) bin, with s chosen so that the e + μ window yield moves by u × D = 4.8 % (s ≈ 0.75). It has the physics of the disagreement (N₁, r_SL) and the agreed size.
   Needs a small extension of script 7 and one run of it (SR MC only).
@@ -3404,7 +3435,8 @@ gave only σ_B/B (1.6-2.0 % over the grid of 2026-12-17), which rewards statisti
   ≥ 0.1 the shift falls as D(all) does, but less (−12 % against −22 %), and for ≥ 0.3 it does not fall at all. The real
   gain of a `sig_prob` cut is therefore probably smaller than u × D says.
 - Relative to the joint tuning, the CC-only and WC-only tunings predict −3.7 % and +10.6 % for the SR comb + hadB
-  (first order, e + μ): half the spread is 7.2 %, the size of u × D (6.8 % with u = 0.96).
+  (first order, e + μ): half the spread is 7.2 %, the size of u × D (6.8 % with u = 0.96). [Not valid, 2026-12-26: the first-order
+  estimate has no kinematics and is too large, b10-templates-run.]
 **Raised.** PART_B_PLAN.md, section 9, defined D "over the classes the chosen model does not float", while the numbers of
 b6-dplus-run use all classes. The V4 gap is N1 + r_SL (v4-split-run), which are floated, so a D without their classes does
 not see it. The code and the plan now use `all`; the scan writes the other sets too. **Decision** (user 2026-12-22, "I
