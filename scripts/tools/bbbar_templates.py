@@ -31,7 +31,8 @@ window 1.855 < D_M < 1.885, sidebands D_M < 1.85 or 1.9 < D_M; arrays of shape (
 
 Outputs: <out>/bbbar_sr_templates_<tag>.npz (arrays: '<term>|<component>|nominal', '|sumw2', '|delta|<np>'),
 <tag>.json (meta, inputs, binning, NP list, normsys) and <tag>_summary.csv (per term, component, NP: nominal yield,
-delta yield, rel). `pyhf_samples` builds pyhf sample dicts from them.
+delta yield, rel). The files hold all NPs. For the SR fit, `select_nps` keeps the large ones (b10-nps, user 2026-12-26) and
+`pyhf_samples` builds pyhf sample dicts.
 """
 import datetime
 import json
@@ -52,6 +53,7 @@ AXES = ('B0_recMissM2', 'p_D_l')
 
 BINNINGS = ('auto', 'partA')
 TRANSFER_NP, TRANSFER_YIELD_NP = 'bbbar_transfer', 'bbbar_transfer_yield'
+NP_MIN_SIZE = 0.003      # b10-nps (user 2026-12-26): the SR fit keeps the NPs that move at least 0.3 % of a D_M window
 TAIL_NPS = {'tail_low': 'bbbar_missm2_low', 'tail_high': 'bbbar_missm2_high'}     # of bbbar_model.MISSM2_TAILS
 
 
@@ -275,10 +277,39 @@ def read_templates(base):
     return arrays, json.load(open(base + '.json'))
 
 
+def np_sizes(summary):
+    """(size, shift) of every NP per term, relative to the comb + hadB yield of the term; DataFrames NP x term. size:
+    sum of |delta| over the bins and both components; shift: signed yield change. summary: build_templates' table (or
+    its CSV)."""
+    s = summary.assign(size=summary['shape_rel'] * summary['nominal'])
+    g = s.groupby(['np', 'term'])[['nominal', 'delta', 'size']].sum()
+    return (g['size'] / g['nominal']).unstack('term'), (g['delta'] / g['nominal']).unstack('term')
+
+
+def select_nps(info, summary, min_size=NP_MIN_SIZE):
+    """info for the SR fit with the small NPs left out (b10-nps, user 2026-12-26). Kept: the NPs whose size (np_sizes) in the
+    D_M window of e or mu is at least min_size. The yield changes of the dropped ones and the 5b remainders are added in
+    quadrature, term by term, to the flat transfer NP. The new key 'selection' has min_size, the dropped NPs and, per
+    term, their size and yield change in quadrature."""
+    size, shift = np_sizes(summary)
+    if set(size.index) != set(info['nps']):
+        raise ValueError('the summary and the template file have different NPs')
+    win = [t for t, d in info['terms'].items() if d['interval'] == 'win' and t in size]
+    largest = size[win].max(axis=1)
+    dropped = [n for n in info['nps'] if largest[n] < min_size]
+    rem = {t: v for name, per in info['normsys'].items() if name != TRANSFER_YIELD_NP for t, v in per.items()}
+    flat = info['normsys'].get(TRANSFER_YIELD_NP, {})
+    lost = {t: float(np.sqrt((shift.loc[dropped, t] ** 2).sum() + rem.get(t, 0.0) ** 2)) for t in size}
+    return dict(info, nps=[n for n in info['nps'] if n not in dropped],
+                normsys={TRANSFER_YIELD_NP: {t: float(np.hypot(flat.get(t, 0.0), lost[t])) for t in size}},
+                selection=dict(min_size=min_size, dropped=dropped, dropped_yield=lost,
+                               dropped_size={t: float(np.sqrt((size.loc[dropped, t] ** 2).sum())) for t in size}))
+
+
 def pyhf_samples(arrays, info, term, mask=None, min_rel=0.0):
     """pyhf sample dicts of comb + hadB in one SR term: data = nominal, a staterror from sumw2, one histosys per NP
     (hi = nominal + delta, lo = nominal - delta; NPs whose |delta| sum is below min_rel of the yield are left out)
-    and the remainder normsys. mask: bool array of the term's shape (the SR fit's bin selection), default all."""
+    and the normsys. info: of the template file, or select_nps' result for the SR fit. mask: bool array of the term's shape (the SR fit's bin selection), default all."""
     out = []
     for comp in info['components']:
         key = f'{term}|{comp}'

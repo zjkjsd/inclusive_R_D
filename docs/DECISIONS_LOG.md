@@ -444,7 +444,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question answered 2026-12-26: the run 2 table is right (pid-answer) | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
 | pid-answer | the experts' answer on the run 2 two-photon tables: the llXX bug touched only a part of run 1, so the unchanged run 2 tables are right; our momentum split follows their recommendation; nothing to rerun | CLOSED 2026-12-26 | after B8 | 8 Tuning fit |
-| b10-nps | how many BBbar NPs the SR fit keeps: 16 (shape size ≥ 0.3 %, recommended), 24 (≥ 0.2 %) or all 57 | PROPOSED 2026-12-26 (card) | B10 | 8 Tuning fit |
+| b10-nps | how many BBbar NPs the SR fit keeps: 16 of 57 (size ≥ 0.3 % of a window); the yield part of the dropped ones goes to the flat transfer NP (`select_nps`) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
 | b10-templates-run | SR templates with the transfer term and the MissM2 tails checked: complete, but the transfer scale is 2.16 instead of ≈ 0.75 (comb and hadB move in opposite directions and cancel in the yield); now: shape at its measured size plus a flat yield NP | CHECKED; scaling AGREED and IMPLEMENTED 2026-12-26; rerun of script 7 next | B10 | 8 Tuning fit |
 | b10-tails | form of the MissM2 tail NP in the SR: two NPs, `bbbar_missm2_low` (±5 %) and `bbbar_missm2_high` (±8 %), each shared by e and μ (script 7) | AGREED and IMPLEMENTED 2026-12-26; run of script 7 next | B10 | 8 Tuning fit |
 | b10-transfer | how the transfer term u × D enters the SR fit: one NP `bbbar_transfer` with the shape of the CC-only / WC-only tuning difference, scaled to 4.8 % of the e + μ window yield (script 7); scaling replaced by b10-templates-run | AGREED and IMPLEMENTED 2026-12-26; scaling changed 2026-12-26 | B10 | 8 Tuning fit |
@@ -2865,10 +2865,10 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
 - The unchanged run 2 tables are as they should be. This agrees with our own data (the muon dip was in run 1 only). **No new tables, no rerun; the tuning `..._b7_pid2_trim_fdtilt` stays final.**
 - The arguments "against" in pid-tables-run that compare the two samples do not hold.
 - **Momentum split checked in the code** (`utilities.LEPTON_EFF_TWOPHOTON`): two-photon up to 1.5 GeV lab momentum, radiative μμ (Bhabha for e) above: as recommended. One difference, decided by the user on 2026-12-24 (pid-switch): in the first and last cos θ bin the radiative / Bhabha table is used at every momentum, because the two-photon
-  sample covers only a part of these bins. The answer names no momentum; 1.5 GeV stays our choice.
+  sample covers only a part of these bins. No Belle II number exists: neither the answer nor the recommendation page names a momentum; the two phase-space plots of pid-switch are all the collaboration gives (user 2026-12-26). 1.5 GeV stays our choice, for the reasons in pid-switch.
 - **B9:** the first condition for opening the WC-tight sidebands is met. The second, the user's go-ahead, is still needed.
 
-### b10-nps: how many BBbar NPs the SR fit keeps (PROPOSED 2026-12-26)
+### b10-nps: how many BBbar NPs the SR fit keeps (AGREED and IMPLEMENTED 2026-12-26)
 **Context.** The SR templates have 57 BBbar NPs (53 of 5b and the p\*_D form, two MissM2 tails, two for the transfer term) and 4 yield remainders of 5b. Most are very small. The user wants a small model (model-size). The sizes are those of b10-templates-run; the new scaling changes only the transfer term.
 **Size used.** Σ|Δ| over the bins of the window, comb + hadB, in % of their yield, the larger of e and μ. With the transfer shape at its measured size (5.8 / 4.7 %) all NPs together have a shape size of 6.9 % (e) and 5.9 % (μ).
 **Options.**
@@ -2876,7 +2876,17 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
   quadrature to the flat transfer NP, so no yield uncertainty is lost. The low MissM2 tail (0.09 %) and the remainders go too.
 - **B.** Size ≥ 0.2 %: 24 NPs; dropped 0.6-0.7 % in shape.
 - **C.** Keep all 57.
-**Check later.** The final test is the effect on σ(R(D⁺)) in the Asimov fit, all NPs against the kept ones; the cut is set again if they differ by more than a few percent. The selection is applied when the workspace is built (`pyhf_samples`), so the templates keep all NPs and nothing has to be rerun.
+**Check later.** The final test is the effect on σ(R(D⁺)) in the Asimov fit, all NPs against the kept ones; the cut is set again if they differ by more than a few percent. The selection is applied when the workspace is built, so the templates keep all NPs and nothing has to be rerun.
+**Decision (user 2026-12-26, card): option A, keep 16.**
+**Implemented.** `bbbar_templates.select_nps(info, summary)`, cut `NP_MIN_SIZE` = 0.003; `pyhf_samples` takes its result. The size is Σ|Δ| of comb plus Σ|Δ| of hadB over the yield of the term; one window (e or μ) above the cut is enough. The signed yield changes of the dropped NPs and the 5b remainder are added in quadrature to
+`bbbar_transfer_yield`, each term with its own number (still one NP). Script 7 prints the kept names and the flat part. Tests: `test_np_selection` (new) and `test_sr_templates` pass. On the last run of script 7, with the new scaling applied to its numbers, the function gives the 16 NPs above and:
+
+  | Term | yield (comb + hadB) | dropped NPs: size | dropped yield part | flat NP | total size, all → kept |
+  |---|---|---|---|---|---|
+  | window e / μ | 15246 / 6198 | 0.89 / 0.93 % | 0.63 / 0.59 % | 4.32 / 4.31 % | 6.86 → 6.81 / 5.85 → 5.78 % |
+  | D_M sidebands e / μ | 140 / 60 | 2.6 / 3.1 % | 0.74 / 1.00 % | 4.34 / 4.39 % | 8.74 → 8.34 / 9.38 → 8.83 % |
+
+- **Sidebands** (not in the proposal): the dropped NPs are larger there (some c eigen-NPs up to 0.9 %), but comb + hadB has only 200 candidates in them, so they carry no weight in the fit. The windows alone decide.
 
 ### b10-templates-run: SR templates with the transfer term and the MissM2 tails (CHECKED; scaling AGREED and IMPLEMENTED 2026-12-26)
 **Context.** First run of script 7 with b10-transfer and b10-tails (analyst commit b457773). Files complete: 56 NPs, nominal yields and the 53 old NPs identical to the last run, transfer term scaled to exactly 4.82 % of the e + μ window yield, inputs right.

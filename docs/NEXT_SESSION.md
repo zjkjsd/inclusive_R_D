@@ -120,7 +120,7 @@ below (`--open sidebands`), later the same with `--open window`, **only after th
 
     python3 scripts/7_BBbkg_sr_templates.py --tuning "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx.json" --alternative "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_bins.json" --nps "BBbkg_weights/bbbar_c_nps_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx.json"
 
-Then check: half difference 2.23 %, flat part 4.27 %, and whether the nominal yield lies between the CC-only and WC-only ones. **Open (card to the user, b10-nps):** how many NPs the SR fit keeps (16 recommended). Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
+Then check: half difference 2.23 %, flat part 4.27 %, and whether the nominal yield lies between the CC-only and WC-only ones. **NPs of the SR fit: agreed and coded (user 2026-12-26, b10-nps):** 16 of the 57 (size ≥ 0.3 % of a window; `bbbar_templates.select_nps`); script 7 prints them. Next point: (d), the weights on the other SR templates. Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
 The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
 
 ---

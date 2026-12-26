@@ -844,6 +844,28 @@ def test_trim_fixed():
     assert (abs(y['width'] - 1) < 0.15).all() and (y['mean'].abs() < 0.2).all()
 
 
+def test_np_selection():
+    """b10-nps: the size of an NP is the summed |delta| of comb and hadB over the yield of the term; one large window (e
+    or mu) is enough to keep it, a large sideband is not; dropped yields and remainders go to the flat NP."""
+    import bbbar_templates as btp
+    import pytest
+    terms = {f'SR_{k}_{ch}': dict(interval=k) for k in ('win', 'sb') for ch in ('e', 'mu')}
+    # NP: {term: (comb delta, hadB delta)} on yields 600 and 400; cancels in the yield, only mu, only sideband, small
+    d = dict(a={'SR_win_e': (2, -2)}, b={'SR_win_mu': (3, 0)}, c={'SR_sb_e': (50, 0)}, s={'SR_win_e': (1, 1)})
+    rows = [dict(np=n, term=term, component=c, nominal=y, delta=x, shape_rel=abs(x) / y) for n, v in d.items()
+            for term in terms for c, y, x in zip(btp.COMPONENTS, (600., 400.), v.get(term, (0, 0)))]
+    info = dict(terms=terms, nps=list(d), normsys={btp.TRANSFER_YIELD_NP: dict.fromkeys(terms, 0.04),
+                                                   'rem_e': {'SR_win_e': 0.001}})
+    fit = btp.select_nps(info, pd.DataFrame(rows))
+    assert fit['nps'] == ['a', 'b'] and fit['selection']['dropped'] == ['c', 's']
+    flat = fit['normsys'].pop(btp.TRANSFER_YIELD_NP)
+    assert fit['normsys'] == {} and info['nps'] == list(d) and len(info['normsys']) == 2
+    want = {'SR_win_e': (0.04, 0.002, 0.001), 'SR_win_mu': (0.04,), 'SR_sb_e': (0.04, 0.05), 'SR_sb_mu': (0.04,)}
+    assert all(abs(flat[k] - np.sqrt(sum(x * x for x in v))) < 1e-12 for k, v in want.items())
+    with pytest.raises(ValueError):
+        btp.select_nps(dict(info, nps=['a']), pd.DataFrame(rows))
+
+
 def test_sr_templates():
     """sr-templates (skeleton step 2, 2026-12-11): from the nominal (mx) and alternative (bins) tunings and the 5b NP
     JSON, 7_BBbkg_sr_templates.py writes the SR comb + hadB templates: nominal = base x tuned weight, the p*_D form
@@ -980,6 +1002,19 @@ def test_sr_templates():
         raise AssertionError('np_binning accepted a file without SR binning')
     except ValueError:
         pass
+    # the NPs of the SR fit (b10-nps) on the full tables: a cut between two sizes splits them; what is dropped goes to the flat NP
+    size, shift = btp.np_sizes(summ_a)
+    largest = size[[k for k in size if '_win_' in k]].max(axis=1).sort_values()
+    cut = float(largest.iloc[len(largest) // 2])
+    fit = btp.select_nps(info_a, summ_a, min_size=cut)
+    assert set(fit['nps']) == set(largest.index[largest >= cut]) and list(fit['normsys']) == [YN]
+    assert len(info_a['nps']) == len(largest) and info_a['normsys'][YN] and 'selection' not in info_a       # input unchanged
+    for term, f in fit['normsys'][YN].items():
+        want = t['flat'] ** 2 + sum(shift.loc[n, term] ** 2 for n in largest.index[largest < cut])
+        want += sum(per.get(term, 0.0) ** 2 for name, per in info_a['normsys'].items() if name != YN)
+        assert abs(f ** 2 - want) < 1e-12
+        names = [m['name'] for m in btp.pyhf_samples(arr_a, fit, term)[0]['modifiers']]
+        assert names == [f'staterror_{term}'] + fit['nps'] + [YN]
     # pyhf (if installed): the samples of every term in one valid workspace (a toy signal for the POI)
     try:
         import pyhf

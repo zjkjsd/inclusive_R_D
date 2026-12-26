@@ -15,6 +15,9 @@ The transfer term u x D (b10-transfer, user 2026-12-26) has two nuisances: bbbar
 the WC-comb-only and the CC-comb-only tuning in every bin, and bbbar_transfer_yield, a flat yield part that completes the
 total to u (V4 file of script 13) x D(CC-comb, SR) (cut scan of script 9). These files are found by the name of the nominal tuning; --cc, --wc, --v4 and --scan choose others.
 
+The files hold all nuisances; the SR fit keeps those of at least 0.3 % (b10-nps, user 2026-12-26;
+bbbar_templates.select_nps), and the script prints which.
+
 Channels and runs come from the tuning. SR MC only (no data is read). Outputs in BBbkg_weights/:
 bbbar_sr_templates_<tag>.npz (histograms), .json (meta, binning, NP list, normsys), _summary.csv (yields per NP).
 
@@ -70,6 +73,12 @@ def run(sr_samples, tuning, alternative, nps_path, util, tag, out_dir=OUT_DIR, m
               f'e + mu: half the WC-only - CC-only difference {100 * t["half_difference"]:.2f} %, flat part {100 * t["flat"]:.2f} %')
         print('yield of the CC-only and the WC-only tuning relative to the nominal one (%; the nominal should lie between):')
         print((100 * pd.DataFrame(t['shifts']).T).round(2).to_string())
+        fit = btp.select_nps(info, summ)
+        sel, flat = fit['selection'], fit['normsys'][btp.TRANSFER_YIELD_NP]
+        print(f'the SR fit keeps {len(fit["nps"]) + 1} of {len(info["nps"]) + 1} NPs (size of at least {100 * sel["min_size"]:.1f} % '
+              f'in a D_M window; the files hold all): {", ".join(fit["nps"])}, {btp.TRANSFER_YIELD_NP}')
+        print('dropped NPs in quadrature and the flat transfer part with their yield change (%):')
+        print((100 * pd.DataFrame(dict(size=sel['dropped_size'], yield_change=sel['dropped_yield'], flat=flat))).round(2).to_string())
     return arrays, info, summ
 
 
