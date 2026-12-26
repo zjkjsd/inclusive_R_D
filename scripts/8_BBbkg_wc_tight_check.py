@@ -3,7 +3,8 @@ after lgb_tight -> BCS), the comb-rich region next to the SR in the BDT (step B9
 
 The pass / fail rule (V5, v5-rule, user 2026-12-26) is in scripts/tools/bbbar_v5.py: fake-D yield and p*_D slope from the
 WC-tight D_M sidebands, the window a pure prediction; window yield within 2 sigma_tot per channel; MissM2 and p_D_l shapes
-with p >= 0.01. The data are opened in stages, and only as decided by the user (the SR is never unblinded):
+with p >= 0.01, with a fake-D shape uncertainty from the sidebands (v5-sidebands-run). The data are opened in stages, and
+only as decided by the user (the SR is never unblinded):
 
     --open none        (default) no WC-tight data are read: MC before / after the tuning, sigma_tot and the limits
     --open sidebands   the D_M sideband data: the fake-D fit (window candidates are dropped right after loading)
@@ -20,7 +21,8 @@ WC-tight fit (stage none: with the WC-comb values of the tuning).
 
 Outputs (<tag> gets _sidebands or _window in these stages): BBbkg_weights/bbbar_wctight_<tag>_yields.csv (per channel,
 interval, component: MC before and after; data of the opened intervals), bbbar_wctight_<tag>.json (meta, binning),
-bbbar_wctight_<tag>_v5.json (limits, fake-D fit, verdict), _v5.csv (one row per test), _v5_bins.csv (shape tests per bin);
+bbbar_wctight_<tag>_v5.json (limits, fake-D fit, verdict), _v5.csv (one row per test), _v5_bins.csv (shape tests per bin, with the sideband
+data and prediction in the same bins);
 Notebooks/Plotting/plots/bbbar_wctight/bbbar_wctight_<tag>.pdf and _v5.pdf (US Letter).
 
 Needs: uproot, numpy, pandas, scipy, iminuit, lightgbm, matplotlib.

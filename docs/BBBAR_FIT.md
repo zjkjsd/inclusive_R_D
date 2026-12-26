@@ -671,8 +671,9 @@ Ladder rung V5 (step B9): the frozen tuning predicts the D_M window of WC-tight,
 - **Yield test** per channel: |data − prediction| ≤ 2 σ_tot, in units of the predicted comb + hadB. σ_tot = quadrature of u × D(WC-comb, WC-tight) (u from the V4 file of the same tag), the tuning covariance, the continuum prior, c (1.06 %), the p\*_D form (bins − mx),
   the fake-D fit, the Poisson error of the predicted window yield and the MC statistics. The tuning parameters and the continuum also move the fake-D fit; this is propagated linearly.
 - **Shape tests:** MissM2 and p_D_l in the window, per channel, χ² with the full covariance and the MissM2 tail uncertainty (±5 % below −3.8 GeV², ±8 % above 7.7 GeV²), p ≥ 0.01.
+  Also in the covariance (user 2026-12-26, v5-sidebands-run): the fake-D shape uncertainty `fakeD_shape`, the window's BB̄ fake D × (sideband data / prediction − 1) with zero total, one per variable and channel.
 - **Stages:** `--open none` (default; reads no WC-tight data, prints σ_tot and the limits with the fake-D values of WC-comb), `--open sidebands` (the fake-D fit and the final limits), `--open window` (the verdict; refused without the sidebands stage of the same tuning).
-- **State (v5-sidebands-run, 2026-12-26):** sidebands opened; fake-D yield 1.116 ± 0.010 (e), 1.056 ± 0.011 (μ), slope 0; allowed window yields 28995 to 31056 (e), 16938 to 18135 (μ). PROPOSED: a fake-D shape uncertainty from the sidebands in the shape tests.
+- **State (v5-sidebands-run, 2026-12-26):** sidebands opened; fake-D yield 1.116 ± 0.010 (e), 1.056 ± 0.011 (μ), slope 0; allowed window yields 28995 to 31056 (e), 16938 to 18135 (μ). The user gave the go-ahead for the window (once).
 
 ## 7. Outputs and use of the result
 

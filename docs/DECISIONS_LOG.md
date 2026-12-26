@@ -450,7 +450,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b10-tails | form of the MissM2 tail NP in the SR: two NPs, `bbbar_missm2_low` (±5 %) and `bbbar_missm2_high` (±8 %), each shared by e and μ (script 7) | AGREED and IMPLEMENTED 2026-12-26; run of script 7 next | B10 | 8 Tuning fit |
 | b10-transfer | how the transfer term u × D enters the SR fit: one NP `bbbar_transfer` with the shape of the CC-only / WC-only tuning difference, scaled to 4.8 % of the e + μ window yield (script 7); scaling replaced by b10-templates-run | AGREED and IMPLEMENTED 2026-12-26; scaling changed 2026-12-26 | B10 | 8 Tuning fit |
 | b10-start | B10 (hand-over to the SR fit) started while B9 waits for the PID answer; open points sorted and ordered | AGREED 2026-12-26 | B10 | 8 Tuning fit |
-| v5-sidebands-run | WC-tight sidebands opened: the fake-D fit is fine and needs no p\*_D slope; the fake-D shape in MissM2 and p_D_l is not perfect (e p = 1·10⁻⁴ and 4·10⁻⁴); proposed: one fake-D shape uncertainty in the two shape tests, agreed before the window is opened | CHECKED 2026-12-26; the uncertainty is PROPOSED; the window stays closed | B9 | 8 Tuning fit |
+| v5-sidebands-run | WC-tight sidebands opened: the fake-D fit is fine and needs no p\*_D slope; the fake-D shape in MissM2 and p_D_l is not perfect (e p = 1·10⁻⁴ and 4·10⁻⁴); one fake-D shape uncertainty added to the two shape tests before the window is opened | CHECKED 2026-12-26; the uncertainty AGREED and IMPLEMENTED 2026-12-26; go-ahead for the window given | B9 | 8 Tuning fit |
 | v5-blind-run | blind run of the WC-tight check: σ_tot 4.5 % (e), 4.4 % (μ) of comb + hadB, D(WC-comb, WC-tight) 2.7 % at the current cut; limits fixed before any data are opened | CHECKED 2026-12-26 | B9 | 8 Tuning fit |
 | v5-rule | how the WC-tight check (V5, B9) is judged, fixed before looking: fake D from the WC-tight sidebands, u × D(WC-comb, WC-tight) ≈ 3.9 %, σ_tot ≈ 5 % of comb + hadB, shapes with the agreed MissM2 tail uncertainty | AGREED and IMPLEMENTED 2026-12-26; blind run checked (v5-blind-run) | B9 | 8 Tuning fit |
 | minimal | is the trimmed model minimal? Every remaining fix, merge or e = μ sharing tested on the new fit: the 10 physics parameters and the 4 continuum yields are minimal; of the 8 fake-D parameters only the two e / μ tilt pairs could still be shared (22 → 20, ΔD 4.5, SR ≤ 0.04 %) | AGREED 2026-12-26: keep 22; the trimmed model is final | whether the trimmed model is final | 8 Tuning fit |
@@ -3048,7 +3048,7 @@ B7 cut scan at the cut of the tuning (0.9195 × 5.240 % = 4.82 %). The three fil
 **Next (analyst):** one run of script 7, together with b10-tails. Expected s ≈ 0.75.
 **Caveat.** The CC-only / WC-only difference also contains the statistical errors of the two tunings, mainly for hadB, which WC-comb hardly constrains; the scale to u × D limits this.
 
-### v5-sidebands-run: the WC-tight sidebands (CHECKED 2026-12-26; one uncertainty PROPOSED)
+### v5-sidebands-run: the WC-tight sidebands (CHECKED 2026-12-26; one uncertainty AGREED and IMPLEMENTED)
 **Context.** Second stage of the v5-rule, after the user's go-ahead for the sidebands (2026-12-26): analyst commit 144a816, `--open sidebands` with the final tuning. The window was not read (`opened` = sidebands only).
 **The fit is fine.** Valid, nothing at a limit.
 
@@ -3077,10 +3077,13 @@ B7 cut scan at the cut of the tuning (0.9195 × 5.240 % = 4.82 %). The three fil
 **Consequence for the window.** The yield test is hardly touched (the yield comes from the sidebands; moving the measured mis-shape into the window changes it by less than 100 events). The shape tests are: half of the window is fake D, and the rule has only its yield and its p\*_D slope as uncertainties. With the sideband ratio data / model put on the window's fake D
 (noise subtracted), χ² rises by 4 / 6 (e, MissM2 / p_D_l) and 2 / 3 (μ) for 20 bins. The chance that at least one of the four tests fails, with comb + hadB perfect, is about 19 % instead of 4 % (estimate).
 **Proposal (before the window is opened):** one uncertainty per shape test and channel, fully correlated over the bins: the fake D of the window × (data / model in the sidebands − 1), with zero total. The yield test and its limits stay as they are.
-- **Option 1 (recommended): add it.** *For:* a known, measured effect that has nothing to do with comb + hadB, the thing we test; the failure risk goes back to about 4 %. *Against:* the rule of v5-rule changes after the sidebands are seen (but not the window); a true mis-shape of comb + hadB that looks the same is partly hidden.
+- **Option 1 (recommended): add it.** *For:* a known, measured effect that has nothing to do with comb + hadB, the thing we test; the failure risk goes back to about 6 % (4 % if the fake D were perfect). *Against:* the rule of v5-rule changes after the sidebands are seen (but not the window); a true mis-shape of comb + hadB that looks the same is partly hidden.
 - **Option 2: keep the rule.** *For:* nothing changes. *Against:* after a failure we would have to argue with the fake D afterwards, which convinces nobody.
-**Tool, to do with option 1:** script 8 writes the sideband histograms to a CSV file too (now only in the PDF).
-**Next.** The user's decision, then `--open window` after a separate go-ahead. **Now in:** PART_B_PLAN.md, 11; NEXT_SESSION.md.
+**Decision (user 2026-12-26, card "Add it, then open the window"): option 1. This is also the go-ahead for `--open window`, once, with the new term in the code.** The window had not been opened when this was decided.
+**Implemented (2026-12-26).** `bbbar_v5.fakeD_shape`: in each shape test the BB̄ fake D of the window × (data / prediction of the sidebands − 1), in the bins of the window, the sideband prediction scaled to the data, the sum over the bins removed; one more fully correlated column of the covariance. It is measured from the sideband data
+of the same run, blind it is zero. The yield test, σ_tot and the limits are unchanged. `_v5_bins.csv` has the new columns `fakeD_shape`, `sb_data`, `sb_prediction`, so the sideband histograms are no longer only in the PDF.
+**Tests.** `test_v5_fakeD_shape` (synthetic): no yield, follows a distortion put into the fake D of the data, lowers the MissM2 χ² (39 → 25 for 2 × 20 bins), leaves the yield test unchanged, and a wrong MissM2 shape of comb + hadB still fails (p < 0.01). All 9 tests of `test_bbbar_v5.py` pass (`test_v5_main` found the now committed sidebands stage; it looks in its own folder now).
+**Next (analyst):** `--open window`, once. **Now in:** PART_B_PLAN.md, 11; NEXT_SESSION.md.
 
 ### v5-blind-run: blind run of the WC-tight check (CHECKED 2026-12-26)
 **Context.** First run of the coded v5-rule on the real MC (analyst commit a209914, stage blind, no WC-tight data read: the data columns are empty, `opened` is empty). Tuning, `_bins` form and V4 file are those of the final model.
@@ -3126,7 +3129,7 @@ candidates are dropped right after loading), `--open window` (refused without th
 - The statistical part of the limit uses the predicted, not the observed, window yield.
 **Tests.** `scripts/tests/test_bbbar_v5.py` (8, synthetic): no data in the blind outputs, σ_tot = sum of its parts in quadrature, the fit finds other fake-D values, data drawn from the model pass, 25 % more window events fail without changing the fake D, linear propagation
 against refits, tail sizes, order of the stages, US Letter PDFs, and the command itself with the committed files of the final tuning (blind and sidebands stages, only the loading replaced). 300 toys (scratch): the spread of data − prediction from statistics is 7.2 / 7.3 % against 7.2 / 7.1 % estimated, no bias. `test_wc_tight_check` and `test_old_tunings_refused` pass.
-**Blind run:** checked 2026-12-26 (v5-blind-run). The sidebands and the window are opened only after the experts' answer on the run 2 tables and the user's go-ahead.
+**Blind run:** checked 2026-12-26 (v5-blind-run). **Sidebands:** checked 2026-12-26 (v5-sidebands-run). **Added before the window was opened (user 2026-12-26, v5-sidebands-run):** item 4 also contains a fake-D shape uncertainty measured in the sidebands.
 **Now in:** PART_B_PLAN.md, 11; NEXT_SESSION.md.
 
 ### minimal: is the trimmed model minimal? (AGREED 2026-12-26: keep the 22 parameters)

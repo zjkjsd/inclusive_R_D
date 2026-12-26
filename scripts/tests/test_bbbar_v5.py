@@ -194,6 +194,53 @@ def test_v5_tails():
         assert all(np.isclose(got[k].sum(), want[k]) for k in want) and min(want.values()) > 0
 
 
+def test_v5_fakeD_shape(monkeypatch):
+    """A fake D whose MissM2 shape is wrong in the data, alike in the sidebands and the window (v5-sidebands-run): the
+    shape uncertainty has no yield, follows the distortion, lowers the chi2 of the window's MissM2 test and leaves the
+    yield test alone; blind it is zero. A wrong comb + hadB still fails."""
+    c = _setup()
+    blind = _result('blind')[1]
+    assert (blind.fakeD_shape == 0).all() and blind.sb_data.isna().all() and (blind.sb_prediction >= 0).all()
+    size = {'bkg_fakeD': lambda x: 1.0 + 0.6 * np.tanh(2.0 * (x - 2.5))}
+
+    def data_with(size, seed=5):
+        rng, out = np.random.default_rng(seed), {}
+        for ch in CHS:
+            s = {k: v.copy() for k, v in c['samples'][ch]['WC-tight'].items()}
+            w = c['s8'].weigh(s, c['docs']['nominal'], ch, c['mt'], fakeD=TRUE_FAKED)
+            fr = []
+            for comp, df in w.items():
+                if len(df):
+                    f = size[comp](df[bio.MISSM2].to_numpy()) if comp in size else 1.0
+                    fr.append(df[rng.random(len(df)) < df['w_after'].to_numpy() * f])
+            out[ch] = pd.concat([x[[k for k in bio.LOAD_COLUMNS if k in x]] for x in fr], ignore_index=True)
+        return out
+
+    def evaluate(data):
+        return bv5.evaluate(c['samples'], data, c['docs'], PRIORS, c['W'], U, D, stage='window')
+
+    data = data_with(size)
+    table, bins, _ = evaluate(data)
+    for (var, ch), b in bins.groupby(['variable', 'channel']):
+        assert abs(b.fakeD_shape.sum()) < 1e-6 * b.prediction.sum()
+        assert b.sb_data.sum() == len(data[ch].query(bio.D_SIDEBANDS))
+        if var == bio.MISSM2:
+            f = b.comp_fakeD + b.get('comp_fakeD-tilt', 0.0)
+            want = f * size['bkg_fakeD'](0.5 * (b.lo + b.hi))
+            want = want * f.sum() / want.sum() - f
+            assert np.corrcoef(want, b.fakeD_shape)[0, 1] > 0.8, ch
+    with monkeypatch.context() as m:
+        m.setattr(bv5, 'fakeD_shape', lambda win, t, *a: np.zeros(t.n_bins))
+        old = evaluate(data)[0]
+    new_c2, old_c2 = (t[t.test == bio.MISSM2].chi2.astype(float).to_numpy() for t in (table, old))
+    assert (new_c2 < old_c2).all() and new_c2.sum() < 0.8 * old_c2.sum(), (new_c2, old_c2)
+    cols = ['prediction', 'sigma_tot', 'delta']
+    a, b = (t[t.test == 'yield'][cols].astype(float).to_numpy() for t in (table, old))
+    assert np.array_equal(a, b)
+    wrong = evaluate(data_with({k: (lambda x: 1.0 + 0.9 * np.tanh(2.0 * (x - 2.5))) for k in bv4.COMB_HADB}))[0]
+    assert (wrong[wrong.test == bio.MISSM2].p.astype(float) < 0.01).all()
+
+
 def test_v5_stages_and_outputs(capsys):
     """Script 8's check(): the three stages write their files (US Letter PDFs); the sidebands stage refuses window
     candidates and shows sideband data only; the window needs the sidebands stage of the same tuning."""
@@ -253,6 +300,7 @@ def test_v5_main(monkeypatch, capsys):
     monkeypatch.setattr(bv5, 'evaluate', lambda s, data, *a, **kw: (seen.append(data), evaluate(s, data, *a, **kw))[1])
     with tempfile.TemporaryDirectory() as d:
         monkeypatch.setattr(s8, 'check', functools.partial(s8.check, out_dir=d, plot_dir=d, plots=False))
+        monkeypatch.setattr(s8, 'OUT_DIR', d)          # the real sidebands stage is committed: do not find it
         doc = s8.main(['--tuning', FINAL])
         assert doc['stage'] == 'blind' and seen == [None] and not any(w for _, w in asked)
         assert abs(doc['u'] - 0.92) < 0.005 and 0 < doc['D'] < 0.2 and doc['meta']['tuning'] == os.path.basename(FINAL)

@@ -13,7 +13,8 @@ The rule, fixed before the WC-tight data are opened:
      p*_D form (bins - mx, each with its own fake-D fit); u x D.
   4. Shapes, per channel: chi2 of MissM2 and p_D_l in the window (Part A's automatic binning from the MC alone) with the
      full covariance of 3 (c and u x D as normalizations of comb + hadB) plus the MissM2 tail uncertainty agreed for
-     the SR (TAILS; v3-wce-accept, B10), passed if p >= 0.01.
+     the SR (TAILS; v3-wce-accept, B10) and the fake-D shape uncertainty (v5-sidebands-run): the window's fake D x
+     (data / prediction of the sidebands - 1), one per variable and channel, without a yield; passed if p >= 0.01.
   5. Stages: 'blind' (no data: sigma_tot and the limits, with the fake D at the WC-comb values of the tuning),
      'sidebands' (the fake-D fit, the same limits), 'window' (the verdict).
 """
@@ -86,6 +87,9 @@ def all_v5_edges(samples, doc):
     out = {ts['fit_model']: fit}
     for m in SHAPE_MODELS:
         out[m] = bio.all_edges(region_samples(samples), None, regions=(REGION,), fit_model=m)
+        for e in out[m].values():                      # the sidebands in the bins of the window (fakeD_shape)
+            for r, k, s in [key for key in e if key[1] == 'win']:
+                e[(r, 'sb', s)] = e[(r, k, s)]
     return out
 
 
@@ -201,6 +205,22 @@ def tail_vectors(samples, t, p, W):
     return out
 
 
+def fakeD_shape(win, t_win, p, sb, t_sb, n_sb):
+    """The fake-D shape uncertainty of a window term (v5-sidebands-run): its BB fake D x (data / prediction of the
+    sidebands - 1), the sideband prediction scaled to the data, the sum over the bins removed (the yield belongs to the
+    fake-D fit). n_sb: sideband data in the bins of the window term; None (blind): zero."""
+    if n_sb is None:
+        return np.zeros(t_win.n_bins)
+    comps = bv3.component_hists(win, t_win, p)
+    f = sum(np.asarray(v, dtype=float) for k, v in comps.items() if k in ('fakeD', 'fakeD-tilt'))
+    m, n = np.asarray(sb.nu_term(t_sb, p), dtype=float), np.asarray(n_sb, dtype=float)
+    use = sb.mask[t_sb.name] & (m > 0)
+    ratio = np.ones(len(m))
+    ratio[use] = n[use] / m[use] * m[use].sum() / n[use].sum()
+    v = f * (ratio - 1.0)
+    return v - f * v.sum() / f.sum()
+
+
 # ------------------------------------------------------------------------------------------------
 # the check
 # ------------------------------------------------------------------------------------------------
@@ -256,13 +276,19 @@ def evaluate(samples, data, docs, priors, W, u, D, stage='blind'):
     for m in SHAPE_MODELS:                             # the shapes
         w, a, resp, dat = windows(m)
         alt_terms = {t.name: t for t in a.terms}
+        side = part_of(objs['nominal'][m], 'sb')
+        side_terms = {bio.term_channel(t): t for t in side.terms}
+        dat_side = histograms(side, data) if data is not None else {}
         for t in w.terms:
             nu, h, r = w.nu_term(t, p), bv4.comb_hadb(w, t, p), resp[t.name]
             var = np.asarray(w.variance(t, nu, p), dtype=float)
             ok = w.mask[t.name] & np.isfinite(var) & (var > 0)
             tails = tail_vectors(samples[bio.term_channel(t)][REGION], t, p, W)
+            ts = side_terms[bio.term_channel(t)]
+            n_sb = dat_side.get(ts.name)
+            shape = fakeD_shape(w, t, p, side, ts, n_sb)
             U = np.column_stack([r['parameters'], r['continuum'], r['fakeD_fit'], C_SIGMA * h, ud * h,
-                                 a.nu_term(alt_terms[t.name], q) - nu] + [tails[k] for k, *_ in TAILS])
+                                 a.nu_term(alt_terms[t.name], q) - nu, shape] + [tails[k] for k, *_ in TAILS])
             n = dat[t.name] if dat is not None else None
             k = int(ok.sum())
             c2 = bv3.chi2_lowrank((n - nu)[ok], var[ok], U[ok]) if n is not None else np.nan
@@ -270,13 +296,15 @@ def evaluate(samples, data, docs, priors, W, u, D, stage='blind'):
             rows.append(dict(test=t.variables[0], channel=bio.term_channel(t), prediction=float(nu.sum()),
                              comb_hadB=float(h.sum()), data=float(n.sum()) if n is not None else np.nan, n_bins=k,
                              chi2=c2, p=pval, passed=bool(pval >= P_MIN) if n is not None else None))
-            comps = bv3.component_hists(w, t, p)
+            comps, m_sb = bv3.component_hists(w, t, p), side.nu_term(ts, p)
             for b in range(t.n_bins):
                 brows.append(dict(variable=t.variables[0], channel=bio.term_channel(t), bin=b,
                                   lo=float(t.edges[0][b]), hi=float(t.edges[0][b + 1]), ok=bool(ok[b]),
                                   data=float(n[b]) if n is not None else np.nan, prediction=float(nu[b]),
                                   comb_hadB=float(h[b]), stat=float(np.sqrt(max(var[b], 0.0))),
-                                  syst=float(np.linalg.norm(U[b])),
+                                  syst=float(np.linalg.norm(U[b])), fakeD_shape=float(shape[b]),
+                                  sb_data=float(n_sb[b]) if n_sb is not None else np.nan,
+                                  sb_prediction=float(m_sb[b]),
                                   **{f'comp_{c}': float(v[b]) for c, v in comps.items()}))
     table = pd.DataFrame(rows)
     fits_ok = all(f['valid'] for f in fits.values())
@@ -295,6 +323,7 @@ def evaluate(samples, data, docs, priors, W, u, D, stage='blind'):
 # ------------------------------------------------------------------------------------------------
 CRITERIA = dict(decision=DECISION, yield_test=f'|data - prediction| <= {N_SIGMA:g} sigma_tot in e and in mu',
                 shape_test=f'p >= {P_MIN} for MissM2 and p_D_l in e and in mu', c_sigma=C_SIGMA,
+                fakeD_shape='fake D of the window x (sideband data / prediction - 1), zero sum, per shape test',
                 missm2_tails=[dict(name=k, above=lo if np.isfinite(lo) else None, below=hi if np.isfinite(hi) else None,
                                    size=s) for k, lo, hi, s in TAILS])
 
