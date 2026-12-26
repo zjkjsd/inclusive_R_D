@@ -921,6 +921,10 @@ def test_sr_templates():
                 assert np.allclose(arrays[f'{key}|nominal'], h(base * x['wn']), rtol=1e-12, atol=1e-9)
                 assert arrays[f'{key}|nominal'].shape == (len(edges[kind][0]) - 1, len(edges[kind][1]) - 1)
                 assert np.allclose(arrays[f'{key}|delta|{bm.PD_FORM_NP}'], h(base * (x['wa'] - x['wn'])), atol=1e-9)
+                # the MissM2 tails by hand (b10-tails): a fixed fraction of the candidates beyond each boundary
+                for name, sel, size in (('bbbar_missm2_low', x['B0_recMissM2'] < -3.8, 0.05),
+                                        ('bbbar_missm2_high', x['B0_recMissM2'] > 7.7, 0.08)):
+                    assert np.allclose(arrays[f'{key}|delta|{name}'], size * h(base * x['wn'] * sel), atol=1e-9)
                 # one parameter NP by hand
                 st = npdoc['setups'][0]
                 pn = npdoc['par_nps'][0]['name']
@@ -1025,6 +1029,7 @@ def test_transfer_inputs():
         sr[ch] = tf._cr_samples(None, 'SR', seed, n_comb=1500, n_hadb=600)
         for df in sr[ch].values():
             df['D_M'] = np.random.default_rng(len(df)).uniform(1.80, 1.95, len(df))
+            df['B0_recMissM2'] = 2.5 * df['B0_recMissM2'] - 6.0           # the synthetic MissM2 has no low tail
     saved, run = bio.samples_of, s7.run
     out = {}
     try:
@@ -1037,7 +1042,24 @@ def test_transfer_inputs():
         bio.samples_of, s7.run = saved, run
     t = doc['transfer']
     assert t['size'] == tr['size'] and t['files']['v4'] == os.path.basename(files['v4']) and t['scale'] > 0
-    assert doc['nps'][-1] == btp.TRANSFER_NP and len(doc['nps']) == 54
+    assert doc['nps'][-1] == btp.TRANSFER_NP and len(doc['nps']) == 56
+    # the MissM2 tails (b10-tails): every event of the tail counts, overflow included, and only the tail moves
+    seen = {}
+    for ch in sr:
+        for comp in btp.COMPONENTS:
+            x = {comp: sr[ch][comp].query(btp.SR_CUTS['win']).copy()}
+            bm.tuned_weights(x, mx, 'SR', ch, model=bm.ModelTable(), column='w')
+            x, key = x[comp], f'{bio.term_name("SR", "win", ch)}|{comp}'
+            w = x[bio.BASE_COL] * x['w']
+            for name, sel, size in (('bbbar_missm2_low', x['B0_recMissM2'] < -3.8, 0.05),
+                                    ('bbbar_missm2_high', x['B0_recMissM2'] > 7.7, 0.08)):
+                d = out['arrays'][f'{key}|delta|{name}']
+                seen[name] = seen.get(name, 0) + int(sel.sum())
+                assert np.isclose(d.sum(), size * w[sel].sum()) and (d >= 0).all()
+            low = out['arrays'][f'{key}|delta|bbbar_missm2_low'].sum(axis=1)
+            edges = np.array(doc['terms'][key.split('|')[0]]['edges'][0])
+            assert np.all(low[edges[:-1] >= -3.8] == 0)
+    assert len(seen) == 2 and min(seen.values()) > 20
 
 
 def test_wc_tight_check():

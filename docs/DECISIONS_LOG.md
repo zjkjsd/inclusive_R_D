@@ -443,7 +443,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-switch | lepton ID efficiency of true leptons from two control samples: two-photon up to 1.5 GeV lab momentum in the six inner cos θ bins, Bhabha (e) / radiative μμ (μ) above and at every momentum in the first and last cos θ bin, which the two-photon sample covers only in part (`utilities.LEPTON_EFF_TWOPHOTON`); all tunings made before are refused by the later scripts until 5a and 5 are rerun | AGREED (user 2026-12-23, region 2026-12-24), implemented 2026-12-24 | user 2026-12-23, 2026-12-24 | 8 Tuning fit |
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question sent to the experts 2026-12-25, answer open | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
-| b10-tails | form of the MissM2 tail NP in the SR: two NPs (low, high tail), each shared by e and μ (recommended), or one for both tails | PROPOSED 2026-12-26 (card) | B10 | 8 Tuning fit |
+| b10-tails | form of the MissM2 tail NP in the SR: two NPs, `bbbar_missm2_low` (±5 %) and `bbbar_missm2_high` (±8 %), each shared by e and μ (script 7) | AGREED and IMPLEMENTED 2026-12-26; run of script 7 next | B10 | 8 Tuning fit |
 | b10-transfer | how the transfer term u × D enters the SR fit: one NP `bbbar_transfer` with the shape of the CC-only / WC-only tuning difference, scaled to 4.8 % of the e + μ window yield (script 7) | AGREED and IMPLEMENTED 2026-12-26; run with b10-tails | B10 | 8 Tuning fit |
 | b10-start | B10 (hand-over to the SR fit) started while B9 waits for the PID answer; open points sorted and ordered | AGREED 2026-12-26 | B10 | 8 Tuning fit |
 | v5-blind-run | blind run of the WC-tight check: σ_tot 4.5 % (e), 4.4 % (μ) of comb + hadB, D(WC-comb, WC-tight) 2.7 % at the current cut; limits fixed before any data are opened | CHECKED 2026-12-26 | B9 | 8 Tuning fit |
@@ -2855,7 +2855,7 @@ The mean D weight in the toy is 0.987 (run 1) and 0.985 (run 2), 2.3 and 1.3 % a
 **Next (analyst):** `5a_continuum_priors.py` for all four regions (without `--regions`: the SR and WC-tight entries are of 2026-12-04, with the old PID weights), then
 the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2_pid2`.
 
-### b10-tails: form of the MissM2 tail NP in the SR (PROPOSED 2026-12-26)
+### b10-tails: form of the MissM2 tail NP in the SR (AGREED and IMPLEMENTED 2026-12-26)
 **Context.** Agreed: a shape NP on the SR comb + hadB templates, 1 σ = ±5 % below −3.8 GeV² and ±8 % above 7.7 GeV², peak fixed (v3-wce-accept, 2026-12-19). Open: one parameter or separate tails, shared by e and μ or not.
 **Facts** (final model, V3 MissM2 term, D_M window; data − prediction in % of all events and of comb + hadB, error with the model band fully correlated).
 
@@ -2874,6 +2874,11 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
 - **B.** One NP for both tails, shared by e and μ (one parameter less).
 - Not on the card: separate NPs per channel (four). The low tail hardly touches the signal, so the e / μ difference is not worth two more parameters.
 **Boundaries.** By the candidate's MissM2 (−3.8 and 7.7 GeV²), before binning, as in script 8 (`bbbar_v5.TAILS`); a template bin across a boundary moves in proportion to its events in the tail.
+**Decision (user 2026-12-26, card): option A.**
+**Implemented.** Script 7 / `bbbar_templates.py`: Δ = size × (template of the candidates beyond the boundary), comb and hadB together, window and sidebands; the rest of the template is fixed, so the yield moves with the tail. The boundaries and sizes are now `bbbar_model.MISSM2_TAILS`, used by script 7 and by the WC-tight check. The templates of the final
+model get 56 NPs (53 + 2 tails + transfer) and the 4 remainders.
+**Tests.** `test_sr_templates` (bin contents by hand), `test_transfer_inputs` (tail events of the overflow counted, nothing above the boundary moves).
+**Next (analyst):** one run of script 7 (SR MC only), same command as before; it covers b10-transfer and b10-tails.
 
 ### b10-start: B10 starts while B9 waits (AGREED 2026-12-26)
 **Decision (user 2026-12-26, card):** prepare B10 now, one point at a time; the WC-tight data stay closed. Reason: the design does not depend on the PID answer; if the run 2 tables change, only the numbers are made again.
@@ -2903,7 +2908,7 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
 **Implemented.** `scripts/tools/bbbar_templates.py` (`read_transfer`, `scale_transfer`), script 7: NP `bbbar_transfer`, Δ = s × base × (w(WC-only) − w(CC-only)) / 2 in every bin of the window and the sidebands, one s for all terms and both components, set on the e + μ window yield. u is read from the V4 file, D from the
 B7 cut scan at the cut of the tuning (0.9195 × 5.240 % = 4.82 %). The three files are found by the name of the nominal tuning (`bbbar_io.companion_files`, now also used by script 8); script 7 stops if they do not belong together or if s would be above 3. `info['transfer']` in the JSON keeps u, D, s and the file names.
 **Tests.** `test_sr_templates` extended (window yield moves by exactly u × D, bin contents by hand, pyhf modifier), new `test_transfer_inputs` (committed files of the final tuning, wrong combinations refused, the command itself with synthetic SR samples).
-**Next (analyst):** one run of script 7, after b10-tails, so that both changes are in one run. Expected s ≈ 0.75.
+**Next (analyst):** one run of script 7, together with b10-tails. Expected s ≈ 0.75.
 **Caveat.** The CC-only / WC-only difference also contains the statistical errors of the two tunings, mainly for hadB, which WC-comb hardly constrains; the scale to u × D limits this.
 
 ### v5-blind-run: blind run of the WC-tight check (CHECKED 2026-12-26)

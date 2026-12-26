@@ -1,6 +1,6 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-26 (section 7.4: transfer term, b10-transfer); 2026-12-26 (section 6.6: WC-tight check V5, v5-rule); 2026-12-23 (priors rerun at the new cut, b7-cut-run); 2026-12-22 (new control-region cut, sections 2.1, 2.7, 6.4; b7-cut); 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
+Last updated: 2026-12-26 (section 7.4: transfer term, b10-transfer; MissM2 tails, b10-tails); 2026-12-26 (section 6.6: WC-tight check V5, v5-rule); 2026-12-23 (priors rerun at the new cut, b7-cut-run); 2026-12-22 (new control-region cut, sections 2.1, 2.7, 6.4; b7-cut); 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
 `--dplus-up`, k_dpup, b6-dplus-diag: section 2 option, section 6.5, command table); 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
 command table); 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
@@ -744,6 +744,7 @@ N₂, ... to the form is included):
     and Δ = base × dw (the formula stays general for NP files made with `--linearize-at start`);
   - `bbbar_pd_form`: Δ = base × (w(bins) − w(mx)) (section 7.3);
   - the 5b remainder per SR term: one yield normsys `bbbar_c_remainder_<term>` (both components);
+  - `bbbar_missm2_low`, `bbbar_missm2_high` (b10-tails, user 2026-12-26): +5 % of the candidates below −3.8 GeV², +8 % of those above 7.7 GeV² (`bbbar_model.MISSM2_TAILS`), the rest fixed; each shared by e and μ and by comb and hadB;
   - `bbbar_transfer` (b10-transfer, user 2026-12-26): the V4 non-closure. Δ = s × base × (w(WC-only tuning) − w(CC-only tuning)) / 2, one s for all terms and both components, so that the e + μ window yield moves by u × D(CC-comb, SR) = 4.8 %. The single-region tunings, the V4 file (u) and
     the cut scan (D) are found by name (`--cc`, `--wc`, `--v4`, `--scan`); JSON key `transfer`.
 - **Checks of the inputs:** the NP JSON was made from the nominal (fit model and p\*_D form), the nominal is mx, the
@@ -1215,7 +1216,7 @@ Tests (no ntuples needed; all pass 2026-12-05). Run from the repository root:
 | Continuum priors stale at the new control-region cut (b7-cut): rerun 5a | DONE 2026-12-23 (b7-cut-run) | B7 |
 | fakeL misID systematic from the Belle II PID fake-rate uncertainty | to do | – |
 | nROE term only after the origin of the nROE mismatch is known (I11) | AGREED condition | B3 / validation |
-| B10: SR templates from `event_factors` with the SR's own mask (histosys + normsys); a MissM2 tail-width shape nuisance on the SR comb + hadB templates (±5 % low tail, ±8 % high tail; v3-wce-accept 2026-12-19); named NPs tied to the SR fit's NPs; tuned and PID weights on the SR templates (`create_workspace` has no modifier hook yet); pyhf normsys convention (exponential) vs the linear one here; whether the SR keeps PID weights | to do | B10, `PART_B_PLAN.md` |
+| B10: SR templates from `event_factors` with the SR's own mask (histosys + normsys); MissM2 tails and transfer term DONE (b10-tails, b10-transfer); named NPs tied to the SR fit's NPs; tuned and PID weights on the SR templates (`create_workspace` has no modifier hook yet); pyhf normsys convention (exponential) vs the linear one here; whether the SR keeps PID weights | to do | B10, `PART_B_PLAN.md` |
 | Notebooks to `tuned_weights`, removal of the deprecated functions | after a usable tuning | piece 5 |
 | `_validation_e.csv`, `_validation_mu.csv` (per-channel run) beside the joint outputs | DELETED 2026-12-08 (user: remove outputs no longer needed) | – |
 | Stale texts: `5_BBbkg_tuning.py` docstring (minimizer chain, "M6.1-M6.5"), `bbbar_toys.propagate` docstring ("per lepton channel"), `scripts/README.md` and `README.md` (old script) | to fix | code / READMEs |

@@ -14,6 +14,8 @@ Templates (per channel, D_M interval, component):
     keep the relative form;
   * bbbar_pd_form: delta = base x (w(bins) - w(mx)) (bbbar_model.pd_form_shift);
   * the 5b remainder per SR term as one yield normsys (both components);
+  * bbbar_missm2_low, bbbar_missm2_high (b10-tails, user 2026-12-26): +5 % of the candidates below -3.8 GeV^2, +8 % of
+    those above 7.7 GeV^2 (bbbar_model.MISSM2_TAILS), rest fixed; two NPs, each shared by e and mu and by comb and hadB;
   * bbbar_transfer (b10-transfer, user 2026-12-26): the V4 non-closure u x D(CC-comb, SR). delta = s x base x
     (w(WC-only tuning) - w(CC-only tuning)) / 2, one scale s for all terms and both components, set so that the
     comb + hadB yield of the D_M window, e + mu, moves by u x D. Shape from the disagreement, size from u x D.
@@ -49,6 +51,7 @@ AXES = ('B0_recMissM2', 'p_D_l')
 
 BINNINGS = ('auto', 'partA')
 TRANSFER_NP = 'bbbar_transfer'
+TAIL_NPS = {'tail_low': 'bbbar_missm2_low', 'tail_high': 'bbbar_missm2_high'}     # of bbbar_model.MISSM2_TAILS
 MAX_TRANSFER_SCALE = 3.0     # above it the CC-only / WC-only difference hardly moves the yield: no measure of the shape
 
 
@@ -173,7 +176,7 @@ def build_templates(sr_samples, nominal, alternative, np_doc, model_table, sourc
     st = np_doc['setups'][0]
     label, theta0 = st['channel'], st['theta0']
     np_names = [n['name'] for n in np_doc['named_nps'] + np_doc['c_nps'] + np_doc['par_nps']]
-    all_nps = np_names + [bm.PD_FORM_NP]
+    all_nps = np_names + [bm.PD_FORM_NP] + [TAIL_NPS[k] for k, *_ in bm.MISSM2_TAILS]
     if binning not in BINNINGS:
         raise ValueError(f'binning must be one of {BINNINGS}, not {binning!r}')
     fold = binning == 'auto'
@@ -221,6 +224,10 @@ def build_templates(sr_samples, nominal, alternative, np_doc, model_table, sourc
                     arrays[f'{key}|delta|{n}'] = d
                 arrays[f'{key}|delta|{bm.PD_FORM_NP}'] = _hist(s1, base * s1['BB_dw_pd_form'].to_numpy(float),
                                                                edges[kind], fold)
+                m2 = s1[bio.MISSM2].to_numpy(float)
+                for k, lo, hi, size in bm.MISSM2_TAILS:
+                    arrays[f'{key}|delta|{TAIL_NPS[k]}'] = _hist(s1, size * base * wt * ((m2 > lo) & (m2 < hi)),
+                                                                 edges[kind], fold)
                 add_rows(key, all_nps)
                 if transfer is not None:
                     for k in ('cc', 'wc'):
@@ -244,7 +251,7 @@ def write_templates(arrays, info, summary, tag, out_dir, inputs):
     base = os.path.join(out_dir, f'bbbar_sr_templates_{tag}')
     np.savez_compressed(base + '.npz', **{k: v.astype(np.float64) for k, v in arrays.items()})
     meta = dict(written_by='scripts/7_BBbkg_sr_templates.py', date=datetime.date.today().isoformat(),
-                decisions='docs/BBBAR_FIT.md, section 7.4; docs/DECISIONS_LOG.md, sr-templates, b10-transfer',
+                decisions='docs/BBBAR_FIT.md, section 7.4; docs/DECISIONS_LOG.md, sr-templates, b10-transfer, b10-tails',
                 convention='up = nominal + delta, down = nominal - delta (linear, symmetric); arrays (n_MissM2, '
                            'n_p_D_l); binning auto = the 5b SR edges with overflow folded, partA = utilities edges without '
                            'overflow (see binning); 5b NPs applied relative to the 5b '

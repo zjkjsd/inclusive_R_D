@@ -1524,6 +1524,8 @@ def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weigh
 
 
 PD_FORM_NP = 'bbbar_pd_form'     # SR nuisance of the p*_D form (B4-mx-nominal, 2026-12-10): +1 sigma = bins - mx
+# MissM2 tails of comb + hadB (v3-wce-accept, user 2026-12-19): (name, above, below, +1 sigma as a fraction), GeV^2
+MISSM2_TAILS = (('tail_low', -np.inf, -3.8, 0.05), ('tail_high', 7.7, np.inf, 0.08))
 PD_FORM_SAME_CONFIG = ('fit_model', 'regions', 'channels', 'runs', 'd_window', 'd_sidebands', 'mc_scale',
                        'mu_eff_table', 'lepton_twophoton')         # the lepton ID tables (pid-switch, 2026-12-23)
 

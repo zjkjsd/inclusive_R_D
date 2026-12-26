@@ -9,6 +9,8 @@ Run by the analyst on the ntuples (Belle II rule: MC is not passed to agents), a
     python3 scripts/7_BBbkg_sr_templates.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json \\
         --alternative BBbkg_weights/bbbar_tuning_<tag>_bins.json --nps BBbkg_weights/bbbar_c_nps_<tag>_mx.json
 
+The MissM2 tails of comb + hadB are two nuisances, bbbar_missm2_low and bbbar_missm2_high (b10-tails, user 2026-12-26).
+
 The transfer term u x D (b10-transfer, user 2026-12-26) is the nuisance bbbar_transfer: its shape is the difference of the
 WC-comb-only and the CC-comb-only tuning, its size u (V4 file of script 13) x D(CC-comb, SR) (cut scan of script 9). These
 files are found by the name of the nominal tuning; --cc, --wc, --v4 and --scan choose others.
@@ -54,7 +56,8 @@ def run(sr_samples, tuning, alternative, nps_path, util, tag, out_dir=OUT_DIR, m
                        np.where(summ.np.str.startswith('bbbar_par'), 'parameter',
                        np.where(summ.np.str.startswith('bbbar_c_src'), 'named c',
                                 np.where(summ.np == bm.PD_FORM_NP, 'p*_D form',
-                                np.where(summ.np == btp.TRANSFER_NP, 'transfer', 'c eigen')))))
+                       np.where(summ.np == btp.TRANSFER_NP, 'transfer',
+                       np.where(summ.np.isin(list(btp.TAIL_NPS.values())), 'MissM2 tails', 'c eigen'))))))
         tab = summ.assign(block=blk).groupby(['term', 'component', 'block']).agg(
             nominal=('nominal', 'first'), rel=('rel', lambda r: float(np.sqrt((r ** 2).sum()))))
         with pd.option_context('display.width', 200, 'display.float_format', '{:.4g}'.format):

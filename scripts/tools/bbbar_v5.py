@@ -39,7 +39,7 @@ STAGES = ('blind', 'sidebands', 'window')
 SHAPE_MODELS = ('v3-missm2', 'v3-pdl')
 N_SIGMA, P_MIN = 2.0, 0.01
 C_SIGMA = 0.0106                  # c of the decay table, transfer to WC-tight (M4.2: 1.057 % of comb + hadB)
-TAILS = (('tail_low', -np.inf, -3.8, 0.05), ('tail_high', 7.7, np.inf, 0.08))     # MissM2 (GeV^2), relative size
+TAILS = bm.MISSM2_TAILS
 DECISION = 'v5-rule (user 2026-12-26)'
 PARTS = ('u_x_D', 'parameters', 'continuum', 'c', 'pD_form', 'fakeD_fit', 'data_stat', 'mc_stat')
 

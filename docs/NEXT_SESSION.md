@@ -116,7 +116,11 @@ below (`--open sidebands`), later the same with `--open window`, only after the 
 
     python3 scripts/8_BBbkg_wc_tight_check.py --tuning "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx.json" --open sidebands
 
-**In the meantime (user 2026-12-26, b10-start): B10**, the hand-over to the SR fit; its design does not depend on the PID answer. Open points in order: `PART_B_PLAN.md`, section 12. **Transfer term: agreed and coded** (b10-transfer: NP `bbbar_transfer` in script 7). **Open (card to the user, b10-tails):** two MissM2 tail NPs (recommended) or one; after that one run of script 7 by the analyst. Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
+**In the meantime (user 2026-12-26, b10-start): B10**, the hand-over to the SR fit; its design does not depend on the PID answer. Open points in order: `PART_B_PLAN.md`, section 12. **Transfer term: agreed and coded** (b10-transfer: NP `bbbar_transfer` in script 7). **MissM2 tails: agreed and coded** (b10-tails: NPs `bbbar_missm2_low`, `bbbar_missm2_high`). **Next (analyst): one run of script 7**, then commit:
+
+    python3 scripts/7_BBbkg_sr_templates.py --tuning "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx.json" --alternative "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_bins.json" --nps "BBbkg_weights/bbbar_c_nps_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx.json"
+
+Then check: 56 NPs, same nominal yields as before (15246 win e, 6198 win μ), transfer scale ≈ 0.75, size of the tails; then point (c), how many NPs to keep. Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
 The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
 
 ---
