@@ -182,7 +182,7 @@ the components other than comb + hadB enter. Code: `scripts/tools/bbbar_io.py` (
   cut comes from `comb_cut` of `scripts/tools/bbbar_settings.json` (null = `lgb_comb`; b5-settings, 2026-12-12),
   which also holds the provisional defaults of script 5 (fit model, p\*_D forms, regions, channels, runs, tag).
   Option `--regions CC-comb` fits CC-comb alone. WC-tight is not in the tuning (user, 2026-12-04): it validates
-  it. The SR is used only by M5 (MC, cut `lgb_tight` → BCS, no D\* veto as in Part A).
+  it. The SR is used only by M5 (MC, cut `lgb_tight` → BCS, no D\* veto as in Part A). The SR fit itself leaves out the D\* veto region (b10-dstveto, 2026-12-26; section 7.4).
 - **D_M intervals:** window (`D_WINDOW = '1.855 < D_M < 1.885'`) and sidebands (`D_SIDEBANDS = '(D_M < 1.85)
   or (1.9 < D_M)'`); the sideband terms measure the fakeD normalizations.
 - **Channels:** e and μ in **one joint fit** with shared physics parameters and per-channel nuisances (M6.3);
@@ -761,6 +761,9 @@ N₂, ... to the form is included):
 - **Other SR components** (b10-weights, user 2026-12-26): script 7 fills signal, normalization, D\*\*, gap, fakeL, fakeD, fakeTracks and continuum on the same binning in the weight modes `none`, `rates`, `tuned` (`weight_mode_templates`; npz keys `<term>|<component>|weights|<mode>`, `|weights_sumw2|<mode>`; yields in `_weights.csv`).
   Agreed modes `SR_WEIGHTS`: comb + hadB, fakeL, fakeD `tuned`, decays `rates`. In the SR fit `other_samples(arrays, info, term, weights=sr_weights(fakeL='none'))` switches a group; `pyhf_samples` takes `weights` too.
   D\*\*ℓν and the gap carry three parameters there (b10-dss-size, user 2026-12-26; `dss_modifiers`): narrow size ±12 %, broad + gap size × / ÷ 1.86, and the shape of broad + gap from c to tuned weights at equal yield.
+- **B → Dτν and B → D\*τν inside the backgrounds** (b10-comb-signal, user 2026-12-26): in comb, hadB, fakeL and fakeD the candidates with such a decay behind their D or lepton (the B decays that carry the weights) get arrays of their own next to those of the whole component: `<term>|<component>_Dtaunu|...`, `<component>_Dsttaunu`; for a study also `_Dlnu` and `_Dstlnu` (`decay_labels`).
+  `pyhf_samples` and `other_samples` return the rest and the parts; factors (`FACTORS`, `pieces`): Dℓν `mu_Dlnu`, signal `mu_Dlnu` × `mu_RD` (R(D⁺) / 0.296), D\*ℓν `mu_Dstlnu`, D\*τν `mu_Dstlnu` × `mu_RDst` (R(D\*) / 0.254), the τ parts of the backgrounds only `mu_RD` or `mu_RDst`. `follow=()` keeps the parts at the SM rate, `follow=tuple(PARTS)` links the D(\*)ℓν parts to the fitted yields too. The prior errors of these two rates are not in the c NPs of the templates, but for the small shift of the tuned parameters they would cause (`without_rate_sources`).
+- **D\* veto region** (b10-dstveto, user 2026-12-26): the SR terms are without 0.135 < ΔM < 0.145 GeV; the region has the terms `DstVeto_win_e`, `DstVeto_win_mu` (D_M window only), with the bin edges and the 5b remainder of the SR window. `_dstveto.csv`: yields in both and the part that leaves the SR; JSON key `dst_veto`: fraction of the sidebands, shift of the comb + hadB composition, expected statistical error of R(D\*) (`rate_precision`).
 - Not yet: replacing Part A's placeholder in the SR fit notebook (B10 item 1).
 
 ## 8. Uncertainty of the c: the source model (4.1 b3, 4.2, M4; DONE 2026-12-02)

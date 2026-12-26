@@ -80,6 +80,9 @@ MONITOR_MODELS = {
     'v3-dm': (('', (DM,), 'poisson', 1.0),),
 }
 LOAD_COLUMNS = (MISSM2, PDL, ROE, DM) + KIN3D_AXES
+# D* veto region of the SR selection (b10-dstveto, user 2026-12-26): m(D pi0) - m(D) of the event's best D* candidate
+# (Recon_scripts/2_Reconstruction.py; -1 without one) inside this range, the complement of utilities.Dst_veto_cut
+DST_VETO, DST_VETO_RANGE = 'DstVeto_massDiff_0', (0.135, 0.145)
 # control sample of the muon ID efficiency table (utilities.lepton_efficiency_table): 'both' = two-photon in
 # utilities.LEPTON_EFF_TWOPHOTON (low lab momentum), radiative mu mu outside (nominal, pid-switch 2026-12-23);
 # 5_BBbkg_tuning.py --mu-eff-table sets the radiative one everywhere for a study (mu-dip). Electrons always use 'both'
@@ -258,6 +261,23 @@ def samples_of(region, ch, runs, samples_dir, wc_dir, util, uproot, model, data_
         samples = slim(samples)
     data = pd.concat(dat, ignore_index=True) if dat else None
     return samples, (pd.concat(opn, ignore_index=True) if opn else None), data
+
+
+def split_dst_veto(samples):
+    """(outside, inside) of the D* veto region, both {component: DataFrame}, of selected SR samples (b10-dstveto). The
+    variable belongs to the event, so it does not matter that the best candidate was chosen before this cut."""
+    outside, inside = {}, {}
+    for comp, df in samples.items():
+        if df is None or not len(df):
+            continue
+        if DST_VETO not in df:
+            raise ValueError(f'{comp}: no column {DST_VETO} for the D* veto region')
+        x = df[DST_VETO].to_numpy(dtype=float)
+        if np.isnan(x).any():
+            print(f'WARNING: {comp}: {int(np.isnan(x).sum())} candidates without a value of {DST_VETO}; they stay in the SR')
+        m = (x >= DST_VETO_RANGE[0]) & (x <= DST_VETO_RANGE[1])
+        outside[comp], inside[comp] = df[~m], df[m]
+    return outside, inside
 
 
 def normalize_cut(cut):

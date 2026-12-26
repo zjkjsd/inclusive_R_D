@@ -155,7 +155,7 @@ n-body classes, mode replacement) is deprecated (`BBBAR_MODEL.md`, sections 1.2 
 | Region | Purpose |
 |---|---|
 | `q² < 3` (inverse D* veto excluded) | `B -> D ℓν` dominant — checks core fit variables |
-| D* veto region (`0.135 < ΔM_D* < 0.145`) | `B -> D* ℓν` dominant |
+| D* veto region (`0.135 < ΔM_D* < 0.145`) | `B -> D* ℓν` dominant; fit of R(D*), not part of the SR (b10-dstveto, 2026-12-26) |
 | Υ(4S) off-resonance sample | Continuum background modeling (Part A; continuum priors of the BBbar tuning) |
 | D-mass (`m(Kππ)`) sidebands | FakeD modeling / normalization (Part A; fakeD normalizations of the BBbar tuning) |
 | BBbar background control regions: CC-comb, WC-comb, WC-tight | BBbar background modeling. CC-comb (correct charge, the B7 cut → BCS; until 2026-12-22 `lgb_comb`) and WC-comb (wrong charge, same cut) tune the model; WC-tight (wrong charge, `lgb_tight`) only checks it, data blind until step B9. Definitions: `BBBAR_MODEL.md`, section 2.2; cuts: section 2.3 |

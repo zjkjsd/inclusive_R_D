@@ -886,13 +886,14 @@ def test_weight_modes():
                     assert np.allclose(arrays[f'{t}|{comp}|weights|{mode}'], btp._hist(x[comp], w, edges, True))
                     assert np.allclose(arrays[f'{t}|{comp}|weights_sumw2|{mode}'], btp._hist(x[comp], w ** 2, edges, True))
     # the modes in the sample dicts: agreed ones by default, each group switched alone; the names survive the npz file
-    info = dict(terms=terms, nps=[], normsys={}, components=list(btp.COMPONENTS), other_components=[c for c in sides if c not in btp.COMPONENTS])
+    info = dict(terms=terms, nps=[], normsys={}, components=list(btp.COMPONENTS), other_components=[c for c in sides if c not in btp.COMPONENTS],
+                parts=list(btp.PARTS))
     with tempfile.TemporaryDirectory() as d:
         base = btp.write_templates(arrays, info, pd.DataFrame(), 'w', d, {})
         arr, info = btp.read_templates(base)
     t = next(iter(terms))
-    total = lambda **sw: {s['name']: sum(s['data']) for s in btp.other_samples(arr, info, t, btp.sr_weights(**sw)) +
-                          btp.pyhf_samples(arr, info, t, weights=btp.sr_weights(**sw))}
+    total = lambda **sw: {s['name']: sum(s['data']) for s in btp.other_samples(arr, info, t, btp.sr_weights(**sw), follow=()) +
+                          btp.pyhf_samples(arr, info, t, weights=btp.sr_weights(**sw), follow=())}
     y = table[table.term == t].set_index('component')
     agreed = total()
     assert set(agreed) == set(sides) and all(abs(agreed[c] - y.loc[c, y.loc[c, 'used']]) < 1e-9 for c in sides)
@@ -905,6 +906,118 @@ def test_weight_modes():
     for bad in (dict(fakel='none'), dict(fakeL='off')):
         with pytest.raises(ValueError):
             btp.sr_weights(**bad)
+
+
+def test_decay_parts():
+    """b10-comb-signal: which candidates of comb, hadB, fakeL and fakeD come from B -> D(*) tau nu or D(*) l nu (the D's B; for
+    comb and fakeD the lepton's B; tau before e and mu, the D's B first), against labels by hand; the pieces add up to the
+    whole component in every weight mode; the factors that make R(D+) and R(D*) ratios; which parts follow the fit."""
+    import bbbar_templates as btp
+    import pytest
+    mt = tf.ctx()['mt']
+    s = tf._cr_samples(None, 'SR', 46, n_comb=6000, n_hadb=1500)
+    # the rows of the decays in the table; other rows (D** tau nu too) get no label
+    names, el = mt.table['names'], [('e+ nu_e', 'e- anti-nu_e'), ('mu+ nu_mu', 'mu- anti-nu_mu')]
+    rows = {part: mt.table.index[names.isin([f'{d} {x}' for lp, lm in lep for d, x in ((dm, lp), (dp, lm), (d0b, lp), (d0, lm))])]
+            for part, (dm, dp, d0b, d0), lep in (
+                ('Dtaunu', ('D-', 'D+', 'anti-D0', 'D0'), [('tau+ nu_tau', 'tau- anti-nu_tau')]),
+                ('Dsttaunu', ('D*-', 'D*+', 'anti-D*0', 'D*0'), [('tau+ nu_tau', 'tau- anti-nu_tau')]),
+                ('Dlnu', ('D-', 'D+', 'anti-D0', 'D0'), el), ('Dstlnu', ('D*-', 'D*+', 'anti-D*0', 'D*0'), el))}
+    assert list(rows) == list(btp.PARTS) and [len(r) for r in rows.values()] == [4, 4, 8, 8]
+    dss = int(mt.table.index[names == 'D_1- tau+ nu_tau'][0])
+    sides = dict(bkg_combinatorial=('D', 'ell'), bkg_hadronicB_secondaryL=('D',), bkg_fakeL=('D',), bkg_fakeD=('ell',))
+    assert set(btp.SPLIT) == set(sides)
+    rng, want = np.random.default_rng(3), {}
+    for comp, sd in sides.items():
+        df = s[comp] = s[comp].reset_index(drop=True)
+        for s_ in ('D', 'ell'):
+            if f'{s_}_m_row' not in df:
+                continue
+            df.loc[np.isin(df[f'{s_}_m_row'], np.concatenate(list(rows.values()))), f'{s_}_m_row'] = dss
+            pick = rng.random(len(df))
+            for i, p in enumerate(rows):                                          # 10 % of the candidates each, on every side
+                m = (pick >= 0.1 * i) & (pick < 0.1 * (i + 1))
+                df.loc[m, f'{s_}_m_row'] = rng.choice(rows[p], int(m.sum()))
+        lab = np.full(len(df), '', dtype=object)
+        for k, r in df[[f'{s_}_m_row' for s_ in sd]].iterrows():                    # first match in the order of precedence
+            hits = [p for group in (('Dtaunu', 'Dsttaunu'), ('Dlnu', 'Dstlnu')) for x in r for p in group if x in rows[p]]
+            lab[k] = hits[0] if hits else ''
+        want[comp] = lab
+        assert (btp.decay_labels(df.copy(), comp, mt) == lab).all() and set(lab) == {'', *rows}
+    both = s['bkg_combinatorial']
+    assert (both['D_m_row'].isin(rows['Dlnu']) & both['ell_m_row'].isin(rows['Dsttaunu'])).any()
+    qq = both.assign(B0_isContinuumEvent=1)
+    assert not btp.decay_labels(qq, 'bkg_combinatorial', mt).any() and not btp.decay_labels(both, '$D\\ell\\nu$', mt).any()
+    # templates: every piece by hand in every mode
+    edges = [np.linspace(-4, 10, 8), np.linspace(0.4, 4.8, 5)]
+    t = 'SR_win_e'
+    info = dict(terms={t: dict(region='SR', channel='e', interval='win', cut=btp.SR_CUTS['win'], edges=[e.tolist() for e in edges],
+                               fold_overflow=True)}, nps=[], normsys={}, components=list(btp.COMPONENTS), parts=list(btp.PARTS))
+    par = dict(bm.start_params(), N1=0.7, r_SL=1.2)
+    for c in ('$D\\tau\\nu$', '$D^\\ast\\tau\\nu$', '$D^\\ast\\ell\\nu$'):
+        s[c] = s['$D\\ell\\nu$'].copy()
+    arrays, table = btp.weight_mode_templates({'e': s}, dict(parameters=par), info, mt)
+    info['other_components'] = [c for c in table.component if c not in btp.COMPONENTS]
+    W, table = bm.ModelWeights(mt), table.set_index('component')
+    for comp, sd in sides.items():
+        x = s[comp].query(btp.SR_CUTS['win'])
+        lab = want[comp][x.index]
+        for mode, p in (('none', None), ('rates', bm.neutral_params()), ('tuned', par)):
+            w = x[bio.BASE_COL] * (1.0 if p is None else W.event_weight(x, p, sides=sd))
+            hist = lambda m, k=1: btp._hist(x[m], w[m] ** k, edges, True)
+            if mode == 'tuned' and comp in btp.COMPONENTS:                             # as build_templates fills it
+                for part in ('', *btp.PARTS):
+                    m = np.ones(len(x), bool) if not part else lab == part
+                    key = f'{t}|{comp}' + (f'_{part}' if part else '')
+                    arrays[f'{key}|nominal'], arrays[f'{key}|sumw2'] = hist(m), hist(m, 2)
+            sw = btp.sr_weights(**{btp.weight_group(comp): mode})
+            for follow, factors in ((btp.FOLLOW, [['mu_RD'], ['mu_RDst']]), (('Dtaunu',), [['mu_RD']]), ((), []),
+                                    (tuple(btp.PARTS), [['mu_Dlnu', 'mu_RD'], ['mu_Dstlnu', 'mu_RDst'], ['mu_Dlnu'], ['mu_Dstlnu']])):
+                got = btp.pieces(arrays, info, t, comp, sw, follow=follow)
+                assert [g[0] for g in got] == [comp] + [f'{comp}_{q}' for q in follow]
+                assert [[f['name'] for f in g[3]] for g in got] == [[]] + factors
+                for (_, nom, var, _), m in zip(got, [~np.isin(lab, follow)] + [lab == q for q in follow]):
+                    assert np.allclose(nom, hist(m), atol=1e-10) and np.allclose(var, hist(m, 2), atol=1e-10)
+                    assert (nom >= 0).all() and (var >= 0).all()
+            if mode == btp.SR_WEIGHTS[btp.weight_group(comp)]:
+                assert all(abs(table.loc[comp, q] - w[lab == q].sum()) < 1e-9 for q in btp.PARTS)
+    assert btp.FOLLOW == ('Dtaunu', 'Dsttaunu') and np.isnan(table.loc['$D\\ell\\nu$', 'Dtaunu'])
+    # the signals are the D(*)lnu yield times the ratio; the parts of the backgrounds follow the ratio only
+    mods = {x['name']: [m['name'] for m in x['modifiers']][1:] for x in btp.other_samples(arrays, info, t)}
+    assert mods['$D\\tau\\nu$'] == ['mu_Dlnu', 'mu_RD'] and mods['$D\\ell\\nu$'] == ['mu_Dlnu']
+    assert mods['$D^\\ast\\tau\\nu$'] == ['mu_Dstlnu', 'mu_RDst'] and mods['$D^\\ast\\ell\\nu$'] == ['mu_Dstlnu']
+    assert mods['bkg_fakeD_Dtaunu'] == ['mu_RD'] and mods['bkg_fakeL_Dsttaunu'] == ['mu_RDst']
+    assert mods['bkg_fakeD'] == mods['bkg_fakeTracks'] == [] and 'bkg_fakeD_Dlnu' not in mods
+    old = {k: v for k, v in info.items() if k != 'parts'}
+    with pytest.raises(ValueError):
+        btp.pieces(arrays, old, t, 'bkg_fakeL')
+    # the precision of a ratio: counting experiments, one bin for D* tau nu + fake D, one for D* l nu, one for fake D
+    n = {'$D^\\ast\\tau\\nu$': [30., 0., 0.], 'bkg_fakeTracks': [0., 0., 0.], 'bkg_fakeD': [70., 0., 50.],
+         '$D^\\ast\\ell\\nu$': [0., 400., 0.]}
+    a2 = {f'{t}|{c}|{q}|{m}': np.array([v]) for c, v in n.items() for q in ('weights', 'weights_sumw2') for m in btp.WEIGHT_MODES}
+    i2 = dict(components=[], other_components=list(n), parts=list(btp.PARTS))
+    assert abs(btp.rate_precision(a2, i2, [t]) - np.hypot(10. / 30., 0.05)) < 1e-12
+    free = np.sqrt((10. / 30.) ** 2 + 0.05 ** 2 + (70. / np.sqrt(50.) / 30.) ** 2)
+    assert abs(btp.rate_precision(a2, i2, [t], free=('bkg_fakeD',)) - free) < 1e-12
+    assert np.isnan(btp.rate_precision(a2, i2, [t], params=('mu_RD', 'mu_Dlnu')))
+
+
+def test_dst_veto_split():
+    """b10-dstveto: the region is the complement of utilities.Dst_veto_cut, without a D* (-1) or a value a candidate stays in the SR,
+    and nothing is lost or counted twice."""
+    import re
+    import pytest
+    src = open(os.path.join(ROOT, 'scripts', 'tools', 'utilities.py')).read()
+    cut = re.search(r"^Dst_veto_cut = '(.*)'", src, re.M).group(1)
+    x = np.array([-1.0, 0.1349, 0.135, 0.14, 0.145, 0.1451, 0.16])
+    df = pd.DataFrame({bio.DST_VETO: x, 'n': range(len(x))})
+    out, inside = bio.split_dst_veto(dict(a=df, b=df.iloc[:1], c=None))
+    assert out['a'].equals(df.query(cut)) and list(inside['a'].n) == [2, 3, 4] and set(out) == {'a', 'b'}
+    assert not len(inside['b']) and len(out['b']) == 1
+    out, inside = bio.split_dst_veto(dict(a=df.assign(**{bio.DST_VETO: np.nan})))
+    assert len(out['a']) == len(df) and not len(inside['a'])
+    with pytest.raises(ValueError):
+        bio.split_dst_veto(dict(a=df[['n']]))
 
 
 def test_dss_modifiers():
@@ -926,7 +1039,7 @@ def test_dss_modifiers():
     for t in ('SR_win_e', 'SR_win_mu'):
         m = mods(t)
         assert {c: set(v) for c, v in m.items()} == {btp.DSS_NARROW: {narrow}, btp.DSS_BROAD: {size, shape}, btp.GAP: {size, shape},
-                                                     '$D\\tau\\nu$': set(), 'bkg_continuum': set()}
+                                                     '$D\\tau\\nu$': {'mu_Dlnu', 'mu_RD'}, 'bkg_continuum': set()}
         assert m[btp.DSS_NARROW][narrow]['data'] == dict(hi=1.12, lo=0.88)
         assert m[btp.GAP][size] == m[btp.DSS_BROAD][size] and abs(m[btp.GAP][size]['data']['hi'] * m[btp.GAP][size]['data']['lo'] - 1) < 1e-12
         hi, lo, nom = {}, {}, {}
@@ -1007,7 +1120,16 @@ def test_sr_templates():
                 par = {k: dict(v, value=v['value'] + dp.get(k, 0.0)) for k, v in nom['parameters'].items()}
                 return dict(nom, parameters=par)
             tr = dict(cc=moved(N1=-0.2, N2=0.1), wc=moved(r_SL=0.2), u=2.0, D=0.05, size=0.1)
-            arr_a, info_a, summ_a = s7.run(sr, nom, alt, nps, util, 'tp_auto', out_dir=d, model_table=mt, transfer=tr)
+            sr0 = list(sr['e'])
+            # with a D* veto region (b10-dstveto): other candidates, D*lnu and both signals added
+            veto = {ch: tf._cr_samples(None, 'SR', seed, n_comb=1000, n_hadb=300) for ch, seed in (('e', 53), ('mu', 54))}
+            for ch in veto:
+                for i, c in enumerate(('$D\\tau\\nu$', '$D^\\ast\\tau\\nu$', '$D^\\ast\\ell\\nu$')):
+                    veto[ch][c] = veto[ch]['$D\\ell\\nu$'].assign(B0_recMissM2=lambda x: x.B0_recMissM2 + 3 * i)
+                    sr[ch][c] = sr[ch]['$D\\ell\\nu$']
+            arr_a, info_a, summ_a = s7.run(sr, nom, alt, nps, util, 'tp_auto', out_dir=d, model_table=mt, transfer=tr,
+                                           veto_samples=veto)
+            vcsv = pd.read_csv(os.path.join(d, 'bbbar_sr_templates_tp_auto_dstveto.csv'))
             arr2, info2 = btp.read_templates(os.path.join(d, 'bbbar_sr_templates_tp_mx'))
             csv = pd.read_csv(os.path.join(d, 'bbbar_sr_templates_tp_mx_summary.csv'))
             npdoc = bt.load_np_outputs(nps, bt.SourceModel(None, None, mt, components_json=bt.COMMON_JSON))
@@ -1023,7 +1145,7 @@ def test_sr_templates():
         bio.SR_MIN_MC = old_min
     source = bt.SourceModel(None, None, mt, components_json=bt.COMMON_JSON)
     assert set(arr2) == set(arrays) and info2['nps'] == info['nps'] and bm.PD_FORM_NP in info['nps']
-    assert set(info['other_components']) == set(sr['e']) - set(btp.COMPONENTS)             # b10-weights: test_weight_modes
+    assert set(info['other_components']) == set(sr0) - set(btp.COMPONENTS)             # b10-weights: test_weight_modes
     n_np = len(info['nps'])
     assert len(csv) == len(summ) and len(summ) == 2 * 2 * 2 * n_np          # channels x intervals x components x NPs
     W = bm.ModelWeights(mt)
@@ -1071,6 +1193,66 @@ def test_sr_templates():
                 assert abs(arr_a[f'{key}|nominal'].sum() - tot) < 1e-9 * tot           # nothing dropped
                 assert arr_a[f'{key}|nominal'].shape == (len(eb[kind][0]) - 1, len(eb[kind][1]) - 1)
                 assert arr_a[f'{key}|nominal'].sum() >= arrays[f'{key}|nominal'].sum() - 1e-9
+    # the tau parts of comb and hadB (b10-comb-signal): nominal and every variation by hand, R(D) and R(D*) without prior error
+    cleared = btp.without_rate_sources(npdoc, source)
+    hf = [i for i, n in enumerate(source.names) if n.startswith('R:HFLAV')]
+    assert len(hf) == 2 and all((c['u_direct'][hf] == 0).all() for c in cleared['c_nps'])
+    assert any((c['u'][hf] != 0).any() for c in npdoc['c_nps'])                         # the file itself is not changed
+    lost = [i for i in range(len(source.names)) if i not in hf]
+    assert all((a['u_direct'][lost] == b['u'][lost]).all() and (a['u'] == b['u']).all() and 'u_direct' not in b
+               for a, b in zip(cleared['c_nps'], npdoc['c_nps']))
+    # only the candidates with a D(*) tau nu decay on a side lose the direct effect: c0 x sigma(R) / R x their weight; the refit stays
+    x = sr['e']['bkg_combinatorial'].copy()
+    full, cut = (bt.event_factors(x, 'bkg_combinatorial', npdoc['setups'][0]['channel'], q, source, W) for q in (npdoc, cleared))
+    npn, lab = max(npdoc['c_nps'], key=lambda c: np.abs(c['u'][hf]).max())['name'], btp.decay_labels(x, 'bkg_combinatorial', mt)
+    gone, has = (full - cut)[f'dw_{npn}'].to_numpy(), np.isin(lab, btp.FOLLOW)
+    assert has.any() and np.abs(gone[~has]).max() < 1e-15 and (np.abs(gone[has]) > 0).any()
+    for region, smp in (('SR', sr), ('DstVeto', veto)):
+        for ch in ('e', 'mu'):
+            term = bio.term_name(region, 'win', ch)
+            assert info_a['terms'][term]['edges'] == info_a['terms'][bio.term_name('SR', 'win', ch)]['edges']
+            for comp in btp.COMPONENTS:
+                x = smp[ch][comp].query(btp.SR_CUTS['win']).copy()
+                bm.tuned_weights({comp: x}, nom, 'SR', ch, model=mt, column='wn')
+                lab, st = btp.decay_labels(x, comp, mt), npdoc['setups'][0]
+                f = bt.event_factors(x, comp, st['channel'], cleared, source, W)
+                w0 = W.event_weight(x, st['theta0'], sides=bm.sr_sides(comp))
+                e = [np.asarray(v) for v in info_a['terms'][term]['edges']]
+                for part in btp.PARTS:
+                    if not (lab == part).any():
+                        continue
+                    y, m = x[lab == part], lab == part
+                    key = f'{term}|{comp}_{part}'
+                    assert np.allclose(arr_a[f'{key}|nominal'], btp._hist(y, (x[bio.BASE_COL] * x.wn)[m], e, True), atol=1e-10)
+                    for npn in (npdoc['c_nps'][0]['name'], npdoc['named_nps'][0]['name'], npdoc['par_nps'][0]['name']):
+                        w = (x[bio.BASE_COL] * x.wn / w0 * f[f'dw_{npn}'])[m]
+                        assert np.allclose(arr_a[f'{key}|delta|{npn}'], btp._hist(y, w, e, True), atol=1e-10)
+    # the pieces share the NPs: with all factors at 1 they add up to the unsplit component, nominal and up and down
+    assert any(k.startswith('SR_win_e|bkg_combinatorial_Dtaunu') for k in arr_a)
+    fit = btp.select_nps(info_a, summ_a)
+    for term in info_a['terms']:
+        one = {x['name']: x for x in btp.pyhf_samples(arr_a, fit, term, follow=())}
+        add = {}
+        for x in btp.pyhf_samples(arr_a, fit, term, follow=tuple(btp.PARTS)):
+            name = btp.base_component(x['name'])
+            for k, v in [('data', x['data'])] + [(m['name'] + q, m['data'][q]) for m in x['modifiers'] if m['type'] == 'histosys'
+                                                 for q in ('hi_data', 'lo_data')]:
+                add[(name, k)] = add.get((name, k), 0.0) + np.array(v)
+        for name, x in one.items():
+            assert np.allclose(add[(name, 'data')], x['data'], atol=1e-9)
+            for m in x['modifiers']:
+                if m['type'] == 'histosys':
+                    assert np.allclose(add[(name, m['name'] + 'hi_data')], m['data']['hi_data'], atol=1e-9)
+                    assert np.allclose(add[(name, m['name'] + 'lo_data')], m['data']['lo_data'], atol=1e-9)
+    # the D* veto region: D_M window only, no effect on the SR terms, the numbers of the summary
+    assert [t for t in info_a['terms'] if t.startswith('DstVeto')] == ['DstVeto_win_e', 'DstVeto_win_mu']
+    assert not any(t.startswith('DstVeto') for t in info['terms']) and 'dst_veto' not in info
+    v = vcsv.set_index(['channel', 'component'])
+    for ch in ('e', 'mu'):
+        y = [arr_a[f'{r}_win_{ch}|bkg_combinatorial|nominal'].sum() for r in ('SR', 'DstVeto')]
+        assert np.allclose(v.loc[(ch, 'bkg_combinatorial'), ['SR', 'veto', 'veto_fraction']].astype(float), y + [y[1] / sum(y)])
+        p = info_a['dst_veto']['precision']
+        assert 0 < p['e+mu']['fixed'] < p[ch]['fixed'] <= p[ch]['free'] and 0 < info_a['dst_veto']['sideband_fraction'][ch] < 1
     # the transfer term: absent without its inputs; half the difference of the two tunings by hand, and a flat part that
     # completes the e + mu window yield to u x D in quadrature
     TN = btp.TRANSFER_NP
@@ -1092,7 +1274,7 @@ def test_sr_templates():
         yk = arr_a[f'{k}|nominal'].sum()
         assert abs(0.5 * (t['shifts'][k]['wc'] - t['shifts'][k]['cc']) - half / yk) < 1e-9
     row = summ_a[(summ_a.np == TN) & (summ_a.term + '|' + summ_a.component == win[0])]
-    assert len(row) == 1 and len(summ_a) == 2 * 2 * 2 * len(info_a['nps'])
+    assert len(row) == 1 and len(summ_a) == (2 * 2 + 2) * 2 * len(info_a['nps'])         # SR window and sidebands, veto window
     assert TN in [m['name'] for m in btp.pyhf_samples(arr_a, info_a, win[0].split('|')[0])[0]['modifiers']]
     one = {win[0]: (0 * arr_a[f'{win[0]}|nominal'], 0.06 * arr_a[f'{win[0]}|nominal'])}
     assert np.allclose(btp.transfer_sizes(one, arr_a, info_a['terms'], 0.05)[:2], (0.03, 0.04))
@@ -1121,17 +1303,29 @@ def test_sr_templates():
     except ImportError:
         return
     chans, obs = [], []
-    for term in info['terms']:
-        smp = btp.pyhf_samples(arrays, info, term, min_rel=1e-6)
+    fit = btp.select_nps(info_a, summ_a)
+    for term in info_a['terms']:
+        smp = btp.pyhf_samples(arr_a, fit, term, min_rel=1e-6) + btp.other_samples(arr_a, fit, term)
         tot = np.sum([x['data'] for x in smp], axis=0)
-        smp.append(dict(name='signal', data=(0.1 * tot + 1).tolist(),
-                        modifiers=[dict(name='mu', type='normfactor', data=None)]))
+        smp.append(dict(name='floor', data=np.ones_like(tot).tolist(), modifiers=[]))          # no empty bins
         chans.append(dict(name=term, samples=smp))
-        obs.append(dict(name=term, data=np.round(tot + 0.1 * tot + 1).tolist()))
+        obs.append(dict(name=term, data=np.round(tot + 1).tolist()))
     ws = pyhf.Workspace(dict(channels=chans, observations=obs, version='1.0.0',
-                             measurements=[dict(name='m', config=dict(poi='mu', parameters=[]))]))
+                             measurements=[dict(name='m', config=dict(poi='mu_RD', parameters=[]))]))
     model = ws.model()
-    assert bm.PD_FORM_NP in model.config.parameters and model.config.npars > 20
+    # the two ratios scale the signals and the parts of the backgrounds, everything else stays
+    init, i = np.array(model.config.suggested_init()), model.config.par_slice('mu_RD').start
+    up = init.copy()
+    up[i] = 1.5
+    moved_by = np.sum(model.expected_actualdata(up)) - np.sum(model.expected_actualdata(init))
+    sig = sum(np.sum(x['data']) for c in chans for x in c['samples'] if x['name'] == '$D\\tau\\nu$' or x['name'].endswith('_Dtaunu'))
+    assert abs(moved_by - 0.5 * sig) < 1e-6 * sig
+    assert {'mu_RD', 'mu_RDst', 'mu_Dlnu', 'mu_Dstlnu'} <= set(model.config.parameters) and model.config.npars > 20
+    # the yield of D l nu: the correctly reconstructed D l nu and signal, not the backgrounds
+    up = init.copy()
+    up[model.config.par_slice('mu_Dlnu').start] = 1.2
+    own = sum(np.sum(x['data']) for c in chans for x in c['samples'] if x['name'] in ('$D\\tau\\nu$', '$D\\ell\\nu$'))
+    assert abs(np.sum(model.expected_actualdata(up)) - np.sum(model.expected_actualdata(init)) - 0.2 * own) < 1e-6 * own
     assert np.isfinite(model.logpdf(model.config.suggested_init(), ws.data(model))).all()
 
 

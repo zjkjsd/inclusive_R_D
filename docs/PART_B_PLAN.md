@@ -72,7 +72,7 @@ at B8, one more iteration from B6. Step contents are PROPOSED unless marked.
 | B7 | CC-comb cut optimization (Use B): the cut that best predicts SR comb + hadB | MC only (+ fakeD, continuum measurements) | new CC-comb cut | target AGREED 2026-12-22 (u = 0.96, in quadrature; b7-transfer); cut AGREED 2026-12-22 (b7-cut): `comb` > 0.4, `sig` > 0.05, set in the settings; V4 at it checked 2026-12-23 (b7-cut-run): u = 1.11, target 6.0 %; cut kept with u = 1.11 (user 2026-12-23), 1.05 with the new PID tables (b8-pid2-v4); joint tuning checked (b7-joint-run): DONE | section 9 |
 | B8 | final tuning in the new CC-comb | MC + data | weights + covariance = SR prior | started 2026-12-23: tuning, 5b, SR templates, toys, scans checked; V2 fails in CC-comb win μ (mu-dip); tuning with the new PID tables checked 2026-12-25 (b8-pid2-run), 5b, toys, scans and templates too (b8-pid2-chain): V1 and V2 pass, with r_bg as an accepted leftover (user 2026-12-25); V4 with the new tables checked, u = 1.05 (b8-pid2-v4); three CC-comb μ V3 terms accepted (user 2026-12-26): DONE | section 10 |
 | B9 | WC-tight check of the frozen model | MC + data | pass / fail | **COMPLETE, PASSED 2026-12-26 (v5-window-run)**; the model is final (trim-run, minimal); the pass / fail rule is agreed and coded (v5-rule), the blind run is checked (v5-blind-run: σ_tot 4.5 / 4.4 %); sidebands opened and checked (v5-sidebands-run: fake-D fit fine, its MissM2 and p_D_l shape not perfect in e, one more uncertainty agreed and coded); window run once: yields +0.4 / +0.3 σ, shapes p ≥ 0.31 | section 11 |
-| B10 | hand-over to the SR: replace Part A's comb placeholder, NPs in pyhf, re-check the SR optimum | B8 output; SR fit | SR templates and NPs | started 2026-12-26 (b10-start): open points ordered; transfer term and MissM2 tails agreed and coded (b10-transfer, b10-tails); scaling of the transfer term changed (b10-templates-run), rerun of script 7 checked; 16 of the 57 NPs kept (b10-nps); weights on the other SR templates agreed and coded, with switches (b10-weights), rerun of script 7 checked; size uncertainty of D\*\*ℓν + gap next | section 12 |
+| B10 | hand-over to the SR: replace Part A's comb placeholder, NPs in pyhf, re-check the SR optimum | B8 output; SR fit | SR templates and NPs | started 2026-12-26 (b10-start): open points ordered; transfer term and MissM2 tails agreed and coded (b10-transfer, b10-tails); scaling of the transfer term changed (b10-templates-run), rerun of script 7 checked; 16 of the 57 NPs kept (b10-nps); weights on the other SR templates agreed and coded, with switches (b10-weights), rerun of script 7 checked; size of D\*\*ℓν + gap: three parameters (b10-dss-size); D(\*)τν inside the backgrounds follows the fit (b10-comb-signal); R(D\*) from the D\* veto region (b10-dstveto); run of script 7 next, then the fit script | section 12 |
 
 Part C steps C1-C3 (K_L) belong to `PART_C_KL.md`; C1 runs before B6 (section 16).
 
@@ -441,7 +441,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
 - **Settled:** the SR templates of comb + hadB exist (script 7: tuned nominal, 53 NPs with the p\*_D form, a yield remainder per term), on the automatic binning with overflow folded (template-binning); the SR keeps PID weights (item 2); the MissM2 tail NP and its size (item 10); selection chain
   `lgb_tight` → BCS.
 - **To decide, in this order:** (a) how the transfer term u × D = 4.8 % enters: DONE, one NP with a shape (b10-transfer, script 7); (b) form of the MissM2 tail NP (item 10): DONE, two NPs, low and high tail (b10-tails, script 7); run of script 7 checked, then the transfer term changed to its measured shape plus a flat yield NP (b10-templates-run), rerun checked, fine; (c) how many of the 57 NPs to keep: DONE, 16 (b10-nps, `select_nps`); (d) which weights the other SR templates get (item 3): DONE, decay rates on the decay templates, tuned weights on fakeL and fakeD, switchable (b10-weights), rerun checked; size uncertainty of D\*\*ℓν + gap (item 7): DONE, three parameters (b10-dss-size, `dss_modifiers`);
-  (e) whether the comb part of B⁰ → D⁻τν follows R(D⁺) (item 4): **PROPOSED (b10-comb-signal), waits for the user**; (f) a new SR fit script for e + μ instead of the notebook, Asimov first (items 1, 7, 8).
+  (e) whether the comb part of B⁰ → D⁻τν follows R(D⁺) (item 4): DONE, yes, and the same in hadB, fakeL and fakeD (b10-comb-signal, coded in script 7); R(D\*) from the D\* veto region, which leaves the SR (item 11): templates coded (b10-dstveto), **run of script 7 next**; (f) a new SR fit script for e + μ instead of the notebook, Asimov first (items 1, 7, 8, 11); R(D⁺) itself is a free parameter next to the Dℓν yield, possibly also R(D\*) (user 2026-12-26, b10-comb-signal).
 - **Later, other input needed:** form-factor and lineshape weights (items 5, 6), re-check of the SR optimum after the full Asimov fit (item 9).
 
 1. Replace Part A's combinatorial placeholder; its `applies_to` must cover hadB too (Part A, A-3). Whether
@@ -450,7 +450,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
    weights, pyhf normsys convention: `BBBAR_FIT.md`, section 15 (B10 row). Whether the SR keeps PID weights:
    STATED 2026-12-03 yes, to revisit.
 3. Weights on the other SR templates: DONE (b10-weights): c on the decay templates, the tuned weights on fakeL and fakeD, switchable.
-4. `bkg_model_only`: decide whether the comb part of B⁰ → D⁻τν follows the fitted R(D⁺).
+4. `bkg_model_only`: DONE (b10-comb-signal): the B → Dτν part of comb, hadB, fakeL and fakeD follows the fitted R(D⁺), the B → D\*τν part R(D\*).
 5. Global semileptonic weights (AGREED, point 4.8; `BBBAR_MODEL.md`, section 6.14): HAMMER form factors and
    MCAmbulance lineshapes on the signal and own-B templates and the same weights in CC-comb and WC-comb; on
    every semileptonic decay of the other B once its truth is stored (`NEXT_REPROCESSING.md`). Carry the PDG c
@@ -462,7 +462,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
    BBbar eigen-NPs.
 8. SR fit notebook (STATED 2026-12-03): `Notebooks/3_fitting_cabinetry_2d_SR.ipynb` is a preliminary reference,
    not a template (Asimov only, most systematics missing; `query(lgb_tight)` without BCS, while the chain is
-   `lgb_tight` → BCS, no D\* veto; no PID or π⁰ weights; D\*\*ℓν broad × 1.435, gap × 0; e and μ exclude
+   `lgb_tight` → BCS, without the D\* veto region since 2026-12-26 (b10-dstveto); no PID or π⁰ weights; D\*\*ℓν broad × 1.435, gap × 0; e and μ exclude
    different templates; low-count bins dropped). π⁰ weights exist only for the D\* veto region.
 9. Re-check the SR optimum (Part A, A-5). Cross-check of the SR fit without p\*_ℓ < 0.4 GeV: electrons there are above the model in WC-tight, by 29 % at 0.2-0.3 GeV and 9 % at 0.3-0.4 GeV (v5-window-run).
 10. MissM2 tail-width nuisance for the BB background (AGREED 2026-12-19, v3-wce-accept; from the V3 WC-comb window e
@@ -470,6 +470,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
    (mostly BB combinatorial) and +8 % in the top bins above 7.7 GeV² (mostly fake D). One shape nuisance (histosys) on the
    SR comb + hadB templates that widens or narrows the MissM2 tails with the peak fixed; size from that term (±5 % low tail,
    ±8 % high tail at 1 σ); form (one shared or separate low and high tails, per channel or shared) to settle at B10.
+11. R(D\*) from the D\* veto region (b10-dstveto, user 2026-12-26): 0.135 < ΔM < 0.145 GeV leaves the SR and becomes a region of its own (script 7: terms `DstVeto_win_e`, `DstVeto_win_mu`). Open: a constraint from a separate fit or one simultaneous fit; the fake D yield there (no D_M sidebands); slow-π⁰ efficiency; the user's go-ahead before the data are used.
 
 ## 13. Validation ladder (design topic 7)
 

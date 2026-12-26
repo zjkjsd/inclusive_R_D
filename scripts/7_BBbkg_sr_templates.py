@@ -18,9 +18,16 @@ total to u (V4 file of script 13) x D(CC-comb, SR) (cut scan of script 9). These
 The files hold all nuisances; the SR fit keeps those of at least 0.3 % (b10-nps, user 2026-12-26;
 bbbar_templates.select_nps), and the script prints which.
 
+The D* veto region (0.135 < m(D pi0) - m(D) < 0.145 GeV) is not in the SR; it gets terms of its own, DstVeto_win_e and
+DstVeto_win_mu, for the fit of R(D*) (b10-dstveto, user 2026-12-26). In comb, hadB, fakeL and fakeD the candidates with a
+B -> D tau nu or B -> D* tau nu decay behind their D or lepton are templates of their own that follow the fitted R(D+) or
+R(D*) (b10-comb-signal, user 2026-12-26); those with B -> D(*) l nu are written too, for a study. The script prints the yields
+of both, and the statistical precision of R(D*) to expect.
+
 Channels and runs come from the tuning. SR MC only (no data is read). Outputs in BBbkg_weights/:
 bbbar_sr_templates_<tag>.npz (histograms), .json (meta, binning, NP list, normsys), _summary.csv (yields per NP),
-_weights.csv (yields of every SR component in the weight modes none, rates and tuned; b10-weights, user 2026-12-26). The
+_weights.csv (yields of every component in the weight modes none, rates and tuned; b10-weights, user 2026-12-26; and of the
+parts), _dstveto.csv (the D_M window: yields in the SR and in the D* veto region). The
 modes are all in the .npz file, so the SR fit can switch them per group without the ntuples.
 
 Needs: uproot, numpy, pandas, lightgbm.
@@ -34,6 +41,7 @@ import pandas as pd
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
+import bbbar_cutscan as bcs       # noqa: E402
 import bbbar_io as bio            # noqa: E402
 import bbbar_model as bm          # noqa: E402
 import bbbar_templates as btp     # noqa: E402
@@ -43,26 +51,73 @@ OUT_DIR = os.path.join(ROOT, 'BBbkg_weights')
 SCAN = os.path.join(OUT_DIR, 'bbbar_cutscan_b7_comb-sig.csv')
 
 
+def veto_summary(sr_samples, veto_samples, arrays, info, table):
+    """(yields, numbers) of the D* veto region against the SR, D_M window: yields per channel and component in the weight mode
+    used; numbers: the fraction of the D_M-sideband candidates in the veto region, how far its removal moves the composition of
+    comb + hadB (the distance of script 9: D(CC-comb, SR) changes by at most this), and rate_precision of R(D*), with the
+    backgrounds fixed and with comb, hadB and fakeD free."""
+    rows, num = [], dict(sideband_fraction={}, precision={})
+    y = table.assign(value=[r[r['used']] for _, r in table.iterrows()]).set_index(['term', 'component'])['value']
+    veto_terms = [t for t, d in info['terms'].items() if d['region'] == btp.VETO]
+    for t in veto_terms:
+        ch = info['terms'][t]['channel']
+        a, b = (y[x] if x in y.index.get_level_values(0) else pd.Series(dtype=float) for x in (bio.term_name('SR', 'win', ch), t))
+        d = pd.DataFrame(dict(SR=a, veto=b)).reindex(a.index.union(b.index, sort=False)).fillna(0.0)
+        d.loc['all'] = d.sum()
+        rows.append(d.assign(channel=ch, veto_fraction=d.veto / (d.SR + d.veto)).rename_axis('component').reset_index())
+        n = [sum(df.query(bio.D_SIDEBANDS)[bio.BASE_COL].sum() for df in s[ch].values() if df is not None and len(df))
+             for s in (sr_samples, veto_samples)]
+        num['sideband_fraction'][ch] = float(n[1] / sum(n)) if sum(n) else 0.0
+    whole = {ch: {c: pd.concat([s[ch][c] for s in (sr_samples, veto_samples) if s[ch].get(c) is not None])
+                  for c in btp.COMPONENTS} for ch in sr_samples}
+    D = bcs.distance(bcs.class_shares(list(sr_samples.values())), bcs.class_shares(list(whole.values())), 'all')
+    num['composition_shift'] = D[0]
+    for lab, terms in [(info['terms'][t]['channel'], [t]) for t in veto_terms] + [('e+mu', veto_terms)]:
+        num['precision'][lab] = {k: btp.rate_precision(arrays, info, terms, free=free) for k, free in
+                                 (('fixed', ()), ('free', btp.COMPONENTS + ('bkg_fakeD',)))}
+    return pd.concat(rows, ignore_index=True)[['channel', 'component', 'SR', 'veto', 'veto_fraction']], num
+
+
 def run(sr_samples, tuning, alternative, nps_path, util, tag, out_dir=OUT_DIR, model_table=None, binning='auto',
-        transfer=None):
+        transfer=None, veto_samples=None):
     """Everything after the loading (tested on synthetic samples): build, write, print the summary."""
     model_table = model_table or bm.ModelTable()
     source = bt.SourceModel(None, None, model_table, components_json=bt.COMMON_JSON)
     np_doc = bt.load_np_outputs(nps_path, source) if isinstance(nps_path, str) else nps_path
     arrays, info, summ = btp.build_templates(sr_samples, tuning, alternative, np_doc, model_table, source, util,
-                                             binning=binning, transfer=transfer)
-    modes, table = btp.weight_mode_templates(sr_samples, tuning, info, model_table)
+                                             binning=binning, transfer=transfer, veto_samples=veto_samples)
+    modes, table = btp.weight_mode_templates(sr_samples, tuning, info, model_table, veto_samples=veto_samples)
     arrays.update(modes)
     info['other_components'] = [c for c in dict.fromkeys(table['component']) if c not in btp.COMPONENTS]
+    if veto_samples:
+        veto, info['dst_veto'] = veto_summary(sr_samples, veto_samples, arrays, info, table)
     inputs = dict(tuning=tuning if isinstance(tuning, str) else '(dict)',
                   alternative=alternative if isinstance(alternative, str) else '(dict)',
                   nps=nps_path if isinstance(nps_path, str) else '(dict)')
     base = btp.write_templates(arrays, info, summ, tag, out_dir, inputs)
     table.to_csv(base + '_weights.csv', index=False)
-    print(f'wrote {base}.npz, .json, _summary.csv, _weights.csv')
+    if veto_samples:
+        veto.to_csv(base + '_dstveto.csv', index=False)
+    print(f'wrote {base}.npz, .json, _summary.csv, _weights.csv' + (', _dstveto.csv' if veto_samples else ''))
     print('yields per weight mode (none: PID weights only, rates: decay rates c, tuned: c and the tuned parameters); used: the '
           'mode agreed for the SR fit; moved: fraction of candidates that changes bins between rates and tuned:')
-    print(table[table['term'].str.startswith('SR_win')].round(3).to_string(index=False))
+    print(table[table['term'].str.startswith('SR_win')].drop(columns=list(btp.PARTS)).round(3).to_string(index=False))
+    split = table[table['component'].isin(btp.SPLIT) & table['term'].str.contains('_win_')]
+    print('candidates with one of these B decays behind their D or lepton, in the mode used (Dtaunu and Dsttaunu follow the '
+          'fitted R(D+) and R(D*), Dlnu and Dstlnu stay at the tuned rate):')
+    print(split.assign(whole=[r[r['used']] for _, r in split.iterrows()])[['term', 'component', 'whole', *btp.PARTS]]
+          .round(1).to_string(index=False))
+    if veto_samples:
+        num = info['dst_veto']
+        print('D* veto region and SR, D_M window (veto_fraction: the part of the events that leaves the SR):')
+        print(veto.round(3).to_string(index=False))
+        print('D_M sideband candidates in the veto region: ' +
+              ', '.join(f'{ch} {100 * f:.2f} %' for ch, f in num['sideband_fraction'].items()))
+        print(f'the composition of comb + hadB in the SR moves by {100 * num["composition_shift"]:.2f} % without the veto region: '
+              'D(CC-comb, SR) of script 9 changes by at most this')
+        print('expected statistical error of R(D*) from the veto region (D*lnu free; no MC statistics, no systematics), with the '
+              'other templates fixed / with comb, hadB and fakeD free: ' +
+              ', '.join(f'{lab} {100 * p["fixed"]:.0f} / {100 * p["free"]:.0f} %' for lab, p in num['precision'].items()))
     if len(summ):
         blk = np.where(summ.np.str.startswith('bbbar_par_nu_nonres'), 'nu_nonres',
                        np.where(summ.np.str.startswith('bbbar_par'), 'parameter',
@@ -120,13 +175,14 @@ def main(argv=None):
     tag = args.tag or (base[len('bbbar_tuning_'):-len('.json')] if base.startswith('bbbar_tuning_') else
                        os.path.splitext(base)[0])
     model_table = bm.ModelTable()
-    sr = {}
+    sr, veto = {}, {}
     for ch in ts['channels']:
         print(f'channel {ch}: loading the SR MC ({"+".join(ts["runs"])})')
-        sr[ch], _, _ = bio.samples_of('SR', ch, ts['runs'], args.samples_dir, args.wc_dir, util, uproot, model_table,
-                                      data_binning=False)
+        both, _, _ = bio.samples_of('SR', ch, ts['runs'], args.samples_dir, args.wc_dir, util, uproot, model_table,
+                                    data_binning=False)
+        sr[ch], veto[ch] = bio.split_dst_veto(both)
     run(sr, args.tuning, args.alternative, args.nps, util, tag, model_table=model_table, binning=args.binning,
-        transfer=transfer)
+        transfer=transfer, veto_samples=veto)
 
 
 if __name__ == '__main__':

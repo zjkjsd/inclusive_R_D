@@ -989,7 +989,9 @@ def event_factors(df, component, channel, doc, model, weights, step=1e-3):
     """M5.2: per candidate of `component` ('bkg_combinatorial' or 'bkg_hadronicB_secondaryL') of the tuning
     setup `channel` (its label: 'e+mu' for the joint fit of M6.3, 'e' or 'mu' with separate fits), the change of its model weight for every NP at +1 sigma: columns dw_<np>. The SR code fills the
     up / down templates with base weight x (w +- dw), w = ModelWeights.event_weight at the start values.
-    doc : `load_np_outputs`. Rows of other channels get 0 for the parameter NPs of that channel."""
+    doc : `load_np_outputs`. Rows of other channels get 0 for the parameter NPs of that channel. An NP with a key 'u_direct'
+    uses it for the change of the candidate's own decays and 'u' for the refit of the tuned parameters only (b10-comb-signal:
+    bbbar_templates.without_rate_sources)."""
     import bbbar_fit as bf
     sides = bf.COMPONENT_SIDES[component]
     st = next((s for s in doc['setups'] if s['channel'] == channel), None)
@@ -1020,7 +1022,7 @@ def event_factors(df, component, channel, doc, model, weights, step=1e-3):
     rows = {s_: df[f'{s_}_m_row'].to_numpy(dtype=np.int64) for s_ in sides}
     out = {}
     for npd in doc['named_nps'] + doc['c_nps']:
-        dc = model.A @ npd['u']                                # change of every row's c
+        dc = model.A @ npd.get('u_direct', npd['u'])           # change of every row's c
         direct = np.zeros(len(df))
         for s_ in sides:
             ok = rows[s_] >= 0

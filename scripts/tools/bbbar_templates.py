@@ -33,11 +33,14 @@ The other SR components (signal, normalization, D**, gap, fakeL, fakeD, fakeTrac
 2026-12-26) are filled on the same binning with every weight mode of WEIGHT_MODES: none (PID weights only), rates (the
 decay-rate corrections c) and tuned (c and the tuned parameters; per component the B decays of bbbar_model.cr_sides).
 comb and hadB get none and rates too, for comparison. SR_WEIGHTS is the agreed mode per group; the SR fit can switch it
-without the ntuples (`template`, `sr_weights`). D**lnu and the gap get three parameters in the SR fit (`dss_modifiers`;
+without the ntuples (`template`, `sr_weights`). In comb, hadB, fakeL and fakeD the candidates with a B -> D(*) tau nu or
+D(*) l nu decay behind their D or lepton have arrays of their own too (PARTS; b10-comb-signal, user 2026-12-26); `pieces` gives
+a component to the SR fit as the rest and the parts that follow the fitted R(D+) and R(D*). The D* veto region is a region of
+its own (terms DstVeto_win_<ch>; b10-dstveto, user 2026-12-26). D**lnu and the gap get three parameters in the SR fit (`dss_modifiers`;
 b10-dss-size, user 2026-12-26).
 
 Outputs: <out>/bbbar_sr_templates_<tag>.npz (arrays: '<term>|<component>|nominal', '|sumw2', '|delta|<np>'; weight modes
-'<term>|<component>|weights|<mode>', '|weights_sumw2|<mode>'), <tag>_weights.csv (yields per component and mode),
+'<term>|<component>|weights|<mode>', '|weights_sumw2|<mode>'; parts: '<component>_<part>'), <tag>_weights.csv (yields per component and mode),
 <tag>.json (meta, inputs, binning, NP list, normsys) and <tag>_summary.csv (per term, component, NP: nominal yield,
 delta yield, rel). The files hold all NPs. For the SR fit, `select_nps` keeps the large ones (b10-nps, user 2026-12-26) and
 `pyhf_samples` builds pyhf sample dicts.
@@ -73,10 +76,67 @@ UNWEIGHTED = ('bkg_continuum', 'bkg_fakeTracks')         # no model weight in an
 DSS_NARROW, DSS_BROAD, GAP = r'$D^{\ast\ast}\ell\nu$_narrow', r'$D^{\ast\ast}\ell\nu$_broad', r'$D\ell\nu$_gap'
 DSS_NPS = ('dss_narrow_size', 'dss_broad_gap_size', 'dss_broad_gap_shape')
 DSS_NARROW_SIZE, BROAD_GAP_FACTOR = 0.12, 1.86           # HFLAV 2023 (D1, D2*); the prior of r_bg
+# b10-comb-signal (user 2026-12-26): in these components the candidates whose D or lepton comes from one of these B decays
+# (class in the decay table, charm mesons) have templates of their own, '<component>_<part>'
+SPLIT = COMPONENTS + ('bkg_fakeL', 'bkg_fakeD')
+PARTS = {'Dtaunu': ('sl_tau_rsl', (411, 421)), 'Dsttaunu': ('sl_tau_rsl', (413, 423)),
+         'Dlnu': ('sl_rsl', (411, 421)), 'Dstlnu': ('sl_rsl', (413, 423))}
+# the parts that follow the SR fit: the fitted R(D+) and R(D*). The D(*)lnu parts stay at the tuned rate (their yields are
+# known and the control regions have fitted them); a study can add them
+FOLLOW = ('Dtaunu', 'Dsttaunu')
+SIGNAL_PARTS = {r'$D\tau\nu$': 'Dtaunu', r'$D^\ast\tau\nu$': 'Dsttaunu', r'$D\ell\nu$': 'Dlnu', r'$D^\ast\ell\nu$': 'Dstlnu'}
+# factors of the SR fit: yield of D(*)lnu relative to the prediction, R(D+) / 0.296 and R(D*) / 0.254 (the rates behind c)
+FACTORS = {'Dlnu': ('mu_Dlnu',), 'Dstlnu': ('mu_Dstlnu',), 'Dtaunu': ('mu_Dlnu', 'mu_RD'), 'Dsttaunu': ('mu_Dstlnu', 'mu_RDst')}
+RATE_SOURCES = ('R:HFLAV 2023 SM R(D) =', 'R:HFLAV 2023 SM R(D*) =')      # their prior errors, not in the c NPs here
+# b10-dstveto (user 2026-12-26): the D* veto region is not in the SR and has templates of its own (D_M window only)
+VETO = 'DstVeto'
+REGION_CUTS = {'SR': SR_CUTS, VETO: {'win': SR_CUTS['win']}}
+
+
+def base_component(name):
+    """The component of a template name: 'bkg_fakeL_Dtaunu' -> 'bkg_fakeL'."""
+    return next((name[:-len(p) - 1] for p in PARTS if name.endswith(f'_{p}')), name)
+
+
+def decay_labels(df, comp, model_table):
+    """Per candidate the key of PARTS of the B decay behind its D or lepton (the sides of bbbar_model.cr_sides), or ''. With
+    one on each side a decay to tau counts before one to e or mu, then the D's B before the lepton's. Adds the class columns
+    to df where they are missing."""
+    out, tab = np.full(len(df), '', dtype=object), model_table.table
+    if comp not in SPLIT:
+        return out
+    cls, three = tab['m_class'].to_numpy(), tab['n_daughters'].to_numpy() == 3
+    rows = {p: np.flatnonzero(three & (cls == c) & np.array([any(abs(x) in ids for x in k) for k in tab['key']]))
+            for p, (c, ids) in PARTS.items()}
+    for mask, sides, _ in bm.cr_sides(comp, df):
+        for s_ in sides or ():
+            if f'{s_}_m_row' not in df:
+                bm.classify_samples({comp: df}, model_table, scope={comp: (s_,)})
+        for group in (('Dlnu', 'Dstlnu'), ('Dtaunu', 'Dsttaunu')):                      # the later one counts
+            for s_ in reversed(sides or ()):
+                for p in group:
+                    out[mask & np.isin(df[f'{s_}_m_row'].to_numpy(), rows[p])] = p
+    return out
+
+
+def without_rate_sources(np_doc, source_model):
+    """np_doc with the prior errors of R(D) and R(D*) (RATE_SOURCES) taken out of the direct effect of the c NPs: in the SR fit
+    these two rates are parameters of their own. The small shift of the tuned parameters that another rate would have caused in
+    the control regions stays in the NPs."""
+    idx = [i for i, n in enumerate(source_model.names) if n.startswith(RATE_SOURCES)]
+    if len(idx) != len(RATE_SOURCES):
+        raise ValueError(f'{len(idx)} sources of the rates R(D) and R(D*) in the model, not {len(RATE_SOURCES)}')
+
+    def cleared(npd):
+        u = np.array(npd['u'], float)
+        u[idx] = 0.0
+        return dict(npd, u_direct=u)
+    return dict(np_doc, c_nps=[cleared(n) for n in np_doc['c_nps']])
 
 
 def weight_group(comp):
-    """The group of SR_WEIGHTS of a component; None: never weighted."""
+    """The group of SR_WEIGHTS of a component (or of a part); None: never weighted."""
+    comp = base_component(comp)
     if comp in COMPONENTS:
         return 'comb_hadB'
     if comp in UNWEIGHTED:
@@ -128,6 +188,18 @@ def _hist(df, w, edges, fold=False):
     h = np.zeros((len(edges[0]) - 1, len(edges[1]) - 1))
     np.add.at(h, (idx[0][ok], idx[1][ok]), np.asarray(w, float)[ok])
     return h
+
+
+def _filler(arrays, key, df, labels, edges, fold):
+    """fill(what, w): the histogram of all candidates to arrays['<key>|<what>'] and that of every part (decay_labels) to
+    arrays['<key>_<part>|<what>']; w: one weight per candidate."""
+    groups = {key: np.ones(len(df), bool), **{f'{key}_{p}': labels == p for p in PARTS if (labels == p).any()}}
+    axes = {k: df.loc[m, list(AXES)] for k, m in groups.items()}
+
+    def fill(what, w):
+        for k, m in groups.items():
+            arrays[f'{k}|{what}'] = _hist(axes[k], np.asarray(w, float)[m], edges, fold)
+    return fill
 
 
 def _doc(x):
@@ -190,26 +262,34 @@ def read_transfer(nominal, cc, wc, v4, scan):
                 files={k: os.path.basename(f) for k, f in (('cc', cc), ('wc', wc), ('v4', v4), ('scan', scan))})
 
 
+def _sr_window(term):
+    return term['interval'] == 'win' and term.get('region', 'SR') == 'SR'
+
+
 def transfer_sizes(shifts, arrays, terms, size):
     """(half, flat, table) of the transfer term. shifts {'<term>|<component>': (delta CC-only, delta WC-only)}, each
     tuning minus the nominal one. half: relative change of the comb + hadB yield of the window, all channels, for half
     the WC-only - CC-only difference; flat: the yield part that completes it to `size` in quadrature; table: relative
     yield shifts per term, component and tuning (the nominal should lie between the two)."""
     y = {k: float(arrays[f'{k}|nominal'].sum()) for k in shifts}
-    win = [k for k in shifts if terms[k.split('|')[0]]['interval'] == 'win']
+    win = [k for k in shifts if _sr_window(terms[k.split('|')[0]])]
     half = float(sum(0.5 * (shifts[k][1] - shifts[k][0]).sum() for k in win) / sum(y[k] for k in win))
     table = {k: dict(cc=float(c.sum()) / y[k], wc=float(w.sum()) / y[k]) for k, (c, w) in shifts.items()}
     return half, float(np.sqrt(max(size ** 2 - half ** 2, 0.0))), table
 
 
 def build_templates(sr_samples, nominal, alternative, np_doc, model_table, source_model, util, binning='auto',
-                    transfer=None):
+                    transfer=None, veto_samples=None):
     """binning: 'auto' (the 5b NP file's SR edges, overflow folded; default) or 'partA' (utilities' fixed edges, no
     overflow). sr_samples {channel: {component: DataFrame}} (classified, BASE_COL). nominal / alternative: tuning JSONs (path
     or dict); np_doc: bbbar_toys.load_np_outputs result (loaded with source_model, the bbbar_toys.SourceModel);
-    model_table: bbbar_model.ModelTable; transfer: read_transfer's result or None (no transfer NP). Returns (arrays {key: ndarray}, info dict, summary DataFrame)."""
+    model_table: bbbar_model.ModelTable; transfer: read_transfer's result or None (no transfer NP). veto_samples: the
+    D* veto region, as sr_samples (b10-dstveto); its terms get the binning and the 5b remainder of the SR window. Every array of
+    a component of SPLIT is there for its parts too (_filler); the summary and the NP sizes are those of the
+    whole component. Returns (arrays {key: ndarray}, info dict, summary DataFrame)."""
     nominal, alternative = _doc(nominal), _doc(alternative)
     check_inputs(nominal, alternative, np_doc)
+    np_doc = without_rate_sources(np_doc, source_model)
     W = bm.ModelWeights(model_table)
     st = np_doc['setups'][0]
     label, theta0 = st['channel'], st['theta0']
@@ -228,56 +308,55 @@ def build_templates(sr_samples, nominal, alternative, np_doc, model_table, sourc
             rows.append(dict(term=term, component=comp, np=n, nominal=y, delta=float(d.sum()),
                              rel=float(d.sum()) / y if y else np.nan,
                              shape_rel=float(np.abs(d).sum()) / y if y else np.nan))
-    for ch, comps in sr_samples.items():
-        edges = np_binning(np_doc, ch) if binning == 'auto' else sr_binning(util)
-        for kind, cut in SR_CUTS.items():
-            term = bio.term_name('SR', kind, ch)
-            terms[term] = dict(channel=ch, interval=kind, cut=cut, edges=[e.tolist() for e in edges[kind]],
-                               fold_overflow=fold)
-            rem = np_doc['remainder'].get(f'{label}:{term}')
-            if rem is not None:
-                normsys.setdefault('bbbar_c_remainder_' + term, {})[term] = float(rem['sigma_rel'])
-            for comp in COMPONENTS:
-                df = comps.get(comp)
-                key = f'{term}|{comp}'
-                if df is None or not len(df):
-                    continue
-                sub = df.query(cut)
-                if not len(sub):
-                    continue
-                one = {comp: sub.copy()}
-                bm.tuned_weights(one, nominal, 'SR', ch, model=model_table, column='w_t')
-                bm.pd_form_shift(one, nominal, alternative, 'SR', ch, model=model_table)
-                s1 = one[comp]
-                base = s1[bio.BASE_COL].to_numpy(float)
-                wt = s1['w_t'].to_numpy(float)
-                w0 = W.event_weight(s1, theta0, sides=bm.sr_sides(comp))
-                rel_scale = np.divide(wt, w0, out=np.zeros_like(wt), where=w0 > 0)
-                nom = _hist(s1, base * wt, edges[kind], fold)
-                arrays[f'{key}|nominal'] = nom
-                arrays[f'{key}|sumw2'] = _hist(s1, (base * wt) ** 2, edges[kind], fold)
-                f = bt.event_factors(s1, comp, label, np_doc, source_model, W)
-                for n in np_names:
-                    d = _hist(s1, base * rel_scale * f[f'dw_{n}'].to_numpy(float), edges[kind], fold)
-                    arrays[f'{key}|delta|{n}'] = d
-                arrays[f'{key}|delta|{bm.PD_FORM_NP}'] = _hist(s1, base * s1['BB_dw_pd_form'].to_numpy(float),
-                                                               edges[kind], fold)
-                m2 = s1[bio.MISSM2].to_numpy(float)
-                for k, lo, hi, size in bm.MISSM2_TAILS:
-                    arrays[f'{key}|delta|{TAIL_NPS[k]}'] = _hist(s1, size * base * wt * ((m2 > lo) & (m2 < hi)),
-                                                                 edges[kind], fold)
-                add_rows(key, all_nps)
-                if transfer is not None:
-                    for k in ('cc', 'wc'):
-                        bm.tuned_weights(one, transfer[k], 'SR', ch, model=model_table, column=f'w_{k}')
-                    shifts[key] = tuple(_hist(s1, base * (s1[f'w_{k}'].to_numpy(float) - wt), edges[kind], fold)
-                                        for k in ('cc', 'wc'))
+    todo = [(region, ch, kind, cut) for region, samples in (('SR', sr_samples), (VETO, veto_samples or {}))
+            for ch in samples for kind, cut in REGION_CUTS[region].items()]
+    for region, ch, kind, cut in todo:
+        comps = (sr_samples if region == 'SR' else veto_samples)[ch]
+        edges = (np_binning(np_doc, ch) if binning == 'auto' else sr_binning(util))[kind]
+        term = bio.term_name(region, kind, ch)
+        terms[term] = dict(region=region, channel=ch, interval=kind, cut=cut, edges=[e.tolist() for e in edges],
+                           fold_overflow=fold)
+        rem = np_doc['remainder'].get(f'{label}:{bio.term_name("SR", kind, ch)}')
+        if rem is not None:
+            normsys.setdefault('bbbar_c_remainder_' + term, {})[term] = float(rem['sigma_rel'])
+        for comp in COMPONENTS:
+            df = comps.get(comp)
+            key = f'{term}|{comp}'
+            if df is None or not len(df):
+                continue
+            sub = df.query(cut)
+            if not len(sub):
+                continue
+            one = {comp: sub.copy()}
+            bm.tuned_weights(one, nominal, 'SR', ch, model=model_table, column='w_t')
+            bm.pd_form_shift(one, nominal, alternative, 'SR', ch, model=model_table)
+            s1 = one[comp]
+            fill = _filler(arrays, key, s1, decay_labels(s1, comp, model_table), edges, fold)
+            base = s1[bio.BASE_COL].to_numpy(float)
+            wt = s1['w_t'].to_numpy(float)
+            w0 = W.event_weight(s1, theta0, sides=bm.sr_sides(comp))
+            rel_scale = np.divide(wt, w0, out=np.zeros_like(wt), where=w0 > 0)
+            fill('nominal', base * wt)
+            fill('sumw2', (base * wt) ** 2)
+            f = bt.event_factors(s1, comp, label, np_doc, source_model, W)
+            for n in np_names:
+                fill(f'delta|{n}', base * rel_scale * f[f'dw_{n}'].to_numpy(float))
+            fill(f'delta|{bm.PD_FORM_NP}', base * s1['BB_dw_pd_form'].to_numpy(float))
+            m2 = s1[bio.MISSM2].to_numpy(float)
+            for k, lo, hi, size in bm.MISSM2_TAILS:
+                fill(f'delta|{TAIL_NPS[k]}', size * base * wt * ((m2 > lo) & (m2 < hi)))
+            add_rows(key, all_nps)
+            if transfer is not None:
+                for k in ('cc', 'wc'):
+                    bm.tuned_weights(one, transfer[k], 'SR', ch, model=model_table, column=f'w_{k}')
+                cc, wc = (s1[f'w_{k}'].to_numpy(float) for k in ('cc', 'wc'))
+                shifts[key] = tuple(_hist(s1, base * (w - wt), edges, fold) for w in (cc, wc))
+                fill(f'delta|{TRANSFER_NP}', 0.5 * base * (wc - cc))
     info = dict(terms=terms, nps=all_nps, normsys=normsys, components=list(COMPONENTS), setup=label,
-                axes=list(AXES), binning=binning)
+                axes=list(AXES), binning=binning, parts=list(PARTS))
     if transfer is not None:
         half, flat, table = transfer_sizes(shifts, arrays, terms, transfer['size'])
-        for key, (cc, wc) in shifts.items():
-            arrays[f'{key}|delta|{TRANSFER_NP}'] = 0.5 * (wc - cc)
+        for key in shifts:
             add_rows(key, [TRANSFER_NP])
         if flat > 0:
             normsys[TRANSFER_YIELD_NP] = dict.fromkeys(terms, flat)
@@ -287,20 +366,24 @@ def build_templates(sr_samples, nominal, alternative, np_doc, model_table, sourc
     return arrays, info, pd.DataFrame(rows)
 
 
-def weight_mode_templates(sr_samples, nominal, info, model_table):
+def weight_mode_templates(sr_samples, nominal, info, model_table, veto_samples=None):
     """The SR templates of every component in the weight modes (b10-weights): ({key: ndarray}, table). sr_samples as in
     build_templates; info: its result (terms and edges). comb and hadB in mode tuned are the '|nominal' arrays of
-    build_templates. table: one row per term and component with the yield of each mode and moved = the fraction of the
-    candidates that changes bins between rates and tuned (half the summed shape difference)."""
+    build_templates; the parts of SPLIT as there. table: one row per term and component with the yield of each mode, moved
+    = the fraction of the candidates that changes bins between rates and tuned (half the summed shape difference), and the
+    yields of the parts in the mode used (NaN: not split)."""
     nominal, arrays, rows = _doc(nominal), {}, []
     params = {'rates': bm.neutral_params(), 'tuned': nominal}
     for term, t in info['terms'].items():
         ch, edges = t['channel'], [np.asarray(e, float) for e in t['edges']]
-        for comp, df in sr_samples[ch].items():
+        for comp, df in (sr_samples if t.get('region', 'SR') == 'SR' else veto_samples)[ch].items():
             sub = df.query(t['cut']).copy() if df is not None and len(df) else None
             if sub is None or not len(sub):
                 continue
             base, group, y, shapes = sub[bio.BASE_COL].to_numpy(float), weight_group(comp), {}, {}
+            used, labels = SR_WEIGHTS.get(group, 'none'), decay_labels(sub, comp, model_table)
+            fill = _filler(arrays, f'{term}|{comp}', sub, labels, edges, t['fold_overflow'])
+            parts = dict.fromkeys(PARTS, np.nan)
             for mode in WEIGHT_MODES if group else ('none',):
                 w = base
                 if mode != 'none':
@@ -308,22 +391,47 @@ def weight_mode_templates(sr_samples, nominal, info, model_table):
                     w = base * sub['w_mode'].to_numpy(float)
                 h = _hist(sub, w, edges, t['fold_overflow'])
                 y[mode], shapes[mode] = float(h.sum()), h / h.sum() if h.sum() else h
+                if mode == used and comp in SPLIT:
+                    parts = {p: float(w[labels == p].sum()) for p in PARTS}
                 if not (mode == 'tuned' and comp in COMPONENTS):
-                    arrays[f'{term}|{comp}|weights|{mode}'] = h
-                    arrays[f'{term}|{comp}|weights_sumw2|{mode}'] = _hist(sub, w ** 2, edges, t['fold_overflow'])
-            rows.append(dict(term=term, component=comp, group=group or '', n_mc=len(sub), used=SR_WEIGHTS.get(group, 'none'),
+                    fill(f'weights|{mode}', w)
+                    fill(f'weights_sumw2|{mode}', w ** 2)
+            rows.append(dict(term=term, component=comp, group=group or '', n_mc=len(sub), used=used,
                              **{m: y.get(m, np.nan) for m in WEIGHT_MODES},
-                             moved=0.5 * float(np.abs(shapes['tuned'] - shapes['rates']).sum()) if group else 0.0))
+                             moved=0.5 * float(np.abs(shapes['tuned'] - shapes['rates']).sum()) if group else 0.0, **parts))
     return arrays, pd.DataFrame(rows)
 
 
 def template(arrays, term, comp, weights=None):
-    """(nominal, sumw2) of a component in a term in the weight mode of its group; weights: sr_weights(...), default
-    SR_WEIGHTS."""
+    """(nominal, sumw2) of a component (whole) or of one of its parts ('<component>_<part>') in a term in the weight mode of
+    its group; weights: sr_weights(...), default SR_WEIGHTS."""
     mode = (weights or SR_WEIGHTS).get(weight_group(comp), 'none')
-    if comp in COMPONENTS and mode == 'tuned':
+    if base_component(comp) in COMPONENTS and mode == 'tuned':
         return arrays[f'{term}|{comp}|nominal'], arrays[f'{term}|{comp}|sumw2']
     return arrays[f'{term}|{comp}|weights|{mode}'], arrays[f'{term}|{comp}|weights_sumw2|{mode}']
+
+
+def pieces(arrays, info, term, comp, weights=None, follow=FOLLOW):
+    """[(name, nominal, sumw2, factors)]: a component as the SR fit uses it, the rest first and then its parts in `follow`,
+    which sum up to the whole component (b10-comb-signal). factors: the pyhf normfactors, those of FACTORS for the signal and
+    normalization components. A part has the same ones, but without the D(*)lnu yield unless the D(*)lnu part follows too:
+    the tuned weights already have the yield of the control regions. follow=() (a study): one piece, the parts stay at the
+    rates of c."""
+    def modifiers(names):
+        return [dict(name=n, type='normfactor', data=None) for n in names]
+    nom, var = template(arrays, term, comp, weights)
+    out = []
+    if follow and comp in SPLIT:
+        if not set(follow) <= set(info.get('parts', ())):
+            raise ValueError(f'the template file has no parts {list(follow)} (made before b10-comb-signal?): rerun script 7')
+        linked = {f for p in follow if len(FACTORS[p]) == 1 for f in FACTORS[p]}
+        for p in follow:
+            if f'{term}|{comp}_{p}|weights|none' in arrays:
+                n, v = template(arrays, term, f'{comp}_{p}', weights)
+                out.append((f'{comp}_{p}', n, v, modifiers(f for f in FACTORS[p] if f in linked or f == FACTORS[p][-1])))
+                nom, var = nom - n, var - v
+        nom, var = np.clip(nom, 0.0, None), np.clip(var, 0.0, None)        # rounding only: the parts are subsets
+    return [(comp, nom, var, modifiers(FACTORS.get(SIGNAL_PARTS.get(comp), ())))] + out
 
 
 def write_templates(arrays, info, summary, tag, out_dir, inputs):
@@ -368,7 +476,7 @@ def select_nps(info, summary, min_size=NP_MIN_SIZE):
     size, shift = np_sizes(summary)
     if set(size.index) != set(info['nps']):
         raise ValueError('the summary and the template file have different NPs')
-    win = [t for t, d in info['terms'].items() if d['interval'] == 'win' and t in size]
+    win = [t for t, d in info['terms'].items() if _sr_window(d) and t in size]
     largest = size[win].max(axis=1)
     dropped = [n for n in info['nps'] if largest[n] < min_size]
     rem = {t: v for name, per in info['normsys'].items() if name != TRANSFER_YIELD_NP for t, v in per.items()}
@@ -402,45 +510,76 @@ def dss_modifiers(arrays, term, comp, weights=None, mask=None):
                                                              lo_data=(nom[comp] - d)[m].tolist()))]
 
 
-def other_samples(arrays, info, term, weights=None, mask=None):
-    """pyhf sample dicts of the other components (all but comb and hadB) in one SR term: data and staterror in the weight
-    mode of their group (`template`), and the three D**lnu + gap parameters (`dss_modifiers`). The other normalizations
-    and systematics of the SR fit are not in them."""
+def other_samples(arrays, info, term, weights=None, mask=None, follow=FOLLOW):
+    """pyhf sample dicts of the other components (all but comb and hadB) in one term: data and staterror in the weight mode
+    of their group (`template`), fakeL and fakeD split and the factors of the signals, D(*)lnu and the parts (`pieces`), and
+    the three D**lnu + gap parameters (`dss_modifiers`). The other normalizations and systematics of the SR fit are not in
+    them."""
     out = []
     for comp in info['other_components']:
         if f'{term}|{comp}|weights|none' not in arrays:
             continue
-        nom, var = template(arrays, term, comp, weights)
-        m = np.ones(nom.shape, bool) if mask is None else np.asarray(mask, bool)
-        out.append(dict(name=comp, data=nom[m].tolist(),
-                        modifiers=[dict(name=f'staterror_{term}', type='staterror', data=np.sqrt(var[m]).tolist())] +
-                        dss_modifiers(arrays, term, comp, weights, mask)))
+        for name, nom, var, rate in pieces(arrays, info, term, comp, weights, follow):
+            m = np.ones(nom.shape, bool) if mask is None else np.asarray(mask, bool)
+            out.append(dict(name=name, data=nom[m].tolist(),
+                            modifiers=[dict(name=f'staterror_{term}', type='staterror', data=np.sqrt(var[m]).tolist())] +
+                            rate + dss_modifiers(arrays, term, comp, weights, mask)))
     return out
 
 
-def pyhf_samples(arrays, info, term, mask=None, min_rel=0.0, weights=None):
-    """pyhf sample dicts of comb + hadB in one SR term: data = nominal, a staterror from sumw2, one histosys per NP
-    (hi = nominal + delta, lo = nominal - delta; NPs whose |delta| sum is below min_rel of the yield are left out)
-    and the normsys. info: of the template file, or select_nps' result for the SR fit. mask: bool array of the term's shape (the SR fit's bin selection), default all.
+def pyhf_samples(arrays, info, term, mask=None, min_rel=0.0, weights=None, follow=FOLLOW):
+    """pyhf sample dicts of comb + hadB in one term, each split into the rest and its parts (`pieces`): data = nominal, a
+    staterror from sumw2, the factors of a part, one histosys per NP (hi = nominal + delta, lo = nominal - delta;
+    NPs whose |delta| sum is below min_rel of the yield are left out) and the normsys. All pieces share the NPs, so with
+    all factors at 1 they add up to the unsplit component. info: of the template file, or select_nps' result for the SR
+    fit. mask: bool array of the term's shape (the SR fit's bin selection), default all.
     weights: sr_weights(...); with comb_hadB not tuned (a study) the NPs keep their absolute size."""
     out = []
     for comp in info['components']:
-        key = f'{term}|{comp}'
-        if f'{key}|nominal' not in arrays:
+        if f'{term}|{comp}|nominal' not in arrays:
             continue
-        nom, var = template(arrays, term, comp, weights)
-        m = np.ones(nom.shape, bool) if mask is None else np.asarray(mask, bool)
-        n = nom[m]
-        mods = [dict(name=f'staterror_{term}', type='staterror', data=np.sqrt(var[m]).tolist())]
-        y = n.sum()
-        for npn in info['nps']:
-            d = arrays[f'{key}|delta|{npn}'][m]
-            if y > 0 and np.abs(d).sum() < min_rel * y:
-                continue
-            mods.append(dict(name=npn, type='histosys',
-                             data=dict(hi_data=(n + d).tolist(), lo_data=(n - d).tolist())))
-        for name, per in info['normsys'].items():
-            if term in per:
-                mods.append(dict(name=name, type='normsys', data=dict(hi=1 + per[term], lo=1 - per[term])))
-        out.append(dict(name=comp, data=n.tolist(), modifiers=mods))
+        split = pieces(arrays, info, term, comp, weights, follow)
+        for name, nom, var, rate in split:
+            m = np.ones(nom.shape, bool) if mask is None else np.asarray(mask, bool)
+            n = nom[m]
+            mods = [dict(name=f'staterror_{term}', type='staterror', data=np.sqrt(var[m]).tolist())] + rate
+            y = n.sum()
+            for npn in info['nps']:
+                d = arrays[f'{term}|{name}|delta|{npn}']
+                if name == comp:                                       # the rest: the whole component minus its parts
+                    d = d - sum(arrays[f'{term}|{part}|delta|{npn}'] for part, *_ in split[1:])
+                d = d[m]
+                if y > 0 and np.abs(d).sum() < min_rel * y:
+                    continue
+                mods.append(dict(name=npn, type='histosys',
+                                 data=dict(hi_data=(n + d).tolist(), lo_data=(n - d).tolist())))
+            for norm, per in info['normsys'].items():
+                if term in per:
+                    mods.append(dict(name=norm, type='normsys', data=dict(hi=1 + per[term], lo=1 - per[term])))
+            out.append(dict(name=name, data=n.tolist(), modifiers=mods))
     return out
+
+
+def rate_precision(arrays, info, terms, params=('mu_RDst', 'mu_Dstlnu'), free=()):
+    """Expected relative statistical error of params[0] in a fit of the listed terms alone, from the Fisher information of the
+    templates (data statistics of the prediction; no MC statistics, no systematics), with the factors `params` free and, per
+    term, the yield of every component in `free`; nan without a template for it."""
+    grad, total = {}, {}
+    for t in terms:
+        for comp in info['components'] + info['other_components']:
+            if f'{t}|{comp}|weights|none' not in arrays:
+                continue
+            for _, h, _, factors in pieces(arrays, info, t, comp):
+                total[t] = total.get(t, 0.0) + h
+                names = [f['name'] for f in factors if f['name'] in params] + ([f'{t}|{comp}'] if comp in free else [])
+                for n in names if h.any() else ():
+                    g = grad.setdefault(n, {})
+                    g[t] = g.get(t, 0.0) + h
+    if params[0] not in grad:
+        return float('nan')
+    N = np.concatenate([total[t].ravel() for t in terms])
+    G = np.array([np.concatenate([(np.zeros_like(total[t]) + g.get(t, 0.0)).ravel() for t in terms]) for g in grad.values()])
+    ok = N > 0
+    cov = np.linalg.inv((G[:, ok] / N[ok]) @ G[:, ok].T)
+    i = list(grad).index(params[0])
+    return float(np.sqrt(cov[i, i]))

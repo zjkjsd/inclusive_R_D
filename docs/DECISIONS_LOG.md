@@ -444,7 +444,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question answered 2026-12-26: the run 2 table is right (pid-answer) | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
 | pid-answer | the experts' answer on the run 2 two-photon tables: the llXX bug touched only a part of run 1, so the unchanged run 2 tables are right; our momentum split follows their recommendation; nothing to rerun | CLOSED 2026-12-26 | after B8 | 8 Tuning fit |
-| b10-comb-signal | does the comb part of B⁰ → D⁻τν follow the fitted R(D⁺)? It is 15 % (e) / 9 % (μ) as large as the signal; let it follow (recommended), or keep it at the SM value | PROPOSED 2026-12-26 | B10 | 8 Tuning fit |
+| b10-comb-signal | does the comb part of B⁰ → D⁻τν follow the fitted R(D⁺)? Yes, and the same in hadB, fakeL and fakeD; the B → D\*τν parts follow R(D\*). Own pyhf samples with the same parameter; signal = Dℓν yield × R(D⁺); Dℓν inside the backgrounds stays at its tuned rate (switch) | AGREED and IMPLEMENTED 2026-12-26; run of script 7 next | B10 | 8 Tuning fit |
+| b10-dstveto | R(D\*) is fitted in the D\* veto region (0.135 < ΔM < 0.145 GeV), which leaves the SR; script 7 writes it as a region of its own | AGREED (user 2026-12-26), templates IMPLEMENTED; how the two fits are joined: open | B10 | 8 Tuning fit |
 | b10-dss-size | uncertainty of the size and shape of D\*\*ℓν + gap in the SR fit: 3 parameters (narrow 12 %, broad + gap with the factor 1.86 of the tuning, one shape term rates → tuned) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
 | b10-weights | weights on the other SR templates (signal, D(\*)ℓν, D\*\*, gap, fakeL, fakeD): decay rates c on the decay templates and the tuned weights on fakeL and fakeD (recommended), the tuned weights on all, or none; with switches per group in the SR | option A AGREED and IMPLEMENTED 2026-12-26; rerun of script 7 checked | B10 | 8 Tuning fit |
 | b10-nps | how many BBbar NPs the SR fit keeps: 16 of 57 (size ≥ 0.3 % of a window); the yield part of the dropped ones goes to the flat transfer NP (`select_nps`) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
@@ -1870,7 +1871,7 @@ BBBAR_FIT.md, 9.4.
 **Context/facts.** SR notebook used no PID/π⁰ weights, D\*\*ℓν broad × 1.435, gap × 0; user: notebook very
 preliminary, SR blind, MC only. **Options.** Copy the notebook vs follow Part A.
 **Decision.** SR without D\* veto (as Part A); SR bins ≥ 10 expected events; PID weights in every region.
-**Reason.** Consistent weighting across the transfer. **Later.** User confirmed PID incl. SR (2026-12-03).
+**Reason.** Consistent weighting across the transfer. **Later.** User confirmed PID incl. SR (2026-12-03). 2026-12-26: the SR fit leaves out the D\* veto region (b10-dstveto).
 **Now in:** BBBAR_FIT.md, 2.1-2.3; PART_B_PLAN.md, 12.
 
 ### M5 Q3: π⁰ efficiency correction (asked 2026-12-02, answered 2026-12-03)
@@ -2873,7 +2874,7 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
   sample covers only a part of these bins. No Belle II number exists: neither the answer nor the recommendation page names a momentum; the two phase-space plots of pid-switch are all the collaboration gives (user 2026-12-26). 1.5 GeV stays our choice, for the reasons in pid-switch.
 - **B9:** the first condition for opening the WC-tight sidebands is met. The second, the user's go-ahead, is still needed.
 
-### b10-comb-signal: does the comb part of B⁰ → D⁻τν follow R(D⁺)? (PROPOSED 2026-12-26)
+### b10-comb-signal: does the comb part of B⁰ → D⁻τν follow R(D⁺)? (AGREED and IMPLEMENTED 2026-12-26)
 **Context.** Some comb candidates contain our signal decay: the D⁺ of B⁰ → D⁻τν is paired with a lepton of the other B, or the lepton of its τ with a D⁺ of the other B. In the BBbar model this decay has the SM rate, R(D) = 0.296 ± 15 % (rule 4.6-rule, `bkg_model_only`). The rule left open whether this part follows the R(D⁺) that the SR fit finds.
 **Facts** (per-decay tables of the SR, D_M window, tuned weights, scaled to the tuned yields; the D and the lepton side added):
 
@@ -2893,6 +2894,41 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
 - **B: it stays at the SM rate**, with the 15 % error that is already in the c NPs of 5b. *For:* nothing to do. *Against:* the SM value of R(D) enters the measurement of R(D⁺), at the level of 1-2 % if R(D⁺) is 15 % off.
 - **B → D\*τν** in comb is of the same size. With A it gets its own template in the same run, so that it can follow R(D\*) once the D\*τν component of the SR fit is settled; until then it stays at the SM rate.
 **Note on the signal template.** b10-weights gives the signal the decay-rate weight c = 0.976 too. With a free signal strength this is only the reference point (strength 1 = R(D) 0.296), not a constraint, so 4.6-rule still holds for the signal.
+
+**Decision (user 2026-12-26): option A.** The user asked whether the same holds for fake D and fake leptons when their lepton or D comes from B → Dτν, and wants the D\*τν part of every background to follow the fitted R(D\*) (b10-dstveto).
+**It is the same idea.** The number of candidates with a B → Dτν decay behind the D or the lepton is proportional to R(D⁺), in whatever category they are:
+- **fakeL:** the D is real and its B decays to Dτν; a hadron, for example the pion of the same τ, is taken as the lepton. No sideband fixes the yield, so all of the change counts, as in comb.
+- **fakeD:** the lepton comes from B → Dτν. The D_M sidebands contain the same decays and fix the total, so only the shape changes; a smaller effect.
+- The numbers for fakeL and fakeD are not known yet (the per-decay tables cover comb and hadB only); the next run of script 7 prints them.
+**Rule.** In comb, hadB, fakeL and fakeD the candidates whose D or lepton comes from B → Dτν (B⁰ and B⁺, one R(D) by isospin) or from B → D\*τν are templates of their own (generator level). The B decays that count are those that carry the weights (`bbbar_model.cr_sides`): both for comb, the D's B for hadB and fakeL, the lepton's B for fakeD. With one on each side (rare) a decay to τ counts before one to e or μ, then the D's B decides.
+The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and `mu_RDst` = R(D\*) / 0.254; no new parameter. D\*\*τν keeps its rate and its error.
+**Questions of the user (2026-12-26): one pyhf sample for all Dτν, and the same for Dℓν, since R(D⁺) is a ratio?**
+- **One parameter, several samples.** Samples with the same normfactor act as one template for R(D⁺). They stay separate because a pyhf factor acts on a whole sample and each part shares the other uncertainties of its category: the fake D yield of the sidebands, the fake rate, the NPs of the BB̄ model.
+- **Ratio:** the correctly reconstructed Dℓν has the free yield `mu_Dlnu`, the signal `mu_Dlnu` × `mu_RD`; D\*ℓν and D\*τν the same with `mu_Dstlnu` and `mu_RDst`.
+- **Dℓν inside the backgrounds is not linked to `mu_Dlnu`** (Claude's recommendation, told to the user; default, switchable). It is 15 % (e) and 17 % (μ) of comb in the SR window (1370 and 640 events, tuned weights; hadB: almost none), but its rate is known to 2.4 % (B⁰) and 3.1 % (B⁺) and the control regions have fitted it (r_SL); what is left moves comb by 0.1 %.
+  And `mu_Dlnu` also absorbs data / MC differences of efficiency, luminosity and B(D⁺ → K⁻π⁺π⁺), which the tuned weights already contain, so the link would count them twice. In the τ parts of the backgrounds only the ratio enters for the same reason: r_SL scales D(\*)τν and D(\*)ℓν alike.
+- **The user agrees, and wants R(D) as a free parameter of the final fit (2026-12-26):** the fit parameters are R(D⁺) and the Dℓν yield, not the Dτν and Dℓν yields with R(D⁺) computed afterwards; R(D\*) in the D\* veto region possibly the same way. `mu_Dlnu` × `mu_RD` does this: R(D⁺) = 0.296 × `mu_RD`, the efficiencies are in the templates, and the correlation with the Dℓν yield is in the fit error.
+- For a test script 7 also writes the parts `Dlnu` and `Dstlnu`; `follow=tuple(PARTS)` links them.
+**Implemented** (`bbbar_templates.decay_labels`, `pieces`; script 7): the arrays of the whole components are as before, those of the parts are added (`<component>_Dtaunu`, `_Dsttaunu`, `_Dlnu`, `_Dstlnu`), and the SR fit gets rest + parts, which add up to the whole when all factors are 1, in the nominal and in every NP. `follow=()` in `pyhf_samples` and `other_samples` keeps the τ parts at the SM rate, to study the effect.
+**One consequence for the NPs:** the prior errors of R(D) and R(D\*) (15 %) are taken out of the direct effect of the c eigen-NPs in script 7 (`without_rate_sources`), because these rates are now parameters of the fit; else they would be counted twice. The sizes of some NPs shrink a little, so the rule of b10-nps (≥ 0.3 %) can keep a different number than 16.
+**Not changed:** the tuning. In CC-comb the decays Dτν and D\*τν are 3.3 % and 3.8 % (e), 2.5 % and 2.9 % (μ) of comb and stay at the SM rate with their 15 % errors. If R(D⁺) is 15 % off, the tuned parameters move a little (N₁ by 0.004 with an error of 0.026, r_SL by 0.002 with 0.011); this part stays in the NPs.
+**Tests:** `test_decay_parts` (labels and templates by hand, all weight modes, the factors, the switch), `test_sr_templates` (parts of NPs by hand, rest + parts = whole, a pyhf workspace where `mu_RD` scales exactly the signal and its parts and `mu_Dlnu` the signal and Dℓν).
+
+### b10-dstveto: R(D\*) from the D\* veto region, which leaves the SR (AGREED 2026-12-26, joint fit open)
+**Context.** D\*τν is the largest background with a τ in the SR (1832 (e) and 890 (μ) events in the window with the decay rates, against 3126 and 1417 of the signal). Until now its rate was the SM value ± 15 %. The user has a region for it: 0.135 < ΔM < 0.145 GeV, ΔM = m(Dπ⁰) − m(D), with a slow π⁰ from the ROE.
+**Decision (user 2026-12-26):** fit R(D\*) in the D\* veto region before the SR fit, remove the region from the SR, and let the D\*τν parts of the other backgrounds follow the fitted value (b10-comb-signal). This replaces "SR without D\* veto" of M5 Q2.
+**Facts from the code and the older plots:**
+- `DstVeto_massDiff_0` (`Recon_scripts/2_Reconstruction.py`) belongs to the **event**: the best pair of any good D⁺ and any slow π⁰, not strictly our signal D and a π⁰ of its ROE. Data and MC do the same. The order of the best-candidate selection and this cut does not matter for that reason.
+- It uses only D⁺ inside the D_M window, so the region has **no D_M sidebands**: the fake D yield there has to come from the usual sidebands and the MC.
+- Old MC yields of the plotting notebooks (cut close to the present one): D\*τν about 90 to 280 events per channel and run period in the region, at about 10 % of the total at high MissM2. That gives a rough 10 to 15 % on R(D\*), statistics only, similar to the 15 % assumed until now but from our data. Script 7 now prints this number from the templates.
+- The slow-π⁰ efficiency corrections are not ready (M5 Q3). They mostly cancel in R(D\*), measured against D\*ℓν in the same region, but they decide how many D\* events stay in the SR.
+**Implemented (templates only, MC):** script 7 loads the SR selection once and splits it (`bbbar_io.split_dst_veto`): the SR terms are without the region, `DstVeto_win_e` and `DstVeto_win_mu` are new terms with all components, weight modes, NPs and parts, on the bin edges of the SR window. `_dstveto.csv` and the console show which part of every component leaves the SR, and the expected statistical error of R(D\*).
+**Not rerun:** 5b and script 9. The NPs of 5b are changes per decay and hold for any selection; its bin edges and its small remainder (≤ 0.06 % in the window) are taken over. D(CC-comb, SR) of script 9 can change by at most the shift of the comb + hadB composition when the region is removed; script 7 prints that shift. If it is not small against D = 5 %, script 9 has to be repeated with the new SR.
+**Open:**
+1. How the result enters the SR fit: R(D\*) with its error as a constraint, or both regions in one simultaneous fit. Decided with the fit script (step f), Asimov first.
+2. The data of this region are opened for the fit only after the user's go-ahead. (They were plotted before, with an older cut.)
+3. Part A's cut optimum was found without the veto; item 9 of `PART_B_PLAN.md`, section 12, covers it.
+**Tests:** `test_dst_veto_split` (complement of `utilities.Dst_veto_cut`, nothing lost), `test_sr_templates` (new terms).
 
 ### b10-dss-size: the size of D\*\*ℓν + gap in the SR fit (AGREED and IMPLEMENTED 2026-12-26)
 **Context.** In the SR fit the D\*\*ℓν and gap templates carry the decay-rate weights c (b10-weights, option A). Their rates are partly badly known, and they look like the signal (missing particles, D⁺ from the same B), so their error goes directly into R(D⁺). The tuned rates (r_bg = 0.36, k_dds at its limit) are not used for them, but they are a hint.
