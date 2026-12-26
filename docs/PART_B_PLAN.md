@@ -428,6 +428,9 @@ close to WC-comb and far from the SR (`BBBAR_MODEL.md`, section 3.5).
   `--unblind` adds data, data/MC and χ² per projection, for B9 only after the decision; no pass/fail yet. Outputs
   `BBbkg_weights/bbbar_wctight_<tag>_yields.csv`, `.json`, `Notebooks/Plotting/plots/bbbar_wctight/*.pdf`.
 - Template scope and normalizations: `BBBAR_MODEL.md`, section 1.3.
+- **To settle before the pass / fail code (OPEN, noted 2026-12-26; to put to the user after the choice of `minimal`).** The criterion (section 13, V5) does not say:
+  (1) how the fake D is normalized. It is more than half of the WC-tight window (first nominal tuning: 16.0k of 29.3k in e, 9.5k of 17.5k in μ), and the tuning has no yield and no tilt for WC-tight (both off). Fit both to the D_M sidebands of WC-tight, as V4 does for
+  its target region, or keep the MC rate with an uncertainty; (2) which D enters u × D for WC-tight; (3) what goes into σ_tot besides them (parameters, c, statistics of data and MC, continuum).
 
 ## 12. Step B10: hand-over to the SR
 

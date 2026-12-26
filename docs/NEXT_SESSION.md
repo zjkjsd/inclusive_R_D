@@ -112,7 +112,7 @@ k_etapipi, θ_fakeTracks e and μ, θ, r_s, ν_nonres; 29 → 22 fitted). Why th
 just over their limits: the V2 deviance of the CC-comb μ window (p 0.005 in 200 toys, 0.015 in 600), the toy pull of norm_fakeD_WC-comb_mu (+0.25 ± 0.07), the V3 term WC-comb μ MissM2 × p_D_l (p 0.0096). The user accepts them if the model is minimal. Checked (minimal): it is, but for one possible step: one fake-D tilt for e and μ per region (22 → 20 parameters, no effect on the SR).
 **Second card, open:** keep the 22 and accept (recommended), or share the tilts first (new code in `bbbar_io`, new tag, whole chain again). Accepted: the trimmed model is final; put the pull
 into `V1_ACCEPTED` (script 10) and merge the toys again. Otherwise: 400 more toys, `python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning <trim mx JSON> --toys 600 --remerge --batch`. **Then B9:** the pass / fail check (V5) in
-script 8; the WC-tight data are opened only when the experts have answered on the run 2 tables. Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
+script 8; the WC-tight data are opened only when the experts have answered on the run 2 tables. Three points of V5 are to be settled with the user before the code (PART_B_PLAN.md, 11). Merge the toys here with `--nps` after each 10b run (10b does not read the 5b file).
 The WC-comb binning sample contains WC-tight data (blind until B9); they set bin edges only, and it stays so (user 2026-12-22, b7-cut).
 
 ---
