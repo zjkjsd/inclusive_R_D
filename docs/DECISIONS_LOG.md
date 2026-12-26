@@ -2862,7 +2862,7 @@ SR comb + hadB yield (win e / win μ, linear 5b response). Scans confirm ΔD whe
   | k_etapipi | 0.00 ± 0.20 (limit) | 0 | 0.0 | 0.0 / 0.0 | sits at its prior centre |
   | θ | −0.11 ± 0.24 | −0.35 | 1.1 | −0.1 / −0.1 | N₂ takes its place in the fit |
   | r_s | 1.21 ± 0.20 | 1 | 1.2 | +0.2 / +0.1 | mostly prior (0.79) |
-  | ν_nonres | 1.00 (limit) | 0 | 2.0 | +0.3 / +0.3 | mostly prior; 0 is the recommendation for the generic MC ("no room"); half of the r_bg toy bias comes from it |
+  | ν_nonres | 1.00 (limit) | 0 | 2.0 | +0.3 / +0.3 | mostly prior; 0 is the recommendation for the generic MC ("no room"); part of the r_bg toy bias comes from it (−0.69 in all toys, −0.41 with ν_nonres at its limit) |
 
 - **All seven together:** ΔD about 4.5 for 7 parameters, SR +0.4 / +0.35 %, the others move by at most 1σ (N₂ +1.0σ); 29 → 22 free parameters (15 → 10 of the model with the p\*_D form). Only the four without effect: ΔD 0.6, SR 0.0 %.
 - **What is lost:** one prior σ of a fixed parameter moves the SR yield, after the refit, by 0.02 (k_d1), 0.14 / 0.05 (fakeTracks e / μ), 0.12 (θ), 0.23 (r_s), 0.31 % (ν_nonres), and one posterior σ of k_etapipi by 0.11 %: 0.46 % in quadrature, against 5.5 % of u × D.
