@@ -2883,8 +2883,8 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
   | D\*\*τν | 0.66 | 0.13 | 0.13 |
 
 **Options.**
-- **A (recommended).** c only on the decay templates (signal, normalization, D\*\*, gap); the full tuned weights, as in the control regions, on fakeL and on the fake D from BB̄. *For:* the MC as it is has D\*\*τν five times too high and a wrong D\*\* mixture, so c is needed. The tuned r_bg = 0.36 and k_dds = −2 (at its limit) are fitted where these decays are a small part; they also absorb other differences (V4 fails), and
-  they would remove the D-type gap, the part that feeds D⁺ directly, from the largest background of Dτν. fakeL and fakeD are mixtures of all B decays, like comb, so the tuned model describes them. *Against:* the same D\*\* decay has another weight in comb than in its own template.
+- **A (recommended).** c only on the decay templates (signal, normalization, D\*\*, gap); the full tuned weights, as in the control regions, on fakeL and on the fake D from BB̄. *For:* the MC as it is has D\*\*τν five times too high and a wrong D\*\* mixture, so c is needed. The tuned r_bg = 0.36 and k_dds = −2 (at its limit) are fitted in the control regions, where these decays are one part of the mixture; they also absorb other differences (V4 fails), and
+  they would remove the D-type gap, the part that feeds D⁺ directly, from a background that looks like Dτν (missing particles). fakeL and fakeD are mixtures of all B decays, like comb, so the tuned model describes them. *Against:* the same D\*\* decay has another weight in comb than in its own template.
 - **B.** The full tuned weights on every BB̄ template, as in the control regions. *For:* one model everywhere. *Against:* see A; R(D⁺) then rests on r_bg and k_dds.
 - **C.** No weights, as now. Not advised: wrong D\*\* mixture and D\*\*τν rate.
 **In A the size of D\*\*ℓν + gap needs its own uncertainty** in the SR fit (Part B plan, section 12, item 7): normalization free or with a prior, and the difference B − A as a shape variation. Proposed when the workspace is set up.
