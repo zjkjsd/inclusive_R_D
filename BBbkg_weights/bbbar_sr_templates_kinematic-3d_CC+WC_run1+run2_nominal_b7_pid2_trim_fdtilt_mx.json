@@ -2,7 +2,7 @@
  "meta": {
   "written_by": "scripts/7_BBbkg_sr_templates.py",
   "date": "2026-12-26",
-  "decisions": "docs/BBBAR_FIT.md, section 7.4; docs/DECISIONS_LOG.md, sr-templates",
+  "decisions": "docs/BBBAR_FIT.md, section 7.4; docs/DECISIONS_LOG.md, sr-templates, b10-transfer, b10-tails",
   "convention": "up = nominal + delta, down = nominal - delta (linear, symmetric); arrays (n_MissM2, n_p_D_l); binning auto = the 5b SR edges with overflow folded, partA = utilities edges without overflow (see binning); 5b NPs applied relative to the 5b linearization weight (= the tuned weight since 5b-relin)",
   "inputs": {
    "tuning": "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx.json",
@@ -281,7 +281,10 @@
   "bbbar_par_eig_e+mu_19",
   "bbbar_par_eig_e+mu_20",
   "bbbar_par_eig_e+mu_21",
-  "bbbar_pd_form"
+  "bbbar_pd_form",
+  "bbbar_missm2_low",
+  "bbbar_missm2_high",
+  "bbbar_transfer"
  ],
  "normsys": {
   "bbbar_c_remainder_SR_win_e": {
@@ -306,5 +309,18 @@
   "B0_recMissM2",
   "p_D_l"
  ],
- "binning": "auto"
+ "binning": "auto",
+ "transfer": {
+  "u": 0.9195402346188046,
+  "D": 0.0524015335189503,
+  "size": 0.04818531842640071,
+  "files": {
+   "cc": "bbbar_tuning_kinematic-3d_CC_run1+run2_nominal_b7_pid2_trim_fdtilt.json",
+   "wc": "bbbar_tuning_kinematic-3d_WC_run1+run2_nominal_b7_pid2_trim_fdtilt.json",
+   "v4": "bbbar_v4_kinematic-3d_xpred_run1+run2_nominal_b7_pid2_trim_fdtilt.json",
+   "scan": "bbbar_cutscan_b7_comb-sig.csv"
+  },
+  "unscaled": 0.022286849268369983,
+  "scale": 2.1620516137642856
+ }
 }
