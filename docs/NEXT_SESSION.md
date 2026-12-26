@@ -95,7 +95,7 @@ muon table, but first regenerate the PID correction tables** and use the two-pho
 both lepton tables (pid-switch, decided by the user 2026-12-24: two-photon up to 1.5 GeV lab momentum in the six inner cos θ bins, Bhabha /
 radiative μμ above and at every momentum in the first and last cos θ bin, which the two-photon sample covers only in part; `utilities.LEPTON_EFF_TWOPHOTON`). **New tables checked 2026-12-24 (pid-tables-run, analyst commit 0c0515f):** complete; the run 1 two-photon μ table is 10 % lower at 0.6-0.9 GeV, so the dip should shrink (rough
 estimate 0.943 → 0.98). The pion tables with merged lowest bins (pid-pi-bins, user 2026-12-24) are in and checked too (analyst commit 6892575).
-One thing is open, and B8 does not wait for it: the run 2 two-photon tables did not change; the user asked the framework's experts whether the llXX fix covers `MC16rd_prompt` (email sent by the user 2026-12-25; answer open). If those tables change later: `python3 scripts/1_create_PIDweights.py --runs run2 --tables 'e_*' 'mu_*'`, then `--check`, then 5a, the tuning and the B8 steps after it again. **5a and the joint tuning with the
+The run 2 two-photon tables did not change, and that is right: the experts answered on 2026-12-26 that the llXX bug touched only a part of run 1 (pid-answer). Our momentum split follows their recommendation; no new tables, no rerun. **5a and the joint tuning with the
 new tables checked 2026-12-25 (b8-pid2-run, analyst commit 46f27d1): fine.** Tag `kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_fdtilt` (the b7 files stay; scripts 5b and 7 to 14 refuse the older tunings). r_SL 1.113 → 1.088, V3 30 of
 40, CC-comb μ window deviance 259 → 233. The dip shrinks from 0.943 to 0.962 ± 0.008; before the tuning μ / e is 0.979 ± 0.009 in run 1 (was 0.929) and 1.015 ± 0.015 in run 2. The test
 with the radiative table (`--mu-eff-table Radmumu`) would only change run 2, where there is no dip. **Decision (user 2026-12-25, card):** skip that test and go on with B8. **5b, 7, 10b and 11 with this tuning
@@ -105,14 +105,14 @@ accepted as a leftover of this tuning (`V1_ACCEPTED` in `scripts/10_BBbkg_toys.p
 (b8-pid2-v4, analyst commit dbf8c3d):** fails as before, carried as u × D; **u = 1.05 (was 1.11), transfer term 5.5 %, target 5.7 %**. The CC → WC errors in the V4 files are too large (HESSE of ε at its limit); recomputed: 7.2σ. V3 of the joint
 tuning: 10 of 40 fail, 7 known; the 3 CC-comb μ terms (MissM2, MissM2 × p_D_l) come from the same CC / WC tension and are accepted
 as leftovers (user 2026-12-26). **B8 is complete.** **Decision (user 2026-12-26, card): trim the model first, then B9**, since
-WC-tight is looked at only once; it also waits for the experts' answer on the run 2 tables. **Decision (user 2026-12-26): seven parameters are fixed at their prior centers** (k_d1,
+WC-tight is looked at only once. **Decision (user 2026-12-26): seven parameters are fixed at their prior centers** (k_d1,
 k_etapipi, θ_fakeTracks e and μ, θ, r_s, ν_nonres; 29 → 22 fitted). Why these, why at the centers and why not the others: log entry trim. The list is the settings key `fix`, the new tag is
 `kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt`. **Rerun of the whole chain checked 2026-12-26 (trim-run, analyst commit 90a41e7): as expected.** Deviance +3.9 for 7 parameters, SR yield unchanged
 (15246 win e, 6198 win μ; 1.61 / 2.26 % without u × D), r_bg passes the toys and the scans now. V4 fails as before, carried as u × D: **u = 0.92 (was 1.05), transfer term 4.8 %, target 5.1 %**. **Decision (user 2026-12-26, trim-run and minimal): the 22 parameters are
 final** and three results just over their limits are accepted: the V2 deviance of the CC-comb μ window (p 0.005 in 200 toys, 0.015 in 600; it still prints FAILED), the toy pull of norm_fakeD_WC-comb_mu (+0.25 ± 0.07, in `V1_ACCEPTED`), the V3 term WC-comb μ
 MissM2 × p_D_l (p 0.0096). Why each parameter is needed: `BBBAR_MODEL.md`, "Why these 22 parameters". **Now B9:** the pass / fail check (V5) in
-script 8; the WC-tight data are opened only when the experts have answered on the run 2 tables. **The exact rule is agreed and coded (user 2026-12-26, v5-rule).** **The blind run is checked (v5-blind-run, analyst commit a209914):** σ_tot 4.5 % (e) and 4.4 % (μ) of comb + hadB, D 2.7 % at the current cut, limits ±9 % of comb + hadB (±3.5 % of the window). Next for B9: the command
-below (`--open sidebands`), later the same with `--open window`, only after the experts' answer and the user's go-ahead.
+script 8; the WC-tight data are opened only after the user's go-ahead (the experts have answered: pid-answer). **The exact rule is agreed and coded (user 2026-12-26, v5-rule).** **The blind run is checked (v5-blind-run, analyst commit a209914):** σ_tot 4.5 % (e) and 4.4 % (μ) of comb + hadB, D 2.7 % at the current cut, limits ±9 % of comb + hadB (±3.5 % of the window). Next for B9: the command
+below (`--open sidebands`), later the same with `--open window`, **only after the user's go-ahead** (the experts' answer is in, pid-answer).
 
     python3 scripts/8_BBbkg_wc_tight_check.py --tuning "BBbkg_weights/bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx.json" --open sidebands
 
