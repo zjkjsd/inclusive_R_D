@@ -782,7 +782,9 @@ N₂, ... to the form is included):
 - **Error list:** from the Fisher information at the nominal point (per bin 1 / (λ + λ²δ²)); a part = what the total error loses in quadrature when the parameters of the part are held.
 - **Tests printed by every run:** Asimov data with R(D⁺) or R(D\*) 15 % higher must come back; the same with the Dτν and D\*τν parts of the backgrounds held at the SM rate shows the bias that b10-comb-signal avoids.
 - `--asimov-from BASE --tag NAME`: Asimov data from a second template file, fitted with the nominal model; gives the shift of the results (Part C, step C1; a new gap sample). `--workspace DIR`: the full pyhf workspaces (large, not committed).
-- **Outputs:** `BBbkg_weights/rdfit_<tag>.json`, `_parameters.csv`, `Notebooks/Plotting/plots/rd_fit/rdfit_<tag>.pdf`.
+- **Report** `Notebooks/Plotting/plots/rd_fit/rdfit_<tag>.pdf` (`scripts/tools/rd_fit_plots.py`, 35 pages): overview with contents, samples and yields, all templates; then per stage the modifiers of every sample, the effect of each constrained parameter on MissM2 and p_D_l, fit result with the parts of the error and the tests, pulls and impacts, correlation matrix, projections of every region (all events, and the part where the τ modes are strongest).
+  The projections use the template bins. Band before the fit: the constrained parameters at their widths and the MC statistics; after the fit: the covariance with the MC factors fitted too. Impact: shift of the result when a parameter is held one error (after the fit) above its value.
+- **Other outputs:** `BBbkg_weights/rdfit_<tag>.json`, `_parameters.csv` (value, error, correlation, impact), `_samples.csv` (every sample with its modifiers and sizes), `_correlation_<stage>.csv`.
 
 ## 8. Uncertainty of the c: the source model (4.1 b3, 4.2, M4; DONE 2026-12-02)
 
@@ -1194,7 +1196,7 @@ The analyst runs these scripts (they read the ntuples); commit only the listed a
 | the two single-region tunings and the joint one with `--fakeD-win` (tags `..._fdtilt_fdwin`), then script 13 on the two `_fdwin` JSONs | fdwin study (2026-12-20) | as above, tags ending in `_fdwin` |
 | the two single-region tunings with `--pv-up` (same commands, tags `..._fdtilt_kpv`), the joint one `python3 scripts/5_BBbkg_tuning.py --pd-form mx --pv-up`, then script 13 on the two `_kpv` JSONs | k_pv study (b6-dplus-code, 2026-12-21; the three tunings can run at the same time) | as above, tags ending in `_kpv` |
 | the CC-only tuning with `--dplus-up` (tag `..._CC_..._fdtilt_dpup`), the joint one `python3 scripts/5_BBbkg_tuning.py --pd-form mx --dplus-up`, then script 13 with `--cc` the `_dpup` CC-only JSON and `--wc` the plain WC-only one (`..._WC_run1+run2_nominal_fdtilt.json`, 2026-12-19) | k_dpup diagnostic (b6-dplus-diag, 2026-12-21; can run at the same time as the k_pv tunings) | as above, tags ending in `_dpup` |
-| `python3 scripts/15_RD_fit.py --templates BBbkg_weights/bbbar_sr_templates_<tag>` (no ntuples) | after script 7 | `rdfit_<tag>.json`, `_parameters.csv`, the PDF in `plots/rd_fit/` |
+| `python3 scripts/15_RD_fit.py --templates BBbkg_weights/bbbar_sr_templates_<tag>` (no ntuples) | after script 7 | `rdfit_<tag>.json`, `_parameters.csv`, `_samples.csv`, `_correlation_<stage>.csv`, the PDF in `plots/rd_fit/` |
 | `python3 scripts/tools/bbbar_toys.py` (no ntuples) | when the c or components change | `Samples/dec/c_common_sources.json`; prints source count and toy checks |
 
 - Options of the tuning: `--channels`, `--runs`, `--regions`, `--fit-model`, `--alpha`, `--separate-channels`,

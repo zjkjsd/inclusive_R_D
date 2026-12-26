@@ -13,6 +13,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
 import bbbar_templates as btp     # noqa: E402
 import rd_fit as rf               # noqa: E402
+import rd_fit_plots as rp         # noqa: E402
 
 DTAU, DSTTAU, DL, DSTL = btp.SIGNAL_PARTS
 # component: (yield in the SR window, center in MissM2 and p_D_l on a 0-1 scale, share in the D* veto region)
@@ -174,6 +175,37 @@ def test_data_from():
         rf.data_from({k: v[:-1] for k, v in arrays.items()}, info, groups, model)
 
 
+def test_report_numbers():
+    """The numbers behind the plots: the sample table, the bands (prefit from the modifiers by hand, postfit below it and equal to
+    the error of the yield in the fit), the impacts against a fit with the parameter held."""
+    arrays, info = _templates()
+    channels, _ = rf.build_spec(arrays, info, 'joint', QQ)
+    model = rf.Model(channels)
+    cov = model.expected_cov()
+    st = rp.stage_info(arrays, info, 'joint', QQ, channels, model, dict(cov=cov, value=model.start, valid=True, accurate=True, nll=0.0))
+    tab = st['samples'].set_index(['region', 'sample', 'modifier'])
+    assert abs(tab.loc[('SR_win_e', 'bkg_continuum', 'qq_e'), 'up'] - 0.11) < 1e-12
+    assert abs(tab.loc[('SR_win_e', btp.GAP, 'dss_broad_gap_size'), 'down'] + 0.86 / 1.86) < 1e-9
+    y = st['samples'].drop_duplicates(['region', 'sample']).groupby('region')['yield'].sum()
+    for t in model.order:
+        lam, pre, post = rp.band(st, t, np.ones((1, 12)))
+        assert abs(lam[0] - y[t]) < 1e-6 * y[t] and abs(st['data'][t].sum() - y[t]) < 1e-6 * y[t] and 0 < post[0]
+    t = 'SR_sb_e'                                                     # few parameters act here
+    lam, pre, post = rp.band(st, t, np.ones((1, 12)))
+    s = st['samples'][(st['samples'].region == t) & (st['samples'].type != 'normfactor')]
+    total = (0.5 * (s.up - s.down) * s['yield']).groupby(s.modifier).sum()
+    mc = sum(np.sum(np.square(m['data'])) for c in channels if c['name'] == t for x in c['samples'] for m in x['modifiers'] if m['type'] == 'staterror')
+    assert abs(pre[0] / np.sqrt((total ** 2).sum() + mc) - 1) < 0.02
+    assert 0.95 < post[0] / np.sqrt(lam[0]) < 1.001                   # the fitted sideband yield is as good as its counts
+    for poi in rf.RESULT['joint']:
+        imp, k, F = rp.impacts(st, poi), model.index(poi), np.linalg.inv(cov)
+        for n in ('bbbar_transfer', 'random_pi0', 'mu_fakeD_e'):
+            i = model.index(n)
+            rest = [j for j in range(len(cov)) if j != i]
+            shift = -np.linalg.solve(F[np.ix_(rest, rest)], F[rest, i]) * np.sqrt(cov[i, i])
+            assert abs(shift[rest.index(k)] - imp[i]) < 1e-8
+
+
 def test_script(tmp_path, capsys):
     """Script 15 from the template files to its outputs: the injected rates come back, and are biased when the D(*)taunu parts
     of the backgrounds do not follow them."""
@@ -202,8 +234,12 @@ def test_script(tmp_path, capsys):
         assert os.path.getsize(tmp_path / 'ws' / f'rdfit_{stage}_workspace.json') > 1000
     tab = pd.read_csv(tmp_path / 'rdfit_toy_parameters.csv')
     assert set(tab.stage) == {'veto', 'joint'} and (tab[~tab.free].error <= 1.0001).all()
-    assert os.path.getsize(tmp_path / 'plots' / 'rdfit_toy.pdf') > 1000
-    assert 'made of' in capsys.readouterr().out
+    text = capsys.readouterr().out
+    assert os.path.getsize(tmp_path / 'plots' / 'rdfit_toy.pdf') > 1000 and 'made of' in text and '(35 pages)' in text
+    c = pd.read_csv(tmp_path / 'rdfit_toy_correlation_joint.csv', index_col=0)
+    assert list(c.index) == list(c.columns) and np.allclose(np.diag(c), 1) and np.allclose(c, c.T) and 'mu_RD' in c
+    samples = pd.read_csv(tmp_path / 'rdfit_toy_samples.csv')
+    assert set(samples.stage) == {'veto', 'joint'} and {'normfactor', 'normsys', 'histosys', 'staterror'} == set(samples.type)
     with pytest.raises(SystemExit, match='needs --tag'):
         s15.main(['--templates', base, '--asimov-from', base])
     s15.main(['--templates', base, '--stages', 'veto', '--asimov-from', base, '--tag', 'same'])

@@ -98,6 +98,18 @@ final R(D) precision, not on the AUC).**
   momentum in the ancestor-B frame (e.g. from the true four-vectors of the B and its daughters, already listed in
   the section of 2026-11-27).
 
+## Added 2026-12-26 (R(D\*) from the D\* veto region, b10-dstveto, b10-fit-script)
+
+Status: proposal (Claude), to confirm before the next processing.
+
+- **`DstVeto_massDiff_0` for D⁺ in the D_M sidebands too.** It exists only for D⁺ in the D_M window now, so the D\* veto region has no
+  sidebands and its fake D (20 % of the region) depends on how often the MC finds a random slow π⁰ (parameter `random_pi0`). With sidebands the data
+  measure it.
+- **Truth of the slow π⁰ of the veto pair** (MC): is it a real π⁰ and does it come from the D\* of our D (e.g. `isSignal` of the D\* and the mother PDG of
+  the π⁰). It separates real from random slow π⁰, which the fit treats by component now.
+- Keep `pi0_p` and `pi0_cosTheta` of the pair: the slow-π⁰ efficiency corrections need them.
+- WC-tight was opened in B9 (2026-12-26): the V5 check of a later tuning is not blind any more.
+
 ## Added 2026-12-26 (gap mode signal MC, `GAP_MC.md`): the code exists; notes on the new release
 
 - **Most of the list above is written and can be copied** from `Recon_scripts/3_Reconstruction_gapMC.py` (lines marked "gap MC"): the

@@ -494,7 +494,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | C3 (K3) | K_L output: global MC correction or systematic | AGREED | ≤ 2026-11-27; not started | 11 Part C |
 | C-L1-L4 | limitations of `nMC_K_L`; new K_L ntuple variables only if C1 says K_L matters | STATED / known limitations | ≤ 2026-11-27 | 11 Part C |
 | C-carried | inputs carried from Part B: cached D table, D-decay composition, global weights before HAMMER | record | 2026-11-17 to 2026-11-27 | 11 Part C |
-| C-L5 | origin of the `nMC_K_L` branch; confirm it is in the ntuples before C1 | OPEN | ≤ 2026-11-27; still open 2026-12-05 | 11 Part C |
+| C-L5 | origin of the `nMC_K_L` branch; confirm it is in the ntuples before C1 | DONE, it is there (user 2026-12-26) | 2026-12-26 | 11 Part C |
 | C-docs | Part C documentation: split 2026-12-01, merged into PART_C_KL.md | DONE | 2026-12-01, 2026-12-05 | 11 Part C |
 
 ## 1. Design of Part B
@@ -2945,7 +2945,8 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
   | D\*\*τν | ±30 % | the error of R(D₁) and R(D₂\*) |
 
 **Not in the model yet:** form factors, the shape of the fake D, lepton ID and tracking corrections, the momentum dependence of the slow-π⁰ efficiency.
-**Tests** (`scripts/tests/test_rd_fit.py`, 6): same minimum, values and errors as pyhf's own fit with the staterror as parameters; injected R(D⁺) and R(D\*) come back; which parameter acts on what; the list of what the error is made of; the whole script. Numbers from made-up shapes say nothing about the real precision; the first run on the real templates is the user's.
+**Tests** (`scripts/tests/test_rd_fit.py`, 7): same minimum, values and errors as pyhf's own fit with the staterror as parameters; injected R(D⁺) and R(D\*) come back; which parameter acts on what; the list of what the error is made of; the whole script. Numbers from made-up shapes say nothing about the real precision; the first run on the real templates is the user's.
+**Report (user 2026-12-26):** before the first run the user asked for the setup and the results in the PDF. It now has 35 pages: regions, samples with yields, templates, the modifiers of every sample, the effect of every constrained parameter, fit result and tests, pulls and impacts, correlation matrix, projections with uncertainty bands (`scripts/tools/rd_fit_plots.py`).
 **For Part C and the gap MC:** `--asimov-from BASE --tag NAME` fits Asimov data made from a second template file with the nominal model and gives the shift of R(D⁺) and R(D\*). The gap is one entry per term of the template file, so a new gap sample replaces only that.
 
 ### gap-mc: the gap mode signal MC for the SR templates (script IMPLEMENTED 2026-12-26; setup and SR plan PROPOSED)
@@ -5798,12 +5799,13 @@ the inclusive D → K⁰ X rates (`build_pdg_table` needs a parent argument; par
 39.9 vs 47 ± 4; also for H3. (3) User 2026-11-27 (4.8-F1, 4.8-Q): HAMMER on SR signal templates after the BBbar/K_L
 study, which hands over global weights. **Decision.** Carried to C1 / C3. **Now in:** PART_C_KL.md, 6, 8.
 
-### C-L5: origin of the `nMC_K_L` branch; confirm it is in the ntuples before C1 (OPEN, ≤ 2026-11-27; still open 2026-12-05)
+### C-L5: origin of the `nMC_K_L` branch; confirm it is in the ntuples before C1 (DONE 2026-12-26: it is there)
 **Context/facts.** Kept at load time in `utilities.analysis_variables` (`scripts/tools/utilities.py`), but in
 `Recon_scripts/2_Reconstruction.py` it appears only in commented-out lines. **Decision.** Confirm where the branch
 of the current ntuples comes from, and keep it; to do before C1. **Found 2026-12-26 (git history):** the reconstruction wrote the branch from
 2026-03-11 (54d70b7) until 2026-10-21 (b6fcaaa, new basf2 version, the lines were commented out). Ntuples made before that day should have it. The
-loaders skip a missing branch without an error, so only a look into the files tells; command in PART_C_KL.md, 8. **Now in:** PART_C_KL.md, 8;
+loaders skip a missing branch without an error, so only a look into the files tells. **Checked by the user 2026-12-26: the branch is in all 8 MC trees of the present ntuples** (`MC_e_loose`,
+`MC_e_comb`, `MC_mu_loose`, `MC_mu_comb`, run 1 and run 2), so C1 can use it. **Now in:** PART_C_KL.md, 8;
 NEXT_REPROCESSING.md, "To check while there"; PART_B_PLAN.md, 15.
 
 ### C-docs: Part C documentation: split 2026-12-01, merged into PART_C_KL.md (DONE, 2026-12-01, 2026-12-05)

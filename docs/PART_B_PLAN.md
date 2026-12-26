@@ -534,7 +534,7 @@ check, B10 list) are kept there; this table lists only those with no step-sectio
 
 | Item | Status | Step |
 |---|---|---|
-| C1: confirm `nMC_K_L` (used by `utilities.analysis_variables`, but only in commented-out lines of `Recon_scripts/2_Reconstruction.py`) | to do before C1 | C1 |
+| C1: confirm `nMC_K_L` (used by `utilities.analysis_variables`, but only in commented-out lines of `Recon_scripts/2_Reconstruction.py`) | DONE 2026-12-26: it is in the present ntuples | C1 |
 | Piece 5: AGREED: separate modules, merged into or re-exported from `utilities.py` at the end of B1 (`decay_table.py` and `pdg_match.py` included). Final form: keep the modules and re-export, remove the deprecated functions (`BBBAR_MODEL.md`, section 8), decide about `Old_scripts/` | final form PROPOSED, decision after a usable tuning | B1 |
 | Notebooks to `tuned_weights` (`6_Plot_BBbkg_{e,mu}_{run1,run2}`, `5_Plot_WC_e_run1`, `3_Plot_norm_e_run1` still plot the old `BB_weight`) | after a usable tuning | B1 |
 | Validation ladder V1-V5 | AGREED 2026-12-13 (section 13) | before B6 |

@@ -17,8 +17,9 @@ For every stage it prints and writes
 --asimov-from BASE --tag NAME: also fits Asimov data made from a second template file of script 7 with the nominal model and gives
 the shift of R(D+) and R(D*), e.g. templates with every MC event weighted by (1 + eps)^nMC_K_L (Part C, step C1).
 
-Outputs: BBbkg_weights/rdfit_<tag>.json, _parameters.csv, Notebooks/Plotting/plots/rd_fit/rdfit_<tag>.pdf (expected MissM2 and
-p_D_l per region). --workspace DIR also writes the pyhf workspaces (large, do not commit).
+Outputs: BBbkg_weights/rdfit_<tag>.json, _parameters.csv, _samples.csv (every sample with its modifiers), _correlation_<stage>.csv,
+and the report Notebooks/Plotting/plots/rd_fit/rdfit_<tag>.pdf (setup, samples, templates, modifiers, results, pulls and impacts,
+correlation matrix, projections; scripts/tools/rd_fit_plots.py). --workspace DIR also writes the pyhf workspaces (large, do not commit).
 
 Needs: numpy, pandas, pyhf, iminuit, matplotlib.
 """
@@ -36,6 +37,7 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
 import bbbar_io as bio            # noqa: E402
 import bbbar_templates as btp     # noqa: E402
 import rd_fit as rf               # noqa: E402
+import rd_fit_plots as rp         # noqa: E402
 
 OUT_DIR = os.path.join(ROOT, 'BBbkg_weights')
 PLOT_DIR = os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'rd_fit')
@@ -69,18 +71,22 @@ def alternative_fit(arrays, info, groups, model, names):
 
 
 def run_stage(arrays, info, stage, qq_width, workspace_dir=None, alternative=None):
-    """(result dict, parameter table) of a stage on Asimov data. alternative: arrays of a second template file (--asimov-from)."""
+    """(result dict, parameter table, rd_fit_plots.stage_info) of a stage on Asimov data. alternative: arrays of a second template
+    file (--asimov-from)."""
     channels, groups = rf.build_spec(arrays, info, stage, qq_width)
     model = rf.Model(channels)
     names = rf.RESULT[stage]
     print(f'\n=== stage {stage}: {", ".join(model.order)}; {len(model.delta)} bins, {len(model.names)} parameters '
           f'({int(model.free.sum())} free)')
     budget = rf.error_budget(model, names)
-    cov = model.expected_cov()
-    err = np.sqrt(np.diag(cov))
-    corr = cov / np.outer(err, err)
-    tab = pd.DataFrame(dict(stage=stage, parameter=model.names, free=model.free, error=err,
-                            **{f'corr_{n}': corr[model.index(n)] for n in names}))
+    fit = model.fit(model.expected(model.start))
+    st = rp.stage_info(arrays, info, stage, qq_width, channels, model, fit)
+    err, corr = st['err'], st['corr']
+    tab = pd.DataFrame(dict(stage=stage, parameter=model.names, free=model.free, value=fit['value'], error=err,
+                            **{f'corr_{n}': corr[model.index(n)] for n in names},
+                            **{f'impact_{n}': rp.impacts(st, n) for n in names}))
+    if not (fit['valid'] and fit['accurate']):
+        print('WARNING: the fit of the Asimov data is not valid or its error matrix is not accurate')
     for n in names:
         lab = {'mu_RD': 'R(D+)', 'mu_RDst': 'R(D*)'}[n]
         b = budget[n]
@@ -107,54 +113,13 @@ def run_stage(arrays, info, stage, qq_width, workspace_dir=None, alternative=Non
         with open(path, 'w') as f:
             json.dump(rf.workspace(channels, {c: lam[model.slices[c]] for c in model.order}, stage), f)
         print(f'wrote {path} (do not commit)')
-    res = dict(channels=model.order, bins=len(model.delta), budget=budget, shifted=shifts,
+    res = dict(channels=model.order, bins=len(model.delta), fit=dict(valid=fit['valid'], accurate=fit['accurate'], nll=fit['nll']), budget=budget, shifted=shifts,
                expected={n: dict(value=rf.R_SM[n], error=rf.R_SM[n] * budget[n]['total']) for n in names})
     if other:
         res['asimov_from'] = other
     if len(names) == 2:
         res['correlation'] = float(corr[model.index(names[0]), model.index(names[1])])
-    return res, tab
-
-
-def make_plots(arrays, info, path):
-    """Expected MissM2 and p_D_l of every region, stacked by component (the template bins, before the fit bins are merged)."""
-    import matplotlib
-    matplotlib.use('Agg')
-    import matplotlib.pyplot as plt
-    from matplotlib.backends.backend_pdf import PdfPages
-    show = [('comb + hadB', btp.COMPONENTS), ('fake D', ('bkg_fakeD',)),
-            ('fake lepton, fake tracks, continuum', ('bkg_fakeL', 'bkg_fakeTracks', 'bkg_continuum')),
-            (r'$D^{\ast\ast}\ell\nu$, gap, $D^{\ast\ast}\tau\nu$', (btp.DSS_NARROW, btp.DSS_BROAD, btp.GAP, rf.DSSTAU)),
-            (r'$D\ell\nu$', (r'$D\ell\nu$',)), (r'$D^\ast\ell\nu$', (r'$D^\ast\ell\nu$',)),
-            (r'$D^\ast\tau\nu$', (r'$D^\ast\tau\nu$',)), (r'$D\tau\nu$', (r'$D\tau\nu$',))]
-    colors = ['#8c8c8c', '#c9b458', '#7fb3a8', '#9b7fb8', '#6fa3d8', '#2f5f9e', '#e08a3c', '#c0392b']
-    title = {btp.VETO: r'$D^\ast$ veto region', 'SR': 'SR'}
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with PdfPages(path) as pdf:
-        for region, kind in rf.STAGES['joint']:
-            terms = [t for t, d in info['terms'].items() if d['region'] == region and d['interval'] == kind]
-            fig, axes = plt.subplots(len(terms), 2, figsize=(11, 8.5), squeeze=False)
-            for row, t in zip(axes, terms):
-                edges = info['terms'][t]['edges']
-                for ax, k, lab in zip(row, (0, 1), (r'$M^2_{miss}$ [GeV$^2$]', r'$|p^\ast_D| + |p^\ast_\ell|$ [GeV]')):
-                    e = np.asarray(edges[k])
-                    bottom = np.zeros(len(e) - 1)
-                    for (name, comps), color in zip(show, colors):
-                        h = sum((btp.template(arrays, t, c)[0].sum(axis=1 - k) for c in comps
-                                 if f'{t}|{c}|weights|none' in arrays), np.zeros(len(e) - 1))
-                        ax.bar(e[:-1], h, np.diff(e), bottom=bottom, align='edge', color=color, label=name)
-                        bottom = bottom + h
-                    ax.set_xlabel(lab)
-                    ax.set_ylabel('expected events per bin')
-                    ax.set_xlim(e[0], e[-1])
-                    ax.set_title(f'{title[region]}, {r"$D_M$ window" if kind == "win" else r"$D_M$ sidebands"}, '
-                                 f'{"e" if t.endswith("_e") else chr(956)}', fontsize=10)
-            h, l = axes[0][0].get_legend_handles_labels()
-            fig.legend(h[::-1], l[::-1], loc='lower center', ncol=4, fontsize=9, frameon=False)
-            fig.suptitle('Expected from MC, no data', fontsize=11)
-            fig.tight_layout(rect=(0, 0.07, 1, 0.98))
-            pdf.savefig(fig)
-            plt.close(fig)
+    return res, tab, st
 
 
 def run(arrays, info, qq_width, tag, stages=tuple(rf.STAGES), out_dir=None, plot_dir=None, inputs=None, workspace_dir=None,
@@ -162,9 +127,9 @@ def run(arrays, info, qq_width, tag, stages=tuple(rf.STAGES), out_dir=None, plot
     """Everything after the loading (tested on synthetic templates)."""
     print(f'BBbar NPs in the fit: {len(info["nps"]) + 1}; continuum yield errors: '
           + ', '.join(f'{ch} {100 * w:.1f} %' for ch, w in qq_width.items()))
-    res, tabs = {}, []
+    res, tabs, info_ = {}, [], {}
     for stage in stages:
-        res[stage], tab = run_stage(arrays, info, stage, qq_width, workspace_dir, alternative)
+        res[stage], tab, info_[stage] = run_stage(arrays, info, stage, qq_width, workspace_dir, alternative)
         tabs.append(tab)
     base = os.path.join(out_dir or OUT_DIR, f'rdfit_{tag}')
     doc = dict(meta=dict(written_by='scripts/15_RD_fit.py', date=datetime.date.today().isoformat(), data='Asimov only', inputs=inputs or {},
@@ -172,9 +137,12 @@ def run(arrays, info, qq_width, tag, stages=tuple(rf.STAGES), out_dir=None, plot
     with open(base + '.json', 'w') as f:
         json.dump(doc, f, indent=1)
     pd.concat(tabs, ignore_index=True).to_csv(base + '_parameters.csv', index=False)
+    for stage, st in info_.items():
+        pd.DataFrame(st['corr'], st['model'].names, st['model'].names).round(4).to_csv(f'{base}_correlation_{stage}.csv')
+    pd.concat([st['samples'].assign(stage=stage) for stage, st in info_.items()]).to_csv(base + '_samples.csv', index=False, float_format='%.6g')
     plots = os.path.join(plot_dir or PLOT_DIR, f'rdfit_{tag}.pdf')
-    make_plots(arrays, info, plots)
-    print(f'\nwrote {base}.json, _parameters.csv and {plots}')
+    contents = rp.write_report(plots, arrays, info, info_, res, dict(doc['meta'], templates=(inputs or {}).get('templates', '?')))
+    print(f'\nwrote {base}.json, _parameters.csv, _samples.csv, _correlation_<stage>.csv and the report {plots} ({len(contents) + 1} pages)')
     return doc
 
 
