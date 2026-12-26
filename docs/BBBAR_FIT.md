@@ -754,7 +754,7 @@ N₂, ... to the form is included):
 - **Outputs** `BBbkg_weights/bbbar_sr_templates_<tag>`: `.npz` (keys `<term>|<component>|nominal`, `|sumw2`,
   `|delta|<np>`), `.json` (meta, inputs, binning, NP list, normsys), `_summary.csv` (per term, component, NP:
   nominal yield, Δ yield, rel, shape_rel = Σ|Δ| / yield); console: yield uncertainty per block.
-- **NPs of the SR fit** (b10-nps, user 2026-12-26): the files hold all 57 NPs; `select_nps(info, summary)` keeps those with Σ|Δ| ≥ 0.3 % of the comb + hadB yield in the D_M window of e or μ (16 with the two of the transfer term) and adds the yield part of the dropped ones and the 5b remainders in quadrature to `bbbar_transfer_yield`.
+- **NPs of the SR fit** (b10-nps, user 2026-12-26): the files hold all 57 NPs; `select_nps(info, summary)` keeps those with Σ|Δ| ≥ 0.3 % of the comb + hadB yield in the D_M window of e or μ (18 with the two of the transfer term; 16 before the D\* veto region left the SR) and adds the yield part of the dropped ones and the 5b remainders in quadrature to `bbbar_transfer_yield`.
 - **Use:** `bbbar_templates.read_templates(base)` and `pyhf_samples(arrays, info, term, mask=None, min_rel=0)`
   give pyhf sample dicts (data, staterror, one histosys per NP, the remainder normsys); the SR fit applies its own
   bin mask. Tested: a valid pyhf workspace from them.
