@@ -444,12 +444,13 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question answered 2026-12-26: the run 2 table is right (pid-answer) | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
 | pid-answer | the experts' answer on the run 2 two-photon tables: the llXX bug touched only a part of run 1, so the unchanged run 2 tables are right; our momentum split follows their recommendation; nothing to rerun | CLOSED 2026-12-26 | after B8 | 8 Tuning fit |
-| b10-weights | weights on the other SR templates (signal, D(\*)ℓν, D\*\*, gap, fakeL, fakeD): decay rates c on the decay templates and the tuned weights on fakeL and fakeD (recommended), the tuned weights on all, or none; with switches per group in the SR | option A AGREED and IMPLEMENTED 2026-12-26; script 7 to be rerun | B10 | 8 Tuning fit |
+| b10-weights | weights on the other SR templates (signal, D(\*)ℓν, D\*\*, gap, fakeL, fakeD): decay rates c on the decay templates and the tuned weights on fakeL and fakeD (recommended), the tuned weights on all, or none; with switches per group in the SR | option A AGREED and IMPLEMENTED 2026-12-26; rerun of script 7 checked | B10 | 8 Tuning fit |
 | b10-nps | how many BBbar NPs the SR fit keeps: 16 of 57 (size ≥ 0.3 % of a window); the yield part of the dropped ones goes to the flat transfer NP (`select_nps`) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
 | b10-templates-run | SR templates with the transfer term and the MissM2 tails checked: complete, but the transfer scale is 2.16 instead of ≈ 0.75 (comb and hadB move in opposite directions and cancel in the yield); now: shape at its measured size plus a flat yield NP | CHECKED; scaling AGREED and IMPLEMENTED 2026-12-26; rerun checked, fine | B10 | 8 Tuning fit |
 | b10-tails | form of the MissM2 tail NP in the SR: two NPs, `bbbar_missm2_low` (±5 %) and `bbbar_missm2_high` (±8 %), each shared by e and μ (script 7) | AGREED and IMPLEMENTED 2026-12-26; run of script 7 next | B10 | 8 Tuning fit |
 | b10-transfer | how the transfer term u × D enters the SR fit: one NP `bbbar_transfer` with the shape of the CC-only / WC-only tuning difference, scaled to 4.8 % of the e + μ window yield (script 7); scaling replaced by b10-templates-run | AGREED and IMPLEMENTED 2026-12-26; scaling changed 2026-12-26 | B10 | 8 Tuning fit |
 | b10-start | B10 (hand-over to the SR fit) started while B9 waits for the PID answer; open points sorted and ordered | AGREED 2026-12-26 | B10 | 8 Tuning fit |
+| v5-sidebands-run | WC-tight sidebands opened: the fake-D fit is fine and needs no p\*_D slope; the fake-D shape in MissM2 and p_D_l is not perfect (e p = 1·10⁻⁴ and 4·10⁻⁴); proposed: one fake-D shape uncertainty in the two shape tests, agreed before the window is opened | CHECKED 2026-12-26; the uncertainty is PROPOSED; the window stays closed | B9 | 8 Tuning fit |
 | v5-blind-run | blind run of the WC-tight check: σ_tot 4.5 % (e), 4.4 % (μ) of comb + hadB, D(WC-comb, WC-tight) 2.7 % at the current cut; limits fixed before any data are opened | CHECKED 2026-12-26 | B9 | 8 Tuning fit |
 | v5-rule | how the WC-tight check (V5, B9) is judged, fixed before looking: fake D from the WC-tight sidebands, u × D(WC-comb, WC-tight) ≈ 3.9 %, σ_tot ≈ 5 % of comb + hadB, shapes with the agreed MissM2 tail uncertainty | AGREED and IMPLEMENTED 2026-12-26; blind run checked (v5-blind-run) | B9 | 8 Tuning fit |
 | minimal | is the trimmed model minimal? Every remaining fix, merge or e = μ sharing tested on the new fit: the 10 physics parameters and the 4 continuum yields are minimal; of the 8 fake-D parameters only the two e / μ tilt pairs could still be shared (22 → 20, ΔD 4.5, SR ≤ 0.04 %) | AGREED 2026-12-26: keep 22; the trimmed model is final | whether the trimmed model is final | 8 Tuning fit |
@@ -2914,7 +2915,19 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
 **Implemented.** Script 7 fills all SR components on the same binning in three weight modes: `none` (PID weights only), `rates` (c) and `tuned` (c and the tuned parameters; the B decays of `cr_sides`, no fitted normalization). Agreed modes: `bbbar_templates.SR_WEIGHTS` = comb + hadB `tuned`, decays `rates`, fakeL `tuned`, fakeD `tuned`; continuum and fakeTracks never.
 `sr_weights(fakeL='none')` switches one group; `other_samples` and `pyhf_samples` take it. All modes are in the `.npz` file, so switching needs no ntuples. New output `_weights.csv` (yields per mode, `moved` = fraction that changes bins between rates and tuned). Tests: `test_weight_modes` (new), `test_sr_templates`.
 **Limits.** The generic MC only (a signal MC for the τ modes is a point of the fit script). With comb + hadB not on `tuned`, their NPs keep the absolute size (for studies only).
-**Next (analyst):** run script 7 once more (same command), commit `.json`, `_summary.csv` and `_weights.csv`.
+**Run checked (2026-12-26, analyst commit 144a816).** Complete; comb and hadB on `tuned` equal the nominal templates; `_summary.csv` did not change. Window yields, e / μ:
+
+  | Template | none | rates | tuned | shape moved, rates → tuned |
+  |---|---|---|---|---|
+  | fakeD (yield from the sidebands in the fit) | 51383 / 32274 | 48507 / 30385 | 45979 / 30018 | 4.7 / 3.6 % |
+  | fakeL | 1590 / 2418 | 1511 / 2233 | 1328 / 2133 | 15 / 13 % |
+  | D\*\*ℓν + gap | 23650 / 16973 | 20409 / 14115 | 12388 / 9049 | gap alone 16 / 17 % |
+  | Dτν | 3202 / 1451 | 3126 / 1417 | 3399 / 1540 | one line, none |
+  | D\*\*τν | 1204 / 535 | 247 / 111 | 245 / 111 | |
+  | comb + hadB, for comparison | 23881 / 9475 | 21785 / 8555 | 15246 / 6198 | |
+
+- **What the switches will change:** fakeD, a few percent of shape at a yield set by the sidebands; fakeL, −12 % (e) and −4.5 % (μ) in yield plus shape, for μ −100 events against 1417 signal events. The large one is D\*\*ℓν + gap (rates or tuned: 20409 or 12388 in e): its size uncertainty is the next point.
+- **Second independent test of the weights on fakeD, now under the SR BDT cuts:** the WC-tight sidebands (v5-sidebands-run). They improve MissM2 and p_D_l and are not perfect; **the tilt is not needed there.**
 
 ### b10-nps: how many BBbar NPs the SR fit keeps (AGREED and IMPLEMENTED 2026-12-26)
 **Context.** The SR templates have 57 BBbar NPs (53 of 5b and the p\*_D form, two MissM2 tails, two for the transfer term) and 4 yield remainders of 5b. Most are very small. The user wants a small model (model-size). The sizes are those of b10-templates-run; the new scaling changes only the transfer term.
@@ -3034,6 +3047,40 @@ B7 cut scan at the cut of the tuning (0.9195 × 5.240 % = 4.82 %). The three fil
 **Tests.** `test_sr_templates` extended (window yield moves by exactly u × D, bin contents by hand, pyhf modifier), new `test_transfer_inputs` (committed files of the final tuning, wrong combinations refused, the command itself with synthetic SR samples).
 **Next (analyst):** one run of script 7, together with b10-tails. Expected s ≈ 0.75.
 **Caveat.** The CC-only / WC-only difference also contains the statistical errors of the two tunings, mainly for hadB, which WC-comb hardly constrains; the scale to u × D limits this.
+
+### v5-sidebands-run: the WC-tight sidebands (CHECKED 2026-12-26; one uncertainty PROPOSED)
+**Context.** Second stage of the v5-rule, after the user's go-ahead for the sidebands (2026-12-26): analyst commit 144a816, `--open sidebands` with the final tuning. The window was not read (`opened` = sidebands only).
+**The fit is fine.** Valid, nothing at a limit.
+
+  | | e | μ |
+  |---|---|---|
+  | fake-D yield, relative to the MC (WC-comb value of the tuning) | 1.116 ± 0.010 (1.073 ± 0.017) | 1.056 ± 0.011 (1.080 ± 0.018) |
+  | fake-D p\*_D slope (WC-comb value) | −0.002 ± 0.020 (0.186 ± 0.023) | −0.022 ± 0.024 (0.254 ± 0.027) |
+  | deviance / bins, p | 271.7 / 219, 0.007 | 218.2 / 186, 0.043 |
+  | σ_tot, % of comb + hadB | 4.52 | 4.41 |
+  | **Predicted window yield, final** (blind run) | **30025** (29326) | **17537** (17668) |
+  | **Allowed window yield, final** (2 σ_tot) | **28995 to 31056** | **16938 to 18135** |
+
+- **No p\*_D slope is needed under the SR BDT cuts.** The slope of WC-comb is a feature of the BDT-comb region (CC-comb needs 0.05-0.07). So the suggestion in b10-weights to give the SR fake D the same tilt is too strong: expected value in the SR ≈ 0.
+- The fitted total is 1.1 / 0.9 % below the sideband data (MC statistics in the deviance). This is about 1 σ of the fake-D yield and at most 0.4 σ_tot in the window.
+**Independent test of the tuned weights on fakeD** (b10-weights, point 2): WC-tight was in no tuning. Data against the MC in the sidebands (97 % fake D), free normalization, statistics of data and MC, no systematics; read back from the committed histograms of the PDF. χ² (ndf):
+
+  | | e: MC without weights | e: c and tuned weights | μ: MC without weights | μ: c and tuned weights |
+  |---|---|---|---|---|
+  | MissM2 | 150 (27) | 63, p = 1·10⁻⁴ | 55 (24) | 37, p = 0.04 |
+  | p_D_l | 88 (21) | 50, p = 4·10⁻⁴ | 43 (20) | 36, p = 0.02 |
+  | p\*_D | 26 (27) | 35, p = 0.15 | 30 (27) | 29, p = 0.34 |
+  | p\*_ℓ | 174 (22) | 113, p < 10⁻¹³ | 49 (19) | 49, p = 2·10⁻⁴ |
+
+- **The weights help under the SR cuts too** (MissM2, p_D_l; p\*_ℓ in e) and hurt nowhere by much. They are not perfect.
+- **What is left:** e, p\*_ℓ 0.2-0.3 GeV: 754 events, model 538 (+40 %; 0.3-0.4 GeV +6 %); in CC-comb and WC-comb the 0.2-0.4 GeV bin has the same sign (+12 %, b10-weights). Both channels: data 5-10 % low above p\*_ℓ ≈ 1.6 GeV. MissM2 in e: +20 % below −3.5 and above 9 GeV². p_D_l: data 5-35 % low above 3.4 GeV. Source not known.
+**Consequence for the window.** The yield test is hardly touched (the yield comes from the sidebands; moving the measured mis-shape into the window changes it by less than 100 events). The shape tests are: half of the window is fake D, and the rule has only its yield and its p\*_D slope as uncertainties. With the sideband ratio data / model put on the window's fake D
+(noise subtracted), χ² rises by 4 / 6 (e, MissM2 / p_D_l) and 2 / 3 (μ) for 20 bins. The chance that at least one of the four tests fails, with comb + hadB perfect, is about 19 % instead of 4 % (estimate).
+**Proposal (before the window is opened):** one uncertainty per shape test and channel, fully correlated over the bins: the fake D of the window × (data / model in the sidebands − 1), with zero total. The yield test and its limits stay as they are.
+- **Option 1 (recommended): add it.** *For:* a known, measured effect that has nothing to do with comb + hadB, the thing we test; the failure risk goes back to about 4 %. *Against:* the rule of v5-rule changes after the sidebands are seen (but not the window); a true mis-shape of comb + hadB that looks the same is partly hidden.
+- **Option 2: keep the rule.** *For:* nothing changes. *Against:* after a failure we would have to argue with the fake D afterwards, which convinces nobody.
+**Tool, to do with option 1:** script 8 writes the sideband histograms to a CSV file too (now only in the PDF).
+**Next.** The user's decision, then `--open window` after a separate go-ahead. **Now in:** PART_B_PLAN.md, 11; NEXT_SESSION.md.
 
 ### v5-blind-run: blind run of the WC-tight check (CHECKED 2026-12-26)
 **Context.** First run of the coded v5-rule on the real MC (analyst commit a209914, stage blind, no WC-tight data read: the data columns are empty, `opened` is empty). Tuning, `_bins` form and V4 file are those of the final model.

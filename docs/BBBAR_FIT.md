@@ -1,6 +1,6 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-26 (section 7.4: transfer term, b10-transfer; MissM2 tails, b10-tails); 2026-12-26 (section 6.6: WC-tight check V5, v5-rule); 2026-12-23 (priors rerun at the new cut, b7-cut-run); 2026-12-22 (new control-region cut, sections 2.1, 2.7, 6.4; b7-cut); 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
+Last updated: 2026-12-26 (section 6.6: WC-tight sidebands, v5-sidebands-run); 2026-12-26 (section 7.4: transfer term, b10-transfer; MissM2 tails, b10-tails); 2026-12-26 (section 6.6: WC-tight check V5, v5-rule); 2026-12-23 (priors rerun at the new cut, b7-cut-run); 2026-12-22 (new control-region cut, sections 2.1, 2.7, 6.4; b7-cut); 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
 `--dplus-up`, k_dpup, b6-dplus-diag: section 2 option, section 6.5, command table); 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
 command table); 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
@@ -672,6 +672,7 @@ Ladder rung V5 (step B9): the frozen tuning predicts the D_M window of WC-tight,
   the fake-D fit, the Poisson error of the predicted window yield and the MC statistics. The tuning parameters and the continuum also move the fake-D fit; this is propagated linearly.
 - **Shape tests:** MissM2 and p_D_l in the window, per channel, χ² with the full covariance and the MissM2 tail uncertainty (±5 % below −3.8 GeV², ±8 % above 7.7 GeV²), p ≥ 0.01.
 - **Stages:** `--open none` (default; reads no WC-tight data, prints σ_tot and the limits with the fake-D values of WC-comb), `--open sidebands` (the fake-D fit and the final limits), `--open window` (the verdict; refused without the sidebands stage of the same tuning).
+- **State (v5-sidebands-run, 2026-12-26):** sidebands opened; fake-D yield 1.116 ± 0.010 (e), 1.056 ± 0.011 (μ), slope 0; allowed window yields 28995 to 31056 (e), 16938 to 18135 (μ). PROPOSED: a fake-D shape uncertainty from the sidebands in the shape tests.
 
 ## 7. Outputs and use of the result
 
