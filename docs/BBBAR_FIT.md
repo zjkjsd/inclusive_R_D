@@ -1,6 +1,6 @@
 # The BBbar fit: tuning in the control regions and propagation to the SR
 
-Last updated: 2026-12-26 (section 6.6: WC-tight sidebands and window, V5 passed; v5-sidebands-run, v5-window-run); 2026-12-26 (section 7.4: transfer term, b10-transfer; MissM2 tails, b10-tails); 2026-12-26 (section 6.6: WC-tight check V5, v5-rule); 2026-12-23 (priors rerun at the new cut, b7-cut-run); 2026-12-22 (new control-region cut, sections 2.1, 2.7, 6.4; b7-cut); 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
+Last updated: 2026-12-26 (section 7.5: the fit script, b10-fit-script); 2026-12-26 (section 6.6: WC-tight sidebands and window, V5 passed; v5-sidebands-run, v5-window-run); 2026-12-26 (section 7.4: transfer term, b10-transfer; MissM2 tails, b10-tails); 2026-12-26 (section 6.6: WC-tight check V5, v5-rule); 2026-12-23 (priors rerun at the new cut, b7-cut-run); 2026-12-22 (new control-region cut, sections 2.1, 2.7, 6.4; b7-cut); 2026-12-21 (section 12: u × D in the cut scan, b7-transfer); 2026-12-21 (section 6.5: k_pv and k_dpup rerun, b6-dplus-run; V4 non-closure carried as u × D, user); 2026-12-21 (study option
 `--dplus-up`, k_dpup, b6-dplus-diag: section 2 option, section 6.5, command table); 2026-12-21 (study option `--pv-up`, k_pv, b6-dplus-code: section 2 option, section 6.5 next step,
 command table); 2026-12-21 (section 6.5: pair-truth result, b6-pairs-run); 2026-12-20 (section 6.4 fdwin result, section 6.5 pair truth b6-pairs); 2026-12-06 (section 11.6, the rerun); 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05")
 
@@ -764,7 +764,25 @@ N₂, ... to the form is included):
 - **B → Dτν and B → D\*τν inside the backgrounds** (b10-comb-signal, user 2026-12-26): in comb, hadB, fakeL and fakeD the candidates with such a decay behind their D or lepton (the B decays that carry the weights) get arrays of their own next to those of the whole component: `<term>|<component>_Dtaunu|...`, `<component>_Dsttaunu`; for a study also `_Dlnu` and `_Dstlnu` (`decay_labels`).
   `pyhf_samples` and `other_samples` return the rest and the parts; factors (`FACTORS`, `pieces`): Dℓν `mu_Dlnu`, signal `mu_Dlnu` × `mu_RD` (R(D⁺) / 0.296), D\*ℓν `mu_Dstlnu`, D\*τν `mu_Dstlnu` × `mu_RDst` (R(D\*) / 0.254), the τ parts of the backgrounds only `mu_RD` or `mu_RDst`. `follow=()` keeps the parts at the SM rate, `follow=tuple(PARTS)` links the D(\*)ℓν parts to the fitted yields too. The prior errors of these two rates are not in the c NPs of the templates, but for the small shift of the tuned parameters they would cause (`without_rate_sources`).
 - **D\* veto region** (b10-dstveto, user 2026-12-26): the SR terms are without 0.135 < ΔM < 0.145 GeV; the region has the terms `DstVeto_win_e`, `DstVeto_win_mu` (D_M window only), with the bin edges and the 5b remainder of the SR window. `_dstveto.csv`: yields in both and the part that leaves the SR; JSON key `dst_veto`: fraction of the sidebands, shift of the comb + hadB composition, expected statistical error of R(D\*) (`rate_precision`).
-- Not yet: replacing Part A's placeholder in the SR fit notebook (B10 item 1).
+- The fit with these templates: section 7.5 (it replaces the SR fit notebook and Part A's placeholder, B10 item 1).
+
+### 7.5 The fit of R(D\*) and R(D⁺) (b10-joint-fit, b10-fit-script; coded 2026-12-26, Asimov data only)
+
+`python3 scripts/15_RD_fit.py --templates BBbkg_weights/bbbar_sr_templates_<tag>` (module `scripts/tools/rd_fit.py`; no ntuples, a few minutes).
+
+| Stage | Channels (each e and μ) | Fitted | Use |
+|---|---|---|---|
+| `veto` | D\* veto region (D_M window), D_M sidebands | R(D\*); R(D⁺) held at 0.296 ± 15 % | result for the working group, before the final fit |
+| `joint` | SR window, D\* veto region, D_M sidebands | R(D⁺) and R(D\*) | the final fit |
+
+- **Free:** `mu_Dlnu`, `mu_Dstlnu`, `mu_RD` = R(D⁺) / 0.296 (joint), `mu_RDst` = R(D\*) / 0.254, `mu_fakeD_e`, `mu_fakeD_mu`. Signal = `mu_Dlnu` × `mu_RD` × MC yield, so R(D⁺) comes out of the fit with its error, nothing is divided by hand.
+- **Constrained:** the NPs of `select_nps`, the three of D\*\*ℓν + gap, fake leptons, fake tracks and continuum per channel, D\*\*τν, and two that move events between the D\* veto region and the SR with their sum fixed: `random_pi0` (all components without a true D\*ℓν or D\*τν; one for e and μ) and `slow_pi0_eff` (D\*ℓν and D\*τν; only in stage joint, in stage veto it cancels). Sizes: `SIZES`, with four provisional ones (b10-fit-script).
+- **Bins:** the template bins, neighbors joined until 10 expected events (`merge_groups`).
+- **MC statistics:** as pyhf's staterror, one factor γ per bin, but its best value is put in directly: γ = [b + √(b² + 4nδ²)] / 2 with b = 1 − λδ² (λ expected, n observed, δ the relative MC error). Same minimum and errors as the full pyhf fit (tested), with 36 parameters instead of about 1600.
+- **Error list:** from the Fisher information at the nominal point (per bin 1 / (λ + λ²δ²)); a part = what the total error loses in quadrature when the parameters of the part are held.
+- **Tests printed by every run:** Asimov data with R(D⁺) or R(D\*) 15 % higher must come back; the same with the Dτν and D\*τν parts of the backgrounds held at the SM rate shows the bias that b10-comb-signal avoids.
+- `--asimov-from BASE --tag NAME`: Asimov data from a second template file, fitted with the nominal model; gives the shift of the results (Part C, step C1; a new gap sample). `--workspace DIR`: the full pyhf workspaces (large, not committed).
+- **Outputs:** `BBbkg_weights/rdfit_<tag>.json`, `_parameters.csv`, `Notebooks/Plotting/plots/rd_fit/rdfit_<tag>.pdf`.
 
 ## 8. Uncertainty of the c: the source model (4.1 b3, 4.2, M4; DONE 2026-12-02)
 
@@ -1176,6 +1194,7 @@ The analyst runs these scripts (they read the ntuples); commit only the listed a
 | the two single-region tunings and the joint one with `--fakeD-win` (tags `..._fdtilt_fdwin`), then script 13 on the two `_fdwin` JSONs | fdwin study (2026-12-20) | as above, tags ending in `_fdwin` |
 | the two single-region tunings with `--pv-up` (same commands, tags `..._fdtilt_kpv`), the joint one `python3 scripts/5_BBbkg_tuning.py --pd-form mx --pv-up`, then script 13 on the two `_kpv` JSONs | k_pv study (b6-dplus-code, 2026-12-21; the three tunings can run at the same time) | as above, tags ending in `_kpv` |
 | the CC-only tuning with `--dplus-up` (tag `..._CC_..._fdtilt_dpup`), the joint one `python3 scripts/5_BBbkg_tuning.py --pd-form mx --dplus-up`, then script 13 with `--cc` the `_dpup` CC-only JSON and `--wc` the plain WC-only one (`..._WC_run1+run2_nominal_fdtilt.json`, 2026-12-19) | k_dpup diagnostic (b6-dplus-diag, 2026-12-21; can run at the same time as the k_pv tunings) | as above, tags ending in `_dpup` |
+| `python3 scripts/15_RD_fit.py --templates BBbkg_weights/bbbar_sr_templates_<tag>` (no ntuples) | after script 7 | `rdfit_<tag>.json`, `_parameters.csv`, the PDF in `plots/rd_fit/` |
 | `python3 scripts/tools/bbbar_toys.py` (no ntuples) | when the c or components change | `Samples/dec/c_common_sources.json`; prints source count and toy checks |
 
 - Options of the tuning: `--channels`, `--runs`, `--regions`, `--fit-model`, `--alpha`, `--separate-channels`,

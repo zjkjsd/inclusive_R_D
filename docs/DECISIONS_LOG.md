@@ -445,8 +445,9 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
 | pid-answer | the experts' answer on the run 2 two-photon tables: the llXX bug touched only a part of run 1, so the unchanged run 2 tables are right; our momentum split follows their recommendation; nothing to rerun | CLOSED 2026-12-26 | after B8 | 8 Tuning fit |
 | b10-comb-signal | does the comb part of B⁰ → D⁻τν follow the fitted R(D⁺)? Yes, and the same in hadB, fakeL and fakeD; the B → D\*τν parts follow R(D\*). Own pyhf samples with the same parameter; signal = Dℓν yield × R(D⁺); Dℓν inside the backgrounds stays at its tuned rate (switch) | AGREED and IMPLEMENTED 2026-12-26; run of script 7 checked | B10 | 8 Tuning fit |
-| b10-dstveto | R(D\*) is fitted in the D\* veto region (0.135 < ΔM < 0.145 GeV), which leaves the SR; script 7 writes it as a region of its own | AGREED (user 2026-12-26), templates IMPLEMENTED, run of script 7 checked; how the two fits are joined: b10-joint-fit | B10 | 8 Tuning fit |
-| b10-joint-fit | the D\* veto region and the SR in one simultaneous fit with a free parameter for the fake D split between them (recommended), or first the D\* veto region and then R(D\*) as a constraint in the SR fit | PROPOSED 2026-12-26 | B10 | 8 Tuning fit |
+| b10-dstveto | R(D\*) is fitted in the D\* veto region (0.135 < ΔM < 0.145 GeV), which leaves the SR; script 7 writes it as a region of its own | AGREED (user 2026-12-26), templates IMPLEMENTED, run of script 7 checked; fits: b10-joint-fit, b10-fit-script | B10 | 8 Tuning fit |
+| b10-joint-fit | the final fit is one simultaneous fit of the SR and the D\* veto region; before it the D\* veto region is fitted alone, because the working group needs that result to give the permission for the final fit | AGREED (user 2026-12-26) | B10 | 8 Tuning fit |
+| b10-fit-script | the script of both fits, `scripts/15_RD_fit.py`, on Asimov data; provisional sizes of six uncertainties | IMPLEMENTED 2026-12-26, first run on the real templates to do; the sizes are PROPOSED | B10 | 8 Tuning fit |
 | b10-dss-size | uncertainty of the size and shape of D\*\*ℓν + gap in the SR fit: 3 parameters (narrow 12 %, broad + gap with the factor 1.86 of the tuning, one shape term rates → tuned) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
 | b10-weights | weights on the other SR templates (signal, D(\*)ℓν, D\*\*, gap, fakeL, fakeD): decay rates c on the decay templates and the tuned weights on fakeL and fakeD (recommended), the tuned weights on all, or none; with switches per group in the SR | option A AGREED and IMPLEMENTED 2026-12-26; rerun of script 7 checked | B10 | 8 Tuning fit |
 | b10-nps | how many BBbar NPs the SR fit keeps: 16 of 57 (size ≥ 0.3 % of a window); the yield part of the dropped ones goes to the flat transfer NP (`select_nps`) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
@@ -2929,7 +2930,25 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
 - The direct count of comb + hadB in the SR and the D\* veto region together (502 (e), 139 (μ), B⁺ included) is up to 10 % below the numbers above from the per-decay tables (554 and 154), which had to assume that every candidate has a known decay.
 - **NPs of the SR fit:** 18 instead of 16 (the flat transfer NP included): `bbbar_par_eig_e+mu_5` and `_9` now reach 0.30 %. The yield uncertainty of comb + hadB with all of them is 5.2 % (e), 5.4 % (μ), as before (5.1, 5.3).
 
-### b10-joint-fit: the D\* veto region and the SR in one fit, or one after the other? (PROPOSED 2026-12-26)
+### b10-fit-script: the script of the two fits, Asimov data only (IMPLEMENTED 2026-12-26; the sizes below PROPOSED)
+**Context.** b10-joint-fit needs a script for two fits with the same model. `scripts/15_RD_fit.py` (module `scripts/tools/rd_fit.py`; method: `BBBAR_FIT.md`, section 7.5) reads the template files of script 7, no ntuples and no data.
+**Free parameters:** R(D⁺) (stage joint), R(D\*), the yields of Dℓν and D\*ℓν, the fake D yields of e and μ.
+**Sizes taken from earlier decisions:** the 18 NPs of comb + hadB (b10-nps), D\*\*ℓν + gap (b10-dss-size), fake tracks ±20 % (user 2026-12-03), continuum yield 10.9 % (e) and 5.2 % (μ) from 5a at the SR cut, R(D⁺) ±15 % in the stage veto (the error of the SM value used in the BBbar model).
+**Sizes chosen by Claude, not decided yet:**
+
+  | parameter | size | why |
+  |---|---|---|
+  | how often a random slow π⁰ puts an event into the D\* veto region | ±20 %, one parameter for e and μ | wide on purpose; the comparison of the two regions measures it |
+  | efficiency of the slow π⁰ of a real D\* (stage joint) | ±10 % | no correction yet (M5 Q3); also measured by the two regions |
+  | fake leptons, per channel | ±20 % | until the PID fake-rate errors are propagated |
+  | D\*\*τν | ±30 % | the error of R(D₁) and R(D₂\*) |
+
+**Not in the model yet:** form factors, the shape of the fake D, lepton ID and tracking corrections, the momentum dependence of the slow-π⁰ efficiency.
+**Tests** (`scripts/tests/test_rd_fit.py`, 6): same minimum, values and errors as pyhf's own fit with the staterror as parameters; injected R(D⁺) and R(D\*) come back; which parameter acts on what; the list of what the error is made of; the whole script. Numbers from made-up shapes say nothing about the real precision; the first run on the real templates is the user's.
+**For Part C and the gap MC:** `--asimov-from BASE --tag NAME` fits Asimov data made from a second template file with the nominal model and gives the shift of R(D⁺) and R(D\*). The gap is one entry per term of the template file, so a new gap sample replaces only that.
+
+### b10-joint-fit: the D\* veto region and the SR in one fit, or one after the other? (AGREED 2026-12-26: option A, the region alone first)
+**Decision (user 2026-12-26):** option A, one simultaneous fit, for the final fit. The fit of the D\* veto region alone comes first: its result is required material for the Belle II working group, which then gives the permission for the final fit. So it is a result of its own, not only a check. Script: b10-fit-script.
 **Context.** R(D\*) comes from the D\* veto region (b10-dstveto). The run of script 7 shows how large the region is, and that the fake D of the two regions belong together.
 **Facts** (D_M window, MC scaled to the data):
 
@@ -2952,7 +2971,7 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
 - **B: one after the other.** R(D\*) from the region first, then a constraint in the SR fit. *For:* two small fits. *Against:* the shared uncertainties count twice or need a covariance by hand, and the fake D split must get an uncertainty from the MC.
 **Asimov first in both cases**; the data of the D\* veto region only after the user's go-ahead, the SR stays blind.
 
-### b10-dstveto: R(D\*) from the D\* veto region, which leaves the SR (AGREED 2026-12-26, how the fits are joined: b10-joint-fit)
+### b10-dstveto: R(D\*) from the D\* veto region, which leaves the SR (AGREED 2026-12-26; the fits: b10-joint-fit)
 **Context.** D\*τν is the largest background with a τ in the SR (1832 (e) and 890 (μ) events in the window with the decay rates, against 3126 and 1417 of the signal). Until now its rate was the SM value ± 15 %. The user has a region for it: 0.135 < ΔM < 0.145 GeV, ΔM = m(Dπ⁰) − m(D), with a slow π⁰ from the ROE.
 **Decision (user 2026-12-26):** fit R(D\*) in the D\* veto region before the SR fit, remove the region from the SR, and let the D\*τν parts of the other backgrounds follow the fitted value (b10-comb-signal). This replaces "SR without D\* veto" of M5 Q2.
 **Facts from the code and the older plots:**
@@ -2964,7 +2983,7 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
 **Not rerun:** 5b and script 9. The NPs of 5b are changes per decay and hold for any selection; its bin edges and its small remainder (≤ 0.06 % in the window) are taken over. D(CC-comb, SR) of script 9 can change by at most the shift of the comb + hadB composition when the region is removed; script 7 prints that shift. If it is not small against D = 5 %, script 9 has to be repeated with the new SR.
 **Result (run of script 7, 2026-12-26):** the composition moves by 1.5 %, so D(CC-comb, SR) is between 3.7 and 6.8 % (5.2 % before), about 5.5 % if the two shifts are independent; the transfer term would go from 4.8 to about 5.0 % (at most 6.2 %). Script 9 is repeated once, when the SR definition is final (after the re-check of the SR optimum); until then 4.8 % stays.
 **Open:**
-1. How the result enters the SR fit: b10-joint-fit.
+1. How the result enters the SR fit: decided, b10-joint-fit.
 2. The data of this region are opened for the fit only after the user's go-ahead. (They were plotted before, with an older cut.)
 3. Part A's cut optimum was found without the veto; item 9 of `PART_B_PLAN.md`, section 12, covers it.
 **Tests:** `test_dst_veto_split` (complement of `utilities.Dst_veto_cut`, nothing lost), `test_sr_templates` (new terms).
@@ -5767,7 +5786,9 @@ study, which hands over global weights. **Decision.** Carried to C1 / C3. **Now 
 ### C-L5: origin of the `nMC_K_L` branch; confirm it is in the ntuples before C1 (OPEN, ≤ 2026-11-27; still open 2026-12-05)
 **Context/facts.** Kept at load time in `utilities.analysis_variables` (`scripts/tools/utilities.py`), but in
 `Recon_scripts/2_Reconstruction.py` it appears only in commented-out lines. **Decision.** Confirm where the branch
-of the current ntuples comes from, and keep it; to do before C1. **Now in:** PART_C_KL.md, 8;
+of the current ntuples comes from, and keep it; to do before C1. **Found 2026-12-26 (git history):** the reconstruction wrote the branch from
+2026-03-11 (54d70b7) until 2026-10-21 (b6fcaaa, new basf2 version, the lines were commented out). Ntuples made before that day should have it. The
+loaders skip a missing branch without an error, so only a look into the files tells; command in PART_C_KL.md, 8. **Now in:** PART_C_KL.md, 8;
 NEXT_REPROCESSING.md, "To check while there"; PART_B_PLAN.md, 15.
 
 ### C-docs: Part C documentation: split 2026-12-01, merged into PART_C_KL.md (DONE, 2026-12-01, 2026-12-05)

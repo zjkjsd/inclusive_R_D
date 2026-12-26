@@ -32,7 +32,8 @@ Last updated: 2026-12-08 (section "Added 2026-12-08"; references to other docume
 
 - `nMC_K_L` is used by the analysis (`utilities.analysis_variables`), but in
   `2_Reconstruction.py` it appears only in commented-out lines. Confirm where the branch of the
-  current ntuples comes from, and keep it.
+  current ntuples comes from, and keep it. (2026-12-26: it was written until 2026-10-21, commit b6fcaaa;
+  put the lines back before the next production.)
 - The daughter codes are written with `useFloat=True` (float32). This is exact below 2²⁴ ≈ 1.7·10⁷,
   which covers every code seen so far (largest: 9010443). Codes above that (nuclei) would be rounded.
 

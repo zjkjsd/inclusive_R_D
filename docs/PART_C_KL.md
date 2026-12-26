@@ -186,10 +186,18 @@ before C1 can run.
 
 | Item | Status | What | Where the text lives |
 |---|---|---|---|
-| C1: confirm `nMC_K_L` is in the ntuples (C-L5) | OPEN (to check before C1) | `nMC_K_L` is used by the analysis (kept at load time in `utilities.analysis_variables`, `scripts/tools/utilities.py`; also used by `classify_mc_KL` there), but `Recon_scripts/2_Reconstruction.py` has it only in commented-out lines. Confirm where the branch of the current ntuples comes from, and keep it. | `docs/NEXT_REPROCESSING.md`, "To check while there"; `PART_B_PLAN.md`, section 15 |
+| C1: confirm `nMC_K_L` is in the ntuples (C-L5) | OPEN (to check before C1) | `nMC_K_L` is used by the analysis (kept at load time in `utilities.analysis_variables`, `scripts/tools/utilities.py`; also used by `classify_mc_KL` there), but `Recon_scripts/2_Reconstruction.py` has it only in commented-out lines. Confirm where the branch of the current ntuples comes from, and keep it. **Git history (2026-12-26):** written by the reconstruction from 2026-03-11 to 2026-10-21, then commented out with the new basf2 version, so it depends on when the ntuples were made; the loaders skip a missing branch silently. Command for the user: below the table. | `docs/NEXT_REPROCESSING.md`, "To check while there"; `PART_B_PLAN.md`, section 15 |
 | Inclusive D → K⁰ X rates for C1 (a cached PDG table of D decays) | AGREED 2026-11-17, to do with Part C | Not needed for step B1 (the B-level c), but C1 needs the inclusive D → K⁰ X rates to size ε. It can be built with the same code: `build_pdg_table` in `scripts/tools/pdg_match.py` would need a parent argument (the parents are fixed in `PDG_PARENTS`). | `DECISIONS_LOG.md`, piece-2 M4; `DECAY_TABLE_AND_PDG.md`, section 13 |
 | Inclusive D-decay composition (raised 2026-11-23; also for the cascade-lepton hypothesis H3 of step B3) | to use in C1 | BELLE2-NOTE-PH-2023-037 v5.04: D⁺ → K⁻X 30.5 % in MC vs PDG 25.7 ± 1.4 %; D⁰ → K⁰X 39.9 % vs 47 ± 4 %. | `DECISIONS_LOG.md`, 4-notes; the note: `REFERENCES.md` |
 | Global weights before HAMMER (user, 2026-11-27) | record | see section 6 | `DECISIONS_LOG.md`, 4.8-F1, 4.8-Q |
+
+Check for the user (prints True or False per tree of the MC files that the SR templates use):
+
+    python3 -c "import uproot, glob; [print(f, k, 'nMC_K_L' in uproot.open(f)[k].keys()) for f in sorted(glob.glob('/home/belle/zhangboy/inclusive_R_D/Samples/4S_run*_deimos_BDT_*_3.root')) for k in uproot.open(f).keys() if k.startswith('MC_')]"
+
+**The Asimov R(D⁺) for C1** (2026-12-26): `scripts/15_RD_fit.py --templates <nominal> --asimov-from <template files with the K_L weight> --tag <name>` fits
+Asimov data made from the second file with the nominal model and prints the shift of R(D⁺) and R(D\*) (`BBBAR_FIT.md`, section 7.5). Script 7 cannot
+apply the weight (1 + ε)^`nMC_K_L` yet; that is part of C1.
 
 ## Files
 
