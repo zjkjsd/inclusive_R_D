@@ -443,6 +443,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-switch | lepton ID efficiency of true leptons from two control samples: two-photon up to 1.5 GeV lab momentum in the six inner cos θ bins, Bhabha (e) / radiative μμ (μ) above and at every momentum in the first and last cos θ bin, which the two-photon sample covers only in part (`utilities.LEPTON_EFF_TWOPHOTON`); all tunings made before are refused by the later scripts until 5a and 5 are rerun | AGREED (user 2026-12-23, region 2026-12-24), implemented 2026-12-24 | user 2026-12-23, 2026-12-24 | 8 Tuning fit |
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question sent to the experts 2026-12-25, answer open | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
+| b8-pid2-v4 | V4 with the new PID tables (analyst commit dbf8c3d): fails as before (r_SL 1.01 against 1.19, 6σ), carried as u × D; **u = 1.05** (was 1.11), transfer term 5.5 % (5.8), target 5.7 % (6.0), same cut; the σ of CC → WC in the files is too large (HESSE of ε at its limit), recomputed 7.2σ; V3 of the joint tuning: 7 of the 10 failures are known, 3 CC-comb μ terms come from the same tension | checked 2026-12-26; V3 terms: card to the user | analysis here 2026-12-26 | 8 Tuning fit |
 | b8-pid2-chain | 5b, SR templates, toys and scans with the new PID tables checked (analyst commit 96b031d): all complete; **V2 deviance passes in all 8 terms** (CC-comb μ window p = 0.04, was < 0.005); SR yield pulls pass; r_bg still fails its toy pull (−0.69) and the scan width (1.22), through ν_nonres and k_dds at their limits, worth 0.16 % of the SR yield; SR yield +0.9 % (win e), −0.5 % (win μ), uncertainty 1.64 / 2.26 % without u × D | checked 2026-12-25; r_bg AGREED as a leftover | user 2026-12-25 (card) | 8 Tuning fit |
 | b8-pid2-run | the joint tuning with the new PID tables checked (analyst commit 46f27d1): fine; r_SL 1.113 → 1.088, V3 30 of 40 (29), CC-comb μ window deviance 259 → 233; the mu-dip shrinks from 0.943 to 0.962 ± 0.008; before the tuning μ / e is 0.979 ± 0.009 in run 1 (0.929) and 1.015 ± 0.015 in run 2; the test with the radiative μμ table would only change run 2, where there is no dip | checked 2026-12-25; AGREED: skip the test, go on with B8 | user 2026-12-25 (card) | 8 Tuning fit |
 | b8-5b-sr-run | 5b and 7 at the new cut checked (analyst commit 275963b): fine; SR comb + hadB +1.4 % (win e), +1.0 % (win μ) against the old cut, mainly from θ, ε (corrects the +0.2 % of b7-joint-run); 5b uncertainty 1.55 / 2.01 %, with the p\*_D form 1.64 / 2.24 % (was 1.72 / 2.47 %) | checked 2026-12-23 | analysis here 2026-12-23 | 8 Tuning fit |
@@ -2845,6 +2846,35 @@ ratio 0.973 to 1.004 in run 1 and 0.958 to 0.992 in run 2, errors 0.005 to 0.031
 The mean D weight in the toy is 0.987 (run 1) and 0.985 (run 2), 2.3 and 1.3 % above the old tables (pid-tables-run). Test `test_pid_tables.py` 5 of 5.
 **Next (analyst):** `5a_continuum_priors.py` for all four regions (without `--regions`: the SR and WC-tight entries are of 2026-12-04, with the old PID weights), then
 the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2_pid2`.
+
+### b8-pid2-v4: V4 with the new PID tables, u = 1.05, and the V3 leftovers (checked 2026-12-26)
+**Context.** Analyst commit dbf8c3d: the CC-only and WC-only tunings and script 13 with the tag `..._b7_pid2_fdtilt`. The user saw V3 and V4 FAILED in the terminal. In brackets: the old tables (b7-cut-run).
+**Tunings: fine.** Valid, usable, HESSE accurate, new lepton tables used. Goodness of fit / bins: CC 863 / 830 (887), WC 870 / 831 (877). Limits as before: ν_nonres in both, ε in CC, k_etapipi in WC. The tension is
+unchanged: r_SL 1.014 ± 0.017 (CC) against 1.190 ± 0.024 (WC), 6.0σ (6.1σ); N1 0.570 ± 0.043 against 0.773 ± 0.046, 3.2σ (3.5σ).
+**V4: fails in all four channels, as before and as expected.** Its criterion (|Δ| ≤ 2σ) was not changed when the user decided (2026-12-21, b6-dplus-run) to carry the non-closure as u × D, so the script goes on printing FAILED.
+
+  | Direction | Δ (%) | u |
+  |---|---|---|
+  | CC → WC e | +17.5 (+18.4) | 1.06 (1.11) |
+  | CC → WC μ | +16.5 (+17.7) | 1.16 (1.24) |
+  | CC → WC e + μ | +17.1 (+18.2) | **1.045 ± 0.145** (1.106 ± 0.148) |
+  | WC → CC e | −15.2 (−14.4) | 0.92 (0.87) |
+  | WC → CC μ | −23.9 (−23.2) | 1.69 (1.62) |
+  | WC → CC e + μ | −17.7 (−17.0) | 1.08 ± 0.20 (1.04 ± 0.19) |
+
+- **The errors of CC → WC in the files are wrong** (σ_Δ 5.6 / 8.2 %, u ± 0.40; μ looks like a 2.0σ failure). Cause: ε sits exactly at its limit −0.138 in the CC-only fit and HESSE gives it an error of 0.78 (0.12 with the old
+  tables), four times its prior width 0.2: the bounded transform of Minuit distorts errors at a limit (`BBBAR_FIT.md`, on HESSE near a limit). Recomputed here from the split table with the ε row of the b7 fit: σ_Δ 2.3 / 2.8 / 2.4 % (e / μ / e + μ), i.e. 7.5σ / 5.9σ / 7.2σ
+  (7.7 / 6.3 / 7.5). Central values, u itself and the joint tuning (ε not at a limit) are not affected. The BBbar error band in the CC-only V3 is too wide for the same reason. Not fixed in the code.
+- **u:** by the rule of b7-cut-run (CC → WC, e + μ, measured at the cut in use) u = 1.05 replaces 1.11. **Transfer term 5.5 %** of the SR comb + hadB (5.8), target 5.7 % (6.0); D(CC-comb, SR) 5.24 % from the B7 scan (old PID
+  weights; D(CC-comb, WC-comb) moved by less than 0.2 points with the new ones). The cut stays the best one. The change is far below the error of u.
+- First-order check: with the 5b response the CC-only / WC-only parameters move the SR comb + hadB by −0.1 / +3.9 % (win e) and +1.3 / +4.6 % (win μ); 5.5 % covers this.
+**V3.** Single-region fits: only nROE fails (CC 4 of 20, WC 2 of 20). Joint tuning (b8-pid2-run): 10 of 40 fail:
+- 6 × nROE: known (I11). WC-comb e window MissM2 (p 0.001): too narrow tails, same as v3-wce-accept, covered by the MissM2 tail nuisance at B10.
+- **3 CC-comb μ terms, not yet accepted for this tuning:** MissM2 in the window (p 0.008; 0.0005 with the old tables), MissM2 × p_D_l in the window (7e-4; 1e-5) and sidebands (0.006; 0.002). The largest pull is at the D(\*)ℓν peak
+  (MissM2 −0.2 to 0.8 GeV²): data / model 0.945, −3.6σ; e has 0.965, −1.8σ. Cause as in b7-joint-run: the joint r_SL 1.09 is the compromise between CC (1.01) and WC (1.19). In the CC-only fit the window MissM2 term passes also with
+  statistical errors only (χ² 32.8 / 20). So this is the V4 tension seen in another variable. For the SR: the tuning weights act there on comb + hadB only, D(\*)ℓν has its own templates, and the comb + hadB yield has the transfer term.
+**Proposed to the user (card 2026-12-26):** accept the three CC-comb μ terms as documented V3 leftovers. Then B8 is complete.
+**Now in:** PART_B_PLAN.md, 9 and 10; NEXT_SESSION.md.
 
 ### b8-pid2-chain: 5b, SR templates, toys and scans with the new PID tables (checked 2026-12-25)
 **Context.** Analyst commit 96b031d: 5b `--validate 3`, 10b, 11 and 7 on `kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_fdtilt` (b8-pid2-run). All four complete, inputs right (7 reads the new mx, bins and
