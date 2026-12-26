@@ -735,8 +735,8 @@ N₂, ... to the form is included):
   of the 5b NP file (Part A's automatic rule, made in the same round as the tuning's CR edges), overflow folded as
   in 5b and the tuning, so the template yields equal 5b's; `--binning partA` = the SR fit code's fixed edges
   (`fitting.create_templates_new`: `MM2_bins_sr` × `p_D_l_bins_sr`, `MM2_bins_sb` × `p_D_l_bins_sb`,
-  np.histogram2d, no overflow; MissM2 in [−2.5, 10], p_D_l in [0.4, 4.8]). The other SR templates of the final fit
-  (signal, normalization, fakeD, ...) must use the same edges at B10.
+  np.histogram2d, no overflow; MissM2 in [−2.5, 10], p_D_l in [0.4, 4.8]). The other SR templates
+  (signal, normalization, fakeD, ...) use the same edges (b10-weights).
 - **Nominal** = base × w_t, w_t the tuned weight (`tuned_weights`, SR); sumw2 for the staterror.
 - **Variations** (linear, symmetric: up = nominal + Δ, down = nominal − Δ):
   - the 5b c eigen-NPs, named NPs and parameter NPs: Δ = base × w_t × dw / w₀, dw from `event_factors` at the 5b
@@ -756,7 +756,9 @@ N₂, ... to the form is included):
 - **Use:** `bbbar_templates.read_templates(base)` and `pyhf_samples(arrays, info, term, mask=None, min_rel=0)`
   give pyhf sample dicts (data, staterror, one histosys per NP, the remainder normsys); the SR fit applies its own
   bin mask. Tested: a valid pyhf workspace from them.
-- Not yet: replacing Part A's placeholder in the SR fit notebook (B10 item 1), weights on the other SR templates.
+- **Other SR components** (b10-weights, user 2026-12-26): script 7 fills signal, normalization, D\*\*, gap, fakeL, fakeD, fakeTracks and continuum on the same binning in the weight modes `none`, `rates`, `tuned` (`weight_mode_templates`; npz keys `<term>|<component>|weights|<mode>`, `|weights_sumw2|<mode>`; yields in `_weights.csv`).
+  Agreed modes `SR_WEIGHTS`: comb + hadB, fakeL, fakeD `tuned`, decays `rates`. In the SR fit `other_samples(arrays, info, term, weights=sr_weights(fakeL='none'))` switches a group; `pyhf_samples` takes `weights` too.
+- Not yet: replacing Part A's placeholder in the SR fit notebook (B10 item 1).
 
 ## 8. Uncertainty of the c: the source model (4.1 b3, 4.2, M4; DONE 2026-12-02)
 

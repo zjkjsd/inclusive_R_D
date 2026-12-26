@@ -844,6 +844,69 @@ def test_trim_fixed():
     assert (abs(y['width'] - 1) < 0.15).all() and (y['mean'].abs() < 0.2).all()
 
 
+def test_weight_modes():
+    """b10-weights: every SR component in the modes none, rates and tuned, against weights by hand (decays and fakeL: the D's
+    B, fakeD: the lepton's B, continuum and fakeTracks: none; no fitted normalization in the SR); the agreed modes are
+    the default and each group switches alone."""
+    import bbbar_templates as btp
+    import pytest
+    mt = tf.ctx()['mt']
+    W = bm.ModelWeights(mt)
+    sr = {'e': tf._cr_samples(None, 'SR', 45, n_comb=3000, n_hadb=800)}
+    mix = sr['e']['bkg_combinatorial'].sample(400, random_state=1)                    # decays of every class
+    sr['e']['$D\\ell\\nu$'] = mix[[c for c in mix if not c.startswith('ell_')]].copy()
+    par = dict(bm.start_params(), N1=0.7, r_SL=1.2, r_bg=0.4, k_dds=-1.0)
+    norms = {'norm_fakeD': dict(groups=['fakeD_SR_e'], kind='free', width=None)}
+    tuning = dict(parameters=dict(par, norm_fakeD=5.0), norms=norms)
+    edges = [np.linspace(-4, 10, 8), np.linspace(0.4, 4.8, 5)]
+    terms = {bio.term_name('SR', k, 'e'): dict(channel='e', interval=k, cut=cut, edges=[e.tolist() for e in edges],
+                                               fold_overflow=True) for k, cut in btp.SR_CUTS.items()}
+    arrays, table = btp.weight_mode_templates(sr, tuning, dict(terms=terms), mt)
+    sides = {'bkg_combinatorial': ('D', 'ell'), 'bkg_hadronicB_secondaryL': ('D',), 'bkg_fakeD': ('ell',), 'bkg_fakeL': ('D',),
+             '$D\\ell\\nu$': ('D',), 'bkg_continuum': None, 'bkg_fakeTracks': None}
+    assert set(table.component) == set(sides) and len(table) == 2 * len(sides)
+    for t, term in terms.items():
+        for comp, sd in sides.items():
+            x = {comp: sr['e'][comp].query(term['cut']).copy()}
+            row = table[(table.term == t) & (table.component == comp)].iloc[0]
+            base = x[comp][bio.BASE_COL]
+            assert abs(row['none'] - base.sum()) < 1e-9 and row['n_mc'] == len(base)
+            if sd is None:
+                assert np.isnan(row['tuned']) and row['used'] == 'none' and f'{t}|{comp}|weights|tuned' not in arrays
+                continue
+            assert all(f'{s_}_m_class' in x[comp] for s_ in sd)                                    # classified samples
+            for mode, p in (('rates', bm.neutral_params()), ('tuned', par)):
+                w = base * W.event_weight(x[comp], p, sides=sd)
+                assert abs(row[mode] - w.sum()) < 1e-9 * w.sum(), (comp, mode)
+                if comp in btp.COMPONENTS and mode == 'tuned':
+                    assert f'{t}|{comp}|weights|tuned' not in arrays                # build_templates' nominal
+                    arrays[f'{t}|{comp}|nominal'], arrays[f'{t}|{comp}|sumw2'] = (btp._hist(x[comp], v, edges, True)
+                                                                                  for v in (w, w ** 2))
+                else:
+                    assert np.allclose(arrays[f'{t}|{comp}|weights|{mode}'], btp._hist(x[comp], w, edges, True))
+                    assert np.allclose(arrays[f'{t}|{comp}|weights_sumw2|{mode}'], btp._hist(x[comp], w ** 2, edges, True))
+    # the modes in the sample dicts: agreed ones by default, each group switched alone; the names survive the npz file
+    info = dict(terms=terms, nps=[], normsys={}, components=list(btp.COMPONENTS), other_components=[c for c in sides if c not in btp.COMPONENTS])
+    with tempfile.TemporaryDirectory() as d:
+        base = btp.write_templates(arrays, info, pd.DataFrame(), 'w', d, {})
+        arr, info = btp.read_templates(base)
+    t = next(iter(terms))
+    total = lambda **sw: {s['name']: sum(s['data']) for s in btp.other_samples(arr, info, t, btp.sr_weights(**sw)) +
+                          btp.pyhf_samples(arr, info, t, weights=btp.sr_weights(**sw))}
+    y = table[table.term == t].set_index('component')
+    agreed = total()
+    assert set(agreed) == set(sides) and all(abs(agreed[c] - y.loc[c, y.loc[c, 'used']]) < 1e-9 for c in sides)
+    assert y.used['$D\\ell\\nu$'] == 'rates' and y.used['bkg_fakeL'] == y.used['bkg_fakeD'] == y.used['bkg_combinatorial'] == 'tuned'
+    for sw, changed in ((dict(fakeL='none'), {'bkg_fakeL'}), (dict(fakeD='rates'), {'bkg_fakeD'}), (dict(decays='tuned'), {'$D\\ell\\nu$'}),
+                        (dict(comb_hadB='rates'), set(btp.COMPONENTS))):
+        new = total(**sw)
+        assert {c for c in sides if abs(new[c] - agreed[c]) > 1e-6} == changed
+        assert all(abs(new[c] - y.loc[c, next(iter(sw.values()))]) < 1e-9 for c in changed)
+    for bad in (dict(fakel='none'), dict(fakeL='off')):
+        with pytest.raises(ValueError):
+            btp.sr_weights(**bad)
+
+
 def test_np_selection():
     """b10-nps: the size of an NP is the summed |delta| of comb and hadB over the yield of the term; one large window (e
     or mu) is enough to keep it, a large sideband is not; dropped yields and remainders go to the flat NP."""
@@ -924,6 +987,7 @@ def test_sr_templates():
         bio.SR_MIN_MC = old_min
     source = bt.SourceModel(None, None, mt, components_json=bt.COMMON_JSON)
     assert set(arr2) == set(arrays) and info2['nps'] == info['nps'] and bm.PD_FORM_NP in info['nps']
+    assert set(info['other_components']) == set(sr['e']) - set(btp.COMPONENTS)             # b10-weights: test_weight_modes
     n_np = len(info['nps'])
     assert len(csv) == len(summ) and len(summ) == 2 * 2 * 2 * n_np          # channels x intervals x components x NPs
     W = bm.ModelWeights(mt)

@@ -71,8 +71,8 @@ at B8, one more iteration from B6. Step contents are PROPOSED unless marked.
 | B6 | pre-tuning at the baseline CC-comb: models simple → complex, cross-predictions, choice of model, u | MC + data; C1 done | chosen model, u, class set of D | model: the tilt nominal (V1, V2 passed, V3 31 of 40 documented, V4 FAILED); the V4 non-closure carried as u × D, u ≈ 0.8-1.5 (user 2026-12-21, b6-dplus-run); exact u at B7 | section 8 |
 | B7 | CC-comb cut optimization (Use B): the cut that best predicts SR comb + hadB | MC only (+ fakeD, continuum measurements) | new CC-comb cut | target AGREED 2026-12-22 (u = 0.96, in quadrature; b7-transfer); cut AGREED 2026-12-22 (b7-cut): `comb` > 0.4, `sig` > 0.05, set in the settings; V4 at it checked 2026-12-23 (b7-cut-run): u = 1.11, target 6.0 %; cut kept with u = 1.11 (user 2026-12-23), 1.05 with the new PID tables (b8-pid2-v4); joint tuning checked (b7-joint-run): DONE | section 9 |
 | B8 | final tuning in the new CC-comb | MC + data | weights + covariance = SR prior | started 2026-12-23: tuning, 5b, SR templates, toys, scans checked; V2 fails in CC-comb win μ (mu-dip); tuning with the new PID tables checked 2026-12-25 (b8-pid2-run), 5b, toys, scans and templates too (b8-pid2-chain): V1 and V2 pass, with r_bg as an accepted leftover (user 2026-12-25); V4 with the new tables checked, u = 1.05 (b8-pid2-v4); three CC-comb μ V3 terms accepted (user 2026-12-26): DONE | section 10 |
-| B9 | WC-tight check of the frozen model | MC + data | pass / fail | the model is final (trim-run, minimal); the pass / fail rule is agreed and coded (v5-rule), the blind run is checked (v5-blind-run: σ_tot 4.5 / 4.4 %); the experts' answer is in (pid-answer), so the WC-tight data wait only for the user's go-ahead | section 11 |
-| B10 | hand-over to the SR: replace Part A's comb placeholder, NPs in pyhf, re-check the SR optimum | B8 output; SR fit | SR templates and NPs | started 2026-12-26 (b10-start): open points ordered; transfer term and MissM2 tails agreed and coded (b10-transfer, b10-tails); scaling of the transfer term changed (b10-templates-run), rerun of script 7 checked; 16 of the 57 NPs kept (b10-nps); weights on the other SR templates proposed (b10-weights) | section 12 |
+| B9 | WC-tight check of the frozen model | MC + data | pass / fail | the model is final (trim-run, minimal); the pass / fail rule is agreed and coded (v5-rule), the blind run is checked (v5-blind-run: σ_tot 4.5 / 4.4 %); sidebands: go-ahead of the user 2026-12-26, to be run by the analyst; window: closed until a separate go-ahead | section 11 |
+| B10 | hand-over to the SR: replace Part A's comb placeholder, NPs in pyhf, re-check the SR optimum | B8 output; SR fit | SR templates and NPs | started 2026-12-26 (b10-start): open points ordered; transfer term and MissM2 tails agreed and coded (b10-transfer, b10-tails); scaling of the transfer term changed (b10-templates-run), rerun of script 7 checked; 16 of the 57 NPs kept (b10-nps); weights on the other SR templates agreed and coded, with switches (b10-weights), rerun of script 7 next | section 12 |
 
 Part C steps C1-C3 (K_L) belong to `PART_C_KL.md`; C1 runs before B6 (section 16).
 
@@ -429,17 +429,17 @@ close to WC-comb and far from the SR (`BBBAR_MODEL.md`, section 3.5).
 - Template scope and normalizations: `BBBAR_MODEL.md`, section 1.3.
 - **Pass / fail rule (v5-rule, AGREED and IMPLEMENTED 2026-12-26; `scripts/tools/bbbar_v5.py`).** Fake-D yield and slope from the WC-tight sidebands, the window a pure prediction; transfer term u × D(WC-comb, WC-tight) = 0.92 × 2.7 % = 2.5 %; σ_tot = 4.5 % (e), 4.4 % (μ) of comb + hadB;
   passed if the window yield is within 2 σ_tot in e and μ and MissM2 and p_D_l have p ≥ 0.01, with the agreed MissM2 tail uncertainty in the covariance.
-- **Order:** (1) blind run, `--open none` (default): DONE, checked 2026-12-26 (v5-blind-run); allowed window yields 28297 to 30354 (e), 17068 to 18267 (μ), final after step 2. (2) `--open sidebands`: the fake-D fit, to be checked. (3) `--open window`: the verdict, once. Steps 2 and 3 only after the user's go-ahead (the experts' answer on the run 2 PID tables is in: nothing changes, pid-answer).
+- **Order:** (1) blind run, `--open none` (default): DONE, checked 2026-12-26 (v5-blind-run); allowed window yields 28297 to 30354 (e), 17068 to 18267 (μ), final after step 2. (2) `--open sidebands`: the fake-D fit, to be checked. (3) `--open window`: the verdict, once. Step 2: go-ahead of the user 2026-12-26 (project chat). Step 3 needs a separate one.
 
 ## 12. Step B10: hand-over to the SR
 
 *Context.* B10 puts the Part B result into the SR fit and closes the loop with Part A. Its to-do list is
 collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
 
-**State 2026-12-26 (b10-start, user): started while B9 waited for the PID answer (in since 2026-12-26, pid-answer; B9 now waits for the user's go-ahead).** The numbers refer to the list below.
+**State 2026-12-26 (b10-start, user): started while B9 waited for the PID answer (in since 2026-12-26, pid-answer; the user gave the go-ahead for the WC-tight sidebands the same day).** The numbers refer to the list below.
 - **Settled:** the SR templates of comb + hadB exist (script 7: tuned nominal, 53 NPs with the p\*_D form, a yield remainder per term), on the automatic binning with overflow folded (template-binning); the SR keeps PID weights (item 2); the MissM2 tail NP and its size (item 10); selection chain
   `lgb_tight` → BCS.
-- **To decide, in this order:** (a) how the transfer term u × D = 4.8 % enters: DONE, one NP with a shape (b10-transfer, script 7); (b) form of the MissM2 tail NP (item 10): DONE, two NPs, low and high tail (b10-tails, script 7); run of script 7 checked, then the transfer term changed to its measured shape plus a flat yield NP (b10-templates-run), rerun checked, fine; (c) how many of the 57 NPs to keep: DONE, 16 (b10-nps, `select_nps`); (d) which weights the other SR templates get (item 3): **PROPOSED, card, b10-weights**;
+- **To decide, in this order:** (a) how the transfer term u × D = 4.8 % enters: DONE, one NP with a shape (b10-transfer, script 7); (b) form of the MissM2 tail NP (item 10): DONE, two NPs, low and high tail (b10-tails, script 7); run of script 7 checked, then the transfer term changed to its measured shape plus a flat yield NP (b10-templates-run), rerun checked, fine; (c) how many of the 57 NPs to keep: DONE, 16 (b10-nps, `select_nps`); (d) which weights the other SR templates get (item 3): DONE, decay rates on the decay templates, tuned weights on fakeL and fakeD, switchable (b10-weights); **next (analyst): run script 7 once more**;
   (e) whether the comb part of B⁰ → D⁻τν follows R(D⁺) (item 4); (f) a new SR fit script for e + μ instead of the notebook, Asimov first (items 1, 7, 8).
 - **Later, other input needed:** form-factor and lineshape weights (items 5, 6), re-check of the SR optimum after the full Asimov fit (item 9).
 
@@ -448,7 +448,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
 2. SR templates, NPs (one normsys per eigenvector; named NPs f₊₋/f₀₀, D BFs, B⁰/B⁺ D(\*)ℓν), tuned and PID
    weights, pyhf normsys convention: `BBBAR_FIT.md`, section 15 (B10 row). Whether the SR keeps PID weights:
    STATED 2026-12-03 yes, to revisit.
-3. Weights on the other SR templates (the SR weights only comb + hadB): OPEN (`BBBAR_MODEL.md`, section 10).
+3. Weights on the other SR templates: DONE (b10-weights): c on the decay templates, the tuned weights on fakeL and fakeD, switchable.
 4. `bkg_model_only`: decide whether the comb part of B⁰ → D⁻τν follows the fitted R(D⁺).
 5. Global semileptonic weights (AGREED, point 4.8; `BBBAR_MODEL.md`, section 6.14): HAMMER form factors and
    MCAmbulance lineshapes on the signal and own-B templates and the same weights in CC-comb and WC-comb; on

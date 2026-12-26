@@ -19,7 +19,9 @@ The files hold all nuisances; the SR fit keeps those of at least 0.3 % (b10-nps,
 bbbar_templates.select_nps), and the script prints which.
 
 Channels and runs come from the tuning. SR MC only (no data is read). Outputs in BBbkg_weights/:
-bbbar_sr_templates_<tag>.npz (histograms), .json (meta, binning, NP list, normsys), _summary.csv (yields per NP).
+bbbar_sr_templates_<tag>.npz (histograms), .json (meta, binning, NP list, normsys), _summary.csv (yields per NP),
+_weights.csv (yields of every SR component in the weight modes none, rates and tuned; b10-weights, user 2026-12-26). The
+modes are all in the .npz file, so the SR fit can switch them per group without the ntuples.
 
 Needs: uproot, numpy, pandas, lightgbm.
 """
@@ -49,11 +51,18 @@ def run(sr_samples, tuning, alternative, nps_path, util, tag, out_dir=OUT_DIR, m
     np_doc = bt.load_np_outputs(nps_path, source) if isinstance(nps_path, str) else nps_path
     arrays, info, summ = btp.build_templates(sr_samples, tuning, alternative, np_doc, model_table, source, util,
                                              binning=binning, transfer=transfer)
+    modes, table = btp.weight_mode_templates(sr_samples, tuning, info, model_table)
+    arrays.update(modes)
+    info['other_components'] = [c for c in dict.fromkeys(table['component']) if c not in btp.COMPONENTS]
     inputs = dict(tuning=tuning if isinstance(tuning, str) else '(dict)',
                   alternative=alternative if isinstance(alternative, str) else '(dict)',
                   nps=nps_path if isinstance(nps_path, str) else '(dict)')
     base = btp.write_templates(arrays, info, summ, tag, out_dir, inputs)
-    print(f'wrote {base}.npz, .json, _summary.csv')
+    table.to_csv(base + '_weights.csv', index=False)
+    print(f'wrote {base}.npz, .json, _summary.csv, _weights.csv')
+    print('yields per weight mode (none: PID weights only, rates: decay rates c, tuned: c and the tuned parameters); used: the '
+          'mode agreed for the SR fit; moved: fraction of candidates that changes bins between rates and tuned:')
+    print(table[table['term'].str.startswith('SR_win')].round(3).to_string(index=False))
     if len(summ):
         blk = np.where(summ.np.str.startswith('bbbar_par_nu_nonres'), 'nu_nonres',
                        np.where(summ.np.str.startswith('bbbar_par'), 'parameter',

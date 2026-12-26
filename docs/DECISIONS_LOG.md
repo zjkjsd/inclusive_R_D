@@ -444,7 +444,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question answered 2026-12-26: the run 2 table is right (pid-answer) | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
 | pid-answer | the experts' answer on the run 2 two-photon tables: the llXX bug touched only a part of run 1, so the unchanged run 2 tables are right; our momentum split follows their recommendation; nothing to rerun | CLOSED 2026-12-26 | after B8 | 8 Tuning fit |
-| b10-weights | weights on the other SR templates (signal, D(\*)ℓν, D\*\*, gap, fakeL, fakeD): decay rates c on the decay templates and the tuned weights on fakeL and fakeD (recommended), the tuned weights on all, or none | PROPOSED 2026-12-26 (card) | B10 | 8 Tuning fit |
+| b10-weights | weights on the other SR templates (signal, D(\*)ℓν, D\*\*, gap, fakeL, fakeD): decay rates c on the decay templates and the tuned weights on fakeL and fakeD (recommended), the tuned weights on all, or none; with switches per group in the SR | option A AGREED and IMPLEMENTED 2026-12-26; script 7 to be rerun | B10 | 8 Tuning fit |
 | b10-nps | how many BBbar NPs the SR fit keeps: 16 of 57 (size ≥ 0.3 % of a window); the yield part of the dropped ones goes to the flat transfer NP (`select_nps`) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
 | b10-templates-run | SR templates with the transfer term and the MissM2 tails checked: complete, but the transfer scale is 2.16 instead of ≈ 0.75 (comb and hadB move in opposite directions and cancel in the yield); now: shape at its measured size plus a flat yield NP | CHECKED; scaling AGREED and IMPLEMENTED 2026-12-26; rerun checked, fine | B10 | 8 Tuning fit |
 | b10-tails | form of the MissM2 tail NP in the SR: two NPs, `bbbar_missm2_low` (±5 %) and `bbbar_missm2_high` (±8 %), each shared by e and μ (script 7) | AGREED and IMPLEMENTED 2026-12-26; run of script 7 next | B10 | 8 Tuning fit |
@@ -2869,7 +2869,7 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
   sample covers only a part of these bins. No Belle II number exists: neither the answer nor the recommendation page names a momentum; the two phase-space plots of pid-switch are all the collaboration gives (user 2026-12-26). 1.5 GeV stays our choice, for the reasons in pid-switch.
 - **B9:** the first condition for opening the WC-tight sidebands is met. The second, the user's go-ahead, is still needed.
 
-### b10-weights: weights on the other SR templates (PROPOSED 2026-12-26)
+### b10-weights: weights on the other SR templates (AGREED and IMPLEMENTED 2026-12-26)
 **Context.** In the control regions the tuning weights every BB̄ event; in the SR only comb + hadB (section 1.3 of BBBAR_MODEL.md). Open for the other templates since M1-d. There are two layers of weights: **c**, the correction of each decay rate to PDG / HFLAV / the Belle II recipe, and the **tuned parameters** on top (r_SL, r_bg, k_dds, ...).
 **Where it matters.** Dτν, D\*τν, Dℓν and D\*ℓν are one decay line each per channel: the weight is one number and changes no shape. D\*\*ℓν + gap and D\*\*τν are mixtures of many lines, so the weights change their shape and size. Rates per light lepton (or τ), % of B decays, before the D\*\* → D⁺ step (from the PDG table and the final tuning; no ntuples):
 
@@ -2889,10 +2889,10 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
 - **C.** No weights, as now. Not advised: wrong D\*\* mixture and D\*\*τν rate.
 **Question of the user (2026-12-26): do fakeL and fakeD need the tuned weights at all?** fakeL gets the Belle II PID tables, fakeD is fitted in the D_M sidebands.
 - **fakeL: yes, both corrections.** The PID tables correct the probability that a hadron of given momentum and angle passes as a lepton. The tuned weights correct how often, and with which momenta, a B decay gives the D⁺ that goes with it. They do not overlap, and the control regions use both. In the CC-comb window the tuned weights change fakeL by −13 % (e) and −5 % (μ), and
-  above MissM2 ≈ 5 GeV² by −36 % / −43 %; WC-tight: −22 / −18 %. fakeL is small for e, but not for μ: in the old SR notebook (older cut, no PID weights) it is 3 % (e) and 32 % (μ) of comb + hadB. No data test of fakeL alone exists (2-5 % of the control regions).
+  above MissM2 ≈ 5 GeV² by −36 % / −43 %, against the decay rates only; WC-tight, against the MC without weights: −22 / −18 %. fakeL is small for e, but not for μ: in the old SR notebook (older cut, no PID weights) it is 3 % (e) and 32 % (μ) of comb + hadB. No data test of fakeL alone exists (2-5 % of the control regions).
 - **fakeD: the size needs none, the shape does.** The free normalization is set by the sidebands, so the mean weight drops out. The shape in MissM2 × p_D_l stays that of the MC. Test on the control-region sidebands (82-90 % fake D; 4 terms, free fake-D normalization, all other components as tuned), χ² of the data:
 
-  | Projection (ndf) | fake D without weights | with the tuned weights | and with the p\*_D tilt |
+  | Projection (ndf) | fake D with the decay rates only | with the tuned weights | and with the p\*_D tilt |
   |---|---|---|---|
   | MissM2 (76) | 524 | 116 | 85 |
   | p_D_l (71) | 451 | 122 | 78 |
@@ -2900,6 +2900,21 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
 
   Not an independent test, because the tuning was fitted to these sidebands too (in p\*_D, p\*_ℓ, cos θ). The SR sidebands will be one. A fake-D shape taken from the sideband data would need no weights, but a correction from the sidebands to the window. The tilt is a point for the fit script.
 **In A the size of D\*\*ℓν + gap needs its own uncertainty** in the SR fit (Part B plan, section 12, item 7): normalization free or with a prior, and the difference B − A as a shape variation. Proposed when the workspace is set up.
+**Decision (user 2026-12-26, in the thread): option A, with switches,** so that the effect of the tuned weights can be studied in the SR fit. The user asked for more reasons first:
+1. *Are the PID tables not enough for fakeL?* Fake leptons = (B decays with a D⁺ and a hadron) × (probability that the hadron passes as a lepton). The tables give the second factor, from control samples (D\*, ...). The first is what our MC gets wrong: with all PID corrections applied, the MC of the four control-region windows is 14 % above the data, with the tuned weights within 2 % (V3, MissM2).
+2. *Do weights from the control regions hold in the SR?* A weight belongs to a decay and to the momentum of its D or lepton, not to a region; another mixture gives another mean weight by itself. **Independent test for fakeD** (V4 files): the weights tuned in one region only, against the D_M sidebands of the other one, which that tuning never saw (p\*_D × p\*_ℓ × cos θ, free fake-D normalization, the rest as in V4), χ²:
+
+  | Sidebands (ndf) | decay rates only | weights of the other region | rates + own tilt | weights + own tilt |
+  |---|---|---|---|---|
+  | WC-comb e / μ (222 / 191) | 446 / 365 | 312 / 273 | 380 / 280 | 254 / 196 |
+  | CC-comb e / μ (222 / 190) | 498 / 361 | 286 / 218 | 431 / 336 | 267 / 204 |
+
+  The slope of data / prediction in p\*_ℓ (0.90 to 1.16) goes away, except in the lowest bin (0.2-0.4 GeV, 1.12). The slope in p\*_D stays, because the weights of fakeD act on the lepton's B only; **the tilt is needed too** (to be proposed for the SR with the fit script).
+- **Not proven:** no direct test of fakeL. Expected error of the weights there: like the CC / WC mismatch of comb + hadB, about 5 %; without the weights the yield changes by about 20 % (WC-tight). A sample with inverted lepton ID would test it, but needs new ntuples. The next test for fakeD under the SR cuts are the WC-tight sidebands (B9).
+**Implemented.** Script 7 fills all SR components on the same binning in three weight modes: `none` (PID weights only), `rates` (c) and `tuned` (c and the tuned parameters; the B decays of `cr_sides`, no fitted normalization). Agreed modes: `bbbar_templates.SR_WEIGHTS` = comb + hadB `tuned`, decays `rates`, fakeL `tuned`, fakeD `tuned`; continuum and fakeTracks never.
+`sr_weights(fakeL='none')` switches one group; `other_samples` and `pyhf_samples` take it. All modes are in the `.npz` file, so switching needs no ntuples. New output `_weights.csv` (yields per mode, `moved` = fraction that changes bins between rates and tuned). Tests: `test_weight_modes` (new), `test_sr_templates`.
+**Limits.** The generic MC only (a signal MC for the τ modes is a point of the fit script). With comb + hadB not on `tuned`, their NPs keep the absolute size (for studies only).
+**Next (analyst):** run script 7 once more (same command), commit `.json`, `_summary.csv` and `_weights.csv`.
 
 ### b10-nps: how many BBbar NPs the SR fit keeps (AGREED and IMPLEMENTED 2026-12-26)
 **Context.** The SR templates have 57 BBbar NPs (53 of 5b and the p\*_D form, two MissM2 tails, two for the transfer term) and 4 yield remainders of 5b. Most are very small. The user wants a small model (model-size). The sizes are those of b10-templates-run; the new scaling changes only the transfer term.

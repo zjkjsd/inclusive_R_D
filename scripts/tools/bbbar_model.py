@@ -1446,13 +1446,14 @@ def sr_sides(component):
 
 
 def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weight', norms=True,
-                  allow_unusable=False):
+                  allow_unusable=False, sr_all=False):
     """M6.5: the BBbar weight of every candidate after the tuning, in a column (default 'BB_weight'), in place.
 
     samples : {component: DataFrame} from utilities.classify_mc_dict (classified here with both sides where needed);
     tuning : the tuning JSON (path or dict, scripts/5_BBbkg_tuning.py) or a parameter dict; region : 'SR', 'CC-comb',
     'WC-comb', 'WC-tight'; channel : 'e' or 'mu'. In the SR the model weights comb + hadB only and every other
-    candidate gets 1; in a control region every BB event is weighted as in the tuning (cr_sides) and, with norms=True,
+    candidate gets 1, unless sr_all (b10-weights): then every BB event is weighted with the B decays of cr_sides and no
+    fitted normalization; in a control region every BB event is weighted as in the tuning (cr_sides) and, with norms=True,
     the fitted fakeD normalization, continuum and fakeTracks scales of that region and channel are applied too.
     WC-tight is a control region (user, 2026-12-04) used only to validate the tuning: every BB event is weighted, and
     its normalizations stay 1 (the tuning has none for it).
@@ -1500,7 +1501,7 @@ def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weigh
         if df is None or not len(df):
             continue
         w = np.ones(len(df))
-        if region == 'SR':
+        if region == 'SR' and (sr_sides(comp) or not sr_all):
             sides = sr_sides(comp)
             if sides:
                 if unclassified(df, sides):
@@ -1515,7 +1516,7 @@ def tuned_weights(samples, tuning, region, channel, model=None, column='BB_weigh
                         classify_samples(res, model, scope={comp: sides})
                         sub = res[comp]
                     w[rows] = W.event_weight(sub, params, sides=sides)
-                if norms:
+                if norms and region != 'SR':
                     w[rows] *= _norm_scale(norm_spec, params, group, region, channel)
                     if group == 'fakeD':                 # wcsb-tilt: per-candidate p*_D factor (1 without a tilt)
                         w[rows] *= _tilt_factor(norm_spec, params, group, region, channel, df[rows])

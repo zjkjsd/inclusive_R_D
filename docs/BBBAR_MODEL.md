@@ -188,9 +188,9 @@ classes by `dmID`) is deprecated (M6.5, 2026-12-04); `ANALYSIS_CONTEXT.md` secti
 |---|---|---|
 | comb | both B (D side and ℓ side) | both B |
 | hadB | its one B | its one B |
-| signal and normalization modes (Dτν, D(\*)ℓν, D\*\*ℓν, gap, other signal) | the one B that made D and ℓ (no separate contamination prior: r_SL, r_bg and the c carry it) | none (own templates) |
-| fakeL (real D, misidentified lepton) | the B of the D | none |
-| fakeD from BB̄ (`B0_isContinuumEvent == 0`) | the lepton's B, when the lepton is real | none |
+| signal and normalization modes (Dτν, D(\*)ℓν, D\*\*ℓν, gap, other signal) | the one B that made D and ℓ (no separate contamination prior: r_SL, r_bg and the c carry it) | c only (own templates; b10-weights) |
+| fakeL (real D, misidentified lepton) | the B of the D | the B of the D (b10-weights) |
+| fakeD from BB̄ (`B0_isContinuumEvent == 0`) | the lepton's B, when the lepton is real | the lepton's B (b10-weights) |
 | fakeTracks | none | none |
 | continuum (`B0_isContinuumEvent == 1`) | none (no B) | none |
 | other TDTl (true D and true lepton in no other category) | must be empty (check category; the code raises an error otherwise) | – |
@@ -200,8 +200,8 @@ classes by `dmID`) is deprecated (M6.5, 2026-12-04); `ANALYSIS_CONTEXT.md` secti
   whose D or lepton is real and comes from a B decay.
 - WC-tight only validates the tuning (user, 2026-12-04): every BB̄ event weighted, its normalizations stay 1.
 - Until 2026-12-03 the scope was comb + hadB everywhere (M1-d, 2026-11-30); the scope is a code parameter
-  (`DEFAULT_SCOPE`, `cr_sides`, `sr_sides`). Whether the same weights should reach the other SR templates at
-  B10 is open (section 10).
+  (`DEFAULT_SCOPE`, `cr_sides`, `sr_sides`). The other SR templates (b10-weights, user 2026-12-26): signal, normalization, D\*\* and gap get
+  the decay rates c only, fakeL and fakeD the tuned weights as in the CRs; switchable in the SR fit (`BBBAR_FIT.md`, 7.4).
 - How the normalizations of the other components are fitted: `BBBAR_FIT.md`.
 - **Long-term scope** (STATED, user 2026-11-30): ultimately one model for all BB̄ events; continuum and the other
   components get a simpler model or are taken as the MC describes them; generator truth for fakeD, fakeL and
@@ -1240,7 +1240,6 @@ file, as the B → X_sγ note does.
 | k_etapipi: use the negative half (alternative rule for k < 0) if the parameter matters | recorded | B4 |
 | Recommended gap MC from the analyst, to replace the toy maps; then revisit the s_gap range and limit flag | OPEN | M3 follow-up |
 | SLME: which D₀\*ℓν rate the recommendation means (0.08 or 0.126 %; with 0.126 % the D(\*)η gap shrinks ≈ 0.046 % per flavor); whether the Dπ leftover is better carried by the D₀\*ℓν lines than by the masked Goity-Roberts lines | OPEN, for the user to raise | `docs/SLME_NONRESONANT_DPILNU_NOTE.md` |
-| Weights on the other SR templates at B10 (the CRs weight every BB̄ event, the SR only comb + hadB) | PROPOSED 2026-12-26 (b10-weights) | B10, `PART_B_PLAN.md` |
 | Reweighting the second (inclusive) B of non-comb events | possible future improvement | `docs/NEXT_REPROCESSING.md` if it matters |
 | Class set of the distance D | fixed at B6 with the model | B6 |
 | Missing B2 inputs: joint comb table (D-side × ℓ-side class, exact product weight), p\*_ℓ and p\*_D per class, Σw² per mode for errors of D | PROPOSED, not decided | B2 |

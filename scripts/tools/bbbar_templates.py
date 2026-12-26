@@ -29,7 +29,14 @@ round as the tuning's control-region edges), per channel and D_M interval, overf
 utilities.MM2_bins_sr x p_D_l_bins_sr, MM2_bins_sb x p_D_l_bins_sb, no overflow). Axes (B0_recMissM2, p_D_l);
 window 1.855 < D_M < 1.885, sidebands D_M < 1.85 or 1.9 < D_M; arrays of shape (n_MissM2, n_p_D_l).
 
-Outputs: <out>/bbbar_sr_templates_<tag>.npz (arrays: '<term>|<component>|nominal', '|sumw2', '|delta|<np>'),
+The other SR components (signal, normalization, D**, gap, fakeL, fakeD, fakeTracks, continuum; b10-weights, user
+2026-12-26) are filled on the same binning with every weight mode of WEIGHT_MODES: none (PID weights only), rates (the
+decay-rate corrections c) and tuned (c and the tuned parameters; per component the B decays of bbbar_model.cr_sides).
+comb and hadB get none and rates too, for comparison. SR_WEIGHTS is the agreed mode per group; the SR fit can switch it
+without the ntuples (`template`, `sr_weights`).
+
+Outputs: <out>/bbbar_sr_templates_<tag>.npz (arrays: '<term>|<component>|nominal', '|sumw2', '|delta|<np>'; weight modes
+'<term>|<component>|weights|<mode>', '|weights_sumw2|<mode>'), <tag>_weights.csv (yields per component and mode),
 <tag>.json (meta, inputs, binning, NP list, normsys) and <tag>_summary.csv (per term, component, NP: nominal yield,
 delta yield, rel). The files hold all NPs. For the SR fit, `select_nps` keeps the large ones (b10-nps, user 2026-12-26) and
 `pyhf_samples` builds pyhf sample dicts.
@@ -55,6 +62,29 @@ BINNINGS = ('auto', 'partA')
 TRANSFER_NP, TRANSFER_YIELD_NP = 'bbbar_transfer', 'bbbar_transfer_yield'
 NP_MIN_SIZE = 0.003      # b10-nps (user 2026-12-26): the SR fit keeps the NPs that move at least 0.3 % of a D_M window
 TAIL_NPS = {'tail_low': 'bbbar_missm2_low', 'tail_high': 'bbbar_missm2_high'}     # of bbbar_model.MISSM2_TAILS
+
+
+WEIGHT_MODES = ('none', 'rates', 'tuned')
+# b10-weights (user 2026-12-26): the weight mode of each group of SR templates
+SR_WEIGHTS = {'comb_hadB': 'tuned', 'decays': 'rates', 'fakeL': 'tuned', 'fakeD': 'tuned'}
+UNWEIGHTED = ('bkg_continuum', 'bkg_fakeTracks')         # no model weight in any mode
+
+
+def weight_group(comp):
+    """The group of SR_WEIGHTS of a component; None: never weighted."""
+    if comp in COMPONENTS:
+        return 'comb_hadB'
+    if comp in UNWEIGHTED:
+        return None
+    return {'bkg_fakeL': 'fakeL', 'bkg_fakeD': 'fakeD'}.get(comp, 'decays')
+
+
+def sr_weights(**over):
+    """SR_WEIGHTS with some groups switched, e.g. sr_weights(fakeL='none', fakeD='rates')."""
+    bad = [f'{k}={v}' for k, v in over.items() if k not in SR_WEIGHTS or v not in WEIGHT_MODES]
+    if bad:
+        raise ValueError(f'unknown SR weights {", ".join(bad)}: groups {list(SR_WEIGHTS)}, modes {list(WEIGHT_MODES)}')
+    return dict(SR_WEIGHTS, **over)
 
 
 def sr_binning(util):
@@ -252,6 +282,45 @@ def build_templates(sr_samples, nominal, alternative, np_doc, model_table, sourc
     return arrays, info, pd.DataFrame(rows)
 
 
+def weight_mode_templates(sr_samples, nominal, info, model_table):
+    """The SR templates of every component in the weight modes (b10-weights): ({key: ndarray}, table). sr_samples as in
+    build_templates; info: its result (terms and edges). comb and hadB in mode tuned are the '|nominal' arrays of
+    build_templates. table: one row per term and component with the yield of each mode and moved = the fraction of the
+    candidates that changes bins between rates and tuned (half the summed shape difference)."""
+    nominal, arrays, rows = _doc(nominal), {}, []
+    params = {'rates': bm.neutral_params(), 'tuned': nominal}
+    for term, t in info['terms'].items():
+        ch, edges = t['channel'], [np.asarray(e, float) for e in t['edges']]
+        for comp, df in sr_samples[ch].items():
+            sub = df.query(t['cut']).copy() if df is not None and len(df) else None
+            if sub is None or not len(sub):
+                continue
+            base, group, y, shapes = sub[bio.BASE_COL].to_numpy(float), weight_group(comp), {}, {}
+            for mode in WEIGHT_MODES if group else ('none',):
+                w = base
+                if mode != 'none':
+                    bm.tuned_weights({comp: sub}, params[mode], 'SR', ch, model=model_table, column='w_mode', sr_all=True)
+                    w = base * sub['w_mode'].to_numpy(float)
+                h = _hist(sub, w, edges, t['fold_overflow'])
+                y[mode], shapes[mode] = float(h.sum()), h / h.sum() if h.sum() else h
+                if not (mode == 'tuned' and comp in COMPONENTS):
+                    arrays[f'{term}|{comp}|weights|{mode}'] = h
+                    arrays[f'{term}|{comp}|weights_sumw2|{mode}'] = _hist(sub, w ** 2, edges, t['fold_overflow'])
+            rows.append(dict(term=term, component=comp, group=group or '', n_mc=len(sub), used=SR_WEIGHTS.get(group, 'none'),
+                             **{m: y.get(m, np.nan) for m in WEIGHT_MODES},
+                             moved=0.5 * float(np.abs(shapes['tuned'] - shapes['rates']).sum()) if group else 0.0))
+    return arrays, pd.DataFrame(rows)
+
+
+def template(arrays, term, comp, weights=None):
+    """(nominal, sumw2) of a component in a term in the weight mode of its group; weights: sr_weights(...), default
+    SR_WEIGHTS."""
+    mode = (weights or SR_WEIGHTS).get(weight_group(comp), 'none')
+    if comp in COMPONENTS and mode == 'tuned':
+        return arrays[f'{term}|{comp}|nominal'], arrays[f'{term}|{comp}|sumw2']
+    return arrays[f'{term}|{comp}|weights|{mode}'], arrays[f'{term}|{comp}|weights_sumw2|{mode}']
+
+
 def write_templates(arrays, info, summary, tag, out_dir, inputs):
     """npz + JSON + summary CSV (see the module docstring)."""
     os.makedirs(out_dir, exist_ok=True)
@@ -306,19 +375,34 @@ def select_nps(info, summary, min_size=NP_MIN_SIZE):
                                dropped_size={t: float(np.sqrt((size.loc[dropped, t] ** 2).sum())) for t in size}))
 
 
-def pyhf_samples(arrays, info, term, mask=None, min_rel=0.0):
+def other_samples(arrays, info, term, weights=None, mask=None):
+    """pyhf sample dicts of the other components (all but comb and hadB) in one SR term: data and staterror in the weight
+    mode of their group (`template`). The normalizations and systematics of the SR fit are not in them."""
+    out = []
+    for comp in info['other_components']:
+        if f'{term}|{comp}|weights|none' not in arrays:
+            continue
+        nom, var = template(arrays, term, comp, weights)
+        m = np.ones(nom.shape, bool) if mask is None else np.asarray(mask, bool)
+        out.append(dict(name=comp, data=nom[m].tolist(),
+                        modifiers=[dict(name=f'staterror_{term}', type='staterror', data=np.sqrt(var[m]).tolist())]))
+    return out
+
+
+def pyhf_samples(arrays, info, term, mask=None, min_rel=0.0, weights=None):
     """pyhf sample dicts of comb + hadB in one SR term: data = nominal, a staterror from sumw2, one histosys per NP
     (hi = nominal + delta, lo = nominal - delta; NPs whose |delta| sum is below min_rel of the yield are left out)
-    and the normsys. info: of the template file, or select_nps' result for the SR fit. mask: bool array of the term's shape (the SR fit's bin selection), default all."""
+    and the normsys. info: of the template file, or select_nps' result for the SR fit. mask: bool array of the term's shape (the SR fit's bin selection), default all.
+    weights: sr_weights(...); with comb_hadB not tuned (a study) the NPs keep their absolute size."""
     out = []
     for comp in info['components']:
         key = f'{term}|{comp}'
         if f'{key}|nominal' not in arrays:
             continue
-        nom = arrays[f'{key}|nominal']
+        nom, var = template(arrays, term, comp, weights)
         m = np.ones(nom.shape, bool) if mask is None else np.asarray(mask, bool)
         n = nom[m]
-        mods = [dict(name=f'staterror_{term}', type='staterror', data=np.sqrt(arrays[f'{key}|sumw2'][m]).tolist())]
+        mods = [dict(name=f'staterror_{term}', type='staterror', data=np.sqrt(var[m]).tolist())]
         y = n.sum()
         for npn in info['nps']:
             d = arrays[f'{key}|delta|{npn}'][m]
