@@ -1,7 +1,7 @@
 {
  "meta": {
   "written_by": "scripts/7_BBbkg_sr_templates.py",
-  "date": "2026-12-26",
+  "date": "2026-12-27",
   "decisions": "docs/BBBAR_FIT.md, section 7.4; docs/DECISIONS_LOG.md, sr-templates, b10-transfer, b10-tails",
   "convention": "up = nominal + delta, down = nominal - delta (linear, symmetric); arrays (n_MissM2, n_p_D_l); binning auto = the 5b SR edges with overflow folded, partA = utilities edges without overflow (see binning); 5b NPs applied relative to the 5b linearization weight (= the tuned weight since 5b-relin)",
   "inputs": {
@@ -298,6 +298,12 @@
   },
   "bbbar_c_remainder_SR_sb_mu": {
    "SR_sb_mu": 0.0040779355488941745
+  },
+  "bbbar_transfer_yield": {
+   "SR_win_e": 0.042721437962018424,
+   "SR_sb_e": 0.042721437962018424,
+   "SR_win_mu": 0.042721437962018424,
+   "SR_sb_mu": 0.042721437962018424
   }
  },
  "components": [
@@ -320,7 +326,41 @@
    "v4": "bbbar_v4_kinematic-3d_xpred_run1+run2_nominal_b7_pid2_trim_fdtilt.json",
    "scan": "bbbar_cutscan_b7_comb-sig.csv"
   },
-  "unscaled": 0.022286849268369983,
-  "scale": 2.1620516137642856
+  "half_difference": 0.02228684926836997,
+  "flat": 0.042721437962018424,
+  "shifts": {
+   "SR_win_e|bkg_combinatorial": {
+    "cc": -0.08797720442035764,
+    "wc": 0.04800836693845284
+   },
+   "SR_win_e|bkg_hadronicB_secondaryL": {
+    "cc": 0.1021698285451325,
+    "wc": 0.019670718202368258
+   },
+   "SR_sb_e|bkg_combinatorial": {
+    "cc": -0.0494996095574682,
+    "wc": 0.05026765191176143
+   },
+   "SR_sb_e|bkg_hadronicB_secondaryL": {
+    "cc": 0.11347929982159702,
+    "wc": 0.018936058214539045
+   },
+   "SR_win_mu|bkg_combinatorial": {
+    "cc": -0.04418388539491694,
+    "wc": 0.06775049131319158
+   },
+   "SR_win_mu|bkg_hadronicB_secondaryL": {
+    "cc": 0.0784355569724445,
+    "wc": 0.012627415196570665
+   },
+   "SR_sb_mu|bkg_combinatorial": {
+    "cc": -0.020105488607813686,
+    "wc": 0.06847546443425104
+   },
+   "SR_sb_mu|bkg_hadronicB_secondaryL": {
+    "cc": 0.07121962081435096,
+    "wc": 0.012380754581630004
+   }
+  }
  }
 }
