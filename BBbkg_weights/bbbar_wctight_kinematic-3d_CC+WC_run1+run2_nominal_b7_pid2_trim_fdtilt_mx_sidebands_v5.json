@@ -1,0 +1,252 @@
+{
+ "meta": {
+  "written_by": "scripts/8_BBbkg_wc_tight_check.py (tools/bbbar_v5.py)",
+  "date": "2026-12-27",
+  "tuning": "bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx.json",
+  "alternative": "bbbar_tuning_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_bins.json",
+  "v4": "bbbar_v4_kinematic-3d_xpred_run1+run2_nominal_b7_pid2_trim_fdtilt.json",
+  "u_err": 0.14975527081355813
+ },
+ "criteria": {
+  "decision": "v5-rule (user 2026-12-26)",
+  "yield_test": "|data - prediction| <= 2 sigma_tot in e and in mu",
+  "shape_test": "p >= 0.01 for MissM2 and p_D_l in e and in mu",
+  "c_sigma": 0.0106,
+  "missm2_tails": [
+   {
+    "name": "tail_low",
+    "above": null,
+    "below": -3.8,
+    "size": 0.05
+   },
+   {
+    "name": "tail_high",
+    "above": 7.7,
+    "below": null,
+    "size": 0.08
+   }
+  ]
+ },
+ "stage": "sidebands",
+ "passed": null,
+ "failed": [],
+ "u": 0.9195402346188046,
+ "D": 0.02716118058506169,
+ "u_x_D": 0.024975798367711348,
+ "fakeD_expected": {
+  "norm_fakeD_WC-tight_e": 1.0726620080753713,
+  "tilt_fakeD_WC-tight_e": 0.18614821500195355,
+  "norm_fakeD_WC-tight_mu": 1.0801773377186006,
+  "tilt_fakeD_WC-tight_mu": 0.2535551389045113
+ },
+ "fakeD_fit": {
+  "nominal": {
+   "valid": true,
+   "values": {
+    "norm_fakeD_WC-tight_e": 1.1163824947030998,
+    "tilt_fakeD_WC-tight_e": -0.0016492430941478613,
+    "norm_fakeD_WC-tight_mu": 1.0561261308967205,
+    "tilt_fakeD_WC-tight_mu": -0.021655938657159958
+   },
+   "errors": {
+    "norm_fakeD_WC-tight_e": 0.009936023032576125,
+    "tilt_fakeD_WC-tight_e": 0.02008304982457246,
+    "norm_fakeD_WC-tight_mu": 0.011345657828738531,
+    "tilt_fakeD_WC-tight_mu": 0.02424585533252575
+   },
+   "at_limit": [],
+   "terms": {
+    "WC-tight_sb_e": {
+     "n_bins": 219,
+     "n_data": 28195.0,
+     "deviance": 271.6550543077291,
+     "p_chi2": 0.0069034431085480755
+    },
+    "WC-tight_sb_mu": {
+     "n_bins": 186,
+     "n_data": 15745.0,
+     "deviance": 218.1633239162207,
+     "p_chi2": 0.043126239748345487
+    }
+   }
+  },
+  "alternative": {
+   "valid": true,
+   "values": {
+    "norm_fakeD_WC-tight_e": 1.124862843239585,
+    "tilt_fakeD_WC-tight_e": -0.0033564573311915726,
+    "norm_fakeD_WC-tight_mu": 1.063452717126719,
+    "tilt_fakeD_WC-tight_mu": -0.02279567377366954
+   },
+   "errors": {
+    "norm_fakeD_WC-tight_e": 0.010027691187957766,
+    "tilt_fakeD_WC-tight_e": 0.020117906083818977,
+    "norm_fakeD_WC-tight_mu": 0.011440525690383563,
+    "tilt_fakeD_WC-tight_mu": 0.02427537468214687
+   },
+   "at_limit": [],
+   "terms": {
+    "WC-tight_sb_e": {
+     "n_bins": 219,
+     "n_data": 28195.0,
+     "deviance": 270.32300655953657,
+     "p_chi2": 0.008040980172268175
+    },
+    "WC-tight_sb_mu": {
+     "n_bins": 186,
+     "n_data": 15745.0,
+     "deviance": 216.24504437235265,
+     "p_chi2": 0.05198146274013919
+    }
+   }
+  }
+ },
+ "fakeD_from": "the WC-tight sideband data",
+ "covariance": "HESSE errors and correlations of the tuning JSON",
+ "rows": [
+  {
+   "test": "yield",
+   "channel": "e",
+   "prediction": 30025.361199102514,
+   "comb_hadB": 11394.928135039267,
+   "data": null,
+   "delta": null,
+   "sigma_tot": 0.04522649979869803,
+   "limit": 0.09045299959739606,
+   "allowed_low": 28994.65576909145,
+   "allowed_high": 31056.06662911358,
+   "sigma_u_x_D": 0.024975798367711348,
+   "sigma_parameters": 0.008247740212224684,
+   "sigma_continuum": 0.021578103911019154,
+   "sigma_c": 0.0106,
+   "sigma_pD_form": 0.015623814563967784,
+   "sigma_fakeD_fit": 0.011627652982333208,
+   "sigma_data_stat": 0.015206614268455373,
+   "sigma_mc_stat": 0.012849084792994693,
+   "passed": null,
+   "n_bins": null,
+   "chi2": null,
+   "p": null
+  },
+  {
+   "test": "yield",
+   "channel": "mu",
+   "prediction": 17536.60154282497,
+   "comb_hadB": 6790.742629721794,
+   "data": null,
+   "delta": null,
+   "sigma_tot": 0.04405422499262311,
+   "limit": 0.08810844998524622,
+   "allowed_low": 16938.27973547145,
+   "allowed_high": 18134.92335017849,
+   "sigma_u_x_D": 0.024975798367711348,
+   "sigma_parameters": 0.008450235747609372,
+   "sigma_continuum": 0.00577325743095808,
+   "sigma_c": 0.0106,
+   "sigma_pD_form": 0.018827076061172298,
+   "sigma_fakeD_fit": 0.013594240020147913,
+   "sigma_data_stat": 0.019500935515076916,
+   "sigma_mc_stat": 0.01342902116090566,
+   "passed": null,
+   "n_bins": null,
+   "chi2": null,
+   "p": null
+  },
+  {
+   "test": "B0_recMissM2",
+   "channel": "e",
+   "prediction": 30025.361199102517,
+   "comb_hadB": 11394.928135039287,
+   "data": null,
+   "delta": null,
+   "sigma_tot": null,
+   "limit": null,
+   "allowed_low": null,
+   "allowed_high": null,
+   "sigma_u_x_D": null,
+   "sigma_parameters": null,
+   "sigma_continuum": null,
+   "sigma_c": null,
+   "sigma_pD_form": null,
+   "sigma_fakeD_fit": null,
+   "sigma_data_stat": null,
+   "sigma_mc_stat": null,
+   "passed": null,
+   "n_bins": 20.0,
+   "chi2": null,
+   "p": null
+  },
+  {
+   "test": "B0_recMissM2",
+   "channel": "mu",
+   "prediction": 17536.60154282497,
+   "comb_hadB": 6790.7426297217935,
+   "data": null,
+   "delta": null,
+   "sigma_tot": null,
+   "limit": null,
+   "allowed_low": null,
+   "allowed_high": null,
+   "sigma_u_x_D": null,
+   "sigma_parameters": null,
+   "sigma_continuum": null,
+   "sigma_c": null,
+   "sigma_pD_form": null,
+   "sigma_fakeD_fit": null,
+   "sigma_data_stat": null,
+   "sigma_mc_stat": null,
+   "passed": null,
+   "n_bins": 20.0,
+   "chi2": null,
+   "p": null
+  },
+  {
+   "test": "p_D_l",
+   "channel": "e",
+   "prediction": 30025.3611991025,
+   "comb_hadB": 11394.928135039274,
+   "data": null,
+   "delta": null,
+   "sigma_tot": null,
+   "limit": null,
+   "allowed_low": null,
+   "allowed_high": null,
+   "sigma_u_x_D": null,
+   "sigma_parameters": null,
+   "sigma_continuum": null,
+   "sigma_c": null,
+   "sigma_pD_form": null,
+   "sigma_fakeD_fit": null,
+   "sigma_data_stat": null,
+   "sigma_mc_stat": null,
+   "passed": null,
+   "n_bins": 20.0,
+   "chi2": null,
+   "p": null
+  },
+  {
+   "test": "p_D_l",
+   "channel": "mu",
+   "prediction": 17536.601542824974,
+   "comb_hadB": 6790.742629721792,
+   "data": null,
+   "delta": null,
+   "sigma_tot": null,
+   "limit": null,
+   "allowed_low": null,
+   "allowed_high": null,
+   "sigma_u_x_D": null,
+   "sigma_parameters": null,
+   "sigma_continuum": null,
+   "sigma_c": null,
+   "sigma_pD_form": null,
+   "sigma_fakeD_fit": null,
+   "sigma_data_stat": null,
+   "sigma_mc_stat": null,
+   "passed": null,
+   "n_bins": 20.0,
+   "chi2": null,
+   "p": null
+  }
+ ]
+}

@@ -362,5 +362,19 @@
     "wc": 0.012380754581630004
    }
   }
- }
+ },
+ "other_components": [
+  "bkg_fakeD",
+  "bkg_fakeL",
+  "bkg_fakeTracks",
+  "bkg_continuum",
+  "$D\\tau\\nu$",
+  "$D^\\ast\\tau\\nu$",
+  "$D\\ell\\nu$",
+  "$D^\\ast\\ell\\nu$",
+  "$D^{\\ast\\ast}\\tau\\nu$",
+  "$D^{\\ast\\ast}\\ell\\nu$_narrow",
+  "$D^{\\ast\\ast}\\ell\\nu$_broad",
+  "$D\\ell\\nu$_gap"
+ ]
 }
