@@ -80,6 +80,31 @@ yield hardly depends on them (+0.4 % for all together), and each center comes fr
 free because they have no outside center, or the data measure them and they move the SR yield. Reasons one by one: `DECISIONS_LOG.md`, trim.
 With r_s fixed at 1 the prior of N₂ is 0.93 ± 0.104 (the bivariate prior at r_s = 1).
 
+### Why these 22 parameters
+
+The nominal tuning (trim, 2026-12-26) fits 22 parameters: 10 of the BB̄ model, 4 continuum yields, 8 for the fake D. Checked 2026-12-26 on that fit; method, all tested simplifications and the open choice: `DECISIONS_LOG.md`, minimal.
+"Without it": the parameter fixed at the value in brackets and all others refitted (quadratic estimate); ΔD = rise of the fit deviance; SR = change of the comb + hadB yield in the window, e / μ. "> 100": far outside the fit, excluded.
+
+**Why the model is already small.** Each unknown has one number for everything: the same for e and μ, B⁰ and B⁺, run 1 and run 2, CC-comb and WC-comb, the D side and the lepton side. Decays with a measured rate have no parameter
+(their errors go into the SR through 5b). What the data cannot tell apart is fixed (trim). What is left are separate physics questions without a good enough answer from outside, which our data do answer.
+
+| Parameter | What we do not know, and why no other parameter can take over | Without it: ΔD; SR (%) |
+|---|---|---|
+| N₁ | How often B decays to one charm hadron plus light hadrons in modes that nobody measured. PYTHIA fills them in (about 40 % of all B decays in the MC); no measurement gives the scale. The largest unknown of the comb. | 82; −3.7 / −6.6 (1) |
+| N₂ | The same for b → cc̄s(d), decays with two charm hadrons. They give softer D and leptons from the second charm, and their share differs between the control regions and the SR, so N₁ cannot stand in: with N₁ = N₂ the SR moves by +1.4 / +2.0 % (bins form +2.5 / +3.6 %). | 66; +6.6 / +8.6 (0.93) |
+| ε | How often PYTHIA should make the "other" D (D⁰ against D⁺). PYTHIA makes no D\*\*, so its charm always keeps the spectator quark; nature does not. It sets how many of these decays give our D⁺. | 12.4; −0.9 / −0.2 (0.2); 4.7; +0.5 / +0.1 (0) |
+| a | How many particles PYTHIA puts into a decay. It sets the D and lepton momenta of the N₁ and N₂ decays at a fixed rate, which N₁ and N₂ cannot do. | 7.1; −1.0 / −1.3 (0) |
+| pd_kt, pd_beta | The momentum of the D in PYTHIA decays, beyond the multiplicity: PYTHIA makes too many slow D. pd_kt suppresses the slowest D (a power of p\*_D), pd_beta the decays with a heavy rest of the B (exp(−β m_X²)). The rates cannot do this, and the data need both. | 87; +0.7 / +0.4 (kt 0), 18 (kt 1); 218 (beta 0) |
+| r_SL | The rate of B → D, D\*, D₁, D₂\* ℓν, known to 5 % outside, to 1 % in our data. It is the main lepton source of WC-comb. It also carries the CC / WC tension (V4): fixed, it would hide it. | 68; +2.2 / +1.6 (1) |
+| r_bg | The rate of the broad D\*\* and the unmeasured "gap" semileptonic decays, known only to a factor 1.9. The data want 0.36 ± 0.03, far from r_SL, so one common semileptonic scale is excluded. | > 100; −6.1 / −4.7 (1); > 100 (= r_SL) |
+| k_dds | Whether the gap decays contain a D or a D\*. No measurement. The data want almost no direct D (at the limit). The limit is not an outside number, so the parameter stays, with its error. | > 100; +0.6 / +0.4 (0) |
+| s_gap | The momentum shape of the gap decays: phase space (0, our MC) or resonant (1, recommended). The data lie between, 0.38 ± 0.19. The closest call. | 4.0; −0.5 / −0.4 (0); 10.5; +0.7 / +0.7 (1) |
+| θ_qq (4) | The continuum yield per region and channel. Not free choices: each is its own off-resonance measurement with its known error, a constraint and not a new freedom. | 39 for the four; +1.1 / +0.5 (0) |
+| fake-D yields (4) | How many random Kππ combinations pass, per region and channel; the MC is 3-8 % low and the D_M sidebands measure it. CC-comb and WC-comb select different events (one yield for both: ΔD 12, SR −0.4 / −0.6 %). e and μ differ in misidentified leptons (5 % against 9-14 %), which no other parameter covers. | 31 for the four; −1.0 / −0.9 (1) |
+| fake-D tilts (4) | The D momentum of these combinations, wrong in the MC: a little in CC-comb (0.05-0.07 per GeV), a lot in WC-comb (0.19-0.25). One slope for both regions is excluded (ΔD 58). Without them the continuum yield bends to imitate the slope (`DECISIONS_LOG.md`, wcsb-diag). | 24 for the two of CC-comb; −1.1 / −1.0 (0); 67, 89 in WC-comb |
+
+**What could still go:** only one tilt for e and μ per region (22 → 20): ΔD 4.5 for 2, SR within 0.04 %, no physics reason against it, but e and μ differ by 2.0σ in WC-comb. Choice open (`DECISIONS_LOG.md`, minimal).
+
 ### Model classes at a glance
 
 Every B decay gets one class (section 4). Weight columns: c = the line's own correction; s_a =

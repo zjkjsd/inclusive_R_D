@@ -443,6 +443,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-switch | lepton ID efficiency of true leptons from two control samples: two-photon up to 1.5 GeV lab momentum in the six inner cos θ bins, Bhabha (e) / radiative μμ (μ) above and at every momentum in the first and last cos θ bin, which the two-photon sample covers only in part (`utilities.LEPTON_EFF_TWOPHOTON`); all tunings made before are refused by the later scripts until 5a and 5 are rerun | AGREED (user 2026-12-23, region 2026-12-24), implemented 2026-12-24 | user 2026-12-23, 2026-12-24 | 8 Tuning fit |
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question sent to the experts 2026-12-25, answer open | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
+| minimal | is the trimmed model minimal? Every remaining fix, merge or e = μ sharing tested on the new fit: the 10 physics parameters and the 4 continuum yields are minimal; of the 8 fake-D parameters only the two e / μ tilt pairs could still be shared (22 → 20, ΔD 4.5, SR ≤ 0.04 %) | checked 2026-12-26; keep 22 or share the tilts: OPEN (card) | whether the trimmed model is final | 8 Tuning fit |
 | trim-run | rerun of the trimmed model checked (analyst commit 90a41e7): deviance +3.9 for 7 parameters, SR comb + hadB unchanged (+0.04 / −0.05 %), the r_bg bias is gone; u = 0.92, transfer term 4.8 %, target 5.1 %; three results just over their limits (one V1 pull, one V2 term, one V3 term) | checked 2026-12-26; leftovers PROPOSED (card) | runs of the trimmed model | 8 Tuning fit |
 | trim | trim stage before B9 (user 2026-12-26): from the existing fit, 7 of the 29 free parameters are fixed at their prior centers (k_d1, θ_fakeTracks e and μ, k_etapipi, θ, r_s, ν_nonres): deviance +4.5, SR comb + hadB +0.4 %, 0.46 % of uncertainty lost; reasons per parameter, also for the 22 that stay free; settings key `fix`, tag `..._b7_pid2_trim_fdtilt` | AGREED 2026-12-26 (trim, then B9; all seven), implemented; rerun next | user 2026-12-26 (card, message) | 8 Tuning fit |
 | b8-pid2-v4 | V4 with the new PID tables (analyst commit dbf8c3d): fails as before (r_SL 1.01 against 1.19, 6σ), carried as u × D; **u = 1.05** (was 1.11), transfer term 5.5 % (5.8), target 5.7 % (6.0), same cut; the σ of CC → WC in the files is too large (HESSE of ε at its limit), recomputed 7.2σ; V3 of the joint tuning: 7 of the 10 failures are known, 3 CC-comb μ terms come from the same tension | checked 2026-12-26; V3 terms AGREED as leftovers, B8 complete | user 2026-12-26 (card) | 8 Tuning fit |
@@ -2848,6 +2849,42 @@ ratio 0.973 to 1.004 in run 1 and 0.958 to 0.992 in run 2, errors 0.005 to 0.031
 The mean D weight in the toy is 0.987 (run 1) and 0.985 (run 2), 2.3 and 1.3 % above the old tables (pid-tables-run). Test `test_pid_tables.py` 5 of 5.
 **Next (analyst):** `5a_continuum_priors.py` for all four regions (without `--regions`: the SR and WC-tight entries are of 2026-12-04, with the old PID weights), then
 the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2_pid2`.
+
+### minimal: is the trimmed model minimal? (checked 2026-12-26; one choice OPEN)
+**Context.** User 2026-12-26, on the card of trim-run: "I would take option A if you think this is already the minimal or simplest model and no way to make it simpler while keeping the physics sense", and record why the model is minimal and why the
+kept parameters are necessary. So the acceptance of the three leftovers depends on this answer. The reasons parameter by parameter: `BBBAR_MODEL.md`, "Why these 22 parameters".
+**Method.** On the fit of the trimmed model (`..._b7_pid2_trim_fdtilt`), from the committed files, no new fit: each remaining simplification is put in as an exact constraint on the HESSE covariance (quadratic; k_dds held at its limit).
+ΔD = rise of the fit deviance (with priors), SR = shift of the comb + hadB yield (win e / win μ). In brackets the bins form. In the scans of the same fit s_gap = 0 costs 3.9, ε = 0 about 5, a = 0 about 8.5, so the estimate is good enough here.
+The estimate for the trim was 4.5, the rerun gave 3.9. Values far from the fit (ΔD above about 50) are extrapolations: read them as "excluded".
+**Rule (from trim).** A simplification is allowed if ΔD < 4 per parameter removed, the SR yield moves by less than 0.5 %, and it has a physics reason of its own.
+
+  | Simplification | Removes | ΔD | SR e / μ (%) | Verdict |
+  |---|---|---|---|---|
+  | s_gap = 0 (phase space, as in the MC) | 1 | 4.0 (3.9) | −0.5 / −0.4 | no: 0 is only what our MC has; the recommended model is 1, which costs 10.5. The data lie between. |
+  | N₁ = N₂ | 1 | 4.2 (10.4) | +1.4 / +2.0 (+2.5 / +3.6) | no: different decays, no reason to be equal, and it moves the SR |
+  | ε = 0 (PYTHIA as it is) | 1 | 4.7 (2.7) | +0.5 / +0.1 (+0.3 / −0.1) | no: PYTHIA has no D\*\*, so 0 is known to be wrong; at the prior center 0.2 ΔD is 12.4 (17.6) |
+  | a = 0 | 1 | 7.1 (10.9) | −1.0 / −1.3 (−1.6 / −1.5) | no |
+  | pd_kt = 1 | 1 | 18 | −0.3 / −0.2 | no (0: 87) |
+  | r_SL, N₂, N₁, pd_beta, k_dds, r_bg at their start values; r_bg = r_SL | 1 each | 68, 66, 82, 218, > 100, > 100; > 100 | up to 8.6 | no |
+  | θ_qq e = μ per region | 2 | 17.3 (18.4) | +0.4 / +0.2 | no: separate measurements |
+  | θ_qq μ = 0 | 2 | 3.5 (3.3) | 0.0 / 0.0 | no: it drops a known measurement error, not a free choice of ours |
+  | fake-D yields CC = WC | 2 | 12.1 (9.4) | −0.4 / −0.6 | no (p = 0.002) |
+  | fake-D tilts CC = WC | 2 | 58 (60) | +1.0 / +1.1 | no |
+  | fake-D tilts CC-comb = 0 | 2 | 24 (21) | −1.1 / −1.0 | no |
+  | fake-D yields e = μ per region | 2 | 2.2 (2.2) | 0.0 / 0.0 | the data allow it (p = 0.34), the physics speaks against it: see below |
+  | **fake-D tilts e = μ per region** | 2 | 4.5 (4.7), WC alone 3.9 (4.2) | 0.0 / 0.0 | **the only one left:** the data just allow it (p = 0.10), and there is no physics reason against it |
+  | yields and tilts e = μ | 4 | 6.4 (6.8) | 0.0 / 0.0 | allowed by the data (p = 0.17); see the two rows above |
+
+**Result.**
+- **The 10 physics parameters and the 4 continuum yields are minimal.** Each simplification makes the fit clearly worse, or moves the SR, or sets a value that we know to be wrong.
+- **Fake-D yields, e and μ: keep separate.** The fake-D sample (fake D, any lepton) also holds misidentified leptons: among the true-D BB̄ candidates of the windows 5 % in e, but 14 % (CC-comb) and 9 % (WC-comb) in μ, up to 32 % below 0.9 GeV (script 6, `_pid2.csv`,
+  `lgb_comb`; the committed tables have no such split for fake D itself, but its lepton side is alike). No other parameter covers an error of the misID rate or of the lepton-ID correction: a misID rate wrong by 20 % makes e and μ differ by 1-2 %, as large as the errors
+  of the yields (1.3-1.8 %). The run 2 muon table is still in question.
+- **Fake-D tilts, e and μ: could be shared (22 → 20).** The tilt describes the momentum of the random Kππ combination, which does not know the lepton; cut and BDT are the same for e and μ. But the slopes in WC-comb differ by 2.0σ (0.186 ± 0.023 against
+  0.254 ± 0.027), with the same sign in every tuning since 2026-12-18 (1.6-2.0σ, not independent samples).
+**Options (card 2026-12-26):** (a) keep the 22 and accept the three leftovers of trim-run (recommended): sharing the tilts changes neither the SR yield nor its uncertainty, puts a 2σ mismatch into WC-comb, where one V3 term is already at its limit, and needs new code and
+a rerun of the whole chain; (b) share the two tilts first, then rerun.
+**Now in:** `BBBAR_MODEL.md`, "Why these 22 parameters"; PART_B_PLAN.md, 10; NEXT_SESSION.md.
 
 ### trim-run: the rerun of the trimmed model, u = 0.92 (checked 2026-12-26)
 **Context.** Analyst commit 90a41e7: the whole chain of the trimmed model (trim), tag `..._b7_pid2_trim_fdtilt`: joint tuning (mx, bins), CC-only and WC-only tunings, 5b, toys, scans, SR templates, V4. All complete, inputs right:

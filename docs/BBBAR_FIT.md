@@ -392,6 +392,7 @@ near 1: the prior decides). "Prior pull": (value − prior center) / prior width
 | theta_qq, WC-comb μ | continuum yield | 0 ± 1 | 0.59 ± 0.36 | 0.36 | +0.59 |
 
 The data decide every one of the ten (σ_post / σ_prior at most 0.37). Large prior pulls: N2 (−2.8), k_dds (−2.0, at its limit), r_SL (+1.8). At a limit: k_dds only.
+Why each of the 22 is needed, and what was tried to remove more: `BBBAR_MODEL.md`, "Why these 22 parameters"; `DECISIONS_LOG.md`, minimal.
 
 ## 3. Likelihood (code: `bbbar_fit.Objective`)
 
