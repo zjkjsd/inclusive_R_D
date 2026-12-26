@@ -47,7 +47,7 @@ and item ids I1-I13 refer to the design-time review; their records are in `DECIS
   9-12 % μ of the SR comb + hadB) and keep the nominal model. **Next:** B7, the CC-comb cut optimization with
   σ_B/B + u × D (section 9); the target is settled (u = 0.96 for e and μ, in quadrature; user 2026-12-22) and the scan is
   checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % at
-  `lgb_comb`. The user took this cut (b7-cut, 2026-12-22); at it V4 gives u = 1.11 ± 0.15, so the
+  `lgb_comb`. The user took this cut (b7-cut, 2026-12-22); at it V4 gives u = 1.11 ± 0.15 (1.05 ± 0.15 with the new PID tables, b8-pid2-v4), so the
   target is 6.0 % (b7-cut-run, 2026-12-23); the user keeps the cut with this u; the joint tuning is
   checked (b7-joint-run), so B7 is done and B8 starts. Model size (user, 2026-12-21): parameters only with a
   physics reason; once the model works in both regions, trim (first candidate: θ with k_pv). The SR data are never
@@ -345,7 +345,7 @@ result replaces the combinatorial placeholder of Part A.
   this text said "the classes the chosen model does not float", but the V4 gap is N1 + r_SL, which are floated;
   b7-transfer; `BBBAR_MODEL.md`, section 3.3). u is calibrated at B6: a cross-prediction that misses by Δ gives u = Δ / D,
   with the same D definition, so its arbitrary parts cancel.
-- **u** (AGREED, user 2026-12-22, b7-transfer; at the new cut 1.11, user 2026-12-23, b7-cut-run): one number for e and μ, for the scan 0.96 (V4, e + μ, CC → WC; its error ± 0.14 is
+- **u** (AGREED, user 2026-12-22, b7-transfer; at the new cut 1.11, user 2026-12-23, b7-cut-run; 1.05 with the new PID tables, b8-pid2-v4): one number for e and μ, for the scan 0.96 (V4, e + μ, CC → WC; its error ± 0.14 is
   not used in the choice of the cut: it scales every cut alike).
 - **MC only** (AGREED): data enter only through the fakeD (D_M sidebands) and continuum (off-resonance)
   measurements at the candidate cut; CC-comb data are not looked at while the cut is chosen.

@@ -130,7 +130,7 @@ The WC-comb binning sample contains WC-tight data (blind until B9); they set bin
 > (`scripts/9_BBbkg_cut_scan.py`) computes σ_B/B, D(CC-comb, SR) and u × D per cut. The scan is
 > checked (b7-scan-run): best at `combinatorial_prob` > 0.4 and `sig_prob` > 0.05, 5.3 % against 7.0 % at `lgb_comb`. I took
 > this cut (b7-cut) and it is set in the settings file. 5a, the CC-only and WC-only tunings and
-> V4 at it are checked (b7-cut-run): u = 1.11, target 6.0 %. I keep the cut with this u. The joint
+> V4 at it are checked (b7-cut-run): u = 1.11, target 6.0 %. I keep the cut (u is 1.05 with the new PID tables, see below). The joint
 > tuning is checked too (b7-joint-run). 5b and the templates are checked (b8-5b-sr-run). The toys and the scans are checked (b8-toys-scans-run); the CC-comb μ window fails V2 (mu-dip). The PID tables are regenerated and checked (`scripts/1_create_PIDweights.py`; the MC now gets two lepton tables, pid-switch); 5a and
 > the joint tuning with them are checked (b8-pid2-run). 5b, the toys, the scans and the templates of
 > this tuning are checked (b8-pid2-chain). V4 with the new
