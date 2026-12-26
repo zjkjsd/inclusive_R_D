@@ -71,7 +71,7 @@ at B8, one more iteration from B6. Step contents are PROPOSED unless marked.
 | B6 | pre-tuning at the baseline CC-comb: models simple → complex, cross-predictions, choice of model, u | MC + data; C1 done | chosen model, u, class set of D | model: the tilt nominal (V1, V2 passed, V3 31 of 40 documented, V4 FAILED); the V4 non-closure carried as u × D, u ≈ 0.8-1.5 (user 2026-12-21, b6-dplus-run); exact u at B7 | section 8 |
 | B7 | CC-comb cut optimization (Use B): the cut that best predicts SR comb + hadB | MC only (+ fakeD, continuum measurements) | new CC-comb cut | target AGREED 2026-12-22 (u = 0.96, in quadrature; b7-transfer); cut AGREED 2026-12-22 (b7-cut): `comb` > 0.4, `sig` > 0.05, set in the settings; V4 at it checked 2026-12-23 (b7-cut-run): u = 1.11, target 6.0 %; cut kept with u = 1.11 (user 2026-12-23), 1.05 with the new PID tables (b8-pid2-v4); joint tuning checked (b7-joint-run): DONE | section 9 |
 | B8 | final tuning in the new CC-comb | MC + data | weights + covariance = SR prior | started 2026-12-23: tuning, 5b, SR templates, toys, scans checked; V2 fails in CC-comb win μ (mu-dip); tuning with the new PID tables checked 2026-12-25 (b8-pid2-run), 5b, toys, scans and templates too (b8-pid2-chain): V1 and V2 pass, with r_bg as an accepted leftover (user 2026-12-25); V4 with the new tables checked, u = 1.05 (b8-pid2-v4); three CC-comb μ V3 terms accepted (user 2026-12-26): DONE | section 10 |
-| B9 | WC-tight check of the frozen model | MC + data | pass / fail | the model is final (trim-run, minimal); the criterion is being settled, then the code; WC-tight data only after the experts' answer on the run 2 PID tables | section 11 |
+| B9 | WC-tight check of the frozen model | MC + data | pass / fail | the model is final (trim-run, minimal); the pass / fail rule is proposed (v5-rule), then the code; WC-tight data only after the experts' answer on the run 2 PID tables | section 11 |
 | B10 | hand-over to the SR: replace Part A's comb placeholder, NPs in pyhf, re-check the SR optimum | B8 output; SR fit | SR templates and NPs | not started; to-do list collected | section 12 |
 
 Part C steps C1-C3 (K_L) belong to `PART_C_KL.md`; C1 runs before B6 (section 16).
@@ -428,9 +428,8 @@ close to WC-comb and far from the SR (`BBBAR_MODEL.md`, section 3.5).
   `--unblind` adds data, data/MC and χ² per projection, for B9 only after the decision; no pass/fail yet. Outputs
   `BBbkg_weights/bbbar_wctight_<tag>_yields.csv`, `.json`, `Notebooks/Plotting/plots/bbbar_wctight/*.pdf`.
 - Template scope and normalizations: `BBBAR_MODEL.md`, section 1.3.
-- **To settle before the pass / fail code (OPEN, noted 2026-12-26; to put to the user next).** The criterion (section 13, V5) does not say:
-  (1) how the fake D is normalized. It is more than half of the WC-tight window (first nominal tuning: 16.0k of 29.2k in e, 9.5k of 17.5k in μ), and the tuning has no yield and no tilt for WC-tight (both off). Fit both to the D_M sidebands of WC-tight, as V4 does for
-  its target region, or keep the MC rate with an uncertainty; (2) which D enters u × D for WC-tight; (3) what goes into σ_tot besides them (parameters, c, statistics of data and MC, continuum).
+- **Pass / fail rule: PROPOSED 2026-12-26 (v5-rule, card to the user).** Fake-D yield and slope from the WC-tight sidebands, the window a pure prediction; transfer term u × D(WC-comb, WC-tight) ≈ 3.9 %; σ_tot ≈ 5 % of comb + hadB; passed if the window yield is within
+  2 σ_tot in e and μ and MissM2 and p_D_l have p ≥ 0.01, with the agreed MissM2 tail uncertainty in the covariance. Order: blind run (prints the limits), sidebands, window. The code follows the decision.
 
 ## 12. Step B10: hand-over to the SR
 
