@@ -443,7 +443,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-switch | lepton ID efficiency of true leptons from two control samples: two-photon up to 1.5 GeV lab momentum in the six inner cos θ bins, Bhabha (e) / radiative μμ (μ) above and at every momentum in the first and last cos θ bin, which the two-photon sample covers only in part (`utilities.LEPTON_EFF_TWOPHOTON`); all tunings made before are refused by the later scripts until 5a and 5 are rerun | AGREED (user 2026-12-23, region 2026-12-24), implemented 2026-12-24 | user 2026-12-23, 2026-12-24 | 8 Tuning fit |
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question sent to the experts 2026-12-25, answer open | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
-| v5-rule | how the WC-tight check (V5, B9) is judged, fixed before looking: fake D from the WC-tight sidebands, u × D(WC-comb, WC-tight) ≈ 3.9 %, σ_tot ≈ 5 % of comb + hadB, shapes with the agreed MissM2 tail uncertainty | AGREED and IMPLEMENTED 2026-12-26; blind run next | B9 | 8 Tuning fit |
+| v5-blind-run | blind run of the WC-tight check: σ_tot 4.5 % (e), 4.4 % (μ) of comb + hadB, D(WC-comb, WC-tight) 2.7 % at the current cut; limits fixed before any data are opened | CHECKED 2026-12-26 | B9 | 8 Tuning fit |
+| v5-rule | how the WC-tight check (V5, B9) is judged, fixed before looking: fake D from the WC-tight sidebands, u × D(WC-comb, WC-tight) ≈ 3.9 %, σ_tot ≈ 5 % of comb + hadB, shapes with the agreed MissM2 tail uncertainty | AGREED and IMPLEMENTED 2026-12-26; blind run checked (v5-blind-run) | B9 | 8 Tuning fit |
 | minimal | is the trimmed model minimal? Every remaining fix, merge or e = μ sharing tested on the new fit: the 10 physics parameters and the 4 continuum yields are minimal; of the 8 fake-D parameters only the two e / μ tilt pairs could still be shared (22 → 20, ΔD 4.5, SR ≤ 0.04 %) | AGREED 2026-12-26: keep 22; the trimmed model is final | whether the trimmed model is final | 8 Tuning fit |
 | trim-run | rerun of the trimmed model checked (analyst commit 90a41e7): deviance +3.9 for 7 parameters, SR comb + hadB unchanged (+0.04 / −0.05 %), the r_bg bias is gone; u = 0.92, transfer term 4.8 %, target 5.1 %; three results just over their limits (one V1 pull, one V2 term, one V3 term) | checked 2026-12-26; leftovers accepted by the user 2026-12-26 | runs of the trimmed model | 8 Tuning fit |
 | trim | trim stage before B9 (user 2026-12-26): from the existing fit, 7 of the 29 free parameters are fixed at their prior centers (k_d1, θ_fakeTracks e and μ, k_etapipi, θ, r_s, ν_nonres): deviance +4.5, SR comb + hadB +0.4 %, 0.46 % of uncertainty lost; reasons per parameter, also for the 22 that stay free; settings key `fix`, tag `..._b7_pid2_trim_fdtilt` | AGREED 2026-12-26 (trim, then B9; all seven), implemented; rerun next | user 2026-12-26 (card, message) | 8 Tuning fit |
@@ -2851,12 +2852,34 @@ The mean D weight in the toy is 0.987 (run 1) and 0.985 (run 2), 2.3 and 1.3 % a
 **Next (analyst):** `5a_continuum_priors.py` for all four regions (without `--regions`: the SR and WC-tight entries are of 2026-12-04, with the old PID weights), then
 the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2_pid2`.
 
+### v5-blind-run: blind run of the WC-tight check (CHECKED 2026-12-26)
+**Context.** First run of the coded v5-rule on the real MC (analyst commit a209914, stage blind, no WC-tight data read: the data columns are empty, `opened` is empty). Tuning, `_bins` form and V4 file are those of the final model.
+**Facts.**
+
+  | | e | μ |
+  |---|---|---|
+  | Predicted window yield (of it comb + hadB) | 29326 (11395) | 17668 (6791) |
+  | σ_tot, % of comb + hadB | 4.51 | 4.41 |
+  | u × D / parameters / continuum / c | 2.50 / 0.82 / 2.18 / 1.06 | 2.50 / 0.85 / 0.57 / 1.06 |
+  | p\*_D form / fake-D fit / data statistics / MC statistics | 1.56 / 1.14 / 1.50 / 1.27 | 1.88 / 1.37 / 1.96 / 1.35 |
+  | Allowed window yield (2 σ_tot) | 28297 to 30354 (±3.5 %) | 17068 to 18267 (±3.4 %) |
+
+- Sums, quadrature and limits recomputed from the files: they agree. All 80 shape bins are usable. σ_tot is a bit below the 5 % estimated in v5-rule.
+- **D(WC-comb, WC-tight) = 2.7 %, not 4.2 %.** The 4.2 % was for the old WC-comb cut (`lgb_comb`, B2.9), as v5-rule says; the B7 cut brought WC-comb closer to the BDT-tight region, as it did for CC-comb and the SR (7.1 → 5.2 %). So u × D is 2.5 % instead of 3.9 %. This follows the agreed rule (D at the current cut).
+- **The p\*_D form is larger than estimated** (1.6 / 1.9 against 0.6-1.1 %), the MC statistics too (1.3 against below 1 %).
+- **Correction to v5-rule, item 1:** the continuum is not below 1 % of the window. That is only its true-D part (`bkg_continuum`). All continuum events, mostly with a fake D, are 8.7 % of the window in e and 6.6 % in μ. The code treats them correctly (θ_qq scales all of them); their error is the second largest
+  term in e and was missing in the list of item 3.
+- **Expectation written down before the data are opened:** the rule keeps θ_qq = 0 (the MC rate) with its prior width. The off-resonance data in WC-tight e have R = 1.25 ± 0.08 times the MC, and the tuning found θ_qq = +1.0 ± 0.2 (e) and +0.6 ± 0.4 (μ) in WC-comb. If WC-tight behaves the same, the e window moves by about
+  one σ of the continuum term, 2.2 % of comb + hadB or 0.5 σ_tot. That is covered; the rule is not changed.
+**Tool.** The error list on the first page of `_v5.pdf` was cut off at the right edge; fixed (two lines). The numbers are not affected, no rerun needed.
+**Next.** `--open sidebands` after the experts' answer on the run 2 PID tables and the user's go-ahead. **Now in:** PART_B_PLAN.md, 11; NEXT_SESSION.md.
+
 ### v5-rule: how the WC-tight check is judged (AGREED and IMPLEMENTED 2026-12-26)
 **Context.** The model is final (minimal). The ladder (2026-12-13) fixes V5 as: frozen tuning + u, window yield within 2 σ_tot, MissM2 and p_D_l projections p ≥ 0.01. It does not say how the fake D is normalized, which D enters, and what σ_tot contains. This has to be
 settled before the WC-tight data are opened.
 **Proposal.**
 1. **Fake D from the WC-tight sidebands.** One yield and one p\*_D slope per channel, fitted to the D_M sideband data of WC-tight (97 % fake D); the window is not in this fit, so it stays a pure prediction. (V4 refits the same nuisances, but on window and sidebands.) Reason: fake D is more
-   than half of the window (first nominal tuning: 16.0k of 29.2k in e, 9.5k of 17.5k in μ). At the MC rate the 7-8 % seen in WC-comb would be worth 10-11 % of comb + hadB, twice σ_tot. The continuum (below 1 % of the window) stays at its 5a measurement with its error.
+   than half of the window (first nominal tuning: 16.0k of 29.2k in e, 9.5k of 17.5k in μ). At the MC rate the 7-8 % seen in WC-comb would be worth 10-11 % of comb + hadB, twice σ_tot. The continuum (its true-D part is below 1 % of the window; all of it 7-9 %, v5-blind-run) stays at its 5a measurement with its error.
 2. **Transfer term u × D(WC-comb, WC-tight).** WC-comb is the nearest region of the tuning, as CC-comb is for the SR. D = 4.2 % (e + μ, window; e 4.5, μ 3.8; at `lgb_comb`), so 0.92 × 4.2 = 3.9 %. The script computes D again at the current cut from the loaded MC.
 3. **σ_tot,** in percent of the predicted comb + hadB, per channel: u × D 3.9; parameters of the tuning about 1.1; c about 1.1 (M4.2: 1.06 to WC-tight); p\*_D form (mx against bins) 0.6-1.1; statistics of the data 1.5 (e), 1.9 (μ), of the fake-D fit about 1, of the MC below 1.
    Together about 5 % (estimate). **Passed: |data − prediction| ≤ 2 σ_tot in e and in μ,** i.e. within about 10 % of comb + hadB or 4 % of all window events. For comparison: V4 misses by 14-16 %.
@@ -2873,7 +2896,7 @@ candidates are dropped right after loading), `--open window` (refused without th
 - The statistical part of the limit uses the predicted, not the observed, window yield.
 **Tests.** `scripts/tests/test_bbbar_v5.py` (8, synthetic): no data in the blind outputs, σ_tot = sum of its parts in quadrature, the fit finds other fake-D values, data drawn from the model pass, 25 % more window events fail without changing the fake D, linear propagation
 against refits, tail sizes, order of the stages, US Letter PDFs, and the command itself with the committed files of the final tuning (blind and sidebands stages, only the loading replaced). 300 toys (scratch): the spread of data − prediction from statistics is 7.2 / 7.3 % against 7.2 / 7.1 % estimated, no bias. `test_wc_tight_check` and `test_old_tunings_refused` pass.
-**Next (analyst):** the blind run. The sidebands and the window are opened only after the experts' answer on the run 2 tables and the user's go-ahead.
+**Blind run:** checked 2026-12-26 (v5-blind-run). The sidebands and the window are opened only after the experts' answer on the run 2 tables and the user's go-ahead.
 **Now in:** PART_B_PLAN.md, 11; NEXT_SESSION.md.
 
 ### minimal: is the trimmed model minimal? (AGREED 2026-12-26: keep the 22 parameters)

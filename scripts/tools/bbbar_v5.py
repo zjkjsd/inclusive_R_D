@@ -356,8 +356,9 @@ def plot(table, bins, info, path, title=''):
             lines.append(f'  {r.channel:<3} prediction {r.prediction:9.0f}   allowed {r.allowed_low:.0f} to '
                          f'{r.allowed_high:.0f}' + ('' if r.passed is None else
                                                    f'   data {r.data:.0f}  ({r.delta / r.sigma_tot:+.2f} sigma)'))
-            lines.append(f'      total {100 * r.sigma_tot:.2f}: ' +
-                         ', '.join(f'{k} {100 * getattr(r, "sigma_" + k):.2f}' for k in PARTS))
+            parts = [f'{k} {100 * getattr(r, "sigma_" + k):.2f}' for k in PARTS]
+            lines += [f'      total {100 * r.sigma_tot:.2f}: ' + ', '.join(parts[:4]) + ',',
+                      '                  ' + ', '.join(parts[4:])]
         fit = info['fakeD_fit']['nominal']
         lines += ['', f'Fake D from {info["fakeD_from"]}'] + \
                  [f'  {n:<26} {v:7.3f} +- {fit["errors"][n]:.3f}' for n, v in fit['values'].items()]
@@ -373,6 +374,8 @@ def plot(table, bins, info, path, title=''):
                 e = np.append(b['lo'].to_numpy(), b['hi'].iloc[-1])
                 c = 0.5 * (e[1:] + e[:-1])
                 ax, rx = axes[2 * i], axes[2 * i + 1]
+                rx.set_xlim(e[0], e[-1])
+                ax.set_xlim(e[0], e[-1])
                 base = np.zeros(len(b))
                 for lab, col, comps in groups:
                     h = sum((b[f'comp_{k}'].to_numpy() for k in comps if f'comp_{k}' in b), np.zeros(len(b)))
