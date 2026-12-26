@@ -760,6 +760,7 @@ N₂, ... to the form is included):
   bin mask. Tested: a valid pyhf workspace from them.
 - **Other SR components** (b10-weights, user 2026-12-26): script 7 fills signal, normalization, D\*\*, gap, fakeL, fakeD, fakeTracks and continuum on the same binning in the weight modes `none`, `rates`, `tuned` (`weight_mode_templates`; npz keys `<term>|<component>|weights|<mode>`, `|weights_sumw2|<mode>`; yields in `_weights.csv`).
   Agreed modes `SR_WEIGHTS`: comb + hadB, fakeL, fakeD `tuned`, decays `rates`. In the SR fit `other_samples(arrays, info, term, weights=sr_weights(fakeL='none'))` switches a group; `pyhf_samples` takes `weights` too.
+  D\*\*ℓν and the gap carry three parameters there (b10-dss-size, user 2026-12-26; `dss_modifiers`): narrow size ±12 %, broad + gap size × / ÷ 1.86, and the shape of broad + gap from c to tuned weights at equal yield.
 - Not yet: replacing Part A's placeholder in the SR fit notebook (B10 item 1).
 
 ## 8. Uncertainty of the c: the source model (4.1 b3, 4.2, M4; DONE 2026-12-02)

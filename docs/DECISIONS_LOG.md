@@ -444,7 +444,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question answered 2026-12-26: the run 2 table is right (pid-answer) | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
 | pid-answer | the experts' answer on the run 2 two-photon tables: the llXX bug touched only a part of run 1, so the unchanged run 2 tables are right; our momentum split follows their recommendation; nothing to rerun | CLOSED 2026-12-26 | after B8 | 8 Tuning fit |
-| b10-dss-size | uncertainty of the size and shape of D\*\*ℓν + gap in the SR fit: 3 parameters (narrow 12 %, broad + gap with the factor 1.86 of the tuning, one shape term rates → tuned; recommended), one free normalization for all, or one parameter per decay | PROPOSED 2026-12-26 | B10 | 8 Tuning fit |
+| b10-comb-signal | does the comb part of B⁰ → D⁻τν follow the fitted R(D⁺)? It is 15 % (e) / 9 % (μ) as large as the signal; let it follow (recommended), or keep it at the SM value | PROPOSED 2026-12-26 | B10 | 8 Tuning fit |
+| b10-dss-size | uncertainty of the size and shape of D\*\*ℓν + gap in the SR fit: 3 parameters (narrow 12 %, broad + gap with the factor 1.86 of the tuning, one shape term rates → tuned) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
 | b10-weights | weights on the other SR templates (signal, D(\*)ℓν, D\*\*, gap, fakeL, fakeD): decay rates c on the decay templates and the tuned weights on fakeL and fakeD (recommended), the tuned weights on all, or none; with switches per group in the SR | option A AGREED and IMPLEMENTED 2026-12-26; rerun of script 7 checked | B10 | 8 Tuning fit |
 | b10-nps | how many BBbar NPs the SR fit keeps: 16 of 57 (size ≥ 0.3 % of a window); the yield part of the dropped ones goes to the flat transfer NP (`select_nps`) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
 | b10-templates-run | SR templates with the transfer term and the MissM2 tails checked: complete, but the transfer scale is 2.16 instead of ≈ 0.75 (comb and hadB move in opposite directions and cancel in the yield); now: shape at its measured size plus a flat yield NP | CHECKED; scaling AGREED and IMPLEMENTED 2026-12-26; rerun checked, fine | B10 | 8 Tuning fit |
@@ -2872,7 +2873,28 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
   sample covers only a part of these bins. No Belle II number exists: neither the answer nor the recommendation page names a momentum; the two phase-space plots of pid-switch are all the collaboration gives (user 2026-12-26). 1.5 GeV stays our choice, for the reasons in pid-switch.
 - **B9:** the first condition for opening the WC-tight sidebands is met. The second, the user's go-ahead, is still needed.
 
-### b10-dss-size: the size of D\*\*ℓν + gap in the SR fit (PROPOSED 2026-12-26)
+### b10-comb-signal: does the comb part of B⁰ → D⁻τν follow R(D⁺)? (PROPOSED 2026-12-26)
+**Context.** Some comb candidates contain our signal decay: the D⁺ of B⁰ → D⁻τν is paired with a lepton of the other B, or the lepton of its τ with a D⁺ of the other B. In the BBbar model this decay has the SM rate, R(D) = 0.296 ± 15 % (rule 4.6-rule, `bkg_model_only`). The rule left open whether this part follows the R(D⁺) that the SR fit finds.
+**Facts** (per-decay tables of the SR, D_M window, tuned weights, scaled to the tuned yields; the D and the lepton side added):
+
+  | events in comb + hadB of the SR window | e | μ |
+  |---|---|---|
+  | B⁰ → D⁻τν (D⁺ from it / lepton from it / hadB) | 327 / 167 / 19 = 513 | 83 / 52 / 5 = 140 |
+  | B⁺ → D̄⁰τν (same R(D) by isospin) | 41 | 14 |
+  | B → D\*τν, all | 570 | 176 |
+  | signal template Dτν, tuned weights, for comparison | 3399 | 1540 |
+
+- So this part is 15 % (e) and 9 % (μ) of the signal, or 3.4 % and 2.3 % of comb + hadB.
+- **Size of the effect.** If R(D⁺) is 15 % above the SM (0.34 instead of 0.296, about the world average), a fixed part is too small by 83 (e) and 23 (μ) events, 2.4 % and 1.5 % of the signal. Where the fit takes them for signal, R(D⁺) comes out too high: at most by these 2.4 % / 1.5 %, less because comb has another shape (upper limit, no fit done).
+- In the control regions the part is smaller (CC-comb: 3.3 % (e) and 2.5 % (μ) of comb) and N₁ and r_SL absorb a change of it. The tuning is not touched.
+**Options.**
+- **A (recommended): it follows.** Script 7 writes the comb + hadB candidates with a B → Dτν decay (B⁰ and B⁺) as their own template, and the fit scales it with R(D⁺) / R(D)_SM, the same parameter as the signal. *For:* no assumption about the quantity we measure, no new parameter, the user's rule 4.6 ("the signal rate must not be fixed by a prior") holds for this part too. *Against:* one more template;
+  one more run of script 7.
+- **B: it stays at the SM rate**, with the 15 % error that is already in the c NPs of 5b. *For:* nothing to do. *Against:* the SM value of R(D) enters the measurement of R(D⁺), at the level of 1-2 % if R(D⁺) is 15 % off.
+- **B → D\*τν** in comb is of the same size. With A it gets its own template in the same run, so that it can follow R(D\*) once the D\*τν component of the SR fit is settled; until then it stays at the SM rate.
+**Note on the signal template.** b10-weights gives the signal the decay-rate weight c = 0.976 too. With a free signal strength this is only the reference point (strength 1 = R(D) 0.296), not a constraint, so 4.6-rule still holds for the signal.
+
+### b10-dss-size: the size of D\*\*ℓν + gap in the SR fit (AGREED and IMPLEMENTED 2026-12-26)
 **Context.** In the SR fit the D\*\*ℓν and gap templates carry the decay-rate weights c (b10-weights, option A). Their rates are partly badly known, and they look like the signal (missing particles, D⁺ from the same B), so their error goes directly into R(D⁺). The tuned rates (r_bg = 0.36, k_dds at its limit) are not used for them, but they are a hint.
 **Facts** (script 7, window yields; rates per light lepton from BBBAR_MODEL.md, 5.3):
 
@@ -2891,6 +2913,9 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
 - **B: two parameters.** One free size for D\*\*ℓν + gap together and the shape term. *For:* simplest, no prior. *Against:* the narrow part (45-49 % of the sum, known to 12 %) is tied to the guessed gap, and what is known is thrown away.
 - **C: one parameter per decay** (D₁, D₂\*, D₁′, D₀\*, Dη, D\*η, Dππ, D\*ππ), each with its measured error. *For:* complete. *Against:* eight parameters which the SR data cannot tell apart; script 7 would have to write each decay as its own template.
 **Not known yet:** how well the SR data fix the size of broad + gap next to the signal; that needs the templates (Asimov fit of the new fit script, point f). In A two cross-checks are planned there: (2) without its prior, and tuned instead of c weights with the switch. If the SR data cannot fix it, the point is reopened.
+**Decision (user 2026-12-26, card): option A, three parameters.**
+**Implemented.** `bbbar_templates.dss_modifiers`, used by `other_samples`: `dss_narrow_size` (normsys ±12 %), `dss_broad_gap_size` (normsys 1.86 and 1/1.86), `dss_broad_gap_shape` (histosys on broad and gap: +1σ = tuned weights scaled to the same broad + gap yield of the term). The names are the same in e and μ, so pyhf shares them. With the decays switched to `tuned`
+the shape term points back to the c weights. No new run of script 7 is needed for this. Test: `test_dss_modifiers`.
 **Not part of this point:** D\*\*τν (247 / 111 events, 8 % of the signal), to be settled with the signal modes.
 
 ### b10-weights: weights on the other SR templates (AGREED and IMPLEMENTED 2026-12-26)

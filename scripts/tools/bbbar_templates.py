@@ -33,7 +33,8 @@ The other SR components (signal, normalization, D**, gap, fakeL, fakeD, fakeTrac
 2026-12-26) are filled on the same binning with every weight mode of WEIGHT_MODES: none (PID weights only), rates (the
 decay-rate corrections c) and tuned (c and the tuned parameters; per component the B decays of bbbar_model.cr_sides).
 comb and hadB get none and rates too, for comparison. SR_WEIGHTS is the agreed mode per group; the SR fit can switch it
-without the ntuples (`template`, `sr_weights`).
+without the ntuples (`template`, `sr_weights`). D**lnu and the gap get three parameters in the SR fit (`dss_modifiers`;
+b10-dss-size, user 2026-12-26).
 
 Outputs: <out>/bbbar_sr_templates_<tag>.npz (arrays: '<term>|<component>|nominal', '|sumw2', '|delta|<np>'; weight modes
 '<term>|<component>|weights|<mode>', '|weights_sumw2|<mode>'), <tag>_weights.csv (yields per component and mode),
@@ -68,6 +69,10 @@ WEIGHT_MODES = ('none', 'rates', 'tuned')
 # b10-weights (user 2026-12-26): the weight mode of each group of SR templates
 SR_WEIGHTS = {'comb_hadB': 'tuned', 'decays': 'rates', 'fakeL': 'tuned', 'fakeD': 'tuned'}
 UNWEIGHTED = ('bkg_continuum', 'bkg_fakeTracks')         # no model weight in any mode
+# b10-dss-size (user 2026-12-26): the uncertainties of D**lnu and the gap in the SR fit, shared by e and mu
+DSS_NARROW, DSS_BROAD, GAP = r'$D^{\ast\ast}\ell\nu$_narrow', r'$D^{\ast\ast}\ell\nu$_broad', r'$D\ell\nu$_gap'
+DSS_NPS = ('dss_narrow_size', 'dss_broad_gap_size', 'dss_broad_gap_shape')
+DSS_NARROW_SIZE, BROAD_GAP_FACTOR = 0.12, 1.86           # HFLAV 2023 (D1, D2*); the prior of r_bg
 
 
 def weight_group(comp):
@@ -375,9 +380,32 @@ def select_nps(info, summary, min_size=NP_MIN_SIZE):
                                dropped_size={t: float(np.sqrt((size.loc[dropped, t] ** 2).sum())) for t in size}))
 
 
+def dss_modifiers(arrays, term, comp, weights=None, mask=None):
+    """The pyhf modifiers of the size and shape of D**lnu and the gap (b10-dss-size), [] for other components:
+    dss_narrow_size, +-12 % on narrow D**lnu; dss_broad_gap_size, one log-normal factor 1.86 on broad D**lnu and the gap;
+    dss_broad_gap_shape, +1 sigma = broad + gap with the tuned weights (rates, when the decays are switched to tuned),
+    scaled to the same broad + gap yield of the term: their mixture and the shape of the gap, no yield."""
+    if comp == DSS_NARROW:
+        return [dict(name=DSS_NPS[0], type='normsys', data=dict(hi=1 + DSS_NARROW_SIZE, lo=1 - DSS_NARROW_SIZE))]
+    if comp not in (DSS_BROAD, GAP):
+        return []
+    weights = dict(weights or SR_WEIGHTS)
+    other = dict(weights, decays='rates' if weights['decays'] == 'tuned' else 'tuned')
+    pair = [c for c in (DSS_BROAD, GAP) if f'{term}|{c}|weights|none' in arrays]
+    nom, alt = ({c: template(arrays, term, c, w)[0] for c in pair} for w in (weights, other))
+    total = sum(h.sum() for h in alt.values())
+    scale = sum(h.sum() for h in nom.values()) / total if total else 0.0
+    d = alt[comp] * scale - nom[comp] if total else np.zeros(nom[comp].shape)
+    m = np.ones(d.shape, bool) if mask is None else np.asarray(mask, bool)
+    return [dict(name=DSS_NPS[1], type='normsys', data=dict(hi=BROAD_GAP_FACTOR, lo=1 / BROAD_GAP_FACTOR)),
+            dict(name=DSS_NPS[2], type='histosys', data=dict(hi_data=(nom[comp] + d)[m].tolist(),
+                                                             lo_data=(nom[comp] - d)[m].tolist()))]
+
+
 def other_samples(arrays, info, term, weights=None, mask=None):
     """pyhf sample dicts of the other components (all but comb and hadB) in one SR term: data and staterror in the weight
-    mode of their group (`template`). The normalizations and systematics of the SR fit are not in them."""
+    mode of their group (`template`), and the three D**lnu + gap parameters (`dss_modifiers`). The other normalizations
+    and systematics of the SR fit are not in them."""
     out = []
     for comp in info['other_components']:
         if f'{term}|{comp}|weights|none' not in arrays:
@@ -385,7 +413,8 @@ def other_samples(arrays, info, term, weights=None, mask=None):
         nom, var = template(arrays, term, comp, weights)
         m = np.ones(nom.shape, bool) if mask is None else np.asarray(mask, bool)
         out.append(dict(name=comp, data=nom[m].tolist(),
-                        modifiers=[dict(name=f'staterror_{term}', type='staterror', data=np.sqrt(var[m]).tolist())]))
+                        modifiers=[dict(name=f'staterror_{term}', type='staterror', data=np.sqrt(var[m]).tolist())] +
+                        dss_modifiers(arrays, term, comp, weights, mask)))
     return out
 
 

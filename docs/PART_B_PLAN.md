@@ -440,8 +440,8 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
 **State 2026-12-26 (b10-start, user): started while B9 waited for the PID answer (in since 2026-12-26, pid-answer; the user gave the go-ahead for the WC-tight sidebands the same day).** The numbers refer to the list below.
 - **Settled:** the SR templates of comb + hadB exist (script 7: tuned nominal, 53 NPs with the p\*_D form, a yield remainder per term), on the automatic binning with overflow folded (template-binning); the SR keeps PID weights (item 2); the MissM2 tail NP and its size (item 10); selection chain
   `lgb_tight` → BCS.
-- **To decide, in this order:** (a) how the transfer term u × D = 4.8 % enters: DONE, one NP with a shape (b10-transfer, script 7); (b) form of the MissM2 tail NP (item 10): DONE, two NPs, low and high tail (b10-tails, script 7); run of script 7 checked, then the transfer term changed to its measured shape plus a flat yield NP (b10-templates-run), rerun checked, fine; (c) how many of the 57 NPs to keep: DONE, 16 (b10-nps, `select_nps`); (d) which weights the other SR templates get (item 3): DONE, decay rates on the decay templates, tuned weights on fakeL and fakeD, switchable (b10-weights), rerun checked; **next: the size uncertainty of D\*\*ℓν + gap (item 7): PROPOSED (b10-dss-size), waits for the user**;
-  (e) whether the comb part of B⁰ → D⁻τν follows R(D⁺) (item 4); (f) a new SR fit script for e + μ instead of the notebook, Asimov first (items 1, 7, 8).
+- **To decide, in this order:** (a) how the transfer term u × D = 4.8 % enters: DONE, one NP with a shape (b10-transfer, script 7); (b) form of the MissM2 tail NP (item 10): DONE, two NPs, low and high tail (b10-tails, script 7); run of script 7 checked, then the transfer term changed to its measured shape plus a flat yield NP (b10-templates-run), rerun checked, fine; (c) how many of the 57 NPs to keep: DONE, 16 (b10-nps, `select_nps`); (d) which weights the other SR templates get (item 3): DONE, decay rates on the decay templates, tuned weights on fakeL and fakeD, switchable (b10-weights), rerun checked; size uncertainty of D\*\*ℓν + gap (item 7): DONE, three parameters (b10-dss-size, `dss_modifiers`);
+  (e) whether the comb part of B⁰ → D⁻τν follows R(D⁺) (item 4): **PROPOSED (b10-comb-signal), waits for the user**; (f) a new SR fit script for e + μ instead of the notebook, Asimov first (items 1, 7, 8).
 - **Later, other input needed:** form-factor and lineshape weights (items 5, 6), re-check of the SR optimum after the full Asimov fit (item 9).
 
 1. Replace Part A's combinatorial placeholder; its `applies_to` must cover hadB too (Part A, A-3). Whether
@@ -458,7 +458,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
    (offline reweighting); not installed here.
 6. MCAmbulance uses release-09 masses and widths: its D₁′ℓν weights are 0.960 (e, μ) / 0.981 (τ) of the
    right ones. Renormalize, or set the release-08 values (`m_nom`, `g_nom`); optional question to the developer.
-7. Workspace: normfactor or prior for D\*\*ℓν and the gap (now staterror only, in μ); FF eigen-NPs as histosys;
+7. Workspace: D\*\*ℓν and the gap: DONE, three parameters (b10-dss-size); FF eigen-NPs as histosys;
    BBbar eigen-NPs.
 8. SR fit notebook (STATED 2026-12-03): `Notebooks/3_fitting_cabinetry_2d_SR.ipynb` is a preliminary reference,
    not a template (Asimov only, most systematics missing; `query(lgb_tight)` without BCS, while the chain is

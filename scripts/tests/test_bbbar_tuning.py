@@ -907,6 +907,42 @@ def test_weight_modes():
             btp.sr_weights(**bad)
 
 
+def test_dss_modifiers():
+    """b10-dss-size: the three parameters of D**lnu and the gap: which component gets which, one name for e and mu, the shape
+    term without yield and equal to the tuned mixture at +1 sigma, the switch to tuned decays, the bin mask."""
+    import bbbar_templates as btp
+    rng, arrays = np.random.default_rng(4), {}
+    comps = [btp.DSS_NARROW, btp.DSS_BROAD, btp.GAP, '$D\\tau\\nu$', 'bkg_continuum']
+    for t in ('SR_win_e', 'SR_win_mu'):
+        for c in comps:
+            for mode, y in (('none', 90.), ('rates', 100.), ('tuned', 20. if c == btp.GAP else 40.)):
+                h = rng.uniform(0.5, 1.5, (4, 3))
+                arrays[f'{t}|{c}|weights|{mode}'] = y * h / h.sum()
+                arrays[f'{t}|{c}|weights_sumw2|{mode}'] = y * h / h.sum()
+    info = dict(other_components=comps)
+    mods = lambda t, **kw: {s['name']: {m['name']: m for m in s['modifiers'] if m['type'] != 'staterror'}
+                            for s in btp.other_samples(arrays, info, t, **kw)}
+    narrow, size, shape = btp.DSS_NPS
+    for t in ('SR_win_e', 'SR_win_mu'):
+        m = mods(t)
+        assert {c: set(v) for c, v in m.items()} == {btp.DSS_NARROW: {narrow}, btp.DSS_BROAD: {size, shape}, btp.GAP: {size, shape},
+                                                     '$D\\tau\\nu$': set(), 'bkg_continuum': set()}
+        assert m[btp.DSS_NARROW][narrow]['data'] == dict(hi=1.12, lo=0.88)
+        assert m[btp.GAP][size] == m[btp.DSS_BROAD][size] and abs(m[btp.GAP][size]['data']['hi'] * m[btp.GAP][size]['data']['lo'] - 1) < 1e-12
+        hi, lo, nom = {}, {}, {}
+        for c in (btp.DSS_BROAD, btp.GAP):
+            hi[c], lo[c] = (np.reshape(m[c][shape]['data'][k], (4, 3)) for k in ('hi_data', 'lo_data'))
+            nom[c] = arrays[f'{t}|{c}|weights|rates']
+            assert np.allclose(hi[c] + lo[c], 2 * nom[c])
+            assert np.allclose(hi[c], arrays[f'{t}|{c}|weights|tuned'] * 200. / 60.)
+        assert abs(sum(h.sum() for h in hi.values()) - 200.) < 1e-9 and abs(hi[btp.GAP].sum() - 200. / 3) < 1e-9
+        sw = mods(t, weights=btp.sr_weights(decays='tuned'))
+        assert np.allclose(sw[btp.GAP][shape]['data']['hi_data'], (arrays[f'{t}|{btp.GAP}|weights|rates'] * 60. / 200.).ravel())
+        mask = np.zeros((4, 3), bool)
+        mask[1:3] = True
+        assert np.allclose(mods(t, mask=mask)[btp.GAP][shape]['data']['hi_data'], hi[btp.GAP][mask])
+
+
 def test_np_selection():
     """b10-nps: the size of an NP is the summed |delta| of comb and hadB over the yield of the term; one large window (e
     or mu) is enough to keep it, a large sideband is not; dropped yields and remainders go to the flat NP."""
