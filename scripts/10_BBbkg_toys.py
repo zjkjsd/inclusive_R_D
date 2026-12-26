@@ -94,6 +94,9 @@ V1_ACCEPTED = {
     ('kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_fdtilt_mx', 'r_bg'):
         'b8-pid2-chain (user 2026-12-25): pull mean -0.69 +- 0.07, 0.00 +- 0.15 with nu_nonres and k_dds both at '
         'their limits; worth 0.16 % of the SR comb + hadB yield; the SR yield pulls pass',
+    ('kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx', 'norm_fakeD_WC-comb_mu'):
+        'trim-run (user 2026-12-26): pull mean +0.25 +- 0.07 (-0.01 in the full model); 0.5 % of the WC-comb mu '
+        'fake-D yield, no term in the SR; the SR yield pulls pass',
 }
 
 

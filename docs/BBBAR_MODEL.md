@@ -82,7 +82,7 @@ With r_s fixed at 1 the prior of N₂ is 0.93 ± 0.104 (the bivariate prior at r
 
 ### Why these 22 parameters
 
-The nominal tuning (trim, 2026-12-26) fits 22 parameters: 10 of the BB̄ model, 4 continuum yields, 8 for the fake D. Checked 2026-12-26 on that fit; method, all tested simplifications and the open choice: `DECISIONS_LOG.md`, minimal.
+The nominal tuning (trim, 2026-12-26) fits 22 parameters: 10 of the BB̄ model, 4 continuum yields, 8 for the fake D. Checked 2026-12-26 on that fit; method, all tested simplifications and the decision: `DECISIONS_LOG.md`, minimal.
 "Without it": the parameter fixed at the value in brackets and all others refitted (quadratic estimate); ΔD = rise of the fit deviance; SR = change of the comb + hadB yield in the window, e / μ. "> 100": far outside the fit, excluded.
 
 **Why the model is already small.** Each unknown has one number for everything: the same for e and μ, B⁰ and B⁺, run 1 and run 2, CC-comb and WC-comb, the D side and the lepton side. Decays with a measured rate have no parameter
@@ -103,7 +103,7 @@ The nominal tuning (trim, 2026-12-26) fits 22 parameters: 10 of the BB̄ model, 
 | fake-D yields (4) | How many random Kππ combinations pass, per region and channel; the MC is 3-8 % low and the D_M sidebands measure it. CC-comb and WC-comb select different events (one yield for both: ΔD 12, SR −0.4 / −0.6 %). e and μ differ in misidentified leptons (5 % against 9-14 %), which no other parameter covers. | 31 for the four; −1.0 / −0.9 (1) |
 | fake-D tilts (4) | The D momentum of these combinations, wrong in the MC: a little in CC-comb (0.05-0.07 per GeV), a lot in WC-comb (0.19-0.25). One slope for both regions is excluded (ΔD 58). Without them the continuum yield bends to imitate the slope (`DECISIONS_LOG.md`, wcsb-diag). | 24 for the two of CC-comb; −1.1 / −1.0 (0); 67, 89 in WC-comb |
 
-**What could still go:** only one tilt for e and μ per region (22 → 20): ΔD 4.5 for 2, SR within 0.04 %, no physics reason against it, but e and μ differ by 2.0σ in WC-comb. Choice open (`DECISIONS_LOG.md`, minimal).
+**What could still go, but stays (user 2026-12-26):** one tilt for e and μ per region (22 → 20): ΔD 4.5 for 2, SR within 0.04 %, no physics reason against it. Kept apart because e and μ differ by 2.0σ in WC-comb and nothing changes in the SR (`DECISIONS_LOG.md`, minimal).
 
 ### Model classes at a glance
 

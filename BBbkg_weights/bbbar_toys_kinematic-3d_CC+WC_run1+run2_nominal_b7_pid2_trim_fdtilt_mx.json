@@ -145,11 +145,11 @@
  ],
  "v1_via_limit": [],
  "v1_via_limit_parameter": {},
- "v1_accepted": {},
- "v1_judged_failed": [
-  "norm_fakeD_WC-comb_mu"
- ],
- "v1_passed": false,
+ "v1_accepted": {
+  "norm_fakeD_WC-comb_mu": "trim-run (user 2026-12-26): pull mean +0.25 +- 0.07 (-0.01 in the full model); 0.5 % of the WC-comb mu fake-D yield, no term in the SR; the SR yield pulls pass"
+ },
+ "v1_judged_failed": [],
+ "v1_passed": true,
  "v1_sr_failed": [],
  "nps": "BBbkg_weights/bbbar_c_nps_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx.json"
 }
