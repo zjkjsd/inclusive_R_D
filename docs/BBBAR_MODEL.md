@@ -1240,7 +1240,7 @@ file, as the B → X_sγ note does.
 | k_etapipi: use the negative half (alternative rule for k < 0) if the parameter matters | recorded | B4 |
 | Recommended gap MC from the analyst, to replace the toy maps; then revisit the s_gap range and limit flag | OPEN | M3 follow-up |
 | SLME: which D₀\*ℓν rate the recommendation means (0.08 or 0.126 %; with 0.126 % the D(\*)η gap shrinks ≈ 0.046 % per flavor); whether the Dπ leftover is better carried by the D₀\*ℓν lines than by the masked Goity-Roberts lines | OPEN, for the user to raise | `docs/SLME_NONRESONANT_DPILNU_NOTE.md` |
-| Weights on the other SR templates at B10 (the CRs weight every BB̄ event, the SR only comb + hadB) | OPEN | B10, `PART_B_PLAN.md` |
+| Weights on the other SR templates at B10 (the CRs weight every BB̄ event, the SR only comb + hadB) | PROPOSED 2026-12-26 (b10-weights) | B10, `PART_B_PLAN.md` |
 | Reweighting the second (inclusive) B of non-comb events | possible future improvement | `docs/NEXT_REPROCESSING.md` if it matters |
 | Class set of the distance D | fixed at B6 with the model | B6 |
 | Missing B2 inputs: joint comb table (D-side × ℓ-side class, exact product weight), p\*_ℓ and p\*_D per class, Σw² per mode for errors of D | PROPOSED, not decided | B2 |

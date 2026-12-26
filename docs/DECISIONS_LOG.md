@@ -444,8 +444,9 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | pid-tables-run | the 30 new PID tables checked (analyst commit 0c0515f, framework tag 20261119): complete, right settings; run 1 two-photon μ −10 % at lab p 0.6-0.9 GeV, now in agreement with radiative μμ on average, so the mu-dip should shrink; **pion tables (D\* only) are noise below 0.2 GeV at cos θ > 0.77**; the run 2 two-photon tables did not change (correct or not fixed?) | checked 2026-12-24; pion fix: pid-pi-bins; run 2 question answered 2026-12-26: the run 2 table is right (pid-answer) | analysis here 2026-12-24 | 8 Tuning fit |
 | pid-pi-bins | the lowest momentum bins of the pion tables are merged: 0-0.4 GeV in `pi_efficiency`, 0.2-1.1 GeV in `pi_k_fake` (D\* sample only, as before): the D\* sample has almost no slow pions at forward angles; not chosen: D\*, K_S and Λ again; keep the noise bins | AGREED (user 2026-12-24), implemented and the four tables made and checked 2026-12-24 (analyst commit 6892575) | user 2026-12-24 | 8 Tuning fit |
 | pid-answer | the experts' answer on the run 2 two-photon tables: the llXX bug touched only a part of run 1, so the unchanged run 2 tables are right; our momentum split follows their recommendation; nothing to rerun | CLOSED 2026-12-26 | after B8 | 8 Tuning fit |
+| b10-weights | weights on the other SR templates (signal, D(\*)ℓν, D\*\*, gap, fakeL, fakeD): decay rates c on the decay templates and the tuned weights on fakeL and fakeD (recommended), the tuned weights on all, or none | PROPOSED 2026-12-26 (card) | B10 | 8 Tuning fit |
 | b10-nps | how many BBbar NPs the SR fit keeps: 16 of 57 (size ≥ 0.3 % of a window); the yield part of the dropped ones goes to the flat transfer NP (`select_nps`) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
-| b10-templates-run | SR templates with the transfer term and the MissM2 tails checked: complete, but the transfer scale is 2.16 instead of ≈ 0.75 (comb and hadB move in opposite directions and cancel in the yield); now: shape at its measured size plus a flat yield NP | CHECKED; scaling AGREED and IMPLEMENTED 2026-12-26; rerun of script 7 next | B10 | 8 Tuning fit |
+| b10-templates-run | SR templates with the transfer term and the MissM2 tails checked: complete, but the transfer scale is 2.16 instead of ≈ 0.75 (comb and hadB move in opposite directions and cancel in the yield); now: shape at its measured size plus a flat yield NP | CHECKED; scaling AGREED and IMPLEMENTED 2026-12-26; rerun checked, fine | B10 | 8 Tuning fit |
 | b10-tails | form of the MissM2 tail NP in the SR: two NPs, `bbbar_missm2_low` (±5 %) and `bbbar_missm2_high` (±8 %), each shared by e and μ (script 7) | AGREED and IMPLEMENTED 2026-12-26; run of script 7 next | B10 | 8 Tuning fit |
 | b10-transfer | how the transfer term u × D enters the SR fit: one NP `bbbar_transfer` with the shape of the CC-only / WC-only tuning difference, scaled to 4.8 % of the e + μ window yield (script 7); scaling replaced by b10-templates-run | AGREED and IMPLEMENTED 2026-12-26; scaling changed 2026-12-26 | B10 | 8 Tuning fit |
 | b10-start | B10 (hand-over to the SR fit) started while B9 waits for the PID answer; open points sorted and ordered | AGREED 2026-12-26 | B10 | 8 Tuning fit |
@@ -2868,6 +2869,26 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
   sample covers only a part of these bins. No Belle II number exists: neither the answer nor the recommendation page names a momentum; the two phase-space plots of pid-switch are all the collaboration gives (user 2026-12-26). 1.5 GeV stays our choice, for the reasons in pid-switch.
 - **B9:** the first condition for opening the WC-tight sidebands is met. The second, the user's go-ahead, is still needed.
 
+### b10-weights: weights on the other SR templates (PROPOSED 2026-12-26)
+**Context.** In the control regions the tuning weights every BB̄ event; in the SR only comb + hadB (section 1.3 of BBBAR_MODEL.md). Open for the other templates since M1-d. There are two layers of weights: **c**, the correction of each decay rate to PDG / HFLAV / the Belle II recipe, and the **tuned parameters** on top (r_SL, r_bg, k_dds, ...).
+**Where it matters.** Dτν, D\*τν, Dℓν and D\*ℓν are one decay line each per channel: the weight is one number and changes no shape. D\*\*ℓν + gap and D\*\*τν are mixtures of many lines, so the weights change their shape and size. Rates per light lepton (or τ), % of B decays, before the D\*\* → D⁺ step (from the PDG table and the final tuning; no ntuples):
+
+  | B⁰ (B⁺ is within 10 %) | MC as it is | with c | with c and the tuned parameters |
+  |---|---|---|---|
+  | narrow D\*\*ℓν | 1.05 | 0.88 | 0.96 |
+  | broad D\*\*ℓν | 0.76 | 0.34 | 0.12 |
+  | gap with a D | 0.40 | 0.95 | **0.00** |
+  | gap with a D\* | 0.60 | 1.08 | 0.73 |
+  | sum D\*\*ℓν + gap | 2.82 | 3.25 | 1.81 |
+  | D\*\*τν | 0.66 | 0.13 | 0.13 |
+
+**Options.**
+- **A (recommended).** c only on the decay templates (signal, normalization, D\*\*, gap); the full tuned weights, as in the control regions, on fakeL and on the fake D from BB̄. *For:* the MC as it is has D\*\*τν five times too high and a wrong D\*\* mixture, so c is needed. The tuned r_bg = 0.36 and k_dds = −2 (at its limit) are fitted where these decays are a small part; they also absorb other differences (V4 fails), and
+  they would remove the D-type gap, the part that feeds D⁺ directly, from the largest background of Dτν. fakeL and fakeD are mixtures of all B decays, like comb, so the tuned model describes them. *Against:* the same D\*\* decay has another weight in comb than in its own template.
+- **B.** The full tuned weights on every BB̄ template, as in the control regions. *For:* one model everywhere. *Against:* see A; R(D⁺) then rests on r_bg and k_dds.
+- **C.** No weights, as now. Not advised: wrong D\*\* mixture and D\*\*τν rate.
+**In A the size of D\*\*ℓν + gap needs its own uncertainty** in the SR fit (Part B plan, section 12, item 7): normalization free or with a prior, and the difference B − A as a shape variation. Proposed when the workspace is set up.
+
 ### b10-nps: how many BBbar NPs the SR fit keeps (AGREED and IMPLEMENTED 2026-12-26)
 **Context.** The SR templates have 57 BBbar NPs (53 of 5b and the p\*_D form, two MissM2 tails, two for the transfer term) and 4 yield remainders of 5b. Most are very small. The user wants a small model (model-size). The sizes are those of b10-templates-run; the new scaling changes only the transfer term.
 **Size used.** Σ|Δ| over the bins of the window, comb + hadB, in % of their yield, the larger of e and μ. With the transfer shape at its measured size (5.8 / 4.7 %) all NPs together have a shape size of 6.9 % (e) and 5.9 % (μ).
@@ -2908,7 +2929,16 @@ the joint tuning; in parallel `6_BBbkg_diagnostics.py --tag CC+WC_e+mu_run1+run2
 **Decision (user 2026-12-26, card): option A.** It replaces the scaling of b10-transfer.
 **Implemented.** `bbbar_templates.transfer_sizes`, script 7: `bbbar_transfer` = half the difference in every bin, no scale; `bbbar_transfer_yield`, one normsys of √((u × D)² − half²) for all SR terms and both components (left out if half the difference is already larger than u × D). The JSON key `transfer` has u, D, `half_difference`, `flat`
 and `shifts`: the yield of the CC-only and of the WC-only tuning relative to the nominal one, per term and component; script 7 prints them. Tests: `test_sr_templates` and `test_transfer_inputs` adapted, both pass.
-**Next (analyst):** run script 7 again. Expected: half difference 2.23 %, flat part 4.27 %. To check: does the nominal lie between the two tunings, for comb and for hadB? If not, half the difference is too small a 1σ there.
+**Rerun checked 2026-12-26 (analyst commit e1fb2f5): fine.** Half difference 2.23 %, flat part 4.27 %, as expected; nominal yields and the 55 other NPs identical to the last run; `select_nps` keeps the expected 16. Window yields of the single-region tunings relative to the nominal (joint) one:
+
+  | %, e / μ | CC-only | WC-only | 1σ of the kept NPs |
+  |---|---|---|---|
+  | comb | −8.8 / −4.4 | +4.8 / +6.8 | 8.2 / 7.1 |
+  | hadB | +10.2 / +7.8 | +2.0 / +1.3 | 7.6 / 7.3 |
+  | comb + hadB | −1.0 / +0.5 | +3.6 / +4.6 | – |
+
+- **comb: the nominal lies between the two, as wanted. hadB: it does not**; both single-region tunings give more hadB (N₂ and r_bg of the joint fit are below both). Half the difference alone is therefore too small for hadB.
+- **The kept NPs together do cover it:** the largest shift of one yield is 1.3σ, and the four yields (comb, hadB × e, μ) have χ² = 4.4 (CC-only) and 4.5 (WC-only) for 4 numbers. Without the two transfer NPs it would be 38 and 50, so they are needed. No change. The test uses yields only; the shapes inside the window are not in the committed files.
 **MissM2 tails in the SR** (% of comb + hadB of the window, 1σ): low tail 0.05 (e) / 0.09 (μ), high tail 0.47 / 0.02. The low tail is negligible in the SR, the high one is an e effect, as expected.
 **First look at point (c), number of NPs** (shape size = Σ|Δ| over the bins, window, larger of e and μ; the transfer term left out of the sums):
 
