@@ -284,7 +284,7 @@ WC-comb and WC-tight together.
 | SR | CC | `lgb_tight` → BCS → D_M window | where the prediction is needed |
 | CC-comb (former comb CR) | CC | the B7 cut (below) → BCS (AGREED, user 2026-12-22, b7-cut); until then `lgb_comb` → BCS (STATED, user 2026-12-01: `common_cut` dropped) | tuning region |
 | WC-comb (former WC) | WC | trees `B0_wc_e`, `B0_wc_mu`; same cut as CC-comb, own BCS | AGREED: used in the tuning |
-| WC-tight (former WC with the SR cut) | WC | `lgb_tight` → BCS on the WC trees | AGREED: data blind until the check of the frozen model (B9), then unblinded like any control region (user, 2026-12-05) |
+| WC-tight (former WC with the SR cut) | WC | `lgb_tight` → BCS on the WC trees | AGREED: data blind until the check of the frozen model (B9), then unblinded like any control region (user, 2026-12-05); unblinded 2026-12-26, check passed (v5-window-run) |
 
 - **Selection chain (AGREED):** MVA cut → BCS (minimum `B_D_ReChi2`) → D_M signal window, as in the SR.
 - **Disjointness (AGREED):** at candidate level CC-comb = CC-comb cut and not SR cut; event-level overlap is

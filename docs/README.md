@@ -62,7 +62,7 @@ in `BBBAR_FIT.md`, section 1.2. MC event categories: `ANALYSIS_CONTEXT.md`, sect
 | CC / WC | correct-charge reconstruction (the regular one: D and ℓ of opposite charge, as for signal; formerly "RS", right sign) / wrong-charge (same-sign) reconstruction |
 | CC-comb | correct charge, the B7 cut since 2026-12-22 (`BBBAR_MODEL.md`, 2.3; b7-cut), before that `lgb_comb`: the tuning region, rich in comb + hadB (former "comb CR") |
 | WC-comb | wrong charge, same cut as CC-comb (former "WC"); also used in the tuning |
-| WC-tight | wrong charge, `lgb_tight` (former "WC with the SR cut"); data blind until step B9, then unblinded like any control region |
+| WC-tight | wrong charge, `lgb_tight` (former "WC with the SR cut"); data blind until step B9, unblinded since 2026-12-26 (V5 passed) |
 | BBbar background control regions | CC-comb, WC-comb and WC-tight together (definitions and cuts: `BBBAR_MODEL.md`, sections 2.2-2.3) |
 | comb | `bkg_combinatorial`: true D and true ℓ from *different* B mesons of the same BB̄ event |
 | hadB | `bkg_hadronicB_secondaryL`: true D and true ℓ from *one* hadronic B decay, the ℓ from a secondary charm decay |

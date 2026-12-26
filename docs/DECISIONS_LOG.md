@@ -450,7 +450,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b10-tails | form of the MissM2 tail NP in the SR: two NPs, `bbbar_missm2_low` (±5 %) and `bbbar_missm2_high` (±8 %), each shared by e and μ (script 7) | AGREED and IMPLEMENTED 2026-12-26; run of script 7 next | B10 | 8 Tuning fit |
 | b10-transfer | how the transfer term u × D enters the SR fit: one NP `bbbar_transfer` with the shape of the CC-only / WC-only tuning difference, scaled to 4.8 % of the e + μ window yield (script 7); scaling replaced by b10-templates-run | AGREED and IMPLEMENTED 2026-12-26; scaling changed 2026-12-26 | B10 | 8 Tuning fit |
 | b10-start | B10 (hand-over to the SR fit) started while B9 waits for the PID answer; open points sorted and ordered | AGREED 2026-12-26 | B10 | 8 Tuning fit |
-| v5-sidebands-run | WC-tight sidebands opened: the fake-D fit is fine and needs no p\*_D slope; the fake-D shape in MissM2 and p_D_l is not perfect (e p = 1·10⁻⁴ and 4·10⁻⁴); one fake-D shape uncertainty added to the two shape tests before the window is opened | CHECKED 2026-12-26; the uncertainty AGREED and IMPLEMENTED 2026-12-26; go-ahead for the window given | B9 | 8 Tuning fit |
+| v5-window-run | WC-tight window opened once: **V5 PASSED**; yields +0.4 σ (e) and +0.3 σ (μ), MissM2 and p_D_l p = 0.31 to 0.62; also passed without the uncertainties added for the shapes; electrons at p\*_ℓ 0.2-0.4 GeV above the model | PASSED 2026-12-26; B9 complete | B9 | 8 Tuning fit |
+| v5-sidebands-run | WC-tight sidebands opened: the fake-D fit is fine and needs no p\*_D slope; the fake-D shape in MissM2 and p_D_l is not perfect (e p = 1·10⁻⁴ and 4·10⁻⁴); one fake-D shape uncertainty added to the two shape tests before the window is opened | CHECKED 2026-12-26; the uncertainty AGREED and IMPLEMENTED 2026-12-26; window run and passed (v5-window-run) | B9 | 8 Tuning fit |
 | v5-blind-run | blind run of the WC-tight check: σ_tot 4.5 % (e), 4.4 % (μ) of comb + hadB, D(WC-comb, WC-tight) 2.7 % at the current cut; limits fixed before any data are opened | CHECKED 2026-12-26 | B9 | 8 Tuning fit |
 | v5-rule | how the WC-tight check (V5, B9) is judged, fixed before looking: fake D from the WC-tight sidebands, u × D(WC-comb, WC-tight) ≈ 3.9 %, σ_tot ≈ 5 % of comb + hadB, shapes with the agreed MissM2 tail uncertainty | AGREED and IMPLEMENTED 2026-12-26; blind run checked (v5-blind-run) | B9 | 8 Tuning fit |
 | minimal | is the trimmed model minimal? Every remaining fix, merge or e = μ sharing tested on the new fit: the 10 physics parameters and the 4 continuum yields are minimal; of the 8 fake-D parameters only the two e / μ tilt pairs could still be shared (22 → 20, ΔD 4.5, SR ≤ 0.04 %) | AGREED 2026-12-26: keep 22; the trimmed model is final | whether the trimmed model is final | 8 Tuning fit |
@@ -3048,6 +3049,25 @@ B7 cut scan at the cut of the tuning (0.9195 × 5.240 % = 4.82 %). The three fil
 **Next (analyst):** one run of script 7, together with b10-tails. Expected s ≈ 0.75.
 **Caveat.** The CC-only / WC-only difference also contains the statistical errors of the two tunings, mainly for hadB, which WC-comb hardly constrains; the scale to u × D limits this.
 
+### v5-window-run: the WC-tight window (PASSED 2026-12-26; B9 complete)
+**Context.** Last stage of the v5-rule, run once by the analyst after the user's go-ahead (commit ba7a557, `--open window`, code of 8e55455 with the fake-D shape uncertainty). The fake-D fit and the MC are identical to the sidebands stage.
+**Verdict: PASSED, all six tests.**
+
+  | | e | μ |
+  |---|---|---|
+  | Window data / prediction | 30209 / 30025 | 17616 / 17537 |
+  | Difference, % of comb + hadB (σ_tot) | +1.6 (4.5) = +0.36 σ | +1.2 (4.4) = +0.27 σ |
+  | MissM2, χ² / 20 bins, p | 20.2, 0.44 | 17.7, 0.61 |
+  | p_D_l, χ² / 20 bins, p | 17.5, 0.62 | 22.6, 0.31 |
+
+- Recomputed from the files: yields, σ_tot and limits agree.
+- **The pass does not depend on the uncertainties of the shape tests.** With the statistics of data and MC alone (no systematic at all, so also without the fake-D shape term of v5-sidebands-run and without the MissM2 tails) the four p values are 0.05 (MissM2 e), 0.49, 0.39 and 0.26: all above 0.01.
+- **The test can tell a wrong model.** The MC without weights has 38308 (e) and 22371 (μ) events in the window, 27 % above the data; its comb + hadB is 18583 / 10959, the tuned one 11395 / 6791, and the data minus everything else give 11579 / 6870.
+- **What it shows:** the tuned model, fitted at `lgb_comb` in CC and WC, holds under the SR BDT cuts for wrong-charge events. It does not test the composition of the SR (right charge); for this the transfer term u × D(CC-comb, SR) stays in the SR fit.
+**One thing left, outside the rule: electrons of low p\*_ℓ.** Window e, data / model: 1.29 at 0.2-0.3 GeV (769 / 595 events), 1.09 at 0.3-0.4, 1.05 at 0.4-0.5; the sidebands show the same (1.40, 1.06, 1.03), so it is at least partly a fake-D effect. μ has 1.07 to 1.11 in its two lowest bins (0.4-0.6 GeV) with 5 times fewer events. It is visible at the lowest p_D_l (1.14 at 0.6 GeV)
+and within the uncertainties there. The signal has soft leptons too, so the SR fit should be repeated without p\*_ℓ < 0.4 GeV as a cross-check (noted for the fit script, PART_B_PLAN.md, section 12).
+**Consequences.** B9 is complete; the model is final and no step goes back to B6. WC-tight is unblinded now like any other control region (user 2026-12-05); it is not added to the tuning. The SR stays blind. **Now in:** PART_B_PLAN.md, 11 and 12; BBBAR_FIT.md, 6.6; NEXT_SESSION.md.
+
 ### v5-sidebands-run: the WC-tight sidebands (CHECKED 2026-12-26; one uncertainty AGREED and IMPLEMENTED)
 **Context.** Second stage of the v5-rule, after the user's go-ahead for the sidebands (2026-12-26): analyst commit 144a816, `--open sidebands` with the final tuning. The window was not read (`opened` = sidebands only).
 **The fit is fine.** Valid, nothing at a limit.
@@ -3083,7 +3103,7 @@ B7 cut scan at the cut of the tuning (0.9195 × 5.240 % = 4.82 %). The three fil
 **Implemented (2026-12-26).** `bbbar_v5.fakeD_shape`: in each shape test the BB̄ fake D of the window × (data / prediction of the sidebands − 1), in the bins of the window, the sideband prediction scaled to the data, the sum over the bins removed; one more fully correlated column of the covariance. It is measured from the sideband data
 of the same run, blind it is zero. The yield test, σ_tot and the limits are unchanged. `_v5_bins.csv` has the new columns `fakeD_shape`, `sb_data`, `sb_prediction`, so the sideband histograms are no longer only in the PDF.
 **Tests.** `test_v5_fakeD_shape` (synthetic): no yield, follows a distortion put into the fake D of the data, lowers the MissM2 χ² (39 → 25 for 2 × 20 bins), leaves the yield test unchanged, and a wrong MissM2 shape of comb + hadB still fails (p < 0.01). All 9 tests of `test_bbbar_v5.py` pass (`test_v5_main` found the now committed sidebands stage; it looks in its own folder now).
-**Next (analyst):** `--open window`, once. **Now in:** PART_B_PLAN.md, 11; NEXT_SESSION.md.
+**Window:** run once and passed (v5-window-run). **Now in:** PART_B_PLAN.md, 11; NEXT_SESSION.md.
 
 ### v5-blind-run: blind run of the WC-tight check (CHECKED 2026-12-26)
 **Context.** First run of the coded v5-rule on the real MC (analyst commit a209914, stage blind, no WC-tight data read: the data columns are empty, `opened` is empty). Tuning, `_bins` form and V4 file are those of the final model.
@@ -3129,7 +3149,7 @@ candidates are dropped right after loading), `--open window` (refused without th
 - The statistical part of the limit uses the predicted, not the observed, window yield.
 **Tests.** `scripts/tests/test_bbbar_v5.py` (8, synthetic): no data in the blind outputs, σ_tot = sum of its parts in quadrature, the fit finds other fake-D values, data drawn from the model pass, 25 % more window events fail without changing the fake D, linear propagation
 against refits, tail sizes, order of the stages, US Letter PDFs, and the command itself with the committed files of the final tuning (blind and sidebands stages, only the loading replaced). 300 toys (scratch): the spread of data − prediction from statistics is 7.2 / 7.3 % against 7.2 / 7.1 % estimated, no bias. `test_wc_tight_check` and `test_old_tunings_refused` pass.
-**Blind run:** checked 2026-12-26 (v5-blind-run). **Sidebands:** checked 2026-12-26 (v5-sidebands-run). **Added before the window was opened (user 2026-12-26, v5-sidebands-run):** item 4 also contains a fake-D shape uncertainty measured in the sidebands.
+**Blind run:** checked 2026-12-26 (v5-blind-run). **Sidebands:** checked 2026-12-26 (v5-sidebands-run). **Added before the window was opened (user 2026-12-26, v5-sidebands-run):** item 4 also contains a fake-D shape uncertainty measured in the sidebands. **Window: PASSED 2026-12-26 (v5-window-run).**
 **Now in:** PART_B_PLAN.md, 11; NEXT_SESSION.md.
 
 ### minimal: is the trimmed model minimal? (AGREED 2026-12-26: keep the 22 parameters)
