@@ -42,7 +42,7 @@ because their input and output paths (`Samples/`, `BDTs/`, `BBbkg_weights/`) are
 scripts and notebooks follow pipeline order; keep that convention when adding a stage. Per script (inputs,
 outputs, options, who runs it): [scripts/README.md](scripts/README.md).
 
-1. **Reconstruct on the grid** with `Recon_scripts/2_Reconstruction.py` (basf2): electron, muon and wrong-charge
+1. **Reconstruct on the grid** with `Recon_scripts/2_Reconstruction.py` (present ntuples) or `3_Reconstruction_2611.py` (next ones) (basf2): electron, muon and wrong-charge
    ntuples. Store the output below `Samples/`.
 2. **Prepare the BDT training inputs:** `Notebooks/2_create_BDTtrainingSet.ipynb`.
 3. **Train the classifiers:** `scripts/4_LightGBM_Multiclass_Training.py` (four-class selection BDT);

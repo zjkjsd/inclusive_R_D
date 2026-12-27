@@ -1,4 +1,4 @@
-"""Tests of Recon_scripts/2_Reconstruction.py and Recon_scripts/gap_samples.json, without basf2.
+"""Tests of Recon_scripts/3_Reconstruction_2611.py and Recon_scripts/gap_samples.json, without basf2.
 
 The steering script runs with stand-ins for the basf2 modules that record every call. Checked:
 * data and MC get the same selection, and trees that differ only in the event-level truth;
@@ -20,7 +20,7 @@ import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, '..', '..'))
-SCRIPT = os.path.join(ROOT, 'Recon_scripts', '2_Reconstruction.py')
+SCRIPT = os.path.join(ROOT, 'Recon_scripts', '3_Reconstruction_2611.py')
 SAMPLES = os.path.join(ROOT, 'Recon_scripts', 'gap_samples.json')
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tools'))
 TREES = ['B0_e', 'B0_mu', 'B0_wc_e', 'B0_wc_mu']
@@ -100,7 +100,7 @@ def squeeze(x):
 
 
 def recon_calls(*argv, **settings):
-    """Calls of 2_Reconstruction.py; settings replace the constants at the top of the script."""
+    """Calls of 3_Reconstruction_2611.py; settings replace the constants at the top of the script."""
     with open(SCRIPT) as f:
         source = f.read()
     for name, value in settings.items():
@@ -163,7 +163,8 @@ def test_data_and_mc():
     """Same selection for data and MC; the trees differ only in the event-level truth; the photon energy bias correction is
     applied to data only."""
     mc, data = recon_calls(), recon_calls('--data_type', 'Data')
-    assert steps(mc) == steps(data)
+    differ = [(a, b) for a, b in zip(steps(mc), steps(data), strict=True) if a != b]
+    assert len(differ) == 1 and 'stdPhotons.stdPhotons' in differ[0][0]
     t_mc, t_data = trees(mc), trees(data)
     assert list(t_mc) == list(t_data) == TREES
     for tree in TREES:
@@ -223,8 +224,8 @@ def test_settings():
         a, b = steps(base), steps(new)
         assert len(a) == len(b)
         return [y for x, y in zip(a, b) if x != y]
-    lepton = changed(LEPTON_PID_CUT=0.6)
-    assert len(lepton) == 2 and 'electronIDNN>0.6' in lepton[0] and 'muonIDNN>0.6' in lepton[1]
+    lepton = changed(LEPTON_PID_CUT=0.9)
+    assert len(lepton) == 2 and 'electronIDNN>0.9' in lepton[0] and 'muonIDNN>0.9' in lepton[1]
     masks = changed(ROE_GAMMA_E=(0.06, 0.07, 0.08))
     assert len(masks) == 4 and all('clusterReg==1 and clusterE>0.06' in m and 'clusterReg==3 and clusterE>0.08' in m
                                    and 'clusterReg!=1 and clusterReg!=3 and clusterE>0.07' in m for m in masks)

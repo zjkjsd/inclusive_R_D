@@ -9,7 +9,8 @@ versions of this file, a list of missing variables, are in its git history.
 
 - **Decision (user, 2026-12-26):** all data and all MC are processed again with `light-2611-makemake`. BDT, corrections and the BBbar tuning are
   redone. Ntuples of different releases are not mixed.
-- **One script** for data, generic MC, signal MC and the gap modes, on- and off-resonance: `Recon_scripts/2_Reconstruction.py`. It has every
+- **One script** for data, generic MC, signal MC and the gap modes, on- and off-resonance: `Recon_scripts/3_Reconstruction_2611.py`, a new file; `2_Reconstruction.py`
+  stays as it was, to compare (user, 2026-12-27; `diff Recon_scripts/2_Reconstruction.py Recon_scripts/3_Reconstruction_2611.py`). It has every
   variable that was asked for (section 2).
 - **Tested only with stand-ins for basf2** (`scripts/tests/test_reconstruction.py`). The local test with basf2 (section 5) comes first.
 - **Do not submit yet:** section 1 says what has to be settled before, in order.
@@ -17,22 +18,28 @@ versions of this file, a list of missing variables, are in its git history.
 
 ## 1. To settle before the first big submission, in order
 
-The settings are constants at the top of the script. Their present values are those of the script of 2026-11-20 (lepton PID 0.9, ROE photons above
-0.05 GeV everywhere). Compared with the present on-resonance ntuples, the timing cut of the ROE photons is already the new one (section 3).
+The settings are constants at the top of the script. Settled on 2026-12-27: item 1 (`recommendation_2611.txt`), item 4 (0.6), item 5 (keep the new variable). ROE photons are
+above 0.05 GeV everywhere. Compared with the present on-resonance ntuples, the timing cut of the ROE photons is already the new one (section 3).
 
 | # | What | Who | How | Setting |
 |---|---|---|---|---|
-| 1 | The current recommendations of the performance group (they changed on 2026-09-01, 2026-11-05 and about 2026-11-20) | user | `b2setup light-2611-makemake`, then `b2help-recommendation -r 8 -t all -f rst --no-pager > recommendation.txt` (8 = MC16rd and its data); check that the file is not empty, then send it | `PERFORMANCE_GT`, `PHOTON_BIAS_TABLE`, `ROE_GAMMA_E` |
+| 1 | **DONE 2026-12-27.** The current recommendations: global tag `performance_release08_20261126`, photon bias table `PhotonEnergyBiasCorrection`, both set | user | `b2setup light-2611-makemake`, then `b2help-recommendation -r 8 -t all -f rst --no-pager > recommendation.txt` (8 = MC16rd and its data); check that the file is not empty, then send it | `PERFORMANCE_GT`, `PHOTON_BIAS_TABLE`, `ROE_GAMMA_E` |
 | 2 | The content of the global tags | user | commands below the table | |
 | 3 | K_L check C1 on the present ntuples: does K_L matter? | Part C | script coded 2026-12-27, the user runs `scripts/16_KL_sensitivity.py` (`PART_C_KL.md`, section 3); if yes, the script also writes the K_L tree and the K_L clusters | `KL_DETAILS` |
-| 4 | Lepton PID cut 0.9 or 0.6 | user | 0.6 keeps looser leptons, for PID studies and as a sideband (0.6-0.9) that tests the fake leptons in data; with 0.9 neither is possible later. The selection with 0.9 comes back offline: `ell_BFbrems_electronIDNN > 0.9` (e trees) or `ell_muonIDNN > 0.9` (μ trees), and `nTightLep == 1`, before the BCS, in every loader. Price: larger ntuples (compare one file with both values) | `LEPTON_PID_CUT` |
-| 5 | Timing cut of the ROE photons: `clusterTimeNorm90` or the old cut \|t\| < 2 · `clusterErrorTiming` (the brems photons use the new variable in both cases) | user | the performance group recommends the new variable, but little experience with it exists in analyses | `ROE_GAMMA_TIME` |
-| 6 | Energy cut of the ROE photons per ECL region (promised to the working group) | user | thresholds from item 1 | `ROE_GAMMA_E` |
+| 4 | **DECIDED: 0.6** (user, 2026-12-27). Lepton PID cut 0.9 or 0.6 | user | 0.6 keeps looser leptons, for PID studies and as a sideband (0.6-0.9) that tests the fake leptons in data; with 0.9 neither is possible later. The selection with 0.9 comes back offline: `ell_BFbrems_electronIDNN > 0.9` (e trees) or `ell_muonIDNN > 0.9` (μ trees), and `nTightLep == 1`, before the BCS, in every loader. Price: larger ntuples (compare one file with both values) | `LEPTON_PID_CUT` |
+| 5 | Timing cut of the ROE photons: `clusterTimeNorm90` or the old cut \|t\| < 2 · `clusterErrorTiming` (the brems photons use the new variable in both cases) | user | **keep the user's choice of 2026-11-20**: \|`clusterTimeNorm90`\| < 3 (or 4) is the recommended cut; marked preliminary, "not extensively tested", so compare data and MC in the test files | `ROE_GAMMA_TIME` |
+| 6 | Energy cut of the ROE photons per ECL region (promised to the working group) | user | the recommendations give no thresholds per region; 0.05 GeV everywhere until the user decides otherwise | `ROE_GAMMA_E` |
 | 7 | Latest versions of the collections, their luminosities, and the exp 18 off-resonance MC | user | section 4 | |
 | 8 | Local tests on one file of each kind | user | section 5 | |
 
-Also to confirm with item 1: the order "track corrections first, then brems correction" (section 3), and whether a newer photon MVA
-weight than `MC16rd` or newer PID tables exist.
+What `recommendation_2611.txt` says on the other points:
+- Photon MVA weights `MC16rd`, brems correction and mandatory photon selection: as in the script.
+- PID: a new network tag `pid_nn_release08_v2` exists, but its systematics samples are not ready; stay with v1. PID tables from framework tag 20261119 (ours). The PIDNN and
+  the kinematics for the PID tables have to be taken before other corrections: the PIDNN is; the stored momenta include the track corrections (10⁻³), which can be undone
+  with the stored `central_*` values.
+- The order of track and brems corrections is not mentioned; the script keeps "tracks first" (section 3).
+- **OPEN: photon efficiency correction** (promised to the working group). It is a weight per photon in MC (`PhotonEfficiencyDataMCRatio`, above 30 MeV). The ntuples hold
+  only the number and the energy sum of the ROE photons, so it cannot be applied later. To decide before the submission: how to store it.
 
 **Analysis global tag.** Every job looks it up again when it starts. Take its name from the log of the local test (`Appending analysis GT: ...`) and write
 it into `ANALYSIS_GT`, so that all projects use the same photon MVAs, also if a new tag appears during the production.
@@ -40,14 +47,14 @@ it into `ANALYSIS_GT`, so that all projects use the same photon MVAs, also if a 
 Commands for item 2, in a basf2 shell:
 
 ```bash
-TAG=<performance tag of item 1>
+TAG=performance_release08_20261126
 ATAG=analysis_tools_light-2611-makemake
 # 1. must show all six payloads, together covering experiments 12 to 35 (columns: first exp, first run, last exp, last run; -1 = open)
 b2conditionsdb iov $TAG --run-range 12 0 35 -1 | \
   grep -E "tracking_MomentumScaling_(data|MC)|tracking_EnergyLoss_(data|MC)|ECLTimingNormalization_(data|MC)"
-# 2. photon bias table (name from item 1) and photon MVAs: each in at least one of the two tags; the performance tag wins
+# 2. photon bias table and photon MVAs: each in at least one of the two tags; the performance tag wins
 for t in $TAG $ATAG; do
-  echo "== $t"; b2conditionsdb iov $t | grep -E "<photon bias table>|BeamBackgroundMVA_MC16rd|FakePhotonMVA_MC16rd"
+  echo "== $t"; b2conditionsdb iov $t | grep -E "PhotonEnergyBiasCorrection|BeamBackgroundMVA_MC16rd|FakePhotonMVA_MC16rd"
 done
 # 3. must show nothing: the PID network has to come from pid_nn_release08_v1
 b2conditionsdb iov $TAG | grep -iE "pid.?n|neural"
@@ -171,7 +178,8 @@ gb2_ds_search collection --get_metadata <collection>
 | τ pairs | exist (`<type>` = taupair) | left out (user, 2026-12-06) |
 
 **Luminosity factor.** Our scripts use 0.25 for all generic MC. The official MC luminosities (first versions) divided by four are 357.3 and 129.3 fb⁻¹, not
-365 and 125 fb⁻¹. Take data and MC luminosities from the metadata and replace the common 0.25 by one factor per run and energy.
+365 and 125 fb⁻¹. Data (`recommendation_2611.txt`): run 1 359.45 ± 1.67 fb⁻¹ (off-resonance 41.93 ± 0.20), run 2 132.90 ± 0.80 fb⁻¹ (off-resonance 18.08 ± 0.11,
+run 2 preliminary). With the MC numbers above the on-resonance factors are 0.2515 (run 1) and 0.2570 (run 2). Take the MC luminosities from the metadata and replace the common 0.25 by one factor per run and energy.
 
 ## 5. Test and submission (user, KEKCC and grid)
 
@@ -180,8 +188,8 @@ gb2_ds_search collection --get_metadata <collection>
 ```bash
 b2setup light-2611-makemake
 cd /home/belle/zhangboy/inclusive_R_D/Recon_scripts
-/usr/bin/time -v basf2 2_Reconstruction.py -i <MC file> -o test_mixed_run1.root -n 5000
-/usr/bin/time -v basf2 2_Reconstruction.py -i <data file> -o test_data_run1.root -n 5000 -- --data_type Data
+/usr/bin/time -v basf2 3_Reconstruction_2611.py -i <MC file> -o test_mixed_run1.root -n 5000
+/usr/bin/time -v basf2 3_Reconstruction_2611.py -i <data file> -o test_data_run1.root -n 5000 -- --data_type Data
 ```
 
 Check:
@@ -197,7 +205,7 @@ Check:
 `--cputime` = 20 × minutes for one whole file.
 
 ```bash
-gbasf2 2_Reconstruction.py -p <new name> -s light-2611-makemake -i <collection> --evtpersec <value>
+gbasf2 3_Reconstruction_2611.py -p <new name> -s light-2611-makemake -i <collection> --evtpersec <value>
 ```
 
 - **Data:** set `DATA_TYPE = 'Data'` at the top of the script before submitting (how gbasf2 passes options to the script is not tested). A job whose files do not agree with the setting
