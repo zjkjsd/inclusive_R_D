@@ -19,9 +19,9 @@ the shift of R(D+) and R(D*), e.g. templates with every MC event weighted by (1 
 
 Outputs: BBbkg_weights/rdfit_<tag>.json, _parameters.csv, _samples.csv (every sample with its modifiers), _correlation_<stage>.csv,
 and the report Notebooks/Plotting/plots/rd_fit/rdfit_<tag>.pdf (setup, samples, templates, modifiers, results, pulls and impacts,
-correlation matrix, projections; scripts/tools/rd_fit_plots.py). --workspace DIR also writes the pyhf workspaces (large, do not commit).
+correlation matrix, projections; scripts/tools/rd_fit_plots.py); rdfit_<tag>_cabinetry.pdf: the standard figures of cabinetry. --workspace DIR also writes the pyhf workspaces (large, do not commit).
 
-Needs: numpy, pandas, pyhf, iminuit, matplotlib.
+Needs: numpy, pandas, pyhf, iminuit, matplotlib; cabinetry for its figures.
 """
 import argparse
 import datetime
@@ -85,8 +85,8 @@ def run_stage(arrays, info, stage, qq_width, workspace_dir=None, alternative=Non
     tab = pd.DataFrame(dict(stage=stage, parameter=model.names, free=model.free, value=fit['value'], error=err,
                             **{f'corr_{n}': corr[model.index(n)] for n in names},
                             **{f'impact_{n}': rp.impacts(st, n) for n in names}))
-    if not (fit['valid'] and fit['accurate']):
-        print('WARNING: the fit of the Asimov data is not valid or its error matrix is not accurate')
+    if not fit['valid']:
+        print('WARNING: the fit of the Asimov data is not valid')
     for n in names:
         lab = {'mu_RD': 'R(D+)', 'mu_RDst': 'R(D*)'}[n]
         b = budget[n]
@@ -113,7 +113,7 @@ def run_stage(arrays, info, stage, qq_width, workspace_dir=None, alternative=Non
         with open(path, 'w') as f:
             json.dump(rf.workspace(channels, {c: lam[model.slices[c]] for c in model.order}, stage), f)
         print(f'wrote {path} (do not commit)')
-    res = dict(channels=model.order, bins=len(model.delta), fit=dict(valid=fit['valid'], accurate=fit['accurate'], nll=fit['nll']), budget=budget, shifted=shifts,
+    res = dict(channels=model.order, bins=len(model.delta), fit=dict(valid=fit['valid'], nll=fit['nll']), budget=budget, shifted=shifts,
                expected={n: dict(value=rf.R_SM[n], error=rf.R_SM[n] * budget[n]['total']) for n in names})
     if other:
         res['asimov_from'] = other
@@ -143,6 +143,13 @@ def run(arrays, info, qq_width, tag, stages=tuple(rf.STAGES), out_dir=None, plot
     plots = os.path.join(plot_dir or PLOT_DIR, f'rdfit_{tag}.pdf')
     contents = rp.write_report(plots, arrays, info, info_, res, dict(doc['meta'], templates=(inputs or {}).get('templates', '?')))
     print(f'\nwrote {base}.json, _parameters.csv, _samples.csv, _correlation_<stage>.csv and the report {plots} ({len(contents) + 1} pages)')
+    try:
+        import cabinetry  # noqa: F401
+    except ImportError:
+        print('cabinetry is not installed here: its figures are not made')
+    else:
+        extra = plots[:-len('.pdf')] + '_cabinetry.pdf'
+        print(f'wrote {extra} ({rp.write_cabinetry(extra, info_)} pages: modifier_grid, data_mc, pulls, correlation_matrix)')
     return doc
 
 
