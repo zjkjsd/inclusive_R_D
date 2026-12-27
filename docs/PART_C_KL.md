@@ -139,7 +139,7 @@ Commit `BBbkg_weights/kl_sensitivity_<tag>.json`, `_shifts.csv`, `_nkl.csv`, `_t
 script runs again without the ntuples. After a rerun of script 7 with the same tuning (common bins for the fake D shape) only `--refill sr` is needed,
 after a new tuning `--refill sr cr`; the script stops and says so when the files do not belong together.
 
-**Outcome.** If the shift is small, it becomes a systematic and Part C stops. Otherwise go to C2. PROPOSED limit for "small" (c1-limit): at ε = −20 %
+**Outcome.** If the shift is small, it becomes a systematic and Part C stops. Otherwise go to C2. Limit for "small" (AGREED, user 2026-12-27, before the run; c1-limit): at ε = −20 %
 and at ε = +30 %, the two ends of what the measurements allow (section 8), the main shift is below one third of the expected total error, about 6 % for R(D⁺) and 7 %
 for R(D\*) with the errors expected for the new fake D fit (19 and 21 %, to be confirmed by the run of script 15); a systematic of that size raises the total error by 5 %.
 The result also decides the switch `KL_DETAILS` of the full reprocessing (section 7).

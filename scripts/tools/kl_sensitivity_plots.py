@@ -42,7 +42,7 @@ def page_overview(tab, meta, main):
                 f'MC only. Every MC event gets the weight (1 + ε)^n, n = number of K_L in the event; the weighted MC is fitted with the unweighted model. '
                 f'Templates: {meta["templates"]}. Written {meta["date"]} by scripts/16_KL_sensitivity.py.')
     lines = ['Main variant: BB events scaled so that the D l nu yield stays, continuum at its own yield, BBbar tuning fitted again to the',
-             'control regions with the same K_L change, fake D free in every bin. Shifts relative to the result (%); in brackets: divided by', 'the expected total error. Proposed limit for a small effect: 0.33 at eps = -20 % and at eps = +30 % (marked *).', '',
+             'control regions with the same K_L change, fake D free in every bin. Shifts relative to the result (%); in brackets: divided by', 'the expected total error. Agreed limit for a small effect: 0.33 at eps = -20 % and at eps = +30 % (marked *).', '',
              f'{"eps":>6s} {"K_L per event":>14s}' + ''.join(f'{n:>26s}' for n in ('R(D*) veto region alone', 'R(D+) both regions', 'R(D*) both regions')[-len(shown(tab)):])]
     for e in sorted(tab.eps.unique()):
         cell, change = '', f'{100 * meta["kl_change"][format(e, "g")]:+.1f} %'

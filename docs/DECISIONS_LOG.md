@@ -496,7 +496,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | C1 (K1) | K_L sensitivity, MC only, first | AGREED | ≤ 2026-11-27; coded 2026-12-27 (c1-code) | 11 Part C |
 | c1-code | method and script of C1: K_L classes, pseudo-data of the SR fit, response of the BBbar tuning (`scripts/16_KL_sensitivity.py`) | IMPLEMENTED 2026-12-27, not run | 2026-12-27 | 11 Part C |
 | c1-size | size and sign of ε: B → K⁰ X −16 ± 5 %, D → K_S X −2 to +8 %, Belle II K⁺νν̄ +30 % | finding | 2026-12-27 | 11 Part C |
-| c1-limit | what counts as a small K_L effect: the shift below one third of the expected total error, for ε from −20 to +30 % | PROPOSED 2026-12-27 | 2026-12-27 | 11 Part C |
+| c1-limit | what counts as a small K_L effect: the shift below one third of the expected total error, for ε from −20 to +30 % | AGREED (user 2026-12-27) | 2026-12-27 | 11 Part C |
 | C2 (K2) | K_L data fit, only if C1 says it matters | AGREED | ≤ 2026-11-27; not started | 11 Part C |
 | C3 (K3) | K_L output: global MC correction or systematic | AGREED | ≤ 2026-11-27; not started | 11 Part C |
 | C-L1-L4 | limitations of `nMC_K_L`; new K_L ntuple variables only if C1 says K_L matters | STATED / known limitations | ≤ 2026-11-27 | 11 Part C |
@@ -5887,10 +5887,10 @@ K_S X 20.75 ± 0.23 % (MC 21.1 %), D⁺ → K_S X 33.1 ± 0.4 % (MC 31.2 %); the
 with (1) this cannot be a D branching fraction, so it is probably an effective factor. (4) The same paper finds 17 ± 9 % fewer calorimeter deposits of K_L in data. **Consequence.**
 Both signs are tested, ε = ±10, ±20, ±30 % and +45 % (the 30 % read as a rate). One factor for all K_L is a test, not a correction. **Now in:** PART_C_KL.md, 8.
 
-### c1-limit: what counts as a small K_L effect (PROPOSED 2026-12-27)
+### c1-limit: what counts as a small K_L effect (AGREED, user 2026-12-27)
 **Context/facts.** C1 needs a limit that is fixed before the result is seen. Expected total errors with the fake D shape from the sidebands (b10-fakeD-shape; estimates, to be confirmed by script 15): R(D⁺) 19 %, R(D\*) 21 % (before: 17.8 and 12.9 %, b10-fit-run). **Options.** (a) shift of the main variant below
 one third of the expected total error for ε = −20 % and +30 % (about 6 % for R(D⁺), 7 % for R(D\*)): such a systematic raises the total error by at most 5 %; (b) one fifth (raises it by
-2 %); (c) half (12 %). **Recommended:** (a). **Now in:** PART_C_KL.md, 3.
+2 %); (c) half (12 %). **Decision (user 2026-12-27, before any result was seen):** (a), as recommended; the errors are those that script 15 gives with the same templates. **Now in:** PART_C_KL.md, 3.
 
 ### C2 (K2): K_L data fit, only if C1 says it matters (AGREED, ≤ 2026-11-27; not started)
 **Context/facts.** As in C-samples. **Decision.** Joint fit of off-resonance, q² < 3 and the D\* veto region with
