@@ -1,0 +1,225 @@
+{
+ "meta": {
+  "written_by": "scripts/15_RD_fit.py",
+  "date": "2026-12-27",
+  "data": "Asimov only",
+  "inputs": {
+   "templates": "bbbar_sr_templates_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx",
+   "priors": "continuum_priors.json",
+   "asimov_from": null
+  },
+  "sizes": {
+   "RD_SM": 0.15,
+   "Dsstaunu_size": 0.3,
+   "fakeL_size": 0.2,
+   "fakeTracks_size": 0.2,
+   "random_pi0": 0.2,
+   "slow_pi0_eff": 0.1
+  },
+  "qq_width": {
+   "e": 0.10949170700946387,
+   "mu": 0.05186642922991822
+  },
+  "min_events": 10,
+  "nps": [
+   "bbbar_c_src_f00_fpm",
+   "bbbar_c_eig_0",
+   "bbbar_c_eig_1",
+   "bbbar_c_eig_2",
+   "bbbar_c_eig_3",
+   "bbbar_c_eig_4",
+   "bbbar_par_eig_e+mu_5",
+   "bbbar_par_eig_e+mu_6",
+   "bbbar_par_eig_e+mu_7",
+   "bbbar_par_eig_e+mu_8",
+   "bbbar_par_eig_e+mu_9",
+   "bbbar_par_eig_e+mu_11",
+   "bbbar_par_eig_e+mu_17",
+   "bbbar_par_eig_e+mu_18",
+   "bbbar_pd_form",
+   "bbbar_missm2_high",
+   "bbbar_transfer"
+  ]
+ },
+ "stages": {
+  "veto": {
+   "channels": [
+    "DstVeto_win_e",
+    "DstVeto_win_mu",
+    "SR_sb_e",
+    "SR_sb_mu"
+   ],
+   "bins": 478,
+   "fit": {
+    "valid": true,
+    "nll": 1.7796565799880882e-13
+   },
+   "budget": {
+    "mu_RDst": {
+     "total": 0.13119052257037103,
+     "data statistics": 0.06451358120525645,
+     "MC statistics": 0.05354976914074335,
+     "BBbar model": 0.011515939904486943,
+     "BBbar transfer CR to SR": 0.01844419440352523,
+     "D**lnu and gap": 0.023250090078863393,
+     "D** tau nu": 0.005618367320747236,
+     "R(D+) at the SM value": 0.05950751549247446,
+     "fake leptons, fake tracks, continuum": 0.017776070852369475,
+     "random slow pi0": 0.04342140289750667
+    }
+   },
+   "shifted": [
+    {
+     "shifted": "mu_RDst",
+     "model": "nominal",
+     "parameter": "mu_RDst",
+     "truth": 1.15,
+     "value": 1.1499997619806699,
+     "error": 0.1320723839041222,
+     "valid": true
+    },
+    {
+     "shifted": "mu_RDst",
+     "model": "parts at the nominal rates",
+     "parameter": "mu_RDst",
+     "truth": 1.15,
+     "value": 1.222153224175668,
+     "error": 0.31221758051723386,
+     "valid": true
+    }
+   ],
+   "expected": {
+    "mu_RDst": {
+     "value": 0.254,
+     "error": 0.03332239273287424
+    }
+   }
+  },
+  "joint": {
+   "channels": [
+    "DstVeto_win_e",
+    "DstVeto_win_mu",
+    "SR_sb_e",
+    "SR_sb_mu",
+    "SR_win_e",
+    "SR_win_mu"
+   ],
+   "bins": 742,
+   "fit": {
+    "valid": true,
+    "nll": -4.1317877052271854e-13
+   },
+   "budget": {
+    "mu_RD": {
+     "total": 0.1783656109088956,
+     "data statistics": 0.0727858232872698,
+     "MC statistics": 0.08258548694283221,
+     "BBbar model": 0.027775825851487402,
+     "BBbar transfer CR to SR": 0.046263753683500206,
+     "D**lnu and gap": 0.10767776196212162,
+     "D** tau nu": 0.011803788610543287,
+     "fake leptons, fake tracks, continuum": 0.026040075113944152,
+     "random slow pi0": 0.13059724055294253,
+     "slow pi0 efficiency": 0.060975671468348834
+    },
+    "mu_RDst": {
+     "total": 0.12945406865487827,
+     "data statistics": 0.07431267829490963,
+     "MC statistics": 0.06025606920297009,
+     "BBbar model": 0.018542278385800935,
+     "BBbar transfer CR to SR": 0.018582380045572753,
+     "D**lnu and gap": 0.021810851919119516,
+     "D** tau nu": 0.003004842564839932,
+     "fake leptons, fake tracks, continuum": 0.021087981026006723,
+     "random slow pi0": 0.08356289053652549,
+     "slow pi0 efficiency": 0.03403762540438057
+    }
+   },
+   "shifted": [
+    {
+     "shifted": "mu_RD",
+     "model": "nominal",
+     "parameter": "mu_RD",
+     "truth": 1.15,
+     "value": 1.149884555778216,
+     "error": 0.17949227055475264,
+     "valid": true
+    },
+    {
+     "shifted": "mu_RD",
+     "model": "nominal",
+     "parameter": "mu_RDst",
+     "truth": 1.0,
+     "value": 0.9999851760253445,
+     "error": 0.13009759244946784,
+     "valid": true
+    },
+    {
+     "shifted": "mu_RD",
+     "model": "parts at the nominal rates",
+     "parameter": "mu_RD",
+     "truth": 1.15,
+     "value": 1.1796037765455394,
+     "error": 0.21909723370096154,
+     "valid": true
+    },
+    {
+     "shifted": "mu_RD",
+     "model": "parts at the nominal rates",
+     "parameter": "mu_RDst",
+     "truth": 1.0,
+     "value": 1.0241006195848559,
+     "error": 0.2699614573674685,
+     "valid": true
+    },
+    {
+     "shifted": "mu_RDst",
+     "model": "nominal",
+     "parameter": "mu_RD",
+     "truth": 1.0,
+     "value": 0.9999989142136325,
+     "error": 0.17881991065191957,
+     "valid": true
+    },
+    {
+     "shifted": "mu_RDst",
+     "model": "nominal",
+     "parameter": "mu_RDst",
+     "truth": 1.15,
+     "value": 1.1500001476647959,
+     "error": 0.13019444274519157,
+     "valid": true
+    },
+    {
+     "shifted": "mu_RDst",
+     "model": "parts at the nominal rates",
+     "parameter": "mu_RD",
+     "truth": 1.0,
+     "value": 1.0186629538302052,
+     "error": 0.21798114871400986,
+     "valid": true
+    },
+    {
+     "shifted": "mu_RDst",
+     "model": "parts at the nominal rates",
+     "parameter": "mu_RDst",
+     "truth": 1.15,
+     "value": 1.2337887051357757,
+     "error": 0.26937719654626846,
+     "valid": true
+    }
+   ],
+   "expected": {
+    "mu_RD": {
+     "value": 0.296,
+     "error": 0.0527962208290331
+    },
+    "mu_RDst": {
+     "value": 0.254,
+     "error": 0.03288133343833908
+    }
+   },
+   "correlation": -0.5896648196599705
+  }
+ }
+}
