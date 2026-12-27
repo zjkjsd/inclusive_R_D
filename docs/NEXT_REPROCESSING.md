@@ -94,7 +94,7 @@ the B, its daughters 0-4, `0_0` to `0_2`, `1_0` to `1_3`, `0_0_0` and `0_0_1`; t
 
 | Variables | What | For |
 |---|---|---|
-| `DstVetoSB_massDiff_0`, `pi0SB_p`, `pi0SB_cosTheta` | the D\* veto pair for D⁺ in the D_M sidebands. Not for the veto itself: `DstVeto_massDiff_0` is unchanged and exists only for the window | fake D of the D\* veto region from data |
+| `DstVetoSB_massDiff_0`, `pi0SB_p`, `pi0SB_cosTheta` | the D\* veto pair for D⁺ in the D_M sidebands. Not for the veto itself: `DstVeto_massDiff_0` is unchanged and exists only for the window | fake D of the D\* veto region from data; the rate of random slow π⁰ that the D\* veto takes for real ones, the largest single part of the R(D⁺) error (b10-fit-run) |
 | `electronIDNN`, `muonIDNN`, `phi` of the lepton (`ell_BFbrems_*` for e, `ell_*` for μ), `phi` of K and π | | PID studies, known φ dependence of the muon ID in data |
 | `nLooseLep`, `nTightLep` | leptons above the cut of the script, and above 0.9 | selection with 0.9 if the script uses 0.6 |
 | `central_`, `total_down_`, `total_up_` + `momScale`, `Ecorrection` of ℓ, K, π | track momentum scale and energy loss corrections, and their variations | systematics |

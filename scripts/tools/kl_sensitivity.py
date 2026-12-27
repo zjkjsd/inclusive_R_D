@@ -325,36 +325,14 @@ class Shifts:
         below = self.sr[f'{bio.term_name(SB_ON_WIN, "sb", channel)}|{FAKED}|n'].sum(axis=0)
         return change - total * np.divide(sideband, below, out=np.zeros_like(below), where=below > 0)
 
-    def fit(self, data, iters=60, tol=1e-6):
-        """(values, converged) of the fit of data: the minimum of rd_fit.Model.nll by steps with the Fisher matrix, each halved until nll
-        goes down. The same minimum as Model.fit (MIGRAD), within seconds."""
-        m, p = self.model, self.model.start.copy()
-        f = m.nll(p, data)
-        for _ in range(iters):
-            lam, J = m.expected(p), m.jacobian(p)
-            grad = J @ (rf._gamma(lam, data, m.delta) - data / lam) + np.where(m.free, 0.0, p)
-            at_zero = [n for n, f0, x, y in zip(m.names, m.free, p, grad) if f0 and x <= 0 and y > 0]      # a yield or rate held at 0
-            step = -m.expected_cov(p, jac=J, fixed=at_zero) @ grad
-            if -step @ grad < tol:                                               # twice the expected distance to the minimum
-                return p, True
-            for _half in range(20):
-                q = np.where(m.free, np.clip(p + step, 0.0, None), p + step)
-                g = m.nll(q, data)
-                if g <= f:
-                    break
-                step = step / 2
-            else:
-                return p, False
-            p, f = q, g
-        return p, False
-
     def shift(self, eps, **variant):
         """[{parameter, shift, mc_error, error, linear, from ...}]: relative shifts of the results (1 = 100 %) from a full fit. mc_error: from
         the finite MC of the K_L classes; error: the expected total error of the result; linear: the shift to first order, the sum of the
         'from <group>', the shares of the components."""
         parts, var = self.delta(eps, **variant)
         d = sum(parts.values())
-        value, ok = self.fit(np.clip(self.lam + d, 0.0, None))
+        fit = self.model.fit(np.clip(self.lam + d, 0.0, None))
+        value, ok = fit['value'], fit['valid']
         rows = []
         for n in self.names:
             i = self.model.index(n)

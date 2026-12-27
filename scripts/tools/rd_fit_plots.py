@@ -3,7 +3,7 @@
 write_cabinetry(...) makes a second PDF with the standard figures of cabinetry (modifier_grid, data_mc, pulls, correlation_matrix).
 
 Pages of the report: overview with contents; samples and yields; templates; then for every stage: which modifier acts on which sample, the effect of
-each constrained parameter, fit result, pulls and impacts, correlation matrix, projections. write_report(...) makes the file;
+each constrained parameter, fit result, shape of the fake D, pulls and impacts, correlation matrix, projections. write_report(...) makes the file;
 everything it shows is computed in stage_info."""
 import os
 import textwrap
@@ -60,15 +60,18 @@ def sample_table(channels):
     return pd.DataFrame(rows).rename(columns={'yield_': 'yield'})
 
 
-def stage_info(arrays, info, stage, qq_width, channels, model, fit, data=None):
-    """What the pages of a stage need. The projections use the template bins (the fit's merged bins do not line up), with the same
-    parameters; data: {term: counts in the template bins}, default the expectation (Asimov)."""
+def stage_info(arrays, info, stage, qq_width, channels, groups, model, fit, data=None):
+    """What the pages of a stage need. channels, groups: of build_spec. The projections use the template bins (the fit's merged bins do
+    not line up), with the parameters of the fit; data: {term: counts in the template bins}, default the expectation (Asimov)."""
     fine = rf.Model(rf.build_spec(arrays, info, stage, qq_width, min_events=0)[0])
-    if fine.names != model.names:
-        raise ValueError('the two binnings have different parameters')
-    lam, J = fine.expected(fine.start), fine.jacobian(fine.start)
+    lam, by_bin = fine.expected(fine.start), fine.jacobian(fine.start)
+    J = np.zeros((len(model.names), len(lam)))
+    J[~model.shape] = by_bin[~fine.shape]
+    for t, k in fine.shape_bins.items():                        # a factor of the fake D acts on all template bins of its fit bin
+        cols = np.arange(len(lam))[fine.slices[t]]
+        J[model.shape_bins[t][groups[t].ravel()], cols] = by_bin[k, cols]
     err = np.sqrt(np.diag(fit['cov']))
-    return dict(stage=stage, channels=channels, model=model, fit=fit, err=err, corr=fit['cov'] / np.outer(err, err), fine=fine, lam=lam, J=J,
+    return dict(stage=stage, groups=groups, channels=channels, model=model, fit=fit, err=err, corr=fit['cov'] / np.outer(err, err), fine=fine, lam=lam, J=J,
                 fit_lam=model.expected(model.start), fit_J=model.jacobian(model.start),
                 samples=sample_table(channels), data={t: lam[fine.slices[t]] for t in fine.order} if data is None else data)
 
@@ -80,10 +83,11 @@ def band(st, t, keep, bins='fine'):
     g fitted too: for given parameters g lam lies between the data (error^2 lam) and lam (error^2 v = (lam delta)^2), so it moves with
     lam by 1 / (1 + lam delta^2) and keeps the error^2 lam v / (lam + v)."""
     m, lam, J = (st['fine'], st['lam'], st['J']) if bins == 'fine' else (st['model'], st['fit_lam'], st['fit_J'])
+    free = st['model'].free
     s = m.slices[t]
     lam, J, delta = lam[s], J[:, s], m.delta[s]
     A = J @ keep.T
-    pre = (A[~m.free] ** 2).sum(axis=0) + keep @ (lam * delta) ** 2
+    pre = (A[~free] ** 2).sum(axis=0) + keep @ (lam * delta) ** 2
     follow = 1 / (1 + lam * delta ** 2)
     A = (J * follow) @ keep.T
     post = np.einsum('ik,ij,jk->k', A, st['fit']['cov'], A) + keep @ ((lam * delta) ** 2 * follow)
@@ -146,8 +150,8 @@ def page_overview(meta, info, stages, contents):
     for stage, st in stages.items():
         m = st['model']
         fig.text(0.05, y, STAGE[stage], fontsize=10.5, weight='bold', color=INK, va='top')
-        lines = [f'{len(m.order)} channels, {len(m.delta)} bins, {int(m.free.sum())} free and {int((~m.free).sum())} constrained parameters, '
-                 'one MC-statistics factor per bin']
+        lines = [f'{len(m.order)} channels, {len(m.delta)} bins, {int((m.free & ~m.shape).sum())} free and {int((~m.free).sum())} constrained parameters, '
+                 'one MC-statistics', f'factor per bin; fake D: {int(m.shape.sum())} free factors, one per bin, shared by window and sidebands']
         for n in rf.RESULT[stage]:
             i = m.index(n)
             lines.append(f'{POI[n]} = {rf.R_SM[n] * st["fit"]["value"][i]:.3f} $\\pm$ {rf.R_SM[n] * st["err"][i]:.3f}  '
@@ -216,14 +220,14 @@ def pages_templates(arrays, info, stages):
 
     def one(t):
         fig = _page(f'Templates: {term_title(info, t)}', 'Expected events per bin with the weights of the fit; every map has its own color scale (white = 0, '
-                    'dark = its largest bin). Bottom right: the bins of the fit, neighbors joined until they have 10 expected events.')
+                    'dark = its largest bin). Bottom right: the bins of the fit, the same for all regions of the channel, neighbors joined until every window has 10 expected events and the sidebands 10 fake D.')
         axes = fig.subplots(4, 4, gridspec_kw=dict(left=0.06, right=0.97, bottom=0.07, top=0.86, hspace=0.45, wspace=0.25))
         have = [c for c in comps if f'{t}|{c}|weights|none' in arrays]
         maps = [(c, btp.template(arrays, t, c)[0]) for c in have] + [('all', sum(btp.template(arrays, t, c)[0] for c in have))]
         for ax, (name, h) in zip(axes.flat, maps):
             draw(ax, t, h, f'{name}: {h.sum():,.0f}')
         ax, e = axes.flat[len(maps)], [np.asarray(x) for x in info['terms'][t]['edges']]
-        g = rf.merge_groups(maps[-1][1])
+        g = st['groups'][t]
         n = np.bincount(g.ravel(), maps[-1][1].ravel())
         ax.pcolormesh(e[0], e[1], ((np.arange(g.max() + 1) * 7) % 5)[g].T, cmap='Greys', vmin=-1, vmax=9, rasterized=True)
         ax.set_title(f'fit bins: {len(n)}', fontsize=7.5)
@@ -269,10 +273,10 @@ def page_modifiers(info, st, region, kind):
     for ch in chs:                                              # one column for the e and mu parameter
         tab['modifier'] = tab.modifier.str.replace(f'_{ch}$', ' (e, μ)', regex=True) if len(chs) > 1 else tab.modifier
     tab.loc[tab.type == 'staterror', 'modifier'] = 'staterror'
-    rank = {'normfactor': 0, 'normsys': 2, 'histosys': 1, 'staterror': 3}
+    rank = {'normfactor': 0, 'shapefactor': 1, 'histosys': 2, 'normsys': 3, 'staterror': 4}
     cols = sorted(tab.modifier.unique(), key=lambda n: rank[tab[tab.modifier == n].type.iloc[0]])
     samples = list(dict.fromkeys(tab['sample']))
-    color = {'normfactor': '#fbd9c6', 'histosys': '#cce3fd', 'normsys': '#e9e9e9', 'staterror': '#ffffff'}
+    color = {'normfactor': '#fbd9c6', 'shapefactor': '#fbd9c6', 'histosys': '#cce3fd', 'normsys': '#e9e9e9', 'staterror': '#ffffff'}
 
     def cell(s, n):
         x = tab[(tab['sample'] == s) & (tab.modifier == n)]
@@ -281,6 +285,8 @@ def page_modifiers(info, st, region, kind):
         kind_ = x.type.iloc[0]
         if kind_ == 'normfactor':
             return 'free', color[kind_]
+        if kind_ == 'shapefactor':
+            return 'free/bin', color[kind_]
         if kind_ == 'staterror':
             return 'per bin', None
         if n == BB_SHAPES:
@@ -294,7 +300,7 @@ def page_modifiers(info, st, region, kind):
     data = [[cell(s, n) for n in cols] for s in samples]
     name = r'$D^\ast$ veto region' if region == btp.VETO else 'SR'
     fig = _page(f'{STAGE[st["stage"]]}: modifiers in the {name}, $D_M$ {"window" if kind == "win" else "sidebands"}',
-                f'free: normfactor without a constraint (several on one sample multiply). Gray: normsys, change of the yield at +1σ. Blue: histosys; "{BB_SHAPES}" are '
+                f'free: normfactor without a constraint (several on one sample multiply); free/bin: one free factor per bin, shared by the regions of the channel. Gray: normsys, change of the yield at +1σ. Blue: histosys; "{BB_SHAPES}" are '
                 f'the {n_bb} shape parameters of the BBbar model, for the others the number is half the summed change of the bins. ×÷: log-normal factor. Two numbers: e/μ.')
     ax = fig.add_axes([0.21, 0.03, 0.75, 0.73])
     _table(ax, [[c[0] for c in r] for r in data], samples, cols, size=6, shade=[[c[1] for c in r] for r in data])
@@ -307,7 +313,7 @@ def page_effects(info, st, axis):
     region = (('SR', 'win') if st['stage'] == 'joint' else (btp.VETO, 'win'))
     terms = [t for t in st['fine'].order if (info['terms'][t]['region'], info['terms'][t]['interval']) == region]
     m = st['fine']
-    names = [n for n, f in zip(m.names, m.free) if not f]
+    names = [n for n, f in zip(st['model'].names, st['model'].free) if not f]
     where = r'$D^\ast$ veto region' if region[0] == btp.VETO else 'SR'
     fig = _page(f'{STAGE[st["stage"]]}: effect of every constrained parameter, {"$M^2_{miss}$" if axis == 0 else "$|p^*_D| + |p^*_l|$"}',
                 'Change of the sum of all samples in the window at +1σ (before the fit), in % of the expected events per bin. The vertical scales differ. '
@@ -321,7 +327,7 @@ def page_effects(info, st, axis):
             e = [np.asarray(x) for x in info['terms'][t]['edges']]
             shape = tuple(len(x) - 1 for x in e)
             lam = st['lam'][m.slices[t]].reshape(shape).sum(axis=1 - axis)
-            d = st['J'][m.index(n), m.slices[t]].reshape(shape).sum(axis=1 - axis)
+            d = st['J'][st['model'].index(n), m.slices[t]].reshape(shape).sum(axis=1 - axis)
             r = np.where(lam >= rf.MIN_EVENTS, 100 * d / np.maximum(lam, 1e-9), np.nan)
             ax.stairs(r, e[axis], color=E_MU[info['terms'][t]['channel']], lw=1.3, baseline=None, label=CH[info['terms'][t]['channel']])
             top = max(top, 1.15 * np.nanmax(np.abs(r)))
@@ -345,13 +351,13 @@ def page_result(st, budget, shifted):
     m, r = st['model'], st['fit']
     names = rf.RESULT[st['stage']]
     fig = _page(f'{STAGE[st["stage"]]}: fit result',
-                'Fit of the Asimov data (MIGRAD, errors from the Fisher matrix at the minimum). The parameters start at their nominal values, so the values are the input; the errors '
+                'Fit of the Asimov data (errors from the Fisher matrix at the minimum). The parameters start at their nominal values, so the values are the input; the errors '
                 'are the result. A part of the error = what the total loses in quadrature when its parameters are held; the parts are correlated and do not add up.')
     text = [f'minimum {"valid" if r["valid"] else "NOT VALID"}, -ln L = {abs(round(r["nll"], 4)):.4f} above a perfect fit', '',
             f'{"free parameter":16s}{"value":>8s}{"error":>8s}   meaning']
-    meaning = {'mu_RD': 'R(D+) / 0.296', 'mu_RDst': 'R(D*) / 0.254', 'mu_Dlnu': 'D l nu yield / MC', 'mu_Dstlnu': 'D* l nu yield / MC',
-               'mu_fakeD_e': 'fake D yield / MC, e', 'mu_fakeD_mu': 'fake D yield / MC, mu'}
-    text += [f'{n:16s}{r["value"][m.index(n)]:8.3f}{st["err"][m.index(n)]:8.3f}   {meaning.get(n, "")}' for n, f in zip(m.names, m.free) if f]
+    meaning = {'mu_RD': 'R(D+) / 0.296', 'mu_RDst': 'R(D*) / 0.254', 'mu_Dlnu': 'D l nu yield / MC', 'mu_Dstlnu': 'D* l nu yield / MC'}
+    text += [f'{n:16s}{r["value"][m.index(n)]:8.3f}{st["err"][m.index(n)]:8.3f}   {meaning.get(n, "")}' for n, f in zip(m.names, m.free & ~m.shape) if f]
+    text += [f'fake D: {int(m.shape.sum())} factors, one per bin (next page)']
     _mono(fig, 0.05, 0.87, '\n'.join(text), 8.5)
     tests = ['Asimov data with another true value, fitted', 'with the nominal model, and with the tau parts of', 'the backgrounds held at the SM rate:', '',
              f'{"parameter":10s}{"true":>6s}{"fitted":>8s}{"error":>7s}  {"tau parts":s}']
@@ -382,14 +388,65 @@ def page_result(st, budget, shifted):
     return fig
 
 
+def shape_table(arrays, info, st):
+    """One row per factor of the fake D: its range in MissM2 and p_D_l, the expected fake D and all events of the regions, and the error of
+    the factor (relative)."""
+    m, rows = st['model'], []
+    for ch in dict.fromkeys(info['terms'][t]['channel'] for t in m.shape_bins):
+        terms = [t for t in m.shape_bins if info['terms'][t]['channel'] == ch]
+        g, e, k = st['groups'][terms[0]], info['terms'][terms[0]]['edges'], m.shape_bins[terms[0]]
+        total = lambda h: np.bincount(g.ravel(), np.asarray(h, float).ravel(), len(k))
+        y = {t: total(btp.template(arrays, t, 'bkg_fakeD')[0]) for t in terms}
+        for b in range(len(k)):
+            i, j = np.nonzero(g == b)
+            rows.append(dict(channel=ch, bin=b, missm2_low=e[0][i.min()], missm2_high=e[0][i.max() + 1], p_D_l_low=e[1][j.min()],
+                             p_D_l_high=e[1][j.max() + 1], **{f'fakeD_{t[:-len(ch) - 1]}': y[t][b] for t in terms},
+                             **{f'all_{t[:-len(ch) - 1]}': st['fit_lam'][m.slices[t]][b] for t in terms},
+                             value=st['fit']['value'][k[b]], error=st['err'][k[b]]))
+    return pd.DataFrame(rows)
+
+
+def page_fakeD(arrays, info, st):
+    """The fake D per bin: what the sidebands give, what the MC gives (the ratio window / sidebands), the error of the factors."""
+    from matplotlib.colors import LinearSegmentedColormap
+    blue = LinearSegmentedColormap.from_list('b', ['#ffffff', '#cce3fd', '#6aabf1', '#257de0', '#0e3d7e'])
+    both = LinearSegmentedColormap.from_list('d', ['#1757ac', '#84b9f3', '#efefef', '#f3a3a3', '#c22f30'])
+    tab = shape_table(arrays, info, st)
+    win = 'SR_win' if st['stage'] == 'joint' else f'{btp.VETO}_win'
+    where = 'SR' if st['stage'] == 'joint' else r'$D^\ast$ veto region'
+    fig = _page(f'{STAGE[st["stage"]]}: shape of the fake D',
+                'Every bin of the fit has one free factor on the fake D, the same in the window and in the sidebands. Left: expected fake D in the sidebands, which fix the factors. '
+                f'Middle: the only input of the MC, the ratio window ({where}) / sidebands in the bin, relative to the ratio of the whole channel. Right: error of the factor after the fit.')
+    chs = list(dict.fromkeys(tab.channel))
+    axes = fig.subplots(len(chs), 3, squeeze=False, gridspec_kw=dict(left=0.07, right=0.97, bottom=0.08, top=0.83, hspace=0.35, wspace=0.22))
+    for row, ch in zip(axes, chs):
+        x = tab[tab.channel == ch]
+        t = next(t for t in st['model'].shape_bins if info['terms'][t]['channel'] == ch)
+        g, e = st['groups'][t], [np.asarray(v) for v in info['terms'][t]['edges']]
+        sb, w = x['fakeD_SR_sb'].to_numpy(), x[f'fakeD_{win}'].to_numpy()
+        ratio = 100 * (np.divide(w, sb, out=np.full(len(w), np.nan), where=sb > 0) / (w.sum() / sb.sum()) - 1)
+        lim = max(np.nanpercentile(np.abs(ratio), 95), 1)
+        for ax, v, title, kw in ((row[0], sb, f'fake D in the sidebands: {sb.sum():,.0f} events', dict(cmap=blue, vmin=0)),
+                                 (row[1], ratio, f'ratio window / sidebands (mean {w.sum() / sb.sum():.3f}), change [%]', dict(cmap=both, vmin=-lim, vmax=lim)),
+                                 (row[2], 100 * x.error.to_numpy(), 'error of the factor [%]', dict(cmap=blue, vmin=0))):
+            im = ax.pcolormesh(e[0], e[1], v[g].T, rasterized=True, **kw)
+            fig.colorbar(im, ax=ax, fraction=0.05, pad=0.02).ax.tick_params(labelsize=6)
+            ax.set_title(f'{CH[ch]}, {title}', fontsize=8, color=INK)
+            ax.set_xlabel(AXIS[0], fontsize=7.5)
+            ax.tick_params(labelsize=6.5)
+        row[0].set_ylabel(AXIS[1], fontsize=7.5)
+    return fig
+
+
 def page_pulls(st):
     """Value and error of the constrained parameters, and the impact of every parameter on the results."""
     m, r, names = st['model'], st['fit'], rf.RESULT[st['stage']]
     imp = {n: impacts(st, n) for n in names}
-    rank = [i for i in np.argsort(-np.abs(imp[names[0]])) if m.names[i] not in names]
+    rank = [i for i in np.argsort(-np.abs(imp[names[0]])) if m.names[i] not in names and not m.shape[i]]
+    bins = ', '.join(f'{100 * np.abs(imp[n][m.shape]).max():.1f} % ({POI[n]})' for n in names)
     fig = _page(f'{STAGE[st["stage"]]}: pulls and impacts',
                 f'Left: fitted value and error of the constrained parameters in units of their width (gray band ±1; a short bar = measured by this fit). Right: shift of the result '
-                f'when a parameter is held one error after the fit above its value and the others are fitted again. Sorted by the impact on {POI[names[0]]}.')
+                f'when a parameter is held one error after the fit above its value and the others are fitted again. Sorted by the impact on {POI[names[0]]}. Not shown: the factors of the fake D; the largest impact of one bin is {bins}.')
     axes = fig.subplots(1, 1 + len(names), sharey=True, gridspec_kw=dict(left=0.17, right=0.97, bottom=0.07, top=0.85, wspace=0.08))
     y = np.arange(len(rank))
     axes[0].axvspan(-1, 1, color='#efefef', lw=0)
@@ -422,9 +479,9 @@ def page_correlation(st):
     from matplotlib.colors import LinearSegmentedColormap
     m = st['model']
     order = [i for n in ('mu_RD', 'mu_RDst') if n in m.names for i in [m.index(n)]]
-    order += [i for i in np.argsort(~m.free, kind='stable') if i not in order]
+    order += [i for i in np.argsort(~m.free, kind='stable') if i not in order and not m.shape[i]]
     c, names = st['corr'][np.ix_(order, order)], [m.names[i] for i in order]
-    fig = _page(f'{STAGE[st["stage"]]}: correlation matrix', 'All parameters after the fit, in %; numbers below 5 % are left out. First the results, then the other free yields, then the '
+    fig = _page(f'{STAGE[st["stage"]]}: correlation matrix', 'Parameters after the fit without the factors of the fake D, in %; numbers below 5 % are left out. First the results, then the other free yields, then the '
                 'constrained parameters.')
     ax = fig.add_axes([0.17, 0.02, 0.76, 0.76])
     cmap = LinearSegmentedColormap.from_list('d', ['#1757ac', '#84b9f3', '#efefef', '#f3a3a3', '#c22f30'])
@@ -518,6 +575,7 @@ def write_report(path, arrays, info, stages, results, meta):
         for axis, lab in enumerate(('MissM2', 'p_D_l')):
             pages.append((f'{k}: effect of every parameter, {lab}', lambda st=st, a=axis: page_effects(info, st, a)))
         pages += [(f'{k}: fit result', lambda st=st, s=stage: page_result(st, results[s]['budget'], results[s]['shifted'])),
+                  (f'{k}: shape of the fake D', lambda st=st: page_fakeD(arrays, info, st)),
                   (f'{k}: pulls and impacts', lambda st=st: page_pulls(st)),
                   (f'{k}: correlation matrix', lambda st=st: page_correlation(st))]
         pages += [(f'{k}: projections, {t}', lambda st=st, t=t: page_projection(arrays, info, st, t)) for t in st['model'].order]
@@ -536,10 +594,11 @@ def write_report(path, arrays, info, stages, results, meta):
 # the standard figures of cabinetry (user 2026-12-26)
 # ------------------------------------------------------------------------------------------------
 def cabinetry_results(st):
-    """The fit as cabinetry.fit.FitResults (all parameters but the MC-statistics factors), for cabinetry.visualize."""
+    """The fit as cabinetry.fit.FitResults (all parameters but the MC-statistics factors and the factors of the fake D), for
+    cabinetry.visualize."""
     import cabinetry
-    m, r = st['model'], st['fit']
-    return cabinetry.fit.FitResults(np.asarray(r['value']), st['err'], list(m.names), st['corr'], 2 * r['nll'])
+    m, r, k = st['model'], st['fit'], np.flatnonzero(~st['model'].shape)
+    return cabinetry.fit.FitResults(np.asarray(r['value'])[k], st['err'][k], [m.names[i] for i in k], st['corr'][np.ix_(k, k)], 2 * r['nll'])
 
 
 def cabinetry_prediction(st):

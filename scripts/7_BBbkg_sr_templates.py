@@ -9,6 +9,9 @@ Run by the analyst on the ntuples (Belle II rule: MC is not passed to agents), a
     python3 scripts/7_BBbkg_sr_templates.py --tuning BBbkg_weights/bbbar_tuning_<tag>_mx.json \\
         --alternative BBbkg_weights/bbbar_tuning_<tag>_bins.json --nps BBbkg_weights/bbbar_c_nps_<tag>_mx.json
 
+The D_M sidebands have the bins of the window: the fit (script 15) takes the fake D from them bin by bin (b10-fakeD-shape, user
+2026-12-27).
+
 The MissM2 tails of comb + hadB are two nuisances, bbbar_missm2_low and bbbar_missm2_high (b10-tails, user 2026-12-26).
 
 The transfer term u x D (b10-transfer, user 2026-12-26) has two nuisances: bbbar_transfer, half the difference of
@@ -158,8 +161,9 @@ def main(argv=None):
     ap.add_argument('--samples-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples')
     ap.add_argument('--wc-dir', default='/home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_{run}_deimos_1')
     ap.add_argument('--binning', default='auto', choices=btp.BINNINGS,
-                    help="auto: the 5b NP file's SR edges (Part A's automatic rule, same round), overflow folded "
-                         "(default, template-binning); partA: utilities' fixed SR fit edges, no overflow")
+                    help="auto: the edges of the SR window in the 5b NP file (Part A's automatic rule, same round) for the D_M "
+                         "window and the sidebands, overflow folded (default, template-binning, b10-fakeD-shape); partA: "
+                         "utilities' fixed SR fit edges, no overflow (not for script 15: other bins in the sidebands)")
     ap.add_argument('--tag', default=None, help='default: the nominal tuning tag')
     args = ap.parse_args(argv)
     import uproot

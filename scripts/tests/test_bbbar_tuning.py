@@ -1182,7 +1182,7 @@ def test_sr_templates():
         eb = btp.np_binning(npdoc, ch)
         for kind, cut in btp.SR_CUTS.items():
             term = bio.term_name('SR', kind, ch)
-            assert info_a['terms'][term]['edges'] == [x.tolist() for x in eb[kind]]
+            assert info_a['terms'][term]['edges'] == [x.tolist() for x in eb]        # window and sidebands (b10-fakeD-shape)
             assert info_a['terms'][term]['fold_overflow'] and not info['terms'][term]['fold_overflow']
             for comp in btp.COMPONENTS:
                 key = f'{term}|{comp}'
@@ -1191,7 +1191,7 @@ def test_sr_templates():
                 x = sub[comp]
                 tot = float((x[bio.BASE_COL] * x['wn']).sum())
                 assert abs(arr_a[f'{key}|nominal'].sum() - tot) < 1e-9 * tot           # nothing dropped
-                assert arr_a[f'{key}|nominal'].shape == (len(eb[kind][0]) - 1, len(eb[kind][1]) - 1)
+                assert arr_a[f'{key}|nominal'].shape == (len(eb[0]) - 1, len(eb[1]) - 1)
                 assert arr_a[f'{key}|nominal'].sum() >= arrays[f'{key}|nominal'].sum() - 1e-9
     # the tau parts of comb and hadB (b10-comb-signal): nominal and every variation by hand, R(D) and R(D*) without prior error
     cleared = btp.without_rate_sources(npdoc, source)

@@ -23,9 +23,10 @@ Templates (per channel, D_M interval, component):
 All variations linear and symmetric: up = nominal + delta, down = nominal - delta (M5 convention).
 
 Binning (template-binning, user 2026-12-13: the automatic rule wherever it applies, the same binning within one
-round of tuning): by default ('auto') the SR edges of the 5b NP file (Part A's automatic rule, made by 5b in the same
-round as the tuning's control-region edges), per channel and D_M interval, overflow folded into the edge bins as in
-5b and the tuning; 'partA' keeps the SR fit code's fixed edges (scripts/tools/fitting.py, create_templates_new:
+round of tuning): by default ('auto') the edges of the SR window in the 5b NP file (Part A's automatic rule, made by 5b in the same
+round as the tuning's control-region edges), per channel, the same for the D_M window and the sidebands (b10-fakeD-shape, user
+2026-12-27: the SR fit takes the fake D from the sidebands bin by bin), overflow folded into the edge bins as in 5b and the tuning;
+'partA' keeps the SR fit code's fixed edges (scripts/tools/fitting.py, create_templates_new:
 utilities.MM2_bins_sr x p_D_l_bins_sr, MM2_bins_sb x p_D_l_bins_sb, no overflow). Axes (B0_recMissM2, p_D_l);
 window 1.855 < D_M < 1.885, sidebands D_M < 1.85 or 1.9 < D_M; arrays of shape (n_MissM2, n_p_D_l).
 
@@ -159,17 +160,14 @@ def sr_binning(util):
 
 
 def np_binning(np_doc, ch):
-    """{'win': edges, 'sb': edges} of channel ch from the 5b NP file (binning 'auto'): the SR edges 5b propagated on."""
-    b = np_doc['meta']['config']['binning'].get(ch)
-    if b is None or 'SR_win' not in b or 'SR_sb' not in b:
+    """The edges of channel ch (binning 'auto'): those of the SR window in the 5b NP file. The D_M sidebands get them too, because
+    the SR fit takes the shape of the fake D from the sidebands bin by bin (b10-fakeD-shape, user 2026-12-27)."""
+    e = np_doc['meta']['config']['binning'].get(ch, {}).get('SR_win')
+    if e is None:
         raise ValueError(f'the NP file has no SR binning for channel {ch}')
-    out = {}
-    for kind in ('win', 'sb'):
-        e = b[f'SR_{kind}']
-        if len(e) != len(AXES):
-            raise ValueError(f'the NP file SR_{kind} binning of {ch} has {len(e)} axes, not {len(AXES)}')
-        out[kind] = tuple(np.asarray(x, float) for x in e)
-    return out
+    if len(e) != len(AXES):
+        raise ValueError(f'the NP file SR_win binning of {ch} has {len(e)} axes, not {len(AXES)}')
+    return tuple(np.asarray(x, float) for x in e)
 
 
 def _hist(df, w, edges, fold=False):
@@ -280,7 +278,7 @@ def transfer_sizes(shifts, arrays, terms, size):
 
 def build_templates(sr_samples, nominal, alternative, np_doc, model_table, source_model, util, binning='auto',
                     transfer=None, veto_samples=None):
-    """binning: 'auto' (the 5b NP file's SR edges, overflow folded; default) or 'partA' (utilities' fixed edges, no
+    """binning: 'auto' (np_binning, overflow folded; default) or 'partA' (utilities' fixed edges, no
     overflow). sr_samples {channel: {component: DataFrame}} (classified, BASE_COL). nominal / alternative: tuning JSONs (path
     or dict); np_doc: bbbar_toys.load_np_outputs result (loaded with source_model, the bbbar_toys.SourceModel);
     model_table: bbbar_model.ModelTable; transfer: read_transfer's result or None (no transfer NP). veto_samples: the
@@ -312,7 +310,7 @@ def build_templates(sr_samples, nominal, alternative, np_doc, model_table, sourc
             for ch in samples for kind, cut in REGION_CUTS[region].items()]
     for region, ch, kind, cut in todo:
         comps = (sr_samples if region == 'SR' else veto_samples)[ch]
-        edges = (np_binning(np_doc, ch) if binning == 'auto' else sr_binning(util))[kind]
+        edges = np_binning(np_doc, ch) if binning == 'auto' else sr_binning(util)[kind]
         term = bio.term_name(region, kind, ch)
         terms[term] = dict(region=region, channel=ch, interval=kind, cut=cut, edges=[e.tolist() for e in edges],
                            fold_overflow=fold)
@@ -442,7 +440,7 @@ def write_templates(arrays, info, summary, tag, out_dir, inputs):
     meta = dict(written_by='scripts/7_BBbkg_sr_templates.py', date=datetime.date.today().isoformat(),
                 decisions='docs/BBBAR_FIT.md, section 7.4; docs/DECISIONS_LOG.md, sr-templates, b10-transfer, b10-tails',
                 convention='up = nominal + delta, down = nominal - delta (linear, symmetric); arrays (n_MissM2, '
-                           'n_p_D_l); binning auto = the 5b SR edges with overflow folded, partA = utilities edges without '
+                           'n_p_D_l); binning auto = the 5b edges of the SR window with overflow folded, partA = utilities edges without '
                            'overflow (see binning); 5b NPs applied relative to the 5b '
                            'linearization weight (= the tuned weight since 5b-relin)',
                 inputs=inputs)

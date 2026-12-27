@@ -6,7 +6,9 @@ Run by the analyst after script 7, on its template files (no ntuples; a few minu
     python3 scripts/15_RD_fit.py --templates BBbkg_weights/bbbar_sr_templates_<tag>
 
 Stage veto: D* veto region + D_M sidebands, R(D*) (the result for the working group). Stage joint: SR + D* veto region + sidebands,
-R(D+) and R(D*). Default: both. ONLY ASIMOV DATA: the script reads no data, neither of the SR nor of the D* veto region.
+R(D+) and R(D*). Default: both. The shape and yield of the fake D come from the sidebands, bin by bin (b10-fakeD-shape, user 2026-12-27); this
+needs template files with the same bins in the window and the sidebands (script 7 since 2026-12-27). ONLY ASIMOV DATA: the script
+reads no data, neither of the SR nor of the D* veto region.
 
 For every stage it prints and writes
   * the expected errors of R(D*) (and R(D+)) and what they are made of, and the correlations;
@@ -18,10 +20,11 @@ For every stage it prints and writes
 the shift of R(D+) and R(D*), e.g. templates with every MC event weighted by (1 + eps)^nMC_K_L (Part C, step C1).
 
 Outputs: BBbkg_weights/rdfit_<tag>.json, _parameters.csv, _samples.csv (every sample with its modifiers), _correlation_<stage>.csv,
+_fakeD.csv (the free factors of the fake D, one per bin; they are not in the other tables),
 and the report Notebooks/Plotting/plots/rd_fit/rdfit_<tag>.pdf (setup, samples, templates, modifiers, results, pulls and impacts,
 correlation matrix, projections; scripts/tools/rd_fit_plots.py); rdfit_<tag>_cabinetry.pdf: the standard figures of cabinetry. --workspace DIR also writes the pyhf workspaces (large, do not commit).
 
-Needs: numpy, pandas, pyhf, iminuit, matplotlib; cabinetry for its figures.
+Needs: numpy, pandas, pyhf, matplotlib; cabinetry for its figures.
 """
 import argparse
 import datetime
@@ -77,14 +80,14 @@ def run_stage(arrays, info, stage, qq_width, workspace_dir=None, alternative=Non
     model = rf.Model(channels)
     names = rf.RESULT[stage]
     print(f'\n=== stage {stage}: {", ".join(model.order)}; {len(model.delta)} bins, {len(model.names)} parameters '
-          f'({int(model.free.sum())} free)')
+          f'({int(model.free.sum())} free, {int(model.shape.sum())} of them the fake D per bin)')
     budget = rf.error_budget(model, names)
     fit = model.fit(model.expected(model.start))
-    st = rp.stage_info(arrays, info, stage, qq_width, channels, model, fit)
+    st = rp.stage_info(arrays, info, stage, qq_width, channels, groups, model, fit)
     err, corr = st['err'], st['corr']
     tab = pd.DataFrame(dict(stage=stage, parameter=model.names, free=model.free, value=fit['value'], error=err,
                             **{f'corr_{n}': corr[model.index(n)] for n in names},
-                            **{f'impact_{n}': rp.impacts(st, n) for n in names}))
+                            **{f'impact_{n}': rp.impacts(st, n) for n in names}))[~model.shape]
     if not fit['valid']:
         print('WARNING: the fit of the Asimov data is not valid')
     for n in names:
@@ -138,11 +141,13 @@ def run(arrays, info, qq_width, tag, stages=tuple(rf.STAGES), out_dir=None, plot
         json.dump(doc, f, indent=1)
     pd.concat(tabs, ignore_index=True).to_csv(base + '_parameters.csv', index=False)
     for stage, st in info_.items():
-        pd.DataFrame(st['corr'], st['model'].names, st['model'].names).round(4).to_csv(f'{base}_correlation_{stage}.csv')
+        k = [n for n, shape in zip(st['model'].names, st['model'].shape) if not shape]
+        pd.DataFrame(st['corr'], st['model'].names, st['model'].names).loc[k, k].round(4).to_csv(f'{base}_correlation_{stage}.csv')
+    pd.concat([rp.shape_table(arrays, info, st).assign(stage=stage) for stage, st in info_.items()]).to_csv(base + '_fakeD.csv', index=False, float_format='%.6g')
     pd.concat([st['samples'].assign(stage=stage) for stage, st in info_.items()]).to_csv(base + '_samples.csv', index=False, float_format='%.6g')
     plots = os.path.join(plot_dir or PLOT_DIR, f'rdfit_{tag}.pdf')
     contents = rp.write_report(plots, arrays, info, info_, res, dict(doc['meta'], templates=(inputs or {}).get('templates', '?')))
-    print(f'\nwrote {base}.json, _parameters.csv, _samples.csv, _correlation_<stage>.csv and the report {plots} ({len(contents) + 1} pages)')
+    print(f'\nwrote {base}.json, _parameters.csv, _samples.csv, _correlation_<stage>.csv, _fakeD.csv and the report {plots} ({len(contents) + 1} pages)')
     try:
         import cabinetry  # noqa: F401
     except ImportError:

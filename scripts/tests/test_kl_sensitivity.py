@@ -108,12 +108,10 @@ def test_shift():
         data = rf.data_from(other, info, s.groups, s.model)
         parts, var = s.delta(eps)
         assert np.allclose(s.lam + sum(parts.values()), data) and (var >= 0).all() and var.max() > 0
-        full = s.model.fit(data)
-        for r in s.shift(eps, norm='Dlnu', tuning='fixed', fakeD='mc'):                     # against MIGRAD
+        full = s.model.fit(data)                                                            # rd_fit's fit; against pyhf in test_rd_fit
+        for r in s.shift(eps, norm='Dlnu', tuning='fixed', fakeD='mc'):
             assert r['valid'] and full['valid'] and abs(r['shift'] - (full['value'][s.model.index(r['parameter'])] - 1)) < 0.02 * r['error']
             assert abs(sum(v for k, v in r.items() if k.startswith('from ')) - r['linear']) < 1e-9 and 0 < r['mc_error'] < r['error']
-        value, ok = s.fit(data)
-        assert ok and full['nll'] - 1e-3 < s.model.nll(value, data) <= full['nll'] + 1e-6
     small = s.shift(0.01, norm='Dlnu', tuning='fixed', fakeD='mc')[0]
     assert abs(small['shift'] - small['linear']) < 0.02 * abs(small['linear']) and small['linear'] > 0.01
     broken = dict(sr, **{f'SR_win_e|{ks.DL}|n': 1.01 * sr[f'SR_win_e|{ks.DL}|n']})

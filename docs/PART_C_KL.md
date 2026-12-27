@@ -110,7 +110,7 @@ unweighted model of `scripts/15_RD_fit.py` is fitted to it, and the shift of R(D
 |---|---|---|---|
 | BBbar tuning | fitted again to control regions with the same K_L change | tuning fixed | in nature the control-region data have the same K_L, so the tuning has absorbed a part of the effect |
 | number of events | BB events scaled by one common factor, so that the Dℓν yield stays; all continuum events (with a fake D too) keep their own yield | every component keeps its yield, only shapes change (tuning fixed); the weight as it is (also changes the number of B mesons: not a physical case) | the Dℓν yield is free in the fit, so a common factor of signal and Dℓν cancels in R(D⁺); the exact factor, the mean weight of all generated events, is not known from the selected ntuples; the continuum yield is known from off-resonance data |
-| shape of the fake D in the D_M window | from the MC, as in the present fit | from the D_M sidebands (estimate) | the user's decision b10-fakeD-shape is open; the same K_L change in the window and in the sidebands then cancels |
+| shape of the fake D in the D_M window | as in the fit: since 2026-12-27 free per bin, from the sidebands (b10-fakeD-shape, user) | the change of the sidebands taken out of the pseudo-data by hand (an estimate made before the decision) | the same K_L change in the window and in the sidebands cancels; with the present fit both variants should agree |
 
 - **How much of the shift is a change of yields:** the script prints, with the tuning fixed, the difference between the common factor and "every component keeps
   its yield". A component with more K_L than Dℓν (hadB, comb, fake D) gains yield with the common factor; the refit of the tuning takes most of this out again.
@@ -126,7 +126,7 @@ unweighted model of `scripts/15_RD_fit.py` is fitted to it, and the shift of R(D
 seen), the momentum of the K_L, and different changes for K_L from D decays, from B decays and from fragmentation (one ε for all). `nMC_K_L` also
 counts K_L made in the detector.
 
-**Run** (analyst; needs the `.npz` file of script 7, reads the SR MC and the control-region MC once, no data):
+**Run** (analyst; **after the rerun of script 7 for b10-fakeD-shape, 2026-12-27**, with `--refill sr` if the script has run before; needs the `.npz` file of script 7, reads the SR MC and the control-region MC once, no data):
 
 ```bash
 python3 scripts/16_KL_sensitivity.py --templates BBbkg_weights/bbbar_sr_templates_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx

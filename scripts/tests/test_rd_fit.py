@@ -59,17 +59,26 @@ def _mods(channels):
 
 
 def test_merge_groups():
-    """Every fit bin has the minimum, is a rectangle of neighboring bins, and the yields add up."""
+    """Every fit bin has the minimum in every region, is a rectangle of neighboring bins, and the yields add up; the regions of a
+    channel get the same bins and must have the same edges."""
     rng = np.random.default_rng(1)
-    h = rng.exponential(1.0, (20, 20)) * np.exp(-((np.arange(20) - 9) / 4.0) ** 2)[:, None] * 40
-    g = rf.merge_groups(h)
-    n = np.bincount(g.ravel(), h.ravel())
-    assert n.min() >= rf.MIN_EVENTS and abs(n.sum() - h.sum()) < 1e-9 and set(g.ravel()) == set(range(len(n)))
+    hs = [f * rng.exponential(1.0, (20, 20)) * np.exp(-((np.arange(20) - x) / 4.0) ** 2)[:, None] * 40 for f, x in ((1, 9), (3, 12))]
+    g = rf.merge_groups(hs)
+    for h in hs:
+        n = np.bincount(g.ravel(), h.ravel())
+        assert n.min() >= rf.MIN_EVENTS and abs(n.sum() - h.sum()) < 1e-9 and set(g.ravel()) == set(range(len(n)))
     for k in range(len(n)):
         i, j = np.where(g == k)
         assert len(i) == (np.ptp(i) + 1) * (np.ptp(j) + 1)
-    assert (rf.merge_groups(np.full((3, 2), 50.0)) == np.arange(6).reshape(3, 2)).all()
-    assert (rf.merge_groups(np.full((3, 2), 0.1)) == 0).all()
+    assert (rf.merge_groups([np.full((3, 2), 50.0)]) == np.arange(6).reshape(3, 2)).all()
+    assert (rf.merge_groups([np.full((3, 2), 50.0), np.full((3, 2), 0.1)]) == 0).all()
+    e = lambda x: [np.linspace(0, x, 21).tolist(), np.linspace(0, 1, 21).tolist()]
+    info = dict(terms=dict(a=dict(channel='e', edges=e(1)), b=dict(channel='e', edges=e(1)), c=dict(channel='mu', edges=e(2))))
+    out = rf.common_groups(dict(a=hs[0], b=hs[1], c=hs[0]), info)
+    assert (out['a'] == g).all() and (out['b'] == g).all() and (out['c'] == rf.merge_groups(hs[:1])).all()
+    info['terms']['c']['channel'] = 'e'
+    with pytest.raises(ValueError, match='rerun script 7'):
+        rf.common_groups(dict(a=hs[0], b=hs[1], c=hs[0]), info)
 
 
 def test_spec():
@@ -82,9 +91,11 @@ def test_spec():
     for t in ('SR_win_e', 'DstVeto_win_e'):
         assert free((t, DTAU)) == {'mu_Dlnu', 'mu_RD'} and free((t, DL)) == {'mu_Dlnu'}
         assert free((t, DSTTAU)) == {'mu_Dstlnu', 'mu_RDst'} and free((t, DSTL)) == {'mu_Dstlnu'}
-        assert free((t, 'bkg_combinatorial_Dtaunu')) == {'mu_RD'} and free((t, 'bkg_fakeD_Dsttaunu')) == {'mu_RDst', 'mu_fakeD_e'}
+        assert free((t, 'bkg_combinatorial_Dtaunu')) == {'mu_RD'} and free((t, 'bkg_fakeD_Dsttaunu')) == {'mu_RDst'}
         assert 'slow_pi0_eff' in m[t, DSTL] and 'random_pi0' not in m[t, DSTL] and 'random_pi0' in m[t, 'bkg_fakeD']
-    assert free(('SR_sb_mu', 'bkg_fakeD')) == {'mu_fakeD_mu'} and 'random_pi0' not in m['SR_sb_mu', 'bkg_fakeD']
+    assert not free(('SR_sb_mu', 'bkg_fakeD')) and 'random_pi0' not in m['SR_sb_mu', 'bkg_fakeD']
+    for (t, s), x in m.items():                                 # one set of factors per channel, on all of the fake D and nothing else
+        assert [n for n, v in x.items() if v['type'] == 'shapefactor'] == ([f'shape_fakeD_{t.split("_")[-1]}'] if s.startswith('bkg_fakeD') else [])
     y = {(c['name'], s['name']): sum(s['data']) for c in ch for s in c['samples']}
     for ch_ in ('e', 'mu'):                                     # moving events between the two regions keeps their sum
         for s, n in (('bkg_fakeD', 'random_pi0'), (DTAU, 'random_pi0'), (DSTL, 'slow_pi0_eff')):
@@ -100,6 +111,22 @@ def test_spec():
     assert 'mu_RD' in fixed['SR_win_e', DTAU] and not any('mu_RD' in x for (t, s), x in fixed.items() if s.startswith('bkg'))
     with pytest.raises(ValueError, match='rerun script 7'):
         rf.build_spec(arrays, dict(info, terms={t: d for t, d in info['terms'].items() if d['region'] == 'SR'}), 'veto', QQ)
+
+
+def test_bins_without_fakeD():
+    """Template bins without fake D in the sidebands join their neighbors: every factor of the fake D is measured."""
+    arrays, info = _templates()
+    for k in arrays:
+        if k.startswith('SR_sb_e|bkg_fakeD'):
+            arrays[k] = arrays[k].copy()
+            arrays[k][1] = 0.0
+            arrays[k][3, 2] = 0.0
+    channels, groups = rf.build_spec(arrays, info, 'joint', QQ)
+    fake = np.bincount(groups['SR_win_e'].ravel(), btp.template(arrays, 'SR_sb_e', 'bkg_fakeD')[0].ravel())
+    model = rf.Model(channels)
+    assert fake.min() >= rf.MIN_EVENTS and len(fake) < groups['SR_win_mu'].max() + 1
+    err = np.sqrt(np.diag(model.expected_cov()))[model.shape]
+    assert err.max() < 0.5 and model.fit(model.expected(model.start))['valid']
 
 
 def test_against_pyhf():
@@ -120,18 +147,21 @@ def test_against_pyhf():
     pyhf.set_backend('numpy', pyhf.optimize.minuit_optimizer(tolerance=0.01, maxiter=1000000))
     par, twice = pyhf.infer.mle.fit(obs, full, return_uncertainties=True, return_fitted_val=True)
     par = np.asarray(par)
-    for n in rf.RESULT['joint'] + ('mu_Dlnu', 'mu_fakeD_e', 'random_pi0', 'bbbar_transfer'):
+    for n in rf.RESULT['joint'] + ('mu_Dlnu', 'random_pi0', 'bbbar_transfer'):
         v, e = par[full.config.par_slice(n)][0]
         i = model.index(n)
         assert abs(mine['value'][i] - v) < 0.03 * e and abs(mine['error'][i] / e - 1) < 0.03, (n, mine['value'][i], v, mine['error'][i], e)
-    mine_at_pyhf = np.array([par[full.config.par_slice(n)][0][0] for n in model.names])
+    where = [full.config.par_names.index(n) for n in model.names]
+    k = np.flatnonzero(model.shape)
+    theirs = par[where][k]
+    assert np.abs((mine['value'][k] - theirs[:, 0]) / theirs[:, 1]).max() < 0.05 and np.allclose(mine['error'][k] / theirs[:, 1], 1, atol=0.05)
+    mine_at_pyhf = par[where, 0]
     assert model.nll(mine['value'], data) <= model.nll(mine_at_pyhf, data) + 1e-3
     best = lambda p: float(-full.logpdf(p, obs)[0])             # the profiled factors put into pyhf's own likelihood
     p = par[:, 0].copy()
     lam = model.expected(mine['value'])
     g = rf._gamma(lam, data, model.delta)
-    for n, v in zip(model.names, mine['value']):
-        p[full.config.par_slice(n)] = v
+    p[where] = mine['value']
     for c in model.order:
         p[full.config.par_slice(f'staterror_{c}')] = g[model.slices[c]]
     assert best(p) <= best(par[:, 0]) + 1e-3
@@ -179,10 +209,10 @@ def test_report_numbers():
     """The numbers behind the plots: the sample table, the bands (prefit from the modifiers by hand, postfit below it and equal to
     the error of the yield in the fit), the impacts against a fit with the parameter held."""
     arrays, info = _templates()
-    channels, _ = rf.build_spec(arrays, info, 'joint', QQ)
+    channels, groups = rf.build_spec(arrays, info, 'joint', QQ)
     model = rf.Model(channels)
     cov = model.expected_cov()
-    st = rp.stage_info(arrays, info, 'joint', QQ, channels, model, dict(cov=cov, value=model.start, valid=True, nll=0.0))
+    st = rp.stage_info(arrays, info, 'joint', QQ, channels, groups, model, dict(cov=cov, value=model.start, valid=True, nll=0.0))
     tab = st['samples'].set_index(['region', 'sample', 'modifier'])
     assert abs(tab.loc[('SR_win_e', 'bkg_continuum', 'qq_e'), 'up'] - 0.11) < 1e-12
     assert abs(tab.loc[('SR_win_e', btp.GAP, 'dss_broad_gap_size'), 'down'] + 0.86 / 1.86) < 1e-9
@@ -192,18 +222,50 @@ def test_report_numbers():
         assert abs(lam[0] - y[t]) < 1e-6 * y[t] and abs(st['data'][t].sum() - y[t]) < 1e-6 * y[t] and 0 < post[0]
     t = 'SR_sb_e'                                                     # few parameters act here
     lam, pre, post = rp.band(st, t, np.ones((1, 12)))
-    s = st['samples'][(st['samples'].region == t) & (st['samples'].type != 'normfactor')]
+    s = st['samples'][(st['samples'].region == t) & ~st['samples'].type.isin(['normfactor', 'shapefactor'])]
     total = (0.5 * (s.up - s.down) * s['yield']).groupby(s.modifier).sum()
     mc = sum(np.sum(np.square(m['data'])) for c in channels if c['name'] == t for x in c['samples'] for m in x['modifiers'] if m['type'] == 'staterror')
     assert abs(pre[0] / np.sqrt((total ** 2).sum() + mc) - 1) < 0.02
     assert 0.95 < post[0] / np.sqrt(lam[0]) < 1.001                   # the fitted sideband yield is as good as its counts
     for poi in rf.RESULT['joint']:
         imp, k, F = rp.impacts(st, poi), model.index(poi), np.linalg.inv(cov)
-        for n in ('bbbar_transfer', 'random_pi0', 'mu_fakeD_e'):
+        for n in ('bbbar_transfer', 'random_pi0', 'mu_Dlnu'):
             i = model.index(n)
             rest = [j for j in range(len(cov)) if j != i]
             shift = -np.linalg.solve(F[np.ix_(rest, rest)], F[rest, i]) * np.sqrt(cov[i, i])
             assert abs(shift[rest.index(k)] - imp[i]) < 1e-8
+
+
+def test_fakeD_from_sidebands():
+    """Any shape and yield of the fake D that the window and the sidebands share leaves the results alone, also when it looks like
+    D* tau nu; a held shape (as before b10-fakeD-shape) gives a bias. The expected errors hold in toys."""
+    arrays, info = _templates()
+    channels, groups = rf.build_spec(arrays, info, 'joint', QQ)
+    model = rf.Model(channels)
+    names, lam = rf.RESULT['joint'], model.expected(model.start)
+    fake = model.jacobian(model.start)[model.shape].sum(axis=0)              # the expected fake D per bin
+    k = {t: model.shape_bins[t] for t in model.order}
+    assert all((k[t] == k[f'SR_sb_{t.split("_")[-1]}']).all() for t in k) and model.shape.sum() == sum(len(k[f'SR_sb_{c}']) for c in ('e', 'mu'))
+    data = lam.copy()
+    for t in model.order:
+        x = np.bincount(groups[t].ravel(), np.repeat(np.linspace(-1, 1, 4), 3)) / np.bincount(groups[t].ravel())
+        data[model.slices[t]] += (0.1 * x - 0.05) * fake[model.slices[t]]
+    r = model.fit(data)
+    assert r['valid'] and all(abs(r['value'][model.index(n)] - 1) < 1e-3 for n in names) and abs(r['nll']) < 1e-4
+    held = model.expected_cov(fixed={n for n, s in zip(model.names, model.shape) if s})
+    J = model.jacobian(model.start)
+    bias = (held @ (J / (lam + (lam * model.delta) ** 2)) @ (data - lam))[model.index('mu_RDst')]
+    assert abs(bias) > 0.05
+    rng, fits = np.random.default_rng(5), []
+    for _ in range(100):                                                     # data, MC statistics and the constrained parameters vary
+        truth = np.where(model.free, 1.0, rng.standard_normal(len(model.names)))
+        toy = rng.poisson(model.expected(truth) * np.clip(1 + model.delta * rng.standard_normal(len(lam)), 0, None)).astype(float)
+        f = model.fit(toy)
+        assert f['valid']
+        fits.append([f['value'][model.index(n)] for n in names])
+    err = np.sqrt(np.diag(model.expected_cov()))[[model.index(n) for n in names]]
+    pull = (np.array(fits) - 1) / err
+    assert np.abs(pull.mean(axis=0)).max() < 0.35 and np.abs(pull.std(axis=0) - 1).max() < 0.25
 
 
 def test_against_cabinetry():
@@ -211,12 +273,12 @@ def test_against_cabinetry():
     (with the MC statistics) as the figures use."""
     cabinetry = pytest.importorskip('cabinetry')
     arrays, info = _templates()
-    channels, _ = rf.build_spec(arrays, info, 'joint', QQ)
+    channels, groups = rf.build_spec(arrays, info, 'joint', QQ)
     model = rf.Model(channels)
     lam = model.expected(model.start)
     full, data = cabinetry.model_utils.model_and_data(rf.workspace(channels, {c: lam[model.slices[c]] for c in model.order}, 'joint'))
     theirs = cabinetry.fit.fit(full, data)
-    st = rp.stage_info(arrays, info, 'joint', QQ, channels, model, model.fit(lam))
+    st = rp.stage_info(arrays, info, 'joint', QQ, channels, groups, model, model.fit(lam))
     mine = rp.cabinetry_results(st)
     i = [list(theirs.labels).index(n) for n in mine.labels]
     assert np.allclose(theirs.bestfit[i], mine.bestfit, atol=0.01) and np.allclose(theirs.uncertainty[i] / mine.uncertainty, 1, atol=0.02)
@@ -259,12 +321,17 @@ def test_script(tmp_path, capsys):
     tab = pd.read_csv(tmp_path / 'rdfit_toy_parameters.csv')
     assert set(tab.stage) == {'veto', 'joint'} and (tab[~tab.free].error <= 1.0001).all()
     text = capsys.readouterr().out
-    assert os.path.getsize(tmp_path / 'plots' / 'rdfit_toy.pdf') > 1000 and 'made of' in text and '(35 pages)' in text
+    assert os.path.getsize(tmp_path / 'plots' / 'rdfit_toy.pdf') > 1000 and 'made of' in text and '(37 pages)' in text
     assert 'cabinetry is not installed' in text or (os.path.getsize(tmp_path / 'plots' / 'rdfit_toy_cabinetry.pdf') > 1000 and '(24 pages' in text)
     c = pd.read_csv(tmp_path / 'rdfit_toy_correlation_joint.csv', index_col=0)
     assert list(c.index) == list(c.columns) and np.allclose(np.diag(c), 1) and np.allclose(c, c.T) and 'mu_RD' in c
+    assert not any(n.startswith('shape_') for n in c) and not tab.parameter.str.startswith('shape_').any()
+    fake = pd.read_csv(tmp_path / 'rdfit_toy_fakeD.csv')
+    fake = fake[(fake.stage == 'joint') & (fake.channel == 'e')]
+    assert abs(fake.fakeD_SR_sb.sum() / arrays['SR_sb_e|bkg_fakeD|weights|tuned'].sum() - 1) < 1e-4 and (fake.error > 0).all()
+    assert (fake.error > 0.99 / np.sqrt(fake.all_SR_sb + fake.all_SR_win + fake.all_DstVeto_win)).all()
     samples = pd.read_csv(tmp_path / 'rdfit_toy_samples.csv')
-    assert set(samples.stage) == {'veto', 'joint'} and {'normfactor', 'normsys', 'histosys', 'staterror'} == set(samples.type)
+    assert set(samples.stage) == {'veto', 'joint'} and {'normfactor', 'shapefactor', 'normsys', 'histosys', 'staterror'} == set(samples.type)
     with pytest.raises(SystemExit, match='needs --tag'):
         s15.main(['--templates', base, '--asimov-from', base])
     s15.main(['--templates', base, '--stages', 'veto', '--asimov-from', base, '--tag', 'same'])

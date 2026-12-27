@@ -7,8 +7,12 @@ Two stages with the same model:
   joint  the SR window too: R(D+) and R(D*) free. SR blind: Asimov data only.
 
 Free factors (pyhf normfactors): mu_Dlnu, mu_Dstlnu (yields of D l nu and D* l nu), mu_RD = R(D+) / 0.296 (joint), mu_RDst =
-R(D*) / 0.254, mu_fakeD_e and mu_fakeD_mu (yields of the fake D, mostly from the sidebands). Signal = mu_Dlnu x mu_RD x MC yield; the
-D(*) tau nu parts of the backgrounds follow mu_RD and mu_RDst (bbbar_templates.pieces; b10-comb-signal).
+R(D*) / 0.254. Signal = mu_Dlnu x mu_RD x MC yield; the D(*) tau nu parts of the backgrounds follow mu_RD and mu_RDst
+(bbbar_templates.pieces; b10-comb-signal).
+
+Fake D (b10-fakeD-shape, user 2026-12-27): one free factor per bin and channel (pyhf shapefactor shape_fakeD_<ch>), the same in the D_M
+windows and in the sidebands. The sideband data so give its yield and shape; the MC gives only the ratio window / sidebands in every
+bin, and the part of the fake D that follows R(D+) and R(D*).
 
 Constrained parameters (mean 0, width 1): the BBbar NPs and the flat transfer NP of select_nps, the three of D**lnu + gap
 (dss_modifiers) and those of SIZES below. PROVISIONAL (not decided with the user): the widths of SIZES marked so.
@@ -16,13 +20,14 @@ Constrained parameters (mean 0, width 1): the BBbar NPs and the flat transfer NP
 Swapping a sample: every component is one entry of the template file ('<term>|<component>|weights|<mode>' and '|weights_sumw2|'), so
 a new gap sample only has to replace the arrays of bbbar_templates.GAP; data_from tests other templates as pseudo-data.
 
-Bins: neighboring template bins are merged until each has at least MIN_EVENTS expected events (merge_groups).
+Bins: the regions of a channel have the same bins. Neighboring template bins are merged until each has at least MIN_EVENTS expected
+events in every D_M window and MIN_EVENTS expected fake D in the sidebands, which measure its factor (merge_groups).
 
 MC statistics: one factor per bin, as pyhf's staterror; for a given set of the other parameters its best value has a closed
 form (_gamma), so the fit does not vary hundreds of parameters. The likelihood is the same as pyhf's.
 
-Not in the model yet: form factors, shape and p*_D tilt of the fake D, lepton ID and tracking corrections, the momentum dependence of the
-slow pi0 efficiency.
+Not in the model yet: form factors, an uncertainty of the fake D ratio window / sidebands (b10-fakeD-ratio), lepton ID and tracking
+corrections, the momentum dependence of the slow pi0 efficiency.
 """
 import json
 
@@ -34,7 +39,8 @@ import bbbar_templates as btp
 R_SM = {'mu_RD': 0.296, 'mu_RDst': 0.254}                       # the rates behind the templates (HFLAV 2023 SM)
 RESULT = {'veto': ('mu_RDst',), 'joint': ('mu_RD', 'mu_RDst')}
 STAGES = {'veto': (('DstVeto', 'win'), ('SR', 'sb')), 'joint': (('SR', 'win'), ('DstVeto', 'win'), ('SR', 'sb'))}
-MIN_EVENTS = 10                                                 # expected events per fit bin
+MIN_EVENTS = 10                                                 # expected events per fit bin (in the sidebands: fake D)
+SHAPE = 'shape_fakeD_'                                          # + channel: the free factors of the fake D, one per fit bin
 DST = (r'$D^\ast\tau\nu$', r'$D^\ast\ell\nu$')
 DSSTAU = r'$D^{\ast\ast}\tau\nu$'
 SIZES = {
@@ -61,11 +67,12 @@ GROUPS = {                                                      # for the list o
 # bins
 # ------------------------------------------------------------------------------------------------
 def _runs(x, min_events):
-    """Lists of consecutive indices of x, each with a sum of at least min_events; what is left at the end joins the last."""
+    """Lists of consecutive bins of x (regions x bins), each with at least min_events in every region; what is left at the end joins
+    the last."""
     out, cur = [], []
-    for i in range(len(x)):
+    for i in range(x.shape[1]):
         cur.append(i)
-        if x[cur].sum() >= min_events:
+        if (x[:, cur].sum(axis=1) >= min_events).all():
             out.append(cur)
             cur = []
     if cur:
@@ -73,12 +80,14 @@ def _runs(x, min_events):
     return out
 
 
-def merge_groups(total, min_events=MIN_EVENTS):
-    """Index of the fit bin of every template bin (same shape as total, MissM2 x p_D_l): rows of MissM2 are joined until they
-    have min_events together, then in every such block the neighboring p_D_l bins."""
-    out, k = np.zeros(total.shape, int), 0
-    for rows in _runs(total.sum(axis=1), min_events):
-        for cols in _runs(total[rows].sum(axis=0), min_events):
+def merge_groups(totals, min_events=MIN_EVENTS):
+    """Index of the fit bin of every template bin (MissM2 x p_D_l), the same for all regions. totals: the events that count, per region
+    (regions x MissM2 x p_D_l). Rows of MissM2 are joined until every region has min_events in them, then in every such
+    block the neighboring p_D_l bins."""
+    totals = np.asarray(totals, float)
+    out, k = np.zeros(totals.shape[1:], int), 0
+    for rows in _runs(totals.sum(axis=2), min_events):
+        for cols in _runs(totals[:, rows].sum(axis=1), min_events):
             out[np.ix_(rows, cols)] = k
             k += 1
     return out
@@ -102,6 +111,19 @@ def _normsys(name, hi, lo=None):
     return dict(name=name, type='normsys', data=dict(hi=hi, lo=2 - hi if lo is None else lo))
 
 
+def common_groups(total, info, min_events=MIN_EVENTS):
+    """{term: index of the fit bins} from {term: events that count}: merge_groups over the terms of each channel."""
+    out = {}
+    for ch in dict.fromkeys(info['terms'][t]['channel'] for t in total):
+        terms = [t for t in total if info['terms'][t]['channel'] == ch]
+        edges = [info['terms'][t]['edges'] for t in terms]
+        if any(len(a) != len(b) or not np.allclose(a, b) for e in edges[1:] for a, b in zip(edges[0], e)):
+            raise ValueError(f'channel {ch}: the D_M window and the sidebands have different bins, but the fake D needs the same '
+                             '(b10-fakeD-shape): rerun script 7')
+        out.update(dict.fromkeys(terms, merge_groups([total[t] for t in terms], min_events)))
+    return out
+
+
 def term_names(stage, channels):
     return [bio.term_name(region, kind, ch) for region, kind in STAGES[stage] for ch in channels]
 
@@ -115,8 +137,10 @@ def build_spec(arrays, info, stage, qq_width, weights=None, follow=btp.FOLLOW, m
     if lost:
         raise ValueError(f'the template file has no {", ".join(lost)}: rerun script 7')
     comps = info['components'] + info['other_components']
-    total = {t: sum(btp.template(arrays, t, c, weights)[0] for c in comps if f'{t}|{c}|weights|none' in arrays) for t in terms}
-    groups = {t: merge_groups(total[t], min_events) for t in terms}
+    counts = {'win': comps, 'sb': ['bkg_fakeD']}                # the sidebands have to measure the fake D of every bin
+    total = {t: sum(btp.template(arrays, t, c, weights)[0] for c in counts[info['terms'][t]['interval']] if f'{t}|{c}|weights|none' in arrays)
+             for t in terms}
+    groups = common_groups(total, info, min_events)
     fit = merged(arrays, terms, groups)
     samples = {t: btp.pyhf_samples(fit, info, t, weights=weights, follow=follow) +
                btp.other_samples(fit, info, t, weights=weights, follow=follow) for t in terms}
@@ -132,7 +156,7 @@ def build_spec(arrays, info, stage, qq_width, weights=None, follow=btp.FOLLOW, m
             if stage == 'veto':                                 # R(D+) is not measured here
                 mods = [_normsys('RD_SM', 1 + SIZES['RD_SM']) if m['name'] == 'mu_RD' else m for m in mods]
             if comp == 'bkg_fakeD':
-                mods.append(dict(name=f'mu_fakeD_{ch}', type='normfactor', data=None))
+                mods.append(dict(name=SHAPE + ch, type='shapefactor', data=None))
             if comp in ('bkg_fakeL', 'bkg_fakeTracks'):
                 n = comp[len('bkg_'):] + '_size'
                 mods.append(_normsys(f'{n}_{ch}', 1 + SIZES[n]))
@@ -194,9 +218,16 @@ class Model:
         poi = next(m['name'] for c in bare for s in c['samples'] for m in s['modifiers'] if m['type'] == 'normfactor')
         self.model = pyhf.Model(dict(channels=bare), poi_name=poi)
         self.order = list(self.model.config.channels)
-        self.names = [n for n in self.model.config.par_order]
-        self.free = np.array([self.model.config.param_set(n).constrained is False for n in self.names])
-        self.slices = {c: self.model.config.channel_slices[c] for c in self.order}
+        cfg = self.model.config
+        self.names = list(cfg.par_names)                        # those of the fake D: 'shape_fakeD_e[0]', ...
+        self.free = np.concatenate([np.full(cfg.param_set(n).n_parameters, not cfg.param_set(n).constrained) for n in cfg.par_order])
+        self.slices = {c: cfg.channel_slices[c] for c in self.order}
+        self.shape = np.array([n.startswith(SHAPE) for n in self.names])
+        self.shape_bins = {}                                    # {channel of the spec: indices of its bins' fake-D factors}
+        for c in channels:
+            name = next((m['name'] for s in c['samples'] for m in s['modifiers'] if m['type'] == 'shapefactor'), None)
+            if name:
+                self.shape_bins[c['name']] = np.arange(cfg.par_slice(name).start, cfg.par_slice(name).stop)
         d = {}
         for c in channels:
             var = sum(np.array(m['data']) ** 2 for s in c['samples'] for m in s['modifiers'] if m['type'] == 'staterror')
@@ -228,28 +259,49 @@ class Model:
             pull = np.where(self.delta > 0, (g - 1) / self.delta, 0.0)
         return float(v.sum() + 0.5 * (pull ** 2).sum() + 0.5 * (np.asarray(par)[~self.free] ** 2).sum())
 
-    def fit(self, data, start=None, mc_stat=True):
-        """Minimum of nll with iminuit (MIGRAD): dict of values, errors, covariance (arrays in the order of names). The covariance is
-        expected_cov at the minimum: exact for Asimov data, while the numerical second derivatives of HESSE are only good to a few
-        percent here."""
-        import iminuit
-        m = iminuit.Minuit(lambda p: self.nll(p, data, mc_stat), self.start if start is None else start, name=self.names)
-        m.errordef = 0.5
-        m.errors = np.where(self.free, 0.02, 0.5)
-        m.limits = [(0, 10) if f else (-6, 6) for f in self.free]
-        m.migrad(ncall=100000)
-        value = np.array(m.values)
-        cov = self.expected_cov(value, mc_stat=mc_stat)
-        return dict(valid=bool(m.valid), nll=float(m.fval), value=value, error=np.sqrt(np.diag(cov)), cov=cov)
+    def fit(self, data, start=None, mc_stat=True, iters=100, tol=1e-6):
+        """Minimum of nll: dict of values, errors, covariance (arrays in the order of names). Newton steps with the Fisher matrix, each
+        halved until nll goes down; free factors stay at or above 0. valid: the expected distance to the minimum is below tol / 2.
+        The covariance is expected_cov at the minimum: exact for Asimov data."""
+        p = (self.start if start is None else np.asarray(start, float)).copy()
+        f, valid = self.nll(p, data, mc_stat), False
+        for _ in range(iters):
+            lam, J = self.expected(p), self.jacobian(p)
+            g = _gamma(lam, data, self.delta) if mc_stat else 1.0
+            grad = J @ (g - data / lam) + np.where(self.free, 0.0, p)
+            at_zero = {n for n, free, x, y in zip(self.names, self.free, p, grad) if free and x <= 0 and y > 0}
+            step = -self.expected_cov(p, fixed=at_zero, mc_stat=mc_stat, jac=J) @ grad
+            valid = bool(-step @ grad < tol)
+            if valid:
+                break
+            for _half in range(20):
+                q = np.where(self.free, np.clip(p + step, 0.0, None), p + step)
+                new = self.nll(q, data, mc_stat)
+                if new <= f:
+                    break
+                step = step / 2
+            else:
+                break                                           # no step goes down: not a minimum, valid stays False
+            p, f = q, new
+        cov = self.expected_cov(p, mc_stat=mc_stat)
+        return dict(valid=valid, nll=f, value=p, error=np.sqrt(np.diag(cov)), cov=cov)
 
     def jacobian(self, par, step=1e-3):
-        out = []
-        for i in range(len(self.names)):
-            up, dn = np.array(par, float), np.array(par, float)
-            up[i] += step
-            dn[i] -= step
-            out.append((self.expected(up) - self.expected(dn)) / (2 * step))
-        return np.array(out)
+        """Derivative of the expected events (columns) by every parameter (rows)."""
+        par, out = np.asarray(par, float), np.zeros((len(self.names), len(self.delta)))
+
+        def change(which):
+            up, dn = par.copy(), par.copy()
+            up[which] += step
+            dn[which] -= step
+            return (self.expected(up) - self.expected(dn)) / (2 * step)
+        for i in np.flatnonzero(~self.shape):
+            out[i] = change(i)
+        if self.shape.any():                                    # all at once: a bin depends on one factor only
+            d = change(self.shape)
+            for c, k in self.shape_bins.items():
+                out[k, np.arange(len(d))[self.slices[c]]] = d[self.slices[c]]
+        return out
 
     def expected_cov(self, par=None, fixed=(), mc_stat=True, jac=None):
         """Covariance expected for Asimov data at par (default: the start values), from the Fisher information; the parameters
@@ -265,8 +317,8 @@ class Model:
 
 def error_budget(model, names):
     """{name: {part: relative error}} of the listed factors for Asimov data at the nominal point. total: everything; data
-    statistics: all constrained parameters and the MC factors held, the free yields not; every other part: what the total
-    loses in quadrature when the part is held (the parts are correlated, so they do not add up exactly)."""
+    statistics: all constrained parameters and the MC factors held, the free yields and the fake D not; every other part: what the
+    total loses in quadrature when the part is held (the parts are correlated, so they do not add up exactly)."""
     J, out = model.jacobian(model.start), {}
     err = lambda **kw: np.sqrt(np.diag(model.expected_cov(jac=J, **kw)))
     nps = [n for n, f in zip(model.names, model.free) if not f]
@@ -278,6 +330,8 @@ def error_budget(model, names):
         held = [n for n in nps if member(n)]
         if held:
             parts[g] = lost(err(fixed=held))
+    if model.shape.any():
+        parts['fake D from the sidebands'] = lost(err(fixed={n for n, s in zip(model.names, model.shape) if s}))
     left = [n for n in nps if not any(member(n) for member in GROUPS.values())]
     if left:
         raise ValueError(f'parameters without a group: {left}')
