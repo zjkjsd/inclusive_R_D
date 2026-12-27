@@ -28,6 +28,9 @@ import stdPhotons
 # default of the option --data_type. For the data projects on the grid set 'Data' here (it is not tested how gbasf2 passes
 # options to this script). A job whose input does not agree with it stops at once.
 DATA_TYPE = 'MC'
+# analysis global tag (photon MVAs). '' = basf2 looks it up in every job; for the production write the name from the log of
+# the local test here ("Appending analysis GT: ..."), so that all projects use the same one
+ANALYSIS_GT = ''
 # global tag with the track corrections and clusterTimeNorm90: take the name printed by b2help-recommendation
 PERFORMANCE_GT = 'performance_release08_20260623'
 # photon energy bias correction, applied to data only: table name from b2help-recommendation ('' = not applied)
@@ -127,7 +130,7 @@ if __name__ == "__main__":
     args = argparser().parse_args()
     is_mc = args.data_type == 'MC'
 
-    analysis_gt = ma.getAnalysisGlobaltag()
+    analysis_gt = ANALYSIS_GT or ma.getAnalysisGlobaltag()
     b2.B2INFO(f"Appending analysis GT: {analysis_gt}")
     b2.conditions.append_globaltag(analysis_gt)
     b2.conditions.prepend_globaltag('pid_nn_release08_v1')

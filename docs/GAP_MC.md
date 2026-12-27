@@ -72,23 +72,26 @@ All of them are in every MC file of the common script (`NEXT_REPROCESSING.md`, s
 - the decay trees of both true B, `mcB1_*` and `mcB2_*`: they tell the gap decay (first daughter D₁′ or D₀\*, its daughters) and are the inputs of MCAmbulance
   and HAMMER;
 - `D_ancestorB_index`, `ell_ancestorB_index`, to compare with `mcB1_index`, `mcB2_index`: is the candidate from the B with the gap decay?
-- `B0_mcXc_M`, `mcB1_0_M`, `mcB2_0_M`: the generated D\*\* mass;
+- `mcB1_0_M`, `mcB2_0_M`: the generated D\*\* mass; `B0_mcXc_M`: the same for the matched B (only if |`B0_mcPDG`| is 511 or 521);
 - `event_counter/expNum`: processed events per experiment, for N_generated.
 
 ## 3. Run steps (user)
 
 Settings, local test and submission: `NEXT_REPROCESSING.md`, sections 1 and 5. In the local test of a gap sample `mcB1_0_PDG` or `mcB2_0_PDG` must be
-± 20413 / 20423 (D₁′) or ± 10411 / 10421 (D₀\*) in nearly every row. For the grid, one project per sample, all at the same time:
+± 20413 / 20423 (D₁′) or ± 10411 / 10421 (D₀\*) in nearly every row. For the grid, one project per sample, all at the same time, in a gbasf2 shell
+(`NEXT_REPROCESSING.md`, section 4):
 
 ```bash
 for t in 1196700001 1196700002 1196700003 1196700004 1196708000 1196708001 \
          1296700001 1296700002 1296700003 1296700004; do
   gbasf2 2_Reconstruction.py -p gap_${t}_makemake_1 -s light-2611-makemake \
-         -i /belle/collection/MC/MC16rd_signal_Signal_${t}_v2 --evtpersec <from the local test> --force
+         -i /belle/collection/MC/MC16rd_signal_Signal_${t}_v2 --input_grouping size \
+         --evtpersec <from the local test> --force
 done
 ```
 
-- First run one sample without `--force` and read the summary.
+- First run one sample without `--force` and read the summary (files per job, CPU time). `--input_grouping size` is needed because run 1 and run 2 files are in
+  one project.
 - If gbasf2 does not accept the collection: write its LPNs (`gb2_ds_search collection --list_datasets <collection>`) into a file and use `--input_dslist <file>`
   instead of `-i`.
 - Run 1 and run 2 are in the same project (experiments up to 26 are run 1); they are separated offline with `__experiment__`.
