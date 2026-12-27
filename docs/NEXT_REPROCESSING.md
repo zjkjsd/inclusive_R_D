@@ -38,8 +38,8 @@ What `recommendation_2611.txt` says on the other points:
   the kinematics for the PID tables have to be taken before other corrections: the PIDNN is; the stored momenta include the track corrections (10⁻³), which can be undone
   with the stored `central_*` values.
 - The order of track and brems corrections is not mentioned; the script keeps "tracks first" (section 3).
-- **OPEN: photon efficiency correction** (promised to the working group). It is a weight per photon in MC (`PhotonEfficiencyDataMCRatio`, above 30 MeV). The ntuples hold
-  only the number and the energy sum of the ROE photons, so it cannot be applied later. To decide before the submission: how to store it.
+- Photon efficiency correction: in the script as a second ROE mask, `eff_mask` (user, 2026-12-27; `REPROCESSING_ADDITIONS.md`, item 2). Check that the
+  tag has the table for experiments 12-26 and 30-35: `b2conditionsdb iov performance_release08_20261126 | grep PhotonEfficiencyDataMCRatio`
 
 **Analysis global tag.** Every job looks it up again when it starts. Take its name from the log of the local test (`Appending analysis GT: ...`) and write
 it into `ANALYSIS_GT`, so that all projects use the same photon MVAs, also if a new tag appears during the production.
@@ -62,21 +62,21 @@ b2conditionsdb iov $TAG | grep -iE "pid.?n|neural"
 
 ## 2. What the ntuples contain in addition to the present ones
 
-Trees `B0_e`, `B0_mu`, `B0_wc_e`, `B0_wc_mu` in every file, on- and off-resonance. About 420 variables in MC and 240 in data (177 in the script
+Trees `B0_e`, `B0_mu`, `B0_wc_e`, `B0_wc_mu` in every file, on- and off-resonance. About 455 variables in MC and 240 in data (177 in the script
 before). Join event-level information on `__experiment__, __run__, __event__, __production__`.
 
 **Truth, MC only, the same for all candidates of an event**
 
 | Variables | What | For |
 |---|---|---|
-| `mcB1_*`, `mcB2_*` (172) | decay trees of both true B: PDG codes (10 daughters of the B), number of daughters, four-vectors (lab, generator values), mass of the first daughter (`mcB1_0_M`) | MCAmbulance, HAMMER, gap templates (decisions 4.7, 4.8) |
+| `mcB1_*`, `mcB2_*` (182) | decay trees of both true B: PDG codes (10 daughters of the B), number of daughters, four-vectors (lab, generator values), mass of the first daughter (`mcB1_0_M`) | MCAmbulance, HAMMER, gap templates (decisions 4.7, 4.8) |
 | `nMC_K_L`, `nMC_K_L_gen` | number of K_L in the event: all (exists already in the on-resonance ntuples; also counts K_L made in the detector), and only those of the generator | Part C |
 | `DstVeto_mcPDG`, `pi0_isSignal`, `pi0_genMotherPDG`, and the same with `SB` | truth of the best D\*-veto pair: is it a D\*, is the π⁰ real, what is its mother | real and random slow π⁰ (b10-dstveto) |
 
 Names of the decay trees: `mcB1` and `mcB2` are the two B of the event. Each further number is a daughter: `mcB1_0_*` is the first daughter of B 1,
 `mcB1_0_1_*` the second daughter of that particle. `_PDG`, `_nDau`, `_index` are −1 and `_E`, `_px`, `_py`, `_pz`, `_M` NaN where the particle does not
 exist. `mcB1_1_0_*` to `mcB1_1_3_*` are τ daughters only if |`mcB1_1_PDG`| = 15 (for e and μ they are particles made in the detector). Four-vectors exist for
-the B, its daughters 0-4, `0_0` to `0_2`, `1_0` to `1_3`, `0_0_0` and `0_0_1`; the daughters 5-9 of the B have only the PDG code.
+the B, its daughters 0-4, `0_0` to `0_3`, `1_0` to `1_3`, `0_0_0` and `0_0_1`; the daughters 5-9 of the B have only the PDG code.
 **Which number is the lepton depends on the decay; always check the PDG codes:**
 
 | Decay | X_c | ℓ | ν | photons |
@@ -106,6 +106,7 @@ the B, its daughters 0-4, `0_0` to `0_2`, `1_0` to `1_3`, `0_0_0` and `0_0_1`; t
 | `nLooseLep`, `nTightLep` | leptons above the cut of the script, and above 0.9 | selection with 0.9 if the script uses 0.6 |
 | `central_`, `total_down_`, `total_up_` + `momScale`, `Ecorrection` of ℓ, K, π | track momentum scale and energy loss corrections, and their variations | systematics |
 | `B0_nROE_Photons_my_mask` | number of photons of the ROE (`B0_nROE_Tracks_my_mask` exists already) | photon efficiency |
+| `B0_..._eff_mask` (27, MC only) | KSFW moments, `R2`, `thrustOm`, `cosTBTO` and the ROE quantities with the photon efficiency of data: true ROE photons are dropped at random with probability 1 − data / MC. Offline, MC uses these for the BDT inputs and the two ROE cuts, data keep `my_mask` | photon efficiency |
 | `isMC`, `HLT_hadron` | event is MC; HLT hadron flag: 1 accepted, −1 rejected, 0 no result, so select with `== 1` (the data collections contain only accepted events, the MC is not skimmed) | checks |
 | `ell_BFbrems_isCloneTrack` | replaces `ell_isCloneTrack` in the electron trees, which was always 0 | |
 
@@ -127,10 +128,11 @@ understand differences between old and new files.
 | ROE photons, time | \|t\| < 2 · `clusterErrorTiming` (the 99 % width, not a σ) | \|`clusterTimeNorm90`\| < 3 | user, 2026-11-20; item 5 above |
 | Bremsstrahlung | `correctBremsBelle`, angle 0.15, all photons with 0.05 < clusterE < 2.5 GeV and beam-background MVA > 0.2 | `correctBrems`, one photon, 0.02 < E < 1.5 GeV, clusterNHits ≥ 1.5, \|t\| < 200 ns, \|`clusterTimeNorm90`\| < 3, no MVA cut | user, 2026-10-21 |
 | Slow π⁰ of the D\* veto | no momentum cut | p\* < 0.25 GeV (a π⁰ of a D\* from a B decay has at most about 0.23 GeV); `nPi0`, `pi0_*` and `DstVeto_massDiff_0` use only these π⁰ | user, 2026-10-21 |
+| Electron momentum | p > 0.3 GeV before the brems correction | p > 0.2 GeV before, p > 0.3 GeV after it | user, 2026-12-27 |
 | Track corrections | old tag, applied first | performance tag, applied first | order: see below |
 | Photon energy bias (data) | none | applied when the table name is set | promised to the working group |
 
-Unchanged: track cuts, PID cuts (0.9, 0.9, 0.9, 0.1), lepton momentum cuts, D_M window and sidebands, vertex cuts, ROE variables, BCS inputs, KSFW (`B0_KSFWV1` is not
+Unchanged: track cuts, PID cuts (0.9, 0.9, 0.9, 0.1), muon momentum cut, D_M window and sidebands, vertex cuts, ROE variables, BCS inputs, KSFW (`B0_KSFWV1` is not
 written any more; it is not a BDT input).
 
 - **Order of the track corrections.** The script of October applied them after the brems correction. Then the event kinematics (`B0_missingMomentumOfEvent_theta`) and
@@ -198,6 +200,9 @@ Check:
 - `B0_roeEextra_my_mask`, `B0_nROE_Photons_my_mask` not zero, and similar to the present ntuples (a missing
   payload gives FATAL or ERROR, but in a file without `EventLevelClusteringInfo` all ROE photons are lost without an error);
 - `ell_BFbrems_central_momScale` near 1 and not NaN;
+- MC: the histogram in `photon_eff` is filled, not only at one value, with (almost) nothing in the underflow; entries above 1 are photons that the method cannot correct;
+- MC: `B0_KSFWV3`, `B0_cosTBTO` and the other `my_mask` columns are not NaN, and equal those of a run with `PHOTON_EFF_TABLE = ''`; `B0_nROE_Photons_eff_mask` is never
+  larger than `B0_nROE_Photons_my_mask`; compare time and file size of the two runs;
 - in signal and gap MC `mcB1_0_PDG` or `mcB2_0_PDG` is the generated D, D\* or D\*\*.
 
 **Submission**, in the gbasf2 shell (section 4). One collection per project; project names never used before, at most 32 characters. The CPU time has to be given:
@@ -260,7 +265,9 @@ The truth files and the scripts in `scripts/mc_truth` do not read the ntuples an
 - **script 9** has to take the SR without the D\* veto region, like script 7 (`bbbar_io.split_dst_veto`);
 - **truth columns:** a list of their own in `utilities.py`, read in step 6 and where the weights are computed. Without it step 6 drops them; in `all_relevant_variables`
   every script would load them;
-- **only if `LEPTON_PID_CUT` is 0.6:** every loader applies the lepton ID cut 0.9 and `nTightLep == 1` before the BCS (item 4 of section 1); both variables are not loaded today;
+- **PID tables:** the electron tables start at 0.3 GeV (`P_E` in `1_create_PIDweights.py`): an extra bin 0.2-0.3 GeV, before step 2;
+- **photon efficiency:** MC reads the `_eff_mask` columns for the BDT inputs and the two ROE cuts;
+- **lepton ID (`LEPTON_PID_CUT` is 0.6):** every loader applies the lepton ID cut 0.9 and `nTightLep == 1` before the BCS (item 4 of section 1); both variables are not loaded today;
 - keep 7 daughter slots in the model in the first pass; 10 slots are a separate, tested change.
 
 **Decided on data: keep or decide again?** To be agreed before the new files are looked at.

@@ -100,7 +100,9 @@ def squeeze(x):
 
 
 def recon_calls(*argv, **settings):
-    """Calls of 3_Reconstruction_2611.py; settings replace the constants at the top of the script."""
+    """Calls of 3_Reconstruction_2611.py; settings replace the constants at the top of the script. The second ROE mask is off
+    unless asked for, so that data and MC have the same steps."""
+    settings.setdefault('PHOTON_EFF_TABLE', '')
     with open(SCRIPT) as f:
         source = f.read()
     for name, value in settings.items():
@@ -170,7 +172,7 @@ def test_data_and_mc():
     for tree in TREES:
         assert not set(t_data[tree]) - set(t_mc[tree]), tree
         extra = set(t_mc[tree]) - set(t_data[tree])
-        assert len(extra) == 172 + 2 + 6 and all(is_event_truth(v) for v in extra), (tree, len(extra))
+        assert len(extra) == 182 + 2 + 6 and all(is_event_truth(v) for v in extra), (tree, len(extra))
         assert len(t_mc[tree]) - len(set(t_mc[tree])) <= 2, tree            # p and mcPDG of the muon, as before
         assert {'isMC', 'nTightLep', 'DstVeto_massDiff_0', 'DstVetoSB_massDiff_0'} <= set(t_data[tree]), tree
     assert not [c for c in data if c[0] == 'ma.fillParticleListFromMC']
@@ -209,6 +211,9 @@ def test_order_of_the_steps():
     order = [names.index(n) for n in ('ma.scaleTrackMomenta', 'ma.correctTrackEnergy', 'stdPhotons.stdPhotons', 'ma.correctBrems',
                                       'ma.applyEventCuts', 'ma.buildEventKinematics', 'stdPi0s.stdPi0s', 'ma.buildRestOfEvent')]
     assert order == sorted(order)
+    lists = [(c[0], str(c[1]) + str(c[2])) for c in calls]
+    cut = next(i for i, c in enumerate(lists) if c[0] == 'ma.applyCuts' and 'e+:goode' in c[1])
+    assert [c[0] for c in lists].index('ma.correctBrems') < cut and 'p > 0.3' in lists[cut][1]
     scaled = next(c[2]['inputListNames'] for c in calls if c[0] == 'ma.scaleTrackMomenta')
     assert 'e+:uncorrected' in scaled and 'e+:goode' not in scaled
     files = {c[2]['filename'] for c in calls if c[0] in ('ma.variablesToHistogram', 'ma.variablesToNtuple')}
@@ -237,6 +242,29 @@ def test_settings():
     assert [c[0] for c in kl][-3:] == ['ma.applyEventCuts', 'ma.variablesToNtuple', 'b2.process']
     assert set(trees(kl)['B0_e']) - set(trees(base)['B0_e']) == {'nKLcl_ROE', 'E_KLcl_ROE'}
     assert trees(recon_calls('--data_type', 'Data', KL_DETAILS=True)) == trees(recon_calls('--data_type', 'Data'))
+
+
+def test_photon_efficiency_mask():
+    """The second ROE mask: in MC only, and my_mask and everything built from it stay the same."""
+    off, on = recon_calls(), recon_calls(PHOTON_EFF_TABLE='TABLE')
+    data = recon_calls('--data_type', 'Data', PHOTON_EFF_TABLE='TABLE')
+    assert steps(data) == steps(recon_calls('--data_type', 'Data')) and trees(data) == trees(recon_calls('--data_type', 'Data'))
+    for tree in TREES:
+        assert set(trees(off)[tree]) <= set(trees(on)[tree]), tree
+        extra = set(trees(on)[tree]) - set(trees(off)[tree])
+        assert len(extra) == 27 and all(v.startswith('B0_') and v.endswith('_eff_mask') for v in extra), (tree, extra)
+        assert not [v for v in trees(data)[tree] if 'eff_mask' in v]
+    known = aliases(on)
+    for name in ('KSFWV3', 'R2', 'cosTBTO', 'roeMbc', 'CMS_roeE'):            # same quantity, other mask
+        nominal = known.get(f'B0_{name}') or known.get(name) or f'{name}(my_mask)'
+        if name != 'CMS_roeE':
+            assert known[f'B0_{name}_eff_mask'] == nominal.replace('my_mask', 'eff_mask'), name
+    assert all('_mask)' in v for v in known.values() if v.startswith('KSFWVariables('))
+    for step, count in (('ma.updateROEMask', 4), ('ma.buildContinuumSuppression', 4)):
+        a, b = ([squeeze(c) for c in calls if c[0] == step] for calls in (off, on))
+        assert len(a) == count and len(b) == 2 * count and [c for c in b if 'eff_mask' not in c] == a, step
+    names = [c[0] for c in on]
+    assert names.index('stdPhotons.stdPhotons') < names.index('ma.addPhotonEfficiencyRatioVariables') < names.index('ma.buildRestOfEvent')
 
 
 def test_wrong_data_type_stops():

@@ -45,6 +45,8 @@ LEPTON_PID_CUT = 0.6
 # |clusterTimeNorm90| < 3 is the recommended cut (marked preliminary: check data / MC). Timing cut of the present ntuples: '[abs(clusterTiming) < formula(2*clusterErrorTiming)]'
 ROE_GAMMA_E = (0.05, 0.05, 0.05)
 ROE_GAMMA_TIME = '[abs(clusterTimeNorm90) < 3]'
+# photon efficiency correction (data / MC) of the rest of event, MC only: second ROE mask eff_mask, '' = off
+PHOTON_EFF_TABLE = 'PhotonEfficiencyDataMCRatio'
 # extra K_L truth (tree MC_KL with every generated K_L, K_L clusters in the rest of event), MC only: step C1 decides
 KL_DETAILS = False
 
@@ -73,6 +75,7 @@ TRUTH_TREE = [
     ((0, 0),    ('PDG', 'nDau', 'p4')),          # e.g. D1' -> D*(0) pi(1)
     ((0, 1),    ('PDG', 'p4')),
     ((0, 2),    ('PDG', 'p4')),
+    ((0, 3),    ('PDG', 'p4')),                  # photon of D** -> D(*) pi pi gamma (PHOTOS)
     ((0, 0, 0), ('PDG', 'p4')),
     ((0, 0, 1), ('PDG', 'p4')),
     ((1, 0),    ('PDG', 'p4')),
@@ -172,7 +175,7 @@ if __name__ == "__main__":
     ma.fillParticleList('pi+:mypi', cut=goodTrack + ' and [pionIDNN > 0.1] and [p>0.1]', path=main_path)
     ma.fillParticleList('K-:goodk', cut=goodTrack + ' and [kaonIDNN > 0.9] and [p>0.3]', path=main_path)
 
-    ma.fillParticleList("e+:uncorrected",cut=goodTrack + f' and [electronIDNN>{LEPTON_PID_CUT}] and [p>0.3]', path=main_path)
+    ma.fillParticleList("e+:uncorrected",cut=goodTrack + f' and [electronIDNN>{LEPTON_PID_CUT}] and [p>0.2]', path=main_path)
     ma.fillParticleList("mu+:goodmu",cut=goodTrack + f" and [muonIDNN>{LEPTON_PID_CUT}] and inKLMAcceptance and [p>0.6]", path=main_path)
 
 
@@ -214,12 +217,22 @@ if __name__ == "__main__":
     # Not corrected: clusterE (energy cuts of the ROE photons) and B0_roeEextra, which are read from the cluster itself.
     stdPhotons.stdPhotons(listtype="base", beamBackgroundMVAWeight="MC16rd", fakePhotonMVAWeight="MC16rd",
                           biasCorrectionTable='' if is_mc else PHOTON_BIAS_TABLE, path=main_path)
+    # Photon efficiency: a true photon of the ROE is dropped at random with probability 1 - (data / MC efficiency), in the
+    # second mask eff_mask only. All photon lists share the same photons, so the ROE sees the weight and the random number.
+    use_eff = is_mc and PHOTON_EFF_TABLE != ''
+    if use_eff:
+        eff_w = f'extraInfo({PHOTON_EFF_TABLE}_Weight)'
+        ma.addPhotonEfficiencyRatioVariables(['gamma:base'], PHOTON_EFF_TABLE, path=main_path)
+        ma.variablesToExtraInfo('gamma:base', {'random': 'effRandom'}, path=main_path)
+        ma.variablesToHistogram('gamma:base', [(eff_w, 200, 0.8, 1.2)], filename=output_file, directory='photon_eff', path=main_path)
     gamma_cut = '[E > 0.020] and [E < 1.500] and [clusterNHits >= 1.5] and [abs(clusterTiming) < 200] and [abs(clusterTimeNorm90) < 3]'
     ma.fillParticleList('gamma:brems', gamma_cut, path=main_path)
 
     # brems correction
     ma.correctBrems(outputList='e+:goode', inputList='e+:uncorrected', gammaList='gamma:brems', 
                     maximumAcceptance=3.0, multiplePhotons=False, usePhotonOnlyOnce=True, path=main_path)
+    # the momentum cut of the electron comes after the correction: electrons that radiated are not lost
+    ma.applyCuts('e+:goode', 'p > 0.3', path=main_path)
     vm.addAlias("isBremsCorrected", "extraInfo(bremsCorrected)")
     
     # select events containing a lepton, and not more than 1 lepton with PIDNN > 0.9
@@ -405,20 +418,29 @@ if __name__ == "__main__":
         vm.addAlias('nKLcl_ROE', 'nParticlesInList(gamma:KLroe)')
         vm.addAlias('E_KLcl_ROE', 'totalEnergyOfParticlesInList(gamma:KLroe)')
         truth_vars += ['nKLcl_ROE', 'E_KLcl_ROE']
-    roe_mask1 = ('my_mask',  loose_track, loose_gamma)
-    ma.appendROEMasks('B0:De', [roe_mask1], path=main_path)
-    ma.appendROEMasks('B0:Dmu', [roe_mask1], path=main_path)
+    # my_mask: the ROE as reconstructed. eff_mask: MC with the photon efficiency of data
+    roe_masks = [('my_mask',  loose_track, loose_gamma)]
+    roe_tight = {'my_mask': tight_gamma}
+    if use_eff:
+        # only photons matched to a true photon; a weight above 1 cannot be applied this way and leaves the photon in, and so does
+        # a weight <= 0, which a table can give outside its range
+        roe_masks.append(('eff_mask', loose_track, loose_gamma))
+        roe_tight['eff_mask'] = tight_gamma + f' and [[ifNANgiveX(mcPDG, 0) != 22] or \
+                    [ifNANgiveX(extraInfo(effRandom), 0) < ifNANgiveX({eff_w}, 1)] or [ifNANgiveX({eff_w}, 1) <= 0]]'
+    ma.appendROEMasks('B0:De', roe_masks, path=main_path)
+    ma.appendROEMasks('B0:Dmu', roe_masks, path=main_path)
     
 
     # creates V0 particle lists and uses V0 candidates to update/optimize the Rest Of Event
-    ma.updateROEUsingV0Lists('B0:De', mask_names='my_mask', default_cleanup=True, selection_cuts=None,
+    ma.updateROEUsingV0Lists('B0:De', mask_names=list(roe_tight), default_cleanup=True, selection_cuts=None,
                              apply_mass_fit=True, fitter='treefit', path=main_path)
-    ma.updateROEUsingV0Lists('B0:Dmu', mask_names='my_mask', default_cleanup=True, selection_cuts=None,
+    ma.updateROEUsingV0Lists('B0:Dmu', mask_names=list(roe_tight), default_cleanup=True, selection_cuts=None,
                              apply_mass_fit=True, fitter='treefit', path=main_path)
     
 
-    ma.updateROEMask("B0:De","my_mask",tight_track, tight_gamma, path=main_path)
-    ma.updateROEMask("B0:Dmu","my_mask",tight_track, tight_gamma, path=main_path)
+    for mask, gamma_selection in roe_tight.items():
+        ma.updateROEMask("B0:De", mask, tight_track, gamma_selection, path=main_path)
+        ma.updateROEMask("B0:Dmu", mask, tight_track, gamma_selection, path=main_path)
     
 
     # ----------
@@ -479,28 +501,29 @@ if __name__ == "__main__":
     # ---------------------
     # Continuum Suppression
     # ---------------------
-    ma.buildContinuumSuppression(list_name="B0:De", roe_mask="my_mask", path=main_path)
-    ma.buildContinuumSuppression(list_name="B0:Dmu", roe_mask="my_mask", path=main_path)
+    for mask in roe_tight:
+        ma.buildContinuumSuppression(list_name="B0:De", roe_mask=mask, path=main_path)
+        ma.buildContinuumSuppression(list_name="B0:Dmu", roe_mask=mask, path=main_path)
     
 
     # vm.addAlias('KSFWV1','KSFWVariables(pt_sum)') #correlates with p_D + p_l
-    vm.addAlias('KSFWV2','KSFWVariables(mm2)') #correlates with mm2
-    vm.addAlias('KSFWV3','KSFWVariables(hso00)')
-    vm.addAlias('KSFWV4','KSFWVariables(hso01)')
-    vm.addAlias('KSFWV5','KSFWVariables(hso02)')
-    vm.addAlias('KSFWV6','KSFWVariables(hso03)')
-    vm.addAlias('KSFWV7','KSFWVariables(hso04)')
-    vm.addAlias('KSFWV8','KSFWVariables(hso10)')
-    vm.addAlias('KSFWV9','KSFWVariables(hso12)')
-    vm.addAlias('KSFWV10','KSFWVariables(hso14)')
-    vm.addAlias('KSFWV11','KSFWVariables(hso20)') #correlates with mm2
-    vm.addAlias('KSFWV12','KSFWVariables(hso22)')
-    vm.addAlias('KSFWV13','KSFWVariables(hso24)')
-    vm.addAlias('KSFWV14','KSFWVariables(hoo0)')
-    vm.addAlias('KSFWV15','KSFWVariables(hoo1)')
-    vm.addAlias('KSFWV16','KSFWVariables(hoo2)')
-    vm.addAlias('KSFWV17','KSFWVariables(hoo3)')
-    vm.addAlias('KSFWV18','KSFWVariables(hoo4)')
+    vm.addAlias('KSFWV2','KSFWVariables(mm2, my_mask)') #correlates with mm2
+    vm.addAlias('KSFWV3','KSFWVariables(hso00, my_mask)')
+    vm.addAlias('KSFWV4','KSFWVariables(hso01, my_mask)')
+    vm.addAlias('KSFWV5','KSFWVariables(hso02, my_mask)')
+    vm.addAlias('KSFWV6','KSFWVariables(hso03, my_mask)')
+    vm.addAlias('KSFWV7','KSFWVariables(hso04, my_mask)')
+    vm.addAlias('KSFWV8','KSFWVariables(hso10, my_mask)')
+    vm.addAlias('KSFWV9','KSFWVariables(hso12, my_mask)')
+    vm.addAlias('KSFWV10','KSFWVariables(hso14, my_mask)')
+    vm.addAlias('KSFWV11','KSFWVariables(hso20, my_mask)') #correlates with mm2
+    vm.addAlias('KSFWV12','KSFWVariables(hso22, my_mask)')
+    vm.addAlias('KSFWV13','KSFWVariables(hso24, my_mask)')
+    vm.addAlias('KSFWV14','KSFWVariables(hoo0, my_mask)')
+    vm.addAlias('KSFWV15','KSFWVariables(hoo1, my_mask)')
+    vm.addAlias('KSFWV16','KSFWVariables(hoo2, my_mask)')
+    vm.addAlias('KSFWV17','KSFWVariables(hoo3, my_mask)')
+    vm.addAlias('KSFWV18','KSFWVariables(hoo4, my_mask)')
     # vm.addAlias('CC1','CleoConeCS(1)')
     # vm.addAlias('CC2','CleoConeCS(2)')
     # vm.addAlias('CC3','CleoConeCS(3)')
@@ -512,13 +535,31 @@ if __name__ == "__main__":
     # vm.addAlias('CC9','CleoConeCS(9)')
 
     CSVariables = [
-        'isContinuumEvent',  "R2",  "thrustBm",  "thrustOm",  "cosTBTO",  "cosTBz",
+        'isContinuumEvent',
                           "KSFWV2",  "KSFWV3",    "KSFWV4",    "KSFWV5",   "KSFWV6",
         "KSFWV7",        "KSFWV8",  "KSFWV9",    "KSFWV10",   "KSFWV11",  "KSFWV12",
         "KSFWV13",      "KSFWV14",  "KSFWV15",   "KSFWV16",   "KSFWV17",  "KSFWV18",
     #     "CC1",              "CC2",  "CC3",       "CC4",       "CC5",      "CC6",
     #     "CC7",              "CC8",  "CC9",
     ]
+
+    # with two ROE masks these need the mask name, without it they are NaN (the branch names stay the same)
+    CS_named = []
+    for name in ('R2', 'thrustBm', 'thrustOm', 'cosTBTO', 'cosTBz'):
+        vm.addAlias(f'B0_{name}', f'{name}(my_mask)')
+        CS_named.append(f'B0_{name}')
+    # the same ROE quantities with the photon efficiency correction, branches B0_..._eff_mask
+    eff_vars = []
+    if use_eff:
+        ksfw = {i + 2: name for i, name in enumerate(['mm2', 'hso00', 'hso01', 'hso02', 'hso03', 'hso04', 'hso10', 'hso12', 'hso14',
+                                                      'hso20', 'hso22', 'hso24', 'hoo0', 'hoo1', 'hoo2', 'hoo3', 'hoo4'])}
+        eff = {f'KSFWV{i}': f'KSFWVariables({name}, eff_mask)' for i, name in ksfw.items()}
+        eff.update({name: f'{name}(eff_mask)' for name in ('R2', 'thrustOm', 'cosTBTO', 'roeMbc', 'roeM', 'roeDeltae', 'roeEextra',
+                                                           'nROE_Photons')})
+        eff.update({f'CMS_{name}': f'useCMSFrame({name}(eff_mask))' for name in ('roeE', 'roeP')})
+        for name, var in eff.items():
+            vm.addAlias(f'B0_{name}_eff_mask', var)
+            eff_vars.append(f'B0_{name}_eff_mask')
 
     pid_vars = ['p','cosTheta','theta','phi','charge','PDG','mcPDG']
     lepton_pid = ['electronIDNN','muonIDNN']
@@ -568,7 +609,7 @@ if __name__ == "__main__":
         decay_string='B0:De =norad=> D-:K2pi ^e+:goode',
         prefix=['ell'])
 
-    candidate_e_vars = event_vars + b_e_vars + D_e_vars + D_daughter_e_vars + e_vars
+    candidate_e_vars = event_vars + CS_named + eff_vars + b_e_vars + D_e_vars + D_daughter_e_vars + e_vars
 
     ma.variablesToNtuple('B0:De', candidate_e_vars, useFloat=True,
                          filename=output_file, treename='B0_e', path=main_path, basketsize=200_000)
@@ -600,7 +641,7 @@ if __name__ == "__main__":
         decay_string='B0:Dmu =norad=> D-:K2pi ^mu+:goodmu',
         prefix=['ell'])
 
-    candidate_mu_vars = event_vars + b_mu_vars + D_mu_vars + D_daughter_mu_vars + mu_vars
+    candidate_mu_vars = event_vars + CS_named + eff_vars + b_mu_vars + D_mu_vars + D_daughter_mu_vars + mu_vars
 
     ma.variablesToNtuple('B0:Dmu', candidate_mu_vars, useFloat=True,
                          filename=output_file, treename='B0_mu', path=main_path, basketsize=200_000)
@@ -627,16 +668,17 @@ if __name__ == "__main__":
     ma.buildRestOfEvent('B0:wc_De', fillWithMostLikely=True,path=main_path)
     ma.buildRestOfEvent('B0:wc_Dmu', fillWithMostLikely=True,path=main_path)
 
-    ma.appendROEMasks('B0:wc_De', [roe_mask1], path=main_path)
-    ma.appendROEMasks('B0:wc_Dmu', [roe_mask1], path=main_path)
+    ma.appendROEMasks('B0:wc_De', roe_masks, path=main_path)
+    ma.appendROEMasks('B0:wc_Dmu', roe_masks, path=main_path)
 
-    ma.updateROEUsingV0Lists('B0:wc_De', mask_names='my_mask', default_cleanup=True, selection_cuts=None,
+    ma.updateROEUsingV0Lists('B0:wc_De', mask_names=list(roe_tight), default_cleanup=True, selection_cuts=None,
                              apply_mass_fit=True, fitter='treefit', path=main_path)
-    ma.updateROEUsingV0Lists('B0:wc_Dmu', mask_names='my_mask', default_cleanup=True, selection_cuts=None,
+    ma.updateROEUsingV0Lists('B0:wc_Dmu', mask_names=list(roe_tight), default_cleanup=True, selection_cuts=None,
                              apply_mass_fit=True, fitter='treefit', path=main_path)
 
-    ma.updateROEMask("B0:wc_De","my_mask",tight_track, tight_gamma, path=main_path)
-    ma.updateROEMask("B0:wc_Dmu","my_mask",tight_track, tight_gamma, path=main_path)
+    for mask, gamma_selection in roe_tight.items():
+        ma.updateROEMask("B0:wc_De", mask, tight_track, gamma_selection, path=main_path)
+        ma.updateROEMask("B0:wc_Dmu", mask, tight_track, gamma_selection, path=main_path)
 
     vx.TagV('B0:wc_De',confidenceLevel=0.0,trackFindingType='standard_PXD',MCassociation='breco',constraintType='tube', 
             reqPXDHits=0, maskName='my_mask', fitAlgorithm='KFit', kFitReqReducedChi2=5.0, path=main_path)
@@ -648,8 +690,9 @@ if __name__ == "__main__":
     ma.applyCuts('B0:wc_Dmu', '[4<roeMbc(my_mask)] and [-5<roeDeltae(my_mask)<5] and \
                   [abs(roeCharge(my_mask))<3] and [0<TagVReChi2IP<100]', path=main_path)
 
-    ma.buildContinuumSuppression(list_name="B0:wc_De", roe_mask="my_mask", path=main_path)
-    ma.buildContinuumSuppression(list_name="B0:wc_Dmu", roe_mask="my_mask", path=main_path)
+    for mask in roe_tight:
+        ma.buildContinuumSuppression(list_name="B0:wc_De", roe_mask=mask, path=main_path)
+        ma.buildContinuumSuppression(list_name="B0:wc_Dmu", roe_mask=mask, path=main_path)
     
     ########################################### WC electron mode ##########################################
     b_wc_e_vars = vu.create_aliases_for_selected(
@@ -678,7 +721,7 @@ if __name__ == "__main__":
         decay_string='B0:wc_De =norad=> D-:K2pi ^e-:goode',
         prefix=['ell'])
 
-    candidate_wc_e_vars = event_vars + b_wc_e_vars + D_wc_e_vars + D_daughter_wc_e_vars + wc_e_vars
+    candidate_wc_e_vars = event_vars + CS_named + eff_vars + b_wc_e_vars + D_wc_e_vars + D_daughter_wc_e_vars + wc_e_vars
 
     ma.variablesToNtuple('B0:wc_De', candidate_wc_e_vars, useFloat=True,
                          filename=output_file, treename='B0_wc_e', path=main_path, basketsize=200_000)
@@ -710,7 +753,7 @@ if __name__ == "__main__":
         decay_string='B0:wc_Dmu =norad=> D-:K2pi ^mu-:goodmu',
         prefix=['ell'])
 
-    candidate_wc_mu_vars = event_vars + b_wc_mu_vars + D_wc_mu_vars + D_daughter_wc_mu_vars + wc_mu_vars
+    candidate_wc_mu_vars = event_vars + CS_named + eff_vars + b_wc_mu_vars + D_wc_mu_vars + D_daughter_wc_mu_vars + wc_mu_vars
 
     ma.variablesToNtuple('B0:wc_Dmu', candidate_wc_mu_vars, useFloat=True,
                          filename=output_file, treename='B0_wc_mu', path=main_path, basketsize=200_000)

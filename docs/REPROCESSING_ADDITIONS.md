@@ -1,17 +1,14 @@
 # Additions to the new reconstruction script
 
-Last updated: 2026-12-27. Status: **PROPOSED lines, not yet in the script.** Written against `Recon_scripts/3_Reconstruction_2611.py` of commit
+Last updated: 2026-12-27. Status: **items 1-3 are in the script (2026-12-27)**, item 4 is not decided. Written against `Recon_scripts/3_Reconstruction_2611.py` of commit
 340a0fb. Tested with the stand-ins for basf2 only, nothing was run with basf2.
 
 | # | Change | Status |
 |---|---|---|
-| 1 | Electron momentum cut after the brems correction | AGREED (user, 2026-12-27) |
-| 2 | Photon efficiency correction of the ROE | correction AGREED (user, 2026-12-27); the method (second ROE mask) is PROPOSED |
-| 3 | Fourth daughter of the D\*\* | AGREED (user, 2026-12-27) |
+| 1 | Electron momentum cut after the brems correction | AGREED (user, 2026-12-27), IMPLEMENTED |
+| 2 | Photon efficiency correction of the ROE | AGREED (user, 2026-12-27), IMPLEMENTED; one addition: a weight ≤ 0 (possible outside the range of the table) leaves the photon in |
+| 3 | Fourth daughter of the D\*\* | AGREED (user, 2026-12-27), IMPLEMENTED |
 | 4 | Full generated decay as text | OPTIONAL, not decided: ask the user before adding it |
-
-After the changes: update `NEXT_REPROCESSING.md` (the photon efficiency is OPEN there), `DECISIONS_LOG.md`, the index in `README.md` and the
-tests (last section).
 
 ## 1. Electron momentum cut after the brems correction
 
