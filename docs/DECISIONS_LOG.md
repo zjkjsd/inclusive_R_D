@@ -452,7 +452,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b10-fakeD-ratio | uncertainty of the ratio window / sidebands of the fake D, the only thing the fit still takes from the MC for it: compare the lower with the upper D_M sideband in data and MC | PROPOSED 2026-12-27 | B10 | 8 Tuning fit |
 | b10-fakeD-shape | how the fit treats the shape of the fake D: free in every bin, taken from the D_M sidebands; script 7 uses the same bins in the window and the sidebands | AGREED (user 2026-12-27, option A) and IMPLEMENTED 2026-12-27; rerun of scripts 7 and 15 next | B10 | 8 Tuning fit |
 | b10-dss-size | uncertainty of the size and shape of D\*\*ℓν + gap in the SR fit: 3 parameters (narrow 12 %, broad + gap with the factor 1.86 of the tuning, one shape term rates → tuned) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
-| reproc | all data and MC are processed again with `light-2611-makemake`, with one script, `Recon_scripts/2_Reconstruction.py`; BDT, corrections and BBbar tuning are redone | DECIDED (user 2026-12-26); script IMPLEMENTED 2026-12-27, not yet run with basf2; settings to confirm: `NEXT_REPROCESSING.md`, section 1 | user 2026-12-26 | 8 Tuning fit |
+| reproc | all data and MC are processed again with `light-2611-makemake`, with one new script, `Recon_scripts/3_Reconstruction_2611.py`; BDT, corrections and BBbar tuning are redone | DECIDED (user 2026-12-26); script IMPLEMENTED 2026-12-27, not yet run with basf2; settings to confirm: `NEXT_REPROCESSING.md`, section 1 | user 2026-12-26 | 8 Tuning fit |
 | gap-mc | the gap mode signal MC of the working group (BELLE2-NOTE-PH-2025-031): samples, run steps, plan for the SR fit | priority STATED (user 2026-12-26); processing DECIDED (reproc); SR plan PROPOSED | user 2026-12-26 | 8 Tuning fit |
 | b10-weights | weights on the other SR templates (signal, D(\*)ℓν, D\*\*, gap, fakeL, fakeD): decay rates c on the decay templates and the tuned weights on fakeL and fakeD (recommended), the tuned weights on all, or none; with switches per group in the SR | option A AGREED and IMPLEMENTED 2026-12-26; rerun of script 7 checked | B10 | 8 Tuning fit |
 | b10-nps | how many BBbar NPs the SR fit keeps: 16 of 57 (size ≥ 0.3 % of a window); the yield part of the dropped ones goes to the flat transfer NP (`select_nps`) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
@@ -3028,8 +3028,11 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
 **Context.** The gap mode signal MC needs a processing. The present on-resonance ntuples are from `light-2505-deimos`, the off-resonance ones from
 `light-2609-luna`; the truth variables for MCAmbulance and HAMMER are in none of them.
 **Options shown.** A (recommended): only the gap samples, like the present ntuples. B: the new release for all data and MC.
-**Decision (user 2026-12-26): B.** BDT, corrections and the BBbar tuning are redone. The user also asked for one script instead of a separate one for the gap modes.
-**Implemented (2026-12-27).** `Recon_scripts/2_Reconstruction.py`, for data and every MC. Added: truth chains of both B (10 daughters each), ancestor-B variables, 10 daughter slots, `nMC_K_L`,
+**Decision (user 2026-12-26): B.** BDT, corrections and the BBbar tuning are redone. `2_Reconstruction.py` had been changed for this on 2026-12-27; **the user wants
+the old file untouched and the changes in a new one** (2026-12-27), so that the two can be compared.
+**Lepton PID cut (user 2026-12-27, card): 0.6.** Reason: 0.9 can be applied later, 0.6 not recovered; PID studies, fake lepton sideband. Not chosen: 0.9 (smaller files).
+**Recommendations (user, `recommendation_2611.txt`, 2026-12-27):** global tag and photon bias table set in the script; timing cut of the ROE photons stays at the new variable.
+**Implemented (2026-12-27).** `Recon_scripts/3_Reconstruction_2611.py`, for data and every MC. Added: truth chains of both B (10 daughters each), ancestor-B variables, 10 daughter slots, `nMC_K_L`,
 event counter, D\* veto pair of the D_M sidebands and its truth, PID outputs and φ of the leptons, momentum-scale variations, number of ROE photons, `isMC`, HLT flag. Wrong-charge
 trees for every sample. Changed: tracks are corrected before the brems correction again; the undefined `my_path` (NameError) is `main_path`; `tagCurlTracks` removed (never
 used); `B0_mcDaughter_0_M` is now `B0_mcRecoD_M`, the D\*\* mass is `B0_mcXc_M`. The selection is otherwise the one of the script of 2026-11-20.
@@ -3049,7 +3052,7 @@ not (3.3 and 30 times too large), so weights come from the formula. The η sampl
 `--setup`; the user checks which one with `b2file-metadata-show -s`), plus the decay trees of both true B, the B of each particle, `nMC_K_L` and an event
 counter. Test with stand-ins for basf2: `scripts/tests/test_gap_recon.py`, 5 tests, same reconstruction calls as the three old versions.
 **Processing: the user chose the new release and a full reprocessing (reproc)**, against the recommendation to process like the present ntuples. The additions
-of the gap script are now in `2_Reconstruction.py`. **Proposed, to be decided by the user:** the use in the SR fit (`GAP_MC.md`, section 4): keep only the gap candidates with D and ℓ from one B, replace the
+of the gap script are now in `3_Reconstruction_2611.py`. **Proposed, to be decided by the user:** the use in the SR fit (`GAP_MC.md`, section 4): keep only the gap candidates with D and ℓ from one B, replace the
 phase-space gap template, add a small τ gap template, no retuning of the BBbar model.
 **Now in:** `GAP_MC.md`.
 

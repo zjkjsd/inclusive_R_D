@@ -172,7 +172,7 @@ pending an updated MC16rd table (expected summer 2026).
 
 | Path | Role |
 |---|---|
-| `Recon_scripts/1_Reconstruction_test.py`, `2_Reconstruction.py` | basf2 steering scripts, signal-side + ROE/tag-side reconstruction, e and μ channels, correct and wrong charge. `2_Reconstruction.py` is the one for all data and MC (`NEXT_REPROCESSING.md`) |
+| `Recon_scripts/1_Reconstruction_test.py`, `2_Reconstruction.py`, `3_Reconstruction_2611.py` | basf2 steering scripts, signal-side + ROE/tag-side reconstruction, e and μ channels, correct and wrong charge. `3_Reconstruction_2611.py` is the one for the full reprocessing (`NEXT_REPROCESSING.md`) |
 | `Recon_scripts/gap_samples.json` | gap mode signal MC: sample list, BFs, weight formula (`GAP_MC.md`) |
 | `Recon_scripts/submit_local_jobs.sh` | Local batch submission helper for the steering scripts |
 | `scripts/2_LightGBM_Tuner.py` | Optuna/LightGBMTunerCV tuning for the binary off-resonance data/MC check; currently does not tune the final four-class classifier |

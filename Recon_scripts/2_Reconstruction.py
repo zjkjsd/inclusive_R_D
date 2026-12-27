@@ -1,16 +1,4 @@
 # -*- coding: utf-8 -*-
-"""Reconstruction for all samples: data and MC (generic, signal, gap modes), on- and off-resonance.
-
-Release: light-2611-makemake. One script and one selection for everything; do not mix with ntuples of other releases.
-What still has to be settled, the samples, the test and the submission: docs/NEXT_REPROCESSING.md.
-
-    basf2 2_Reconstruction.py -i <mdst file> -o test.root -n 2000                        (MC, the default)
-    basf2 2_Reconstruction.py -i <mdst file> -o test.root -n 2000 -- --data_type Data    (data)
-
-Output: trees B0_e, B0_mu (D and lepton of correct charge), B0_wc_e, B0_wc_mu (wrong charge), and the histogram
-event_counter/expNum (processed events per experiment, before any selection).
-Data and MC trees have the same variables, except the event-level truth, which only MC has.
-"""
 # +
 import basf2 as b2
 import modularAnalysis as ma
@@ -21,94 +9,6 @@ import vertex as vx
 import argparse
 import stdPhotons
 
-# ------------------------------------------------------------------------------------------------------------------
-# Settings to confirm before the first big submission (docs/NEXT_REPROCESSING.md, "To settle").
-# One set of values for data and all MC. The values below keep the selection as it was.
-# ------------------------------------------------------------------------------------------------------------------
-# default of the option --data_type. For the data projects on the grid set 'Data' here (it is not tested how gbasf2 passes
-# options to this script). A job whose input does not agree with it stops at once.
-DATA_TYPE = 'MC'
-# analysis global tag (photon MVAs). '' = basf2 looks it up in every job; for the production write the name from the log of
-# the local test here ("Appending analysis GT: ..."), so that all projects use the same one
-ANALYSIS_GT = ''
-# global tag with the track corrections and clusterTimeNorm90: take the name printed by b2help-recommendation
-PERFORMANCE_GT = 'performance_release08_20260623'
-# photon energy bias correction, applied to data only: table name from b2help-recommendation ('' = not applied)
-PHOTON_BIAS_TABLE = ''
-# electronIDNN and muonIDNN of the lepton. With 0.6 the looser leptons are kept, for PID studies and as a sideband (0.6-0.9)
-# to test the fake leptons in data. Events with two leptons above 0.9 are rejected in any case, so "PIDNN > 0.9 and
-# nTightLep == 1", applied before the best candidate selection, gives the candidates of the 0.9 selection back (e trees:
-# ell_BFbrems_electronIDNN). Their ROE variables can differ slightly if there is a second, looser lepton
-LEPTON_PID_CUT = 0.9
-# photons of the rest of event: minimal clusterE in GeV (forward endcap, barrel, backward endcap), and the timing cut.
-# Timing cut of the present on-resonance ntuples: '[abs(clusterTiming) < formula(2*clusterErrorTiming)]'
-ROE_GAMMA_E = (0.05, 0.05, 0.05)
-ROE_GAMMA_TIME = '[abs(clusterTimeNorm90) < 3]'
-# extra K_L truth (tree MC_KL with every generated K_L, K_L clusters in the rest of event), MC only: step C1 decides
-KL_DETAILS = False
-
-
-# ------------------------------------------------------------------------------------------------------------------
-# Truth of both B mesons of the event: inputs of MCAmbulance and HAMMER, and of the gap mode templates
-# ------------------------------------------------------------------------------------------------------------------
-# Generator values in the lab frame, from the MCParticle itself (no smearing).
-TRUTH_P4 = {'E': 'mcE', 'px': 'mcPX', 'py': 'mcPY', 'pz': 'mcPZ'}
-
-# Decay tree of one B, as (path, quantities). The path is the list of daughter numbers from the B down:
-# () the B; (0,) its first daughter; (0, 1) the second daughter of the first daughter; ...
-# Always check the PDG codes: the number of the lepton depends on the decay.
-#   D, D*, D** l nu (also the gap modes)   0 = X_c, 1 = lepton, 2 = neutrino, 3 and 4 = photons (PHOTOS)
-#   D(*) pi l nu, D(*) eta l nu            0 = D(*), 1 = pi or eta, 2 = lepton, 3 = neutrino, 4 = photon
-#   D(*) pi pi l nu                        0 = D(*), 1 and 2 = pi, 3 = lepton, 4 = neutrino
-# (1, k) are tau daughters only if number 1 is a tau; (0, 0, k) are D* daughters only if (0, 0) is a D*.
-TRUTH_TREE = [
-    ((),        ('index', 'PDG', 'nDau', 'p4')),
-    ((0,),      ('PDG', 'nDau', 'M', 'p4')),     # M is the generated D** mass (MCAmbulance)
-    ((1,),      ('PDG', 'nDau', 'p4')),
-    ((2,),      ('PDG', 'p4')),
-    ((3,),      ('PDG', 'p4')),
-    ((4,),      ('PDG', 'p4')),
-    *[((i,),    ('PDG',)) for i in range(5, 10)],    # complete daughter list, for the decay class of this B
-    ((0, 0),    ('PDG', 'nDau', 'p4')),          # e.g. D1' -> D*(0) pi(1)
-    ((0, 1),    ('PDG', 'p4')),
-    ((0, 2),    ('PDG', 'p4')),
-    ((0, 0, 0), ('PDG', 'p4')),
-    ((0, 0, 1), ('PDG', 'p4')),
-    ((1, 0),    ('PDG', 'p4')),
-    ((1, 1),    ('PDG', 'p4')),
-    ((1, 2),    ('PDG', 'p4')),
-    ((1, 3),    ('PDG', 'p4')),
-]
-
-
-def truth_chain_variables():
-    """List of (alias, basf2 expression) for the decay trees of the two true B mesons (mcB1, mcB2).
-
-    Names: mcB<1|2>[_<daughter number>...]_<quantity>, e.g. mcB1_0_M = mass of the first daughter of B number 1,
-    mcB2_1_2_px = p_x of the third daughter of daughter 1 (tau) of B number 2.
-    Codes and counters are -1 where the particle does not exist; four-vectors and masses are NaN there.
-    """
-    out = []
-    for b in (0, 1):
-        for path, quantities in TRUTH_TREE:
-            name = '_'.join([f'mcB{b + 1}'] + [str(i) for i in path])
-
-            def expression(var):
-                for i in reversed((b,) + path):
-                    var = f'mcDaughter({i}, {var})'
-                return f'genUpsilon4S({var})'
-
-            for q in quantities:
-                if q == 'p4':
-                    out += [(f'{name}_{c}', expression(var)) for c, var in TRUTH_P4.items()]
-                elif q == 'M':
-                    out.append((f'{name}_M', expression('M')))
-                else:
-                    var = {'index': 'genParticleID', 'PDG': 'PDG', 'nDau': 'nMCDaughters'}[q]
-                    out.append((f'{name}_{q}', f'ifNANgiveX({expression(var)}, -1.0)'))
-    return out
-
-
 def argparser():
     """
     Parse options as command-line arguments.
@@ -118,9 +18,12 @@ def argparser():
 
     parser.add_argument('-MCdecay', "--printMCDecayTree",action="store_true",
                         help="print the MC truth decay tree for each event")
-    parser.add_argument('-dtype', "--data_type", default=DATA_TYPE,
+    parser.add_argument('-dtype', "--data_type", default='MC',
                         choices=['Data', 'MC',],
                         help="Specify the type of sample to run, Data or MC")
+    parser.add_argument('-E', "--Energy", default='4S',
+                        choices=['4S', '4S_offres',],
+                        help="Specify the collision energy of sample to run, 4S or 4S_offres")
     
     return parser
 
@@ -128,13 +31,12 @@ def argparser():
 if __name__ == "__main__":
     
     args = argparser().parse_args()
-    is_mc = args.data_type == 'MC'
 
-    analysis_gt = ANALYSIS_GT or ma.getAnalysisGlobaltag()
+    analysis_gt = ma.getAnalysisGlobaltag()
     b2.B2INFO(f"Appending analysis GT: {analysis_gt}")
     b2.conditions.append_globaltag(analysis_gt)
     b2.conditions.prepend_globaltag('pid_nn_release08_v1')
-    b2.conditions.prepend_globaltag(PERFORMANCE_GT) # needed for clusterTimeNorm90 and Differential Track Momentum Scale and Energy Loss Corrections
+    b2.conditions.prepend_globaltag("performance_release08_20260623") # needed for clusterTimeNorm90 and Differential Track Momentum Scale and Energy Loss Corrections
 
     # Define the path
     main_path = b2.Path()
@@ -144,20 +46,6 @@ if __name__ == "__main__":
     output_file = 'MC_control.root'
 
     ma.inputMdstList(filelist=input_file, path=main_path)
-
-    class CheckDataType(b2.Module):
-        """Stop at once if --data_type does not agree with the input file."""
-
-        def initialize(self):
-            from ROOT import Belle2
-            if Belle2.Environment.Instance().isMC() != is_mc:
-                b2.B2FATAL(f'The input file does not agree with --data_type {args.data_type}')
-    main_path.add_module(CheckDataType())
-
-    # count the processed events per experiment before any selection (N_generated of the signal and gap MC weights;
-    # failed or missing grid jobs are then accounted for). Run 1: experiments <= 26
-    ma.variablesToHistogram('', variables=[('expNum', 60, -0.5, 59.5)], filename=output_file,
-                            directory='event_counter', path=main_path)
 
     # kinematic vars in CMS frame
     cms_kinematics = vu.create_aliases(vc.kinematics, "useCMSFrame({variable})", "CMS")
@@ -171,67 +59,76 @@ if __name__ == "__main__":
     ma.fillParticleList('pi+:mypi', cut=goodTrack + ' and [pionIDNN > 0.1] and [p>0.1]', path=main_path)
     ma.fillParticleList('K-:goodk', cut=goodTrack + ' and [kaonIDNN > 0.9] and [p>0.3]', path=main_path)
 
-    ma.fillParticleList("e+:uncorrected",cut=goodTrack + f' and [electronIDNN>{LEPTON_PID_CUT}] and [p>0.3]', path=main_path)
-    ma.fillParticleList("mu+:goodmu",cut=goodTrack + f" and [muonIDNN>{LEPTON_PID_CUT}] and inKLMAcceptance and [p>0.6]", path=main_path)
+    ma.fillParticleList("e+:uncorrected",cut=goodTrack + ' and [electronIDNN>0.9] and [p>0.3]', path=main_path)
+    ma.fillParticleList("mu+:goodmu",cut=goodTrack + " and [muonIDNN>0.9] and inKLMAcceptance and [p>0.6]", path=main_path)
 
-
-    # ---------------------------------------------------------------------------
-    # Differential Track Momentum Scale and Energy Loss Corrections & Systematics
-    # ---------------------------------------------------------------------------
-    # Before the brems correction, so that the electron and its photon are added with the corrected electron momentum.
-    # basf2 picks the payload for data or MC by itself (adds _data or _MC to the names).
-    # The vertex fits (treeFit) use the momentum scale of K, pi and mu but not the energy loss correction: D_M and D_p have
-    # only the scale, while D_BFM and the momenta of K, pi and lepton have both.
-    # Electron in the B fit (B0_recMissM2, B0_Mbc, B0_deltaE): with a brems photon it enters with both corrections, without one
-    # as the raw track with neither (correctBrems makes a new particle with scale 1). Estimated effect on MissM2: 0.01 GeV^2
-    # for a scale of 1e-3; MissM2 with the corrected lepton can be computed offline from D_CMS_*, ell_CMS_* and Ecms.
-    payload_name_cosTheta = "tracking_MomentumScaling"
-    payload_name_Eloss = "tracking_EnergyLoss"
-    
-    particle_lists = ["pi+:mypi", 'K+:goodk', 'e+:uncorrected', 'mu+:goodmu'] #choose your lists
-    sf_name = "central"
-
-    ## scale track momenta according to SFs given in the payload
-    ma.scaleTrackMomenta(inputListNames=particle_lists,payloadName=payload_name_cosTheta,scalingFactorName=sf_name,path=main_path)
-    ma.correctTrackEnergy(inputListNames=particle_lists,payloadName=payload_name_Eloss,correctionName=sf_name,path=main_path)
-    ##
-    ## The tracks are scaled according to "central"; the total variations are stored with it for the systematics.
-    ## Also in the payload: misAl, bias_corr, pdg, stat (each _down, _up).
-    ##
-    track_variables = []
-    for sf_key in ["central", "total_down", "total_up"]:
-      vm.addAlias(f"{sf_key}_momScale", f"extraInfo({payload_name_cosTheta}_{sf_key})")
-      vm.addAlias(f"{sf_key}_Ecorrection", f"extraInfo({payload_name_Eloss}_{sf_key})")
-      track_variables += [f"{sf_key}_momScale", f"{sf_key}_Ecorrection"]
-
-
-    # ------------------------------------------------------------
-    # Photons, brems correction and event cut
-    # ------------------------------------------------------------
-    # This call also fills beamBackgroundSuppression and fakePhotonSuppression for the ROE photons (all photon lists share
-    # the same photons) and corrects their energies in data: keep it before correctBrems, the pi0s and the ROE.
-    # Not corrected: clusterE (energy cuts of the ROE photons) and B0_roeEextra, which are read from the cluster itself.
-    stdPhotons.stdPhotons(listtype="base", beamBackgroundMVAWeight="MC16rd", fakePhotonMVAWeight="MC16rd",
-                          biasCorrectionTable='' if is_mc else PHOTON_BIAS_TABLE, path=main_path)
+    # if using light-2604-jellyfish or later:
+    stdPhotons.stdPhotons(listtype="base", beamBackgroundMVAWeight="MC16rd", fakePhotonMVAWeight="MC16rd", path=my_path)
     gamma_cut = '[E > 0.020] and [E < 1.500] and [clusterNHits >= 1.5] and [abs(clusterTiming) < 200] and [abs(clusterTimeNorm90) < 3]'
     ma.fillParticleList('gamma:brems', gamma_cut, path=main_path)
 
+
+    # ------------------------------------------------------------
+    # Brems correction and event cut
+    # ------------------------------------------------------------
     # brems correction
+    # ma.correctBremsBelle(outputListName="e+:goode", inputListName="e+:uncorrected_p", gammaListName="gamma:brems",
+    #                      angleThreshold=0.15, multiplePhotons=True, path=main_path)
     ma.correctBrems(outputList='e+:goode', inputList='e+:uncorrected', gammaList='gamma:brems', 
                     maximumAcceptance=3.0, multiplePhotons=False, usePhotonOnlyOnce=True, path=main_path)
     vm.addAlias("isBremsCorrected", "extraInfo(bremsCorrected)")
     
-    # select events containing a lepton, and not more than 1 lepton with PIDNN > 0.9
-    # (exactly 1 lepton if LEPTON_PID_CUT is 0.9)
-    ma.cutAndCopyList('e+:tight', 'e+:goode', cut='[daughter(0, electronIDNN) > 0.9]', path=main_path)
-    ma.cutAndCopyList('mu+:tight', 'mu+:goodmu', cut='[muonIDNN > 0.9]', path=main_path)
-    vm.addAlias('nLooseLep', 'formula(nParticlesInList(e+:goode) + nParticlesInList(mu+:goodmu))')
-    vm.addAlias('nTightLep', 'formula(nParticlesInList(e+:tight) + nParticlesInList(mu+:tight))')
-    ma.applyEventCuts('[nLooseLep >= 1] and [nTightLep <= 1]', path=main_path)
+    # select events only containing 1 lepton
+    ma.applyEventCuts('formula(nParticlesInList(e-:goode) + nParticlesInList(mu-:goodmu)) == 1', path=main_path)
 
     # Event Kinematics
     ma.buildEventKinematics(fillWithMostLikely=True,path=main_path) 
 
+    
+    # ---------------------------------------------------------------------------
+    # Differential Track Momentum Scale and Energy Loss Corrections & Systematics
+    # ---------------------------------------------------------------------------
+    # there are different payloads for data and MC
+    # starting from light-2607-kasei, the correct version (data or MC) is automatically picked, so you need only the following two lines:
+    payload_name_cosTheta = "tracking_MomentumScaling"
+    payload_name_Eloss = "tracking_EnergyLoss"
+    # if instead you use light-2604-jellyfish or older, uncomment the block below (6 lines),
+    # and choose by hand if you are running on data or on MC:
+    #data_or_mc = "MC" # "MC" or "data" 
+    #payload_name_cosTheta = "tracking_MomentumScaling_data"
+    #payload_name_Eloss = "tracking_EnergyLoss_data"
+    #if data_or_mc == "MC":
+    #  payload_name_cosTheta = "tracking_MomentumScaling_MC"
+    #  payload_name_Eloss = "tracking_EnergyLoss_MC"
+    
+    
+    particle_lists = ["pi+:mypi", 'K+:goodk', 'e+:goode', 'mu+:goodmu'] #choose your lists
+    sf_name = "central"
+    
+    sf_keys = ["central",
+            "misAl_down", "misAl_up",
+            "bias_corr_down", "bias_corr_up",
+            "pdg_down", "pdg_up",
+            "stat_down", "stat_up",
+            "total_down", "total_up"]
+    
+    ## scale track momenta according to SFs given in the payload
+    ma.scaleTrackMomenta(inputListNames=particle_lists,payloadName=payload_name_cosTheta,scalingFactorName=sf_name,path=main_path)
+    ma.correctTrackEnergy(inputListNames=particle_lists,payloadName=payload_name_Eloss,correctionName=sf_name,path=main_path)
+    ##
+    ## Add aliases for the corrections to store as new variables.
+    ## Here the tracks are scaled according to "central" but the variations
+    ## could still be included as extra variables in the tuples to be used
+    ## offline.
+    ##
+    track_variables = []
+    var_names = []
+    for sf_key in sf_keys:
+      vm.addAlias(f"{sf_key}_momScale", f"extraInfo({payload_name_cosTheta}_{sf_key})")
+      vm.addAlias(f"{sf_key}_Ecorrection", f"extraInfo({payload_name_Eloss}_{sf_key})")
+      var_names += [f"{sf_key}_momScale", f"{sf_key}_Ecorrection"]
+    track_variables += var_names
+    
 
     # --------------------------------------------------------
     # Reconstruct D, 1 sigma == 0.005, mean==1.87, vertex fit
@@ -273,27 +170,21 @@ if __name__ == "__main__":
     ma.cutAndCopyList('pi0:slow',f'pi0:{pi0_list}', cut=pi0_daughter_cut+' and useCMSFrame(p) < 0.25', path=main_path)
     vm.addAlias('nPi0', 'nParticlesInList(pi0:slow)')
 
+    # use good D± from the correct mass window
+    ma.cutAndCopyList('D+:good', 'D+:K2pi', cut='1.855 <M< 1.885',path=main_path)
+    ma.reconstructDecay('D*+:veto -> D+:good pi0:slow', cut='', path=main_path)
+    
+    # BCS and save
     vm.addAlias('massDiff_0', 'massDifference(0)')
     vm.addAlias('dis_massDiff_0','abs( massDiff_0 - 0.14065 )')
+    ma.rankByLowest('D*+:veto', 'dis_massDiff_0', numBest=1, path=main_path)   
+    
+    veto_dict = {'massDiff_0':'DstVeto_massDiff_0', 'daughter(1,p)':'pi0_p', 'daughter(1,cosTheta)':'pi0_cosTheta',}
+    ma.variablesToEventExtraInfo('D*+:veto', veto_dict, path=main_path)
     veto_vars = []
-    # DstVeto_*: D± from the correct mass window. DstVetoSB_*: the same with D± from the D_M sidebands (fake D of the D* veto
-    # region from data; do not use it to veto)
-    for sb, D_list, D_cut in (('', 'D+:good', '1.855 <M< 1.885'), ('SB', 'D+:sideband', 'M<1.855 or 1.885<M')):
-        ma.cutAndCopyList(D_list, 'D+:K2pi', cut=D_cut,path=main_path)
-        ma.reconstructDecay(f'D*+:veto{sb} -> {D_list} pi0:slow', cut='', path=main_path)
-
-        # BCS and save
-        ma.rankByLowest(f'D*+:veto{sb}', 'dis_massDiff_0', numBest=1, path=main_path)
-        veto_dict = {'massDiff_0':f'DstVeto{sb}_massDiff_0', 'daughter(1,p)':f'pi0{sb}_p', 'daughter(1,cosTheta)':f'pi0{sb}_cosTheta',}
-        if is_mc:
-            # is the pi0 real, what is its mother, and is the pair a true D* (mcPDG 413)?
-            ma.matchMCTruth(f'D*+:veto{sb}', path=main_path)
-            veto_dict.update({'mcPDG':f'DstVeto{sb}_mcPDG', 'daughter(1,isSignal)':f'pi0{sb}_isSignal',
-                              'daughter(1,genMotherPDG)':f'pi0{sb}_genMotherPDG'})
-        ma.variablesToEventExtraInfo(f'D*+:veto{sb}', veto_dict, path=main_path)
-        for value in veto_dict.values():
-            vm.addAlias(value, f'ifNANgiveX(eventExtraInfo({value}), -1.0)')
-            veto_vars.append(value)
+    for key, value in veto_dict.items():
+        vm.addAlias(value, f'ifNANgiveX(eventExtraInfo({value}), -1.0)')
+        veto_vars.append(value)
     
     
     # --------------------------
@@ -335,42 +226,25 @@ if __name__ == "__main__":
     vm.addAlias('genGMPDG','genMotherPDG(1)')
     vm.addAlias('mcDaughter_0_PDG', 'mcDaughter(0,PDG)')
     vm.addAlias('mcDaughter_1_PDG', 'mcDaughter(1,PDG)')
-    vm.addAlias('mcXc_M', 'mcDaughter(0, M)')                # mass of the first daughter of the matched B: D, D* or D**
-    vm.addAlias('mcRecoD_M', 'daughterMCInvariantMass(0)')   # mass of the matched D (called mcDaughter_0_M before)
-    B_mcDaughters_vars = ['mcDaughter_0_PDG','mcDaughter_1_PDG','mcXc_M','mcRecoD_M']
+    vm.addAlias('mcDaughter_0_M', 'daughterMCInvariantMass(0)')
+    B_mcDaughters_vars = ['mcDaughter_0_PDG','mcDaughter_1_PDG','mcDaughter_0_M']
 
-    # the B that the particle comes from, whatever the decay: signed PDG code, number of daughters and their PDG codes.
-    # Kept in data too (-1 or NaN there), so that data and MC have the same candidate variables
+    # ============================================================================================
+    # TODO BEFORE THE NEXT REPROCESSING: add the variables listed in docs/NEXT_REPROCESSING.md
+    # (signed PDG code and number of daughters of the ancestor B, 10 daughter slots instead of 7;
+    #  true four-vectors and MCAmbulance/HAMMER inputs for both B mesons; mcDaughter(0, M), keeping the
+    #  present mcDaughter_0_M = daughterMCInvariantMass(0), the matched reco-D mass, under a new name:
+    #  docs/BBBAR_MODEL.md, section 7; records: docs/DECISIONS_LOG.md, 4.7-d, 4.8, 4.8-F3).
+    # ============================================================================================
     Ancestor_info = []
     B_types = ['511','521']
 
     for t in B_types:
-        for i in range(10):  # check 10 daughters
+        for i in range(7):  # check 7 daughters
             name = f'{t}_{i}_daughterPDG'
             var = f'varForFirstMCAncestorOfType({t}, mcDaughter({i}, PDG))'
             vm.addAlias(name, f'ifNANgiveX({var}, -1.0)')
             Ancestor_info.append(name)
-        for name, var in ((f'{t}_PDG', 'PDG'), (f'{t}_nDaughters', 'nMCDaughters')):
-            vm.addAlias(name, f'ifNANgiveX(varForFirstMCAncestorOfType({t}, {var}), -1.0)')
-            Ancestor_info.append(name)
-    # which of the two true B mesons it is (compare with mcB1_index, mcB2_index; -1: none), true momentum in its rest frame
-    vm.addAlias('ancestorB_index', 'ancestorBIndex')
-    vm.addAlias('mcP_Bframe', 'useMCancestorBRestFrame(mcP)')
-    Ancestor_info += ['ancestorB_index', 'mcP_Bframe']
-
-    # event-level truth, the same for all candidates of an event; MC only
-    truth_vars = []
-    if is_mc:
-        # number of K_L: all (also those made in the detector), and only those of the generator
-        ma.fillParticleListFromMC('K_L0:mc', cut='', path=main_path)
-        ma.fillParticleListFromMC('K_L0:gen', cut='', skipNonPrimary=True, path=main_path)
-        vm.addAlias('nMC_K_L', 'nParticlesInList(K_L0:mc)')
-        vm.addAlias('nMC_K_L_gen', 'nParticlesInList(K_L0:gen)')
-        truth_vars += ['nMC_K_L', 'nMC_K_L_gen']
-        # decay trees of both B mesons
-        for name, var in truth_chain_variables():
-            vm.addAlias(name, var)
-            truth_vars.append(name)
 
     general_mc_vars = ['genGMPDG','genMotherPDG','mcErrors','mcPDG']
 
@@ -378,32 +252,26 @@ if __name__ == "__main__":
     # ----------
     # Build ROE
     # ----------
+    ma.fillParticleList('pi+:all', '', path=main_path)
+    ma.tagCurlTracks('pi+:all', mcTruth=True, selectorType='mva', path=main_path)
+    vm.addAlias('isCurl', 'extraInfo(isCurl)')
+    vm.addAlias('isTruthCurl', 'extraInfo(isTruthCurl)')
+    vm.addAlias('truthBundleSize', 'extraInfo(truthBundleSize)')
+
     ma.buildRestOfEvent('B0:De', fillWithMostLikely=True,path=main_path)
     ma.buildRestOfEvent('B0:Dmu', fillWithMostLikely=True,path=main_path)
     
 
     loose_track = 'dr<10 and abs(dz)<20 and thetaInCDCAcceptance and E < 5.5' 
-    # never above the cuts of ROE_GAMMA_E: the later update of the mask cannot bring photons back
-    loose_gamma = f"{min(0.05, *ROE_GAMMA_E)}< clusterE < 5.5"
+    loose_gamma = "0.05< clusterE < 5.5"
     tight_track = 'nCDCHits>=0 and thetaInCDCAcceptance and pValue>=0.0005 and \
                     [[pt<0.15 and formula(dr**2/36+dz**2/16)<1] or \
                     [0.15<pt<0.25 and formula(dr**2/49+dz**2/64)<1] or \
                     [0.25<pt<0.5 and formula(dr**2/49+dz**2/16)<1] or \
                     [0.5<pt<1 and formula(dr**2/25+dz**2/36)<1] or \
                     [pt>1 and formula(dr**2+dz**2)<1]]'
-    # energy cut per ECL region; the clusters between barrel and endcaps (clusterReg 11, 13) get the barrel cut
-    E_fwd, E_barrel, E_bwd = ROE_GAMMA_E
-    tight_gamma = f'thetaInCDCAcceptance and [[clusterReg==1 and clusterE>{E_fwd}] or [clusterReg==3 and clusterE>{E_bwd}] or \
-                    [clusterReg!=1 and clusterReg!=3 and clusterE>{E_barrel}]] and \
-                    [abs(clusterTiming) < 200] and {ROE_GAMMA_TIME} and \
+    tight_gamma = 'clusterE>0.05 and [abs(clusterTiming) < 200] and [abs(clusterTimeNorm90) < 3] and \
                     beamBackgroundSuppression>0.5 and fakePhotonSuppression>0.1'
-    if is_mc and KL_DETAILS:
-        # calorimeter clusters made by a K_L that pass the photon cuts of the ROE
-        ma.fillParticleList('gamma:KLroe', f'[{loose_gamma}] and {tight_gamma} and \
-                            [formula(clusterTotalMCMatchWeightForKlong/clusterE)>0.5]', path=main_path)
-        vm.addAlias('nKLcl_ROE', 'nParticlesInList(gamma:KLroe)')
-        vm.addAlias('E_KLcl_ROE', 'totalEnergyOfParticlesInList(gamma:KLroe)')
-        truth_vars += ['nKLcl_ROE', 'E_KLcl_ROE']
     roe_mask1 = ('my_mask',  loose_track, loose_gamma)
     ma.appendROEMasks('B0:De', [roe_mask1], path=main_path)
     ma.appendROEMasks('B0:Dmu', [roe_mask1], path=main_path)
@@ -437,10 +305,10 @@ if __name__ == "__main__":
 
     roe_E_Q = ['roeCharge(my_mask)', 'roeEextra(my_mask)',] #'roeNeextra(my_mask)',
 
-    roe_multiplicities = ['nROE_Tracks(my_mask)','nROE_Photons(my_mask)',]
-      # 'nROE_ECLClusters(my_mask)',
+    roe_multiplicities = ['nROE_Tracks(my_mask)',]
+      # "nROE_Charged(my_mask)",'nROE_ECLClusters(my_mask)',
       # 'nROE_NeutralECLClusters(my_mask)','nROE_KLMClusters',
-      # 'nROE_NeutralHadrons(my_mask)',
+      # 'nROE_NeutralHadrons(my_mask)',"nROE_Photons(my_mask)",
       # 'nROE_Composites(my_mask)','roeMC_MissFlags(my_mask)',]
 
     vm.addAlias('weMissPTheta_2','weMissPTheta(my_mask,2)')
@@ -482,7 +350,7 @@ if __name__ == "__main__":
     ma.buildContinuumSuppression(list_name="B0:Dmu", roe_mask="my_mask", path=main_path)
     
 
-    # vm.addAlias('KSFWV1','KSFWVariables(pt_sum)') #correlates with p_D + p_l
+    # vm.addAlias('KSFWV1','KSFWVariables(et)') #correlates with p_D + p_l
     vm.addAlias('KSFWV2','KSFWVariables(mm2)') #correlates with mm2
     vm.addAlias('KSFWV3','KSFWVariables(hso00)')
     vm.addAlias('KSFWV4','KSFWVariables(hso01)')
@@ -519,11 +387,7 @@ if __name__ == "__main__":
     #     "CC7",              "CC8",  "CC9",
     ]
 
-    pid_vars = ['p','cosTheta','theta','phi','charge','PDG','mcPDG']
-    lepton_pid = ['electronIDNN','muonIDNN']
-    # the data collections contain only events with the HLT hadron flag, the MC is not skimmed: store the flag, no cut
-    vm.addAlias('HLT_hadron', 'SoftwareTriggerResult(software_trigger_cut&skim&accept_hadron)')
-    event_vars = ['Ecms', 'isMC', 'HLT_hadron', 'nPi0', 'nLooseLep', 'nTightLep'] + veto_vars + truth_vars
+    pid_vars = ['p','cosTheta','theta','charge','PDG','mcPDG']
     
 
     # ---------------------
@@ -551,26 +415,28 @@ if __name__ == "__main__":
         prefix=['D'])
 
     D_daughter_e_vars = vu.create_aliases_for_selected(
-        list_of_variables= pid_vars + ['pionIDNN','kaonIDNN','mcErrors','electronIDNN','muonIDNN'] + track_variables,
+        list_of_variables= pid_vars + ['pionIDNN','kaonIDNN','mcErrors','electronIDNN','muonIDNN'],
         decay_string='B0:De =norad=> [D-:K2pi -> ^K+:myk ^pi-:mypi ^pi-:mypi] e+:goode',
         prefix=['K', 'pi1', 'pi2'])
 
-    # the track before the brems correction (daughter 0): PID and scale factors belong to it
     uncorrected_e_pid = []
-    for variable in lepton_pid + pid_vars + track_variables + ['isCloneTrack']:
+    for variable in ['electronIDNN']+pid_vars:
         vm.addAlias(f'BFbrems_{variable}', f'daughter(0, {variable})')
         uncorrected_e_pid.append(f'BFbrems_{variable}')
         
     e_vars = vu.create_aliases_for_selected(
         list_of_variables= cms_kinematics + vc.kinematics + general_mc_vars + uncorrected_e_pid + Ancestor_info
-        + ['isBremsCorrected','pValue','mcSecPhysProc'], 
+        #+ track_variables
+        + ['isBremsCorrected','pValue','isCloneTrack','mcSecPhysProc'], 
         decay_string='B0:De =norad=> D-:K2pi ^e+:goode',
         prefix=['ell'])
 
-    candidate_e_vars = event_vars + b_e_vars + D_e_vars + D_daughter_e_vars + e_vars
+    candidate_e_vars = ['Ecms', 'nPi0',] + veto_vars + b_e_vars + D_e_vars + D_daughter_e_vars + e_vars
+    # if data_or_mc == "MC":
+    #     candidate_e_vars.append('nMC_K_L')
 
     ma.variablesToNtuple('B0:De', candidate_e_vars, useFloat=True,
-                         filename=output_file, treename='B0_e', path=main_path, basketsize=200_000)
+                         filename=output_file, treename='B0_e', path=main_path, basketsize=1_000_000)
 
     ########################################### muon mode ##########################################
     b_mu_vars = vu.create_aliases_for_selected(
@@ -589,148 +455,144 @@ if __name__ == "__main__":
         prefix=['D'])
 
     D_daughter_mu_vars = vu.create_aliases_for_selected(
-        list_of_variables= pid_vars + ['pionIDNN','kaonIDNN','mcErrors','electronIDNN','muonIDNN'] + track_variables,
+        list_of_variables= pid_vars + ['pionIDNN','kaonIDNN','mcErrors','electronIDNN','muonIDNN'],
         decay_string='B0:Dmu =norad=> [D-:K2pi -> ^K+:myk ^pi-:mypi ^pi-:mypi] mu+:goodmu',
         prefix=['K', 'pi1', 'pi2'])
         
     mu_vars = vu.create_aliases_for_selected(
         list_of_variables= cms_kinematics + vc.kinematics + general_mc_vars + Ancestor_info + pid_vars
-        + lepton_pid + track_variables + ['pValue','isCloneTrack','mcSecPhysProc'], 
+        #+ track_variables
+        + ['pValue','isCloneTrack','mcSecPhysProc', 'muonIDNN'], 
         decay_string='B0:Dmu =norad=> D-:K2pi ^mu+:goodmu',
         prefix=['ell'])
 
-    candidate_mu_vars = event_vars + b_mu_vars + D_mu_vars + D_daughter_mu_vars + mu_vars
+    candidate_mu_vars = ['Ecms', 'nPi0',] + veto_vars + b_mu_vars + D_mu_vars + D_daughter_mu_vars + mu_vars
+    # if data_or_mc == "MC":
+    #     candidate_mu_vars.append('nMC_K_L')
 
     ma.variablesToNtuple('B0:Dmu', candidate_mu_vars, useFloat=True,
-                         filename=output_file, treename='B0_mu', path=main_path, basketsize=200_000)
+                         filename=output_file, treename='B0_mu', path=main_path, basketsize=1_000_000)
 
     
     ########################################### wrong charge reconstruction ##########################################
-    # for every sample: the continuum normalization of the wrong charge regions needs off-resonance data and MC, too
-    
-    ma.reconstructDecay('B0:wc_De =norad=> D-:K2pi e-:goode ?addbrems',cut='',allowChargeViolation=True,path=main_path)
-    ma.reconstructDecay('B0:wc_Dmu =norad=> D-:K2pi mu-:goodmu ?addbrems',cut='',allowChargeViolation=True,path=main_path)
-    
-    vx.treeFit('B0:wc_De', conf_level=0, updateAllDaughters=False, massConstraint=[], ipConstraint=True, path=main_path)
-    vx.treeFit('B0:wc_Dmu', conf_level=0, updateAllDaughters=False, massConstraint=[], ipConstraint=True, path=main_path)
-
-    ma.calculateDistance('B0:wc_De', 'B0:wc_De -> ^D-:K2pi ^e-:goode', "vertextrack", path=main_path)
-    ma.calculateDistance('B0:wc_Dmu', 'B0:wc_Dmu -> ^D-:K2pi ^mu-:goodmu', "vertextrack", path=main_path)
-
-    ma.applyCuts('B0:wc_De', 'vtxReChi2<14', path=main_path)
-    ma.applyCuts('B0:wc_Dmu', 'vtxReChi2<14', path=main_path)
-
-    ma.matchMCTruth('B0:wc_De', path=main_path)
-    ma.matchMCTruth('B0:wc_Dmu', path=main_path)
-
-    ma.buildRestOfEvent('B0:wc_De', fillWithMostLikely=True,path=main_path)
-    ma.buildRestOfEvent('B0:wc_Dmu', fillWithMostLikely=True,path=main_path)
-
-    ma.appendROEMasks('B0:wc_De', [roe_mask1], path=main_path)
-    ma.appendROEMasks('B0:wc_Dmu', [roe_mask1], path=main_path)
-
-    ma.updateROEUsingV0Lists('B0:wc_De', mask_names='my_mask', default_cleanup=True, selection_cuts=None,
-                             apply_mass_fit=True, fitter='treefit', path=main_path)
-    ma.updateROEUsingV0Lists('B0:wc_Dmu', mask_names='my_mask', default_cleanup=True, selection_cuts=None,
-                             apply_mass_fit=True, fitter='treefit', path=main_path)
-
-    ma.updateROEMask("B0:wc_De","my_mask",tight_track, tight_gamma, path=main_path)
-    ma.updateROEMask("B0:wc_Dmu","my_mask",tight_track, tight_gamma, path=main_path)
-
-    vx.TagV('B0:wc_De',confidenceLevel=0.0,trackFindingType='standard_PXD',MCassociation='breco',constraintType='tube', 
-            reqPXDHits=0, maskName='my_mask', fitAlgorithm='KFit', kFitReqReducedChi2=5.0, path=main_path)
-    vx.TagV('B0:wc_Dmu',confidenceLevel=0.0,trackFindingType='standard_PXD',MCassociation='breco',constraintType='tube', 
-            reqPXDHits=0, maskName='my_mask', fitAlgorithm='KFit', kFitReqReducedChi2=5.0, path=main_path)
-
-    ma.applyCuts('B0:wc_De', '[4<roeMbc(my_mask)] and [-5<roeDeltae(my_mask)<5] and \
-                  [abs(roeCharge(my_mask))<3] and [0<TagVReChi2IP<100]', path=main_path)
-    ma.applyCuts('B0:wc_Dmu', '[4<roeMbc(my_mask)] and [-5<roeDeltae(my_mask)<5] and \
-                  [abs(roeCharge(my_mask))<3] and [0<TagVReChi2IP<100]', path=main_path)
-
-    ma.buildContinuumSuppression(list_name="B0:wc_De", roe_mask="my_mask", path=main_path)
-    ma.buildContinuumSuppression(list_name="B0:wc_Dmu", roe_mask="my_mask", path=main_path)
-    
-    ########################################### WC electron mode ##########################################
-    b_wc_e_vars = vu.create_aliases_for_selected(
-        list_of_variables= vc.deltae_mbc + roe_Mbc_Deltae + roe_E_Q + roe_cms_kinematics + roe_multiplicities
-        + CSVariables + vertex_vars + TVVariables + B_mcDaughters_vars
-        + ['mcErrors','mcPDG','dr','D_l_DisSig','CMS_cos_angle_0_1','recMissM2',
-           'recQ2Bh','recQ2BhSimple','mcMomTransfer2','missingMomentumOfEvent_theta',],
-        decay_string='^B0:wc_De =norad=> D-:K2pi e-:goode',
-        prefix=['B0'])
-
-    D_wc_e_vars = vu.create_aliases_for_selected(
-        list_of_variables= cms_kinematics + vc.kinematics + vc.dalitz_3body + vc.inv_mass 
-        + vertex_vars + general_mc_vars + Ancestor_info
-        + ['pErr','dM','BFM','A1FflightDistanceSig_IP'],
-        decay_string='B0:wc_De =norad=> ^D-:K2pi e-:goode',
-        prefix=['D'])
-
-    D_daughter_wc_e_vars = vu.create_aliases_for_selected(
-        list_of_variables= pid_vars + ['pionIDNN','kaonIDNN','mcErrors','electronIDNN','muonIDNN'] + track_variables,
-        decay_string='B0:wc_De =norad=> [D-:K2pi -> ^K+:myk ^pi-:mypi ^pi-:mypi] e-:goode',
-        prefix=['K', 'pi1', 'pi2'])
-
-    wc_e_vars = vu.create_aliases_for_selected(
-        list_of_variables= cms_kinematics + vc.kinematics + general_mc_vars + uncorrected_e_pid + Ancestor_info
-        + ['isBremsCorrected','pValue','mcSecPhysProc'], 
-        decay_string='B0:wc_De =norad=> D-:K2pi ^e-:goode',
-        prefix=['ell'])
-
-    candidate_wc_e_vars = event_vars + b_wc_e_vars + D_wc_e_vars + D_daughter_wc_e_vars + wc_e_vars
-
-    ma.variablesToNtuple('B0:wc_De', candidate_wc_e_vars, useFloat=True,
-                         filename=output_file, treename='B0_wc_e', path=main_path, basketsize=200_000)
-
-    ########################################### WC muon mode ##########################################
-    b_wc_mu_vars = vu.create_aliases_for_selected(
-        list_of_variables= vc.deltae_mbc + roe_Mbc_Deltae + roe_E_Q + roe_cms_kinematics + roe_multiplicities
-        + CSVariables + vertex_vars + TVVariables + B_mcDaughters_vars
-        + ['mcErrors','mcPDG','dr','D_l_DisSig','CMS_cos_angle_0_1','recMissM2',
-           'recQ2Bh','recQ2BhSimple','mcMomTransfer2','missingMomentumOfEvent_theta',],
-        decay_string='^B0:wc_Dmu =norad=> D-:K2pi mu-:goodmu',
-        prefix=['B0'])
-
-    D_wc_mu_vars = vu.create_aliases_for_selected(
-        list_of_variables= cms_kinematics + vc.kinematics + vc.dalitz_3body + vc.inv_mass 
-        + vertex_vars + general_mc_vars + Ancestor_info
-        + ['pErr','dM','BFM','A1FflightDistanceSig_IP'],
-        decay_string='B0:wc_Dmu =norad=> ^D-:K2pi mu-:goodmu',
-        prefix=['D'])
-
-    D_daughter_wc_mu_vars = vu.create_aliases_for_selected(
-        list_of_variables= pid_vars + ['pionIDNN','kaonIDNN','mcErrors','electronIDNN','muonIDNN'] + track_variables,
-        decay_string='B0:wc_Dmu =norad=> [D-:K2pi -> ^K+:myk ^pi-:mypi ^pi-:mypi] mu-:goodmu',
-        prefix=['K', 'pi1', 'pi2'])
+    if args.Energy=='4S':
         
-    wc_mu_vars = vu.create_aliases_for_selected(
-        list_of_variables= cms_kinematics + vc.kinematics + general_mc_vars + Ancestor_info + pid_vars
-        + lepton_pid + track_variables + ['pValue','isCloneTrack','mcSecPhysProc'], 
-        decay_string='B0:wc_Dmu =norad=> D-:K2pi ^mu-:goodmu',
-        prefix=['ell'])
-
-    candidate_wc_mu_vars = event_vars + b_wc_mu_vars + D_wc_mu_vars + D_daughter_wc_mu_vars + wc_mu_vars
-
-    ma.variablesToNtuple('B0:wc_Dmu', candidate_wc_mu_vars, useFloat=True,
-                         filename=output_file, treename='B0_wc_mu', path=main_path, basketsize=200_000)
-
-
-    ########################################### generated K_L ##########################################
-    if is_mc and KL_DETAILS:
-        # one row per K_L of the generator, for events with a candidate in one of the four trees (join on __experiment__,
-        # __run__, __event__, __production__). Must stay the last modules: the event cut removes all other events
-        KL_vars = {'KL_index':'genParticleID', 'KL_p':'p', 'KL_cosTheta':'cosTheta', 'KL_phi':'phi', 'KL_CMS_p':'useCMSFrame(p)',
-                   'KL_motherPDG':'genMotherPDG', 'KL_GMPDG':'genMotherPDG(1)',
-                   # 1: mother, 2: grandmother, ...; 0: no such ancestor
-                   'KL_levelDplus':'hasAncestor(411, 0)', 'KL_levelD0':'hasAncestor(421, 0)', 'KL_levelDs':'hasAncestor(431, 0)',
-                   'KL_ancestorB_index':'ancestorBIndex', 'KL_seenInECL':'seenInECL', 'KL_seenInKLM':'seenInKLM',
-                   'KL_endRho':'mcDecayVertexRho', 'KL_endZ':'mcDecayVertexZ'}
-        for name, var in KL_vars.items():
-            vm.addAlias(name, var)
-        ma.applyEventCuts('[nParticlesInList(B0:De)>0] or [nParticlesInList(B0:Dmu)>0] or \
-                          [nParticlesInList(B0:wc_De)>0] or [nParticlesInList(B0:wc_Dmu)>0]', path=main_path)
-        ma.variablesToNtuple('K_L0:gen', list(KL_vars), useFloat=True, storeEventType=False,
-                             filename=output_file, treename='MC_KL', path=main_path, basketsize=200_000)
-
+        ma.reconstructDecay('B0:wc_De =norad=> D-:K2pi e-:goode ?addbrems',cut='',allowChargeViolation=True,path=main_path)
+        ma.reconstructDecay('B0:wc_Dmu =norad=> D-:K2pi mu-:goodmu ?addbrems',cut='',allowChargeViolation=True,path=main_path)
+        
+        vx.treeFit('B0:wc_De', conf_level=0, updateAllDaughters=False, massConstraint=[], ipConstraint=True, path=main_path)
+        vx.treeFit('B0:wc_Dmu', conf_level=0, updateAllDaughters=False, massConstraint=[], ipConstraint=True, path=main_path)
+    
+        ma.calculateDistance('B0:wc_De', 'B0:wc_De -> ^D-:K2pi ^e-:goode', "vertextrack", path=main_path)
+        ma.calculateDistance('B0:wc_Dmu', 'B0:wc_Dmu -> ^D-:K2pi ^mu-:goodmu', "vertextrack", path=main_path)
+    
+        ma.applyCuts('B0:wc_De', 'vtxReChi2<14', path=main_path)
+        ma.applyCuts('B0:wc_Dmu', 'vtxReChi2<14', path=main_path)
+    
+        ma.matchMCTruth('B0:wc_De', path=main_path)
+        ma.matchMCTruth('B0:wc_Dmu', path=main_path)
+    
+        ma.buildRestOfEvent('B0:wc_De', fillWithMostLikely=True,path=main_path)
+        ma.buildRestOfEvent('B0:wc_Dmu', fillWithMostLikely=True,path=main_path)
+    
+        ma.appendROEMasks('B0:wc_De', [roe_mask1], path=main_path)
+        ma.appendROEMasks('B0:wc_Dmu', [roe_mask1], path=main_path)
+    
+        ma.updateROEUsingV0Lists('B0:wc_De', mask_names='my_mask', default_cleanup=True, selection_cuts=None,
+                                 apply_mass_fit=True, fitter='treefit', path=main_path)
+        ma.updateROEUsingV0Lists('B0:wc_Dmu', mask_names='my_mask', default_cleanup=True, selection_cuts=None,
+                                 apply_mass_fit=True, fitter='treefit', path=main_path)
+    
+        ma.updateROEMask("B0:wc_De","my_mask",tight_track, tight_gamma, path=main_path)
+        ma.updateROEMask("B0:wc_Dmu","my_mask",tight_track, tight_gamma, path=main_path)
+    
+        vx.TagV('B0:wc_De',confidenceLevel=0.0,trackFindingType='standard_PXD',MCassociation='breco',constraintType='tube', 
+                reqPXDHits=0, maskName='my_mask', fitAlgorithm='KFit', kFitReqReducedChi2=5.0, path=main_path)
+        vx.TagV('B0:wc_Dmu',confidenceLevel=0.0,trackFindingType='standard_PXD',MCassociation='breco',constraintType='tube', 
+                reqPXDHits=0, maskName='my_mask', fitAlgorithm='KFit', kFitReqReducedChi2=5.0, path=main_path)
+    
+        ma.applyCuts('B0:wc_De', '[4<roeMbc(my_mask)] and [-5<roeDeltae(my_mask)<5] and \
+                      [abs(roeCharge(my_mask))<3] and [0<TagVReChi2IP<100]', path=main_path)
+        ma.applyCuts('B0:wc_Dmu', '[4<roeMbc(my_mask)] and [-5<roeDeltae(my_mask)<5] and \
+                      [abs(roeCharge(my_mask))<3] and [0<TagVReChi2IP<100]', path=main_path)
+    
+        ma.buildContinuumSuppression(list_name="B0:wc_De", roe_mask="my_mask", path=main_path)
+        ma.buildContinuumSuppression(list_name="B0:wc_Dmu", roe_mask="my_mask", path=main_path)
+        
+        ########################################### WC electron mode ##########################################
+        b_wc_e_vars = vu.create_aliases_for_selected(
+            list_of_variables= vc.deltae_mbc + roe_Mbc_Deltae + roe_E_Q + roe_cms_kinematics + roe_multiplicities
+            + CSVariables + vertex_vars + TVVariables + B_mcDaughters_vars
+            + ['mcErrors','mcPDG','dr','D_l_DisSig','CMS_cos_angle_0_1','recMissM2',
+               'recQ2Bh','recQ2BhSimple','mcMomTransfer2','missingMomentumOfEvent_theta',],
+            decay_string='^B0:wc_De =norad=> D-:K2pi e-:goode',
+            prefix=['B0'])
+    
+        D_wc_e_vars = vu.create_aliases_for_selected(
+            list_of_variables= cms_kinematics + vc.kinematics + vc.dalitz_3body + vc.inv_mass 
+            + vertex_vars + general_mc_vars + Ancestor_info
+            + ['pErr','dM','BFM','A1FflightDistanceSig_IP'],
+            decay_string='B0:wc_De =norad=> ^D-:K2pi e-:goode',
+            prefix=['D'])
+    
+        D_daughter_wc_e_vars = vu.create_aliases_for_selected(
+            list_of_variables= pid_vars + ['pionIDNN','kaonIDNN','mcErrors','electronIDNN','muonIDNN'],
+            decay_string='B0:wc_De =norad=> [D-:K2pi -> ^K+:myk ^pi-:mypi ^pi-:mypi] e-:goode',
+            prefix=['K', 'pi1', 'pi2'])
+    
+        uncorrected_e_pid = []
+        for variable in ['electronIDNN']+pid_vars:
+            vm.addAlias(f'BFbrems_{variable}', f'daughter(0, {variable})')
+            uncorrected_e_pid.append(f'BFbrems_{variable}')
+            
+        wc_e_vars = vu.create_aliases_for_selected(
+            list_of_variables= cms_kinematics + vc.kinematics + general_mc_vars + uncorrected_e_pid + Ancestor_info
+            #+ track_variables
+            + ['isBremsCorrected','pValue','isCloneTrack','mcSecPhysProc'], 
+            decay_string='B0:wc_De =norad=> D-:K2pi ^e-:goode',
+            prefix=['ell'])
+    
+        candidate_wc_e_vars = ['Ecms', 'nPi0',] + veto_vars + b_wc_e_vars + D_wc_e_vars + D_daughter_wc_e_vars + wc_e_vars
+        # if data_or_mc == "MC":
+        #     candidate_wc_e_vars.append('nMC_K_L')
+    
+        ma.variablesToNtuple('B0:wc_De', candidate_wc_e_vars, useFloat=True,
+                             filename=output_file, treename='B0_wc_e', path=main_path, basketsize=1_000_000)
+    
+        ########################################### WC muon mode ##########################################
+        b_wc_mu_vars = vu.create_aliases_for_selected(
+            list_of_variables= vc.deltae_mbc + roe_Mbc_Deltae + roe_E_Q + roe_cms_kinematics + roe_multiplicities
+            + CSVariables + vertex_vars + TVVariables + B_mcDaughters_vars
+            + ['mcErrors','mcPDG','dr','D_l_DisSig','CMS_cos_angle_0_1','recMissM2',
+               'recQ2Bh','recQ2BhSimple','mcMomTransfer2','missingMomentumOfEvent_theta',],
+            decay_string='^B0:wc_Dmu =norad=> D-:K2pi mu-:goodmu',
+            prefix=['B0'])
+    
+        D_wc_mu_vars = vu.create_aliases_for_selected(
+            list_of_variables= cms_kinematics + vc.kinematics + vc.dalitz_3body + vc.inv_mass 
+            + vertex_vars + general_mc_vars + Ancestor_info
+            + ['pErr','dM','BFM','A1FflightDistanceSig_IP'],
+            decay_string='B0:wc_Dmu =norad=> ^D-:K2pi mu-:goodmu',
+            prefix=['D'])
+    
+        D_daughter_wc_mu_vars = vu.create_aliases_for_selected(
+            list_of_variables= pid_vars + ['pionIDNN','kaonIDNN','mcErrors','electronIDNN','muonIDNN'],
+            decay_string='B0:wc_Dmu =norad=> [D-:K2pi -> ^K+:myk ^pi-:mypi ^pi-:mypi] mu-:goodmu',
+            prefix=['K', 'pi1', 'pi2'])
+            
+        wc_mu_vars = vu.create_aliases_for_selected(
+            list_of_variables= cms_kinematics + vc.kinematics + general_mc_vars + Ancestor_info + pid_vars
+            #+ track_variables
+            + ['pValue','isCloneTrack','mcSecPhysProc', 'muonIDNN'], 
+            decay_string='B0:wc_Dmu =norad=> D-:K2pi ^mu-:goodmu',
+            prefix=['ell'])
+    
+        candidate_wc_mu_vars = ['Ecms', 'nPi0',] + veto_vars + b_wc_mu_vars + D_wc_mu_vars + D_daughter_wc_mu_vars + wc_mu_vars
+        # if data_or_mc == "MC":
+        #     candidate_wc_mu_vars.append('nMC_K_L')
+    
+        ma.variablesToNtuple('B0:wc_Dmu', candidate_wc_mu_vars, useFloat=True,
+                             filename=output_file, treename='B0_wc_mu', path=main_path, basketsize=1_000_000)
+    
 
     b2.process(path=main_path)

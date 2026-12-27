@@ -208,7 +208,7 @@ record is `DECISIONS_LOG.md`, I13):
 
 New reconstruction variables are requested together, in one reprocessing, because reprocessing is the
 expensive part. That reprocessing is decided (user, 2026-12-26; `NEXT_REPROCESSING.md`): all these variables are in
-`Recon_scripts/2_Reconstruction.py`, switched on with `KL_DETAILS = True` (tree `MC_KL`; `nKLcl_ROE`, `E_KLcl_ROE`). So C1 has to be
+`Recon_scripts/3_Reconstruction_2611.py`, switched on with `KL_DETAILS = True` (tree `MC_KL`; `nKLcl_ROE`, `E_KLcl_ROE`). So C1 has to be
 done, on the present ntuples, before the first big submission.
 
 ## 8. Open items and inputs carried from Part B

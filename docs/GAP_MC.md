@@ -13,7 +13,7 @@ gap-mc, reproc.
   branching fractions of BELLE2-NOTE-PH-2025-031 (working group review, 2026-11).
 - **Priority** (user, 2026-12-26): after Part C, before MCAmbulance and HAMMER.
 - **Processing** (user, 2026-12-26): with `light-2611-makemake`, as part of the full reprocessing of data and MC, with the same script as every other
-  sample, `Recon_scripts/2_Reconstruction.py` (`NEXT_REPROCESSING.md`). There is no separate gap script any more.
+  sample, `Recon_scripts/3_Reconstruction_2611.py` (`NEXT_REPROCESSING.md`). There is no separate gap script any more.
 - **Semileptonic samples: ready.** 12 unskimmed MC16rd collections, about 10⁷ events each (section 1).
 - **Semitauonic samples: no MC16rd production known** (section 1). To be asked of the working group's data-production contact.
 - **Open:** section 5.
@@ -84,7 +84,7 @@ Settings, local test and submission: `NEXT_REPROCESSING.md`, sections 1 and 5. I
 ```bash
 for t in 1196700001 1196700002 1196700003 1196700004 1196708000 1196708001 \
          1296700001 1296700002 1296700003 1296700004; do
-  gbasf2 2_Reconstruction.py -p gap_${t}_makemake_1 -s light-2611-makemake \
+  gbasf2 3_Reconstruction_2611.py -p gap_${t}_makemake_1 -s light-2611-makemake \
          -i /belle/collection/MC/MC16rd_signal_Signal_${t}_v2 --input_grouping size \
          --evtpersec <from the local test> --force
 done
@@ -119,5 +119,6 @@ MC statistics: the η samples are only 1.2 times the data, fewer than the generi
 | Point | Status |
 |---|---|
 | Semitauonic gap samples for MC16rd | OPEN: email to the data-production contact drafted for the user |
-| N_Υ(4S) of the release-8 data; the updated BFs of the working group | OPEN, needed for the weights, not for the processing |
+| N_Υ(4S) of the release-8 data | KNOWN (`recommendation_2611.txt`): run 1 (380.9 ± 5.5)·10⁶, run 2 (139.7 ± 2.1)·10⁶ |
+| The updated BFs of the working group | OPEN, needed for the weights, not for the processing |
 | Plan of section 4 | PROPOSED, to be decided point by point |
