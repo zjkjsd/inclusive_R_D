@@ -15,8 +15,8 @@ BBbar background model and its tuning, template construction, and a two-dimensio
 **Documentation:** [docs/README.md](docs/README.md) is the index (reading order, one line per document, the
 terms used everywhere, status labels). Read [the analysis context](docs/ANALYSIS_CONTEXT.md) and the latest
 dated analysis status slides before changing selections, MC categories, fit bins, corrections or other physics
-logic; the slides are collaboration material and are not stored here. Before the next ntuple reprocessing, read
-[docs/NEXT_REPROCESSING.md](docs/NEXT_REPROCESSING.md).
+logic; the slides are collaboration material and are not stored here. The settings, samples and steps of the
+full reprocessing with `light-2611-makemake` are in [docs/NEXT_REPROCESSING.md](docs/NEXT_REPROCESSING.md).
 
 ## Repository layout
 
@@ -70,7 +70,7 @@ pandas     pyhf     termcolor uncertainties uproot
 ```
 
 No pinned environment or lockfile is provided: use versions compatible with the active Belle II analysis
-environment (current release `light-2505-deimos`) and record them when producing results. The scripts in
+environment (present ntuples `light-2505-deimos`, next ones `light-2611-makemake`) and record them when producing results. The scripts in
 `Recon_scripts/` and `scripts/mc_truth/b_decay_truth_basf2.py` need a full basf2 release.
 
 ## Before making changes

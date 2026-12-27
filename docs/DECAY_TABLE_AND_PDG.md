@@ -1006,6 +1006,6 @@ the exceptions file: rerun both scripts, then the model outputs (`BBBAR_MODEL.md
 | S042.266 double counting; LHCb vs BaBar D(\*)D̄(\*)K ratios; LHCb R\* 1.31 vs 1.32; P4 normalization reading (2.89) unconfirmed | flagged | section 9, 6.7 |
 | Case file and code text out of date (sample-table count, σ of lines without a c, pointers to the retired piece-2 and piece-4 review files) | DONE 2026-12-05 (generator text and `pdg_match.py` docstring retargeted to this file; case file regenerated) | `scripts/tools/pdg_review_cases.py`, `pdg_match.py` |
 | MC16rd EvtGen externals version not traced | STATED, not followed up | – |
-| Signed ancestor-B PDG code (neutral flavor) and 10 daughter slots in the ntuples | requested | `NEXT_REPROCESSING.md` |
+| Signed ancestor-B PDG code (neutral flavor) and 10 daughter slots in the ntuples | in the script for the full reprocessing (2026-12-27) | `NEXT_REPROCESSING.md`, section 2 |
 | Merge `decay_table.py`, `pdg_match.py` into `utilities.py` | AGREED (piece 5) | `PART_B_PLAN.md` |
 | Counting: "82 of the 404 PDG ids used" (asymmetric errors) vs "565 PDG ids in the table" (M4.5) use different definitions | not reconciled | – |

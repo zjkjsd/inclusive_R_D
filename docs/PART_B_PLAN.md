@@ -454,7 +454,7 @@ collected here; fit-side details are in `BBBAR_FIT.md`, section 15.
 5. Before it: the gap mode signal MC of the working group (gap-mc; samples, run steps, plan: `GAP_MC.md`), which replaces the phase-space gap
    template. Global semileptonic weights (AGREED, point 4.8; `BBBAR_MODEL.md`, section 6.14): HAMMER form factors and
    MCAmbulance lineshapes on the signal and own-B templates and the same weights in CC-comb and WC-comb; on
-   every semileptonic decay of the other B once its truth is stored (`NEXT_REPROCESSING.md`). Carry the PDG c
+   every semileptonic decay of the other B with the truth variables of the full reprocessing (`NEXT_REPROCESSING.md`, section 2). Carry the PDG c
    and the D₁ correction into the SR templates. HAMMER 1.4.1 is in the basf2 externals but has no basf2 module
    (offline reweighting); not installed here.
 6. MCAmbulance uses release-09 masses and widths: its D₁′ℓν weights are 0.960 (e, μ) / 0.981 (τ) of the

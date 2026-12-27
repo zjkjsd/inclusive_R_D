@@ -1,6 +1,6 @@
 # Part C: the global K_L check (steps C1-C3, also called K1-K3)
 
-Last updated: 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"; content unchanged since the old plan of 2026-11-27)
+Last updated: 2026-12-27 (section 7: the K_L variables are in the script for the full reprocessing, behind a switch). 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"; content unchanged since the old plan of 2026-11-27)
 
 **How to read this file.** It is the plan and the reference of Part C in one place: why the part exists, which
 steps lead to the goal, where each step stands, how it connects to Parts A and B, and what is still open. Read
@@ -177,7 +177,9 @@ record is `DECISIONS_LOG.md`, I13):
 | calorimeter cluster from the K_L entering the ROE (flag, energy) | K_L detector response | only if C1 shows K_L matters; if feasible |
 
 New reconstruction variables are requested together, in one reprocessing, because reprocessing is the
-expensive part.
+expensive part. That reprocessing is decided (user, 2026-12-26; `NEXT_REPROCESSING.md`): all these variables are in
+`Recon_scripts/2_Reconstruction.py`, switched on with `KL_DETAILS = True` (tree `MC_KL`; `nKLcl_ROE`, `E_KLcl_ROE`). So C1 has to be
+done, on the present ntuples, before the first big submission.
 
 ## 8. Open items and inputs carried from Part B
 
@@ -201,5 +203,5 @@ apply the weight (1 + ε)^`nMC_K_L` yet; that is part of C1.
 |---|---|---|
 | K_L notebook | Part C (C1, then C2 if needed) | PROPOSED |
 | `scripts/tools/utilities.py` (`analysis_variables`, the list of kept columns) | keeps `nMC_K_L` at load time, input of C1 | in place; origin of the branch OPEN (section 8) |
-| `docs/NEXT_REPROCESSING.md` | K_L variables to add if C1 shows that K_L matters | DONE; keep updated |
+| `docs/NEXT_REPROCESSING.md` | K_L variables, written behind the switch `KL_DETAILS` (sections 1 and 2 there) | DONE 2026-12-27; C1 decides on the switch |
 | `docs/DECISIONS_LOG.md`, section 11 | dated record of the Part C decisions | DONE |

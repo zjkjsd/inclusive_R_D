@@ -15,9 +15,8 @@ region and step names, status labels → `README.md`.
 - **Measurement.** Inclusive-tagging R(D±) at Belle II: signal B⁰ → D⁻τν with D⁺ → K⁻π⁺π⁺; the other B is not
   reconstructed (rest of event only).
 - **Data.** Proc16 + Prompt16 data, MC16rd, `light-2505-deimos`: run1 ≈ 365/fb, run2 (partial) ≈ 125/fb,
-  total ≈ 490/fb; the generic MC is 4 × the data luminosity (STATED; `PART_B_PLAN.md`, section 2). The next
-  major production is expected to use `light-2607-kasei`. **Before that reprocessing, read
-  `docs/NEXT_REPROCESSING.md`**: it lists the variables that must be added to the ntuples.
+  total ≈ 490/fb; the generic MC is 4 × the data luminosity (STATED; `PART_B_PLAN.md`, section 2). All data
+  and MC will be processed again with `light-2611-makemake` (user, 2026-12-26): `docs/NEXT_REPROCESSING.md`.
 - **Selection.** A four-class BDT; the signal region (SR) is `lgb_tight` → best-candidate selection (BCS) →
   D_M signal window.
 - **Fit.** 2D binned likelihood fit of M²_miss × p_D_l with `pyhf` / `cabinetry`.
@@ -173,8 +172,8 @@ pending an updated MC16rd table (expected summer 2026).
 
 | Path | Role |
 |---|---|
-| `Recon_scripts/1_Reconstruction_test.py`, `2_Reconstruction.py` | basf2 steering scripts, signal-side + ROE/tag-side reconstruction, e and μ channels, includes wrong-charge reconstruction for `4S` energy |
-| `Recon_scripts/3_Reconstruction_gapMC.py`, `gap_samples.json` | the same reconstruction for the gap mode signal MC, with the truth of both B mesons, and the sample list (`GAP_MC.md`) |
+| `Recon_scripts/1_Reconstruction_test.py`, `2_Reconstruction.py` | basf2 steering scripts, signal-side + ROE/tag-side reconstruction, e and μ channels, correct and wrong charge. `2_Reconstruction.py` is the one for all data and MC (`NEXT_REPROCESSING.md`) |
+| `Recon_scripts/gap_samples.json` | gap mode signal MC: sample list, BFs, weight formula (`GAP_MC.md`) |
 | `Recon_scripts/submit_local_jobs.sh` | Local batch submission helper for the steering scripts |
 | `scripts/2_LightGBM_Tuner.py` | Optuna/LightGBMTunerCV tuning for the binary off-resonance data/MC check; currently does not tune the final four-class classifier |
 | `scripts/3_LightGBM_Binary_Training.py` | Binary data/MC BDT (off-resonance validation) |

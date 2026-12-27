@@ -2,7 +2,8 @@
 
 *Naming: parts, steps, pieces, regions and point ids as in `docs/README.md`.*
 
-Last updated: 2026-12-26 (first version: samples, script, run steps, plan). Record: `DECISIONS_LOG.md`, gap-mc.
+Last updated: 2026-12-27 (processed together with everything else, with the new release and the common script). Record: `DECISIONS_LOG.md`,
+gap-mc, reproc.
 
 ## Summary
 
@@ -10,12 +11,12 @@ Last updated: 2026-12-26 (first version: samples, script, run steps, plan). Reco
   MC with phase-space B → D(\*)η ℓν and D(\*)ππ ℓν decays, and with nothing for τ. The SL/ME working group asks for the dedicated
   samples instead, in which the gap goes through the broad D\*\* (D₀\*, D₁′ → D(\*)ππ, D(\*)η), for ℓ = e, μ and for τ, scaled to the
   branching fractions of BELLE2-NOTE-PH-2025-031 (working group review, 2026-11).
-- **Priority** (user, 2026-12-26): after Part C, before MCAmbulance and HAMMER. Their truth variables are in this processing.
+- **Priority** (user, 2026-12-26): after Part C, before MCAmbulance and HAMMER.
+- **Processing** (user, 2026-12-26): with `light-2611-makemake`, as part of the full reprocessing of data and MC, with the same script as every other
+  sample, `Recon_scripts/2_Reconstruction.py` (`NEXT_REPROCESSING.md`). There is no separate gap script any more.
 - **Semileptonic samples: ready.** 12 unskimmed MC16rd collections, about 10⁷ events each (section 1).
 - **Semitauonic samples: no MC16rd production known** (section 1). To be asked of the working group's data-production contact.
-- **Script:** `Recon_scripts/3_Reconstruction_gapMC.py`, the selection of the present ntuples plus the new truth variables. Tested here
-  only with stand-ins for basf2 (`scripts/tests/test_gap_recon.py`); the user's local test (section 3, step 2) comes first.
-- **Open:** section 6.
+- **Open:** section 5.
 
 ## 1. Samples
 
@@ -64,66 +65,33 @@ f_xx = f₀₀ or f₊₋ as used in the MC (0.4857, 0.5143). N_generated = even
 **Do not use the luminosity column of the note for τ:** for the semileptonic samples it agrees with this formula to 0.1 %, but for τ
 the printed values are 3.3 times (f = 1/8) and 30 times (f = 3/8) the formula's; they grow with f, where they must fall.
 
-## 2. Reconstruction script
+## 2. Variables of the gap modes
 
-`Recon_scripts/3_Reconstruction_gapMC.py` = `2_Reconstruction.py` of commit 2fdba34 (last version for `light-2505-deimos`), plus:
+All of them are in every MC file of the common script (`NEXT_REPROCESSING.md`, section 2):
 
-- **Decay trees of both true B mesons** (`mcB1_*`, `mcB2_*`; the same for all candidates of an event). Names: `mcB1_0_*` = first daughter of
-  B number 1, `mcB1_0_1_*` = second daughter of that particle, and so on. PDG codes for all, four-vectors (`_E`, `_px`, `_py`, `_pz`; lab
-  frame, generator values) for the B, the X_c, ℓ, ν, the X_c daughters, the D\* daughters of a D\*\*, and the τ daughters; `mcB1_0_M` = generated
-  D\*\* mass; `_nDau` = number of daughters. These are the inputs of MCAmbulance and HAMMER.
-- **Which B a particle comes from:** `D_ancestorB_index`, `ell_ancestorB_index`, to compare with `mcB1_index`, `mcB2_index`.
-- **Ancestor B** as listed in `NEXT_REPROCESSING.md`: signed PDG code, number of daughters, 10 instead of 7 daughter slots.
-- `B0_mcXc_M` = `mcDaughter(0, M)`. `B0_mcDaughter_0_M` keeps its present meaning (mass of the matched D), because these files are
-  used together with the present ntuples; `NEXT_REPROCESSING.md` renames it at the full reprocessing.
-- `nMC_K_L` as before.
+- the decay trees of both true B, `mcB1_*` and `mcB2_*`: they tell the gap decay (first daughter D₁′ or D₀\*, its daughters) and are the inputs of MCAmbulance
+  and HAMMER;
+- `D_ancestorB_index`, `ell_ancestorB_index`, to compare with `mcB1_index`, `mcB2_index`: is the candidate from the B with the gap decay?
+- `B0_mcXc_M`, `mcB1_0_M`, `mcB2_0_M`: the generated D\*\* mass;
+- `event_counter/expNum`: processed events per experiment, for N_generated.
 
-The same script runs on any other `light-2505-deimos` MC sample, for example the user's 3·10⁷ signal samples when HAMMER needs them.
+## 3. Run steps (user)
 
-## 3. Run steps (user, KEKCC and grid)
-
-**Step 1: which selection made the present ntuples?** The script was changed twice under the name deimos_1: momentum cuts on K and π
-(p > 0.3, 0.1 GeV; 2026-08-13) and the brackets of the ROE track mask (2026-09-05; without them the cut pValue ≥ 0.0005 is not applied above
-p_T 0.15 GeV). The gap samples must have the same selection. basf2 writes the steering file into every ntuple:
-
-```bash
-cd /home/belle/zhangboy/inclusive_R_D/Samples/MC16rd/4S_run1_deimos_1
-b2file-metadata-show -s $(ls *.root | head -1) | grep -n "IDNN > 0\|pt<0.15"
-```
-
-| Output shows | `DEFAULT_SETUP` in the script |
-|---|---|
-| no `[p>0.1]`, one bracket `[pt<0.15` | `apr2026` (set now: the BDT files `_3` are older than the later versions) |
-| `[p>0.1]`, one bracket `[pt<0.15` | `aug2026` |
-| `[p>0.1]`, two brackets `[[pt<0.15` | `sep2026` |
-
-**Step 2: local test** on one mdst file of one sample (LPNs: `gb2_ds_search collection --list_datasets <collection>`):
-
-```bash
-b2setup light-2505-deimos
-cd /home/belle/zhangboy/inclusive_R_D/Recon_scripts
-time basf2 3_Reconstruction_gapMC.py -i <mdst file> -o gap_test.root -n 5000
-```
-
-Check that the file has the trees `B0_e`, `B0_mu`, `B0_wc_e`, `B0_wc_mu` and the histogram `event_counter/expNum` with 5000 entries, and that
-`mcB1_0_PDG` or `mcB2_0_PDG` is ± 20413 / 20423 (D₁′) or ± 10411 / 10421 (D₀\*) in nearly every row. The time gives the grid option
-`--evtpersec` = events / (20 × seconds).
-
-**Step 3: grid**, one project per sample (they can run at the same time; the names must be new):
+Settings, local test and submission: `NEXT_REPROCESSING.md`, sections 1 and 5. In the local test of a gap sample `mcB1_0_PDG` or `mcB2_0_PDG` must be
+± 20413 / 20423 (D₁′) or ± 10411 / 10421 (D₀\*) in nearly every row. For the grid, one project per sample, all at the same time:
 
 ```bash
 for t in 1196700001 1196700002 1196700003 1196700004 1196708000 1196708001 \
          1296700001 1296700002 1296700003 1296700004; do
-  gbasf2 3_Reconstruction_gapMC.py -p gap_${t}_deimos_1 -s light-2505-deimos \
-         -i /belle/collection/MC/MC16rd_signal_Signal_${t}_v2 --evtpersec <from step 2> --force
+  gbasf2 2_Reconstruction.py -p gap_${t}_makemake_1 -s light-2611-makemake \
+         -i /belle/collection/MC/MC16rd_signal_Signal_${t}_v2 --evtpersec <from the local test> --force
 done
 ```
 
-- First run one sample without `--force` and read the summary. `gb2_check_release` tells whether the grid still accepts `light-2505-deimos`.
-- If gbasf2 does not accept the collection: write its LPNs (`--list_datasets`) into a file and use `--input_dslist <file>` instead of `-i`.
+- First run one sample without `--force` and read the summary.
+- If gbasf2 does not accept the collection: write its LPNs (`gb2_ds_search collection --list_datasets <collection>`) into a file and use `--input_dslist <file>`
+  instead of `-i`.
 - Run 1 and run 2 are in the same project (experiments up to 26 are run 1); they are separated offline with `__experiment__`.
-
-**Step 4: download** (`gb2_ds_get gap_<event type>_deimos_1`) to `Samples/MC16rd/gap_deimos_1/<event type>/`.
 
 ## 4. Plan: from the ntuples to the SR fit (PROPOSED, nothing coded)
 
@@ -143,22 +111,10 @@ done
 
 MC statistics: the η samples are only 1.2 times the data, fewer than the generic MC has, with weights near 0.86.
 
-## 5. Later full reprocessing
-
-Findings to keep for the move to a new release (`2_Reconstruction.py`, `NEXT_REPROCESSING.md`):
-
-- The current `2_Reconstruction.py` stops with a NameError: `stdPhotons.stdPhotons(..., path=my_path)`, `my_path` does not exist (should be
-  `main_path`). Not changed here.
-- The functions and lines marked "gap MC" of `3_Reconstruction_gapMC.py` can be copied into it.
-- `light-2611-makemake` (2026-12-19) changes the photon part of TreeFitter fits, `vertexDistanceOfDaughter`, and the building of the rest of
-  event for particles that already have one; ntuples of different releases should not be mixed.
-
-## 6. Open points
+## 5. Open points
 
 | Point | Status |
 |---|---|
-| Process the samples like the present ntuples (`light-2505-deimos`), or with the new release together with a full reprocessing? | PROPOSED: like the present ntuples; waits for the user |
-| Which selection made deimos_1 (section 3, step 1)? | OPEN (user, one command) |
 | Semitauonic gap samples for MC16rd | OPEN: email to the data-production contact drafted for the user |
 | N_Υ(4S) of the release-8 data; the updated BFs of the working group | OPEN, needed for the weights, not for the processing |
 | Plan of section 4 | PROPOSED, to be decided point by point |

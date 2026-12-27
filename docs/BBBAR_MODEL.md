@@ -217,8 +217,8 @@ classes by `dmID`) is deprecated (M6.5, 2026-12-04); `ANALYSIS_CONTEXT.md` secti
 - **The second (inclusive) B of non-comb events** (STATED, user 2026-11-30: possible future improvement). It
   enters only through the ROE and the BDT efficiency. A reweighting there would have to change composition
   only (Σ BF·w = 1 per flavor), which this model does not do by construction (N₁ free); its size could be
-  estimated with comb, whose ℓ-side B plays the inclusive B. Needs the daughter list of that B
-  (`docs/NEXT_REPROCESSING.md`).
+  estimated with comb, whose ℓ-side B plays the inclusive B. Needs the daughter list of that B:
+  `mcB1_*`, `mcB2_*` of the full reprocessing (`docs/NEXT_REPROCESSING.md`, section 2).
 - **Known generator deficiencies without a parameter** (3.6, AGREED 2026-11-20; record: DECISIONS_LOG.md,
   point 3.6): upper-vertex Λ_c⁺ (MC 0.09 % / 0.07 % vs BaBar 2007 1.6 ± 0.9 % / 2.1 +0.9 −0.6 %; missing events
   cannot be weighted up) and charmonium composition (ψ(2S), χ_c short by 2.5-4.6σ). Their effect on D rates is
@@ -1173,7 +1173,7 @@ and its limits.
   no true four-vectors (`B0_mcMomTransfer2` is 0 for comb; `B0_mcDaughter_0_M` is the true mass of the matched D,
   not the D\*\* mass). The selected-candidate tables are biased and cannot give PYTHIA hadron content. Fixes with
   the next reprocessing (signed ancestor-B PDG, daughter count, 10 slots, four-vectors of both B,
-  `mcDaughter(0, M)`): `docs/NEXT_REPROCESSING.md`.
+  `B0_mcXc_M` = `mcDaughter(0, M)`; all in the script since 2026-12-27): `docs/NEXT_REPROCESSING.md`, section 2.
 - PYTHIA uses different modes on two lines of the conjugate blocks (43 vs 63/65); truth shows no effect (no action;
   `docs/DECAY_FILE_ISSUES_FOR_BELLE2.md`, 6e).
 
