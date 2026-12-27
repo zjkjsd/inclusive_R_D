@@ -14,10 +14,8 @@ RESULT = {('veto', 'mu_RDst'): r'$R(D^\ast)$, $D^\ast$ veto region alone', ('joi
 # the variants that are drawn: label, (norm, tuning, fakeD), color, line style
 LINES = (('main: control regions fitted again', ('Dlnu', 'refit', 'mc'), '#257de0', '-'),
          ('BBbar tuning fixed', ('Dlnu', 'fixed', 'mc'), '#f47230', '-'),
-         ('BBbar tuning fixed, only shapes change (every component keeps its yield)', ('own', 'fixed', 'mc'), '#00b894', '--'),
-         ('main, fake D shape from the sidebands (estimate)', ('Dlnu', 'refit', 'sidebands'), '#6a4ce2', '-.'))
-OTHER = {('Dlnu', 'refit_free', 'mc'): 'main, parameters at a limit free too', ('Dlnu', 'fixed', 'sidebands'): 'fake D from the sidebands, tuning fixed',
-         ('raw', 'refit', 'mc'): 'weight without normalization (not a physical case)'}
+         ('BBbar tuning fixed, only shapes change (every component keeps its yield)', ('own', 'fixed', 'mc'), '#00b894', '--'))
+OTHER = {('Dlnu', 'refit_free', 'mc'): 'main, parameters at a limit free too', ('raw', 'refit', 'mc'): 'weight without normalization (not a physical case)'}
 COMPS = (('D τν, D*τν', '#ec4647'), ('D ℓν, D*ℓν', '#008a17'), ('fake D', '#f47230'), ('comb + hadB', '#257de0'), (ks.ALL_QQ, '#00b894'))
 LOW, HIGH = -0.2, 0.3                                        # the ends of the measured range (docs/PART_C_KL.md, section 8)
 REGIONS = (('SR_win', 'SR, $D_M$ window'), ('DstVeto_win', r'$D^\ast$ veto region'), (f'{ks.LOWQ2}_win', r'$q^2 < 3$ GeV$^2$'),
@@ -44,7 +42,7 @@ def page_overview(tab, meta, main):
                 f'MC only. Every MC event gets the weight (1 + ε)^n, n = number of K_L in the event; the weighted MC is fitted with the unweighted model. '
                 f'Templates: {meta["templates"]}. Written {meta["date"]} by scripts/16_KL_sensitivity.py.')
     lines = ['Main variant: BB events scaled so that the D l nu yield stays, continuum at its own yield, BBbar tuning fitted again to the',
-             'control regions with the same K_L change, fake D shape from the MC. Shifts relative to the result (%); in brackets: divided by', 'the expected total error. Proposed limit for a small effect: 0.33 at eps = -20 % and at eps = +30 % (marked *).', '',
+             'control regions with the same K_L change, fake D free in every bin. Shifts relative to the result (%); in brackets: divided by', 'the expected total error. Proposed limit for a small effect: 0.33 at eps = -20 % and at eps = +30 % (marked *).', '',
              f'{"eps":>6s} {"K_L per event":>14s}' + ''.join(f'{n:>26s}' for n in ('R(D*) veto region alone', 'R(D+) both regions', 'R(D*) both regions')[-len(shown(tab)):])]
     for e in sorted(tab.eps.unique()):
         cell, change = '', f'{100 * meta["kl_change"][format(e, "g")]:+.1f} %'
@@ -63,7 +61,7 @@ def page_overview(tab, meta, main):
               'Not in it: the detector response to a K_L (data have 17 +- 9 % fewer calorimeter deposits from K_L than the MC, arXiv:2311.14647, which acts',
               'like more unseen K_L), other momenta of the K_L, and K_S, whose rate would change together with that of K_L.',
               'One factor for the K_L of all sources: good for a test of the sensitivity, not a correction.',
-              'The fake D shape from the sidebands is an estimate: its errors and correlations are those of the present fit.']
+              'The fit takes the fake D shape from the D_M sidebands, so a K_L change that the window and the sidebands share cancels.']
     _mono(fig, 0.05, 0.87, '\n'.join(lines), 8.5)
     return fig
 

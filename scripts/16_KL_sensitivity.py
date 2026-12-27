@@ -45,8 +45,7 @@ import rd_fit as rf                        # noqa: E402
 OUT_DIR = os.path.join(ROOT, 'BBbkg_weights')
 PLOT_DIR = os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'rd_fit')
 MAIN = dict(norm='Dlnu', tuning='refit', fakeD='mc')
-VARIANTS = (MAIN, dict(MAIN, tuning='fixed'), dict(MAIN, tuning='refit_free'), dict(MAIN, fakeD='sidebands'), dict(MAIN, tuning='fixed', fakeD='sidebands'),
-            dict(MAIN, norm='own', tuning='fixed'), dict(MAIN, norm='raw'))
+VARIANTS = (MAIN, dict(MAIN, tuning='fixed'), dict(MAIN, tuning='refit_free'), dict(MAIN, norm='own', tuning='fixed'), dict(MAIN, norm='raw'))
 
 
 def load(region, ch, ts, args, model_table):

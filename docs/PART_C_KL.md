@@ -110,7 +110,7 @@ unweighted model of `scripts/15_RD_fit.py` is fitted to it, and the shift of R(D
 |---|---|---|---|
 | BBbar tuning | fitted again to control regions with the same K_L change | tuning fixed | in nature the control-region data have the same K_L, so the tuning has absorbed a part of the effect |
 | number of events | BB events scaled by one common factor, so that the Dℓν yield stays; all continuum events (with a fake D too) keep their own yield | every component keeps its yield, only shapes change (tuning fixed); the weight as it is (also changes the number of B mesons: not a physical case) | the Dℓν yield is free in the fit, so a common factor of signal and Dℓν cancels in R(D⁺); the exact factor, the mean weight of all generated events, is not known from the selected ntuples; the continuum yield is known from off-resonance data |
-| shape of the fake D in the D_M window | as in the fit: since 2026-12-27 free per bin, from the sidebands (b10-fakeD-shape, user) | the change of the sidebands taken out of the pseudo-data by hand (an estimate made before the decision) | the same K_L change in the window and in the sidebands cancels; with the present fit both variants should agree |
+| shape of the fake D in the D_M window | as in the fit: free per bin, from the sidebands (b10-fakeD-shape, user 2026-12-27) | – | the same K_L change in the window and in the sidebands cancels in the fit |
 
 - **How much of the shift is a change of yields:** the script prints, with the tuning fixed, the difference between the common factor and "every component keeps
   its yield". A component with more K_L than Dℓν (hadB, comb, fake D) gains yield with the common factor; the refit of the tuning takes most of this out again.
@@ -140,8 +140,8 @@ script runs again without the ntuples. After a rerun of script 7 with the same t
 after a new tuning `--refill sr cr`; the script stops and says so when the files do not belong together.
 
 **Outcome.** If the shift is small, it becomes a systematic and Part C stops. Otherwise go to C2. PROPOSED limit for "small" (c1-limit): at ε = −20 %
-and at ε = +30 %, the two ends of what the measurements allow (section 8), the main shift is below one third of the expected total error, 6 % for R(D⁺) and 4 %
-for R(D\*); a systematic of that size raises the total error by 5 %.
+and at ε = +30 %, the two ends of what the measurements allow (section 8), the main shift is below one third of the expected total error, about 6 % for R(D⁺) and 7 %
+for R(D\*) with the errors expected for the new fake D fit (19 and 21 %, to be confirmed by the run of script 15); a systematic of that size raises the total error by 5 %.
 The result also decides the switch `KL_DETAILS` of the full reprocessing (section 7).
 
 ## 4. Step C2 (K2): K_L data fit (AGREED, only if C1 says it matters; record: DECISIONS_LOG.md, C2 (K2))

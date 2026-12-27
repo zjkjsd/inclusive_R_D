@@ -5871,7 +5871,7 @@ with the same number of K_L, so templates split by that number, filled once, giv
 tuning follows the same weight in the control regions (linear response, checked by two full fits); script 7 and script 15 are unchanged. Main choices (Claude's; the
 alternatives are computed too): the BB events get one common factor that keeps the Dℓν yield of the SR selection, because this yield is free in the fit and a common factor
 of signal and Dℓν cancels in R(D⁺); all continuum events keep their own yield, known from off-resonance data; the tuning is fitted again, because in nature the control
-regions have the same K_L; the fake D shape from the MC, as in the present fit, and as an estimate from the sidebands (b10-fakeD-shape is open). **Reviewed** by four
+regions have the same K_L; the fake D shape as in the fit, since b10-fakeD-shape free per bin from the sidebands (the earlier estimate of this case is no longer run). **Reviewed** by four
 independent reviewers (method, code, running, size of ε) on made-up samples: the main result agrees with a full recalculation; fixed after the review: the continuum part of
 the fake D now keeps the continuum yield, the check of the linear response uses the main variant, files from an older tuning are refused, a fit without a minimum is marked,
 ε = +45 % added. **Not tested by C1:** the detector response to a K_L, K_S, the K_L momentum, different changes per
@@ -5885,8 +5885,8 @@ with (1) this cannot be a D branching fraction, so it is probably an effective f
 Both signs are tested, ε = ±10, ±20, ±30 % and +45 % (the 30 % read as a rate). One factor for all K_L is a test, not a correction. **Now in:** PART_C_KL.md, 8.
 
 ### c1-limit: what counts as a small K_L effect (PROPOSED 2026-12-27)
-**Context/facts.** C1 needs a limit that is fixed before the result is seen. Expected total errors (b10-fit-run): R(D⁺) 17.8 %, R(D\*) 12.9 %. **Options.** (a) shift of the main variant below
-one third of the expected total error for ε = −20 % and +30 % (6 % for R(D⁺), 4 % for R(D\*)): such a systematic raises the total error by at most 5 %; (b) one fifth (raises it by
+**Context/facts.** C1 needs a limit that is fixed before the result is seen. Expected total errors with the fake D shape from the sidebands (b10-fakeD-shape; estimates, to be confirmed by script 15): R(D⁺) 19 %, R(D\*) 21 % (before: 17.8 and 12.9 %, b10-fit-run). **Options.** (a) shift of the main variant below
+one third of the expected total error for ε = −20 % and +30 % (about 6 % for R(D⁺), 7 % for R(D\*)): such a systematic raises the total error by at most 5 %; (b) one fifth (raises it by
 2 %); (c) half (12 %). **Recommended:** (a). **Now in:** PART_C_KL.md, 3.
 
 ### C2 (K2): K_L data fit, only if C1 says it matters (AGREED, ≤ 2026-11-27; not started)

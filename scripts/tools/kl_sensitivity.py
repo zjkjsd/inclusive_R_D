@@ -20,9 +20,9 @@ What a variant is (Shifts.delta):
           move with them (linear response of the tuning, good for 'Dlnu', approximate for the large yield changes of 'raw'; parameters at a
           limit stay there; 'refit_free': they move too). The templates of
           the model then change by T(theta + d theta) - T(theta), which is taken off the pseudo-data: to first order the same shift.
-  fakeD   'mc': the shape of the fake D in the D_M window from the MC, as in the present fit. 'sidebands': from the D_M sidebands of
-          the data (b10-fakeD-shape, open): only the K_L effect that the window has and the sidebands do not have is left. The errors
-          and correlations are still those of the present fit, so this one is an estimate.
+  fakeD   'mc' (main): the K_L weight on the fake D of all regions; the fit has a free factor per bin on it, shared by the window and the
+          sidebands (b10-fakeD-shape), so a common change cancels in the fit. 'sidebands': the relative change of the sidebands taken out
+          of the pseudo-data before the fit; made before that decision, no longer run by script 16.
 """
 import copy
 import hashlib
