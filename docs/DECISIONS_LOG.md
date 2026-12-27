@@ -447,7 +447,9 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b10-comb-signal | does the comb part of B⁰ → D⁻τν follow the fitted R(D⁺)? Yes, and the same in hadB, fakeL and fakeD; the B → D\*τν parts follow R(D\*). Own pyhf samples with the same parameter; signal = Dℓν yield × R(D⁺); Dℓν inside the backgrounds stays at its tuned rate (switch) | AGREED and IMPLEMENTED 2026-12-26; run of script 7 checked | B10 | 8 Tuning fit |
 | b10-dstveto | R(D\*) is fitted in the D\* veto region (0.135 < ΔM < 0.145 GeV), which leaves the SR; script 7 writes it as a region of its own | AGREED (user 2026-12-26), templates IMPLEMENTED, run of script 7 checked; fits: b10-joint-fit, b10-fit-script | B10 | 8 Tuning fit |
 | b10-joint-fit | the final fit is one simultaneous fit of the SR and the D\* veto region; before it the D\* veto region is fitted alone, because the working group needs that result to give the permission for the final fit | AGREED (user 2026-12-26) | B10 | 8 Tuning fit |
-| b10-fit-script | the script of both fits, `scripts/15_RD_fit.py`, on Asimov data; provisional sizes of six uncertainties | IMPLEMENTED 2026-12-26, first run on the real templates to do; the sizes are PROPOSED | B10 | 8 Tuning fit |
+| b10-fit-script | the script of both fits, `scripts/15_RD_fit.py`, on Asimov data; provisional sizes of six uncertainties | IMPLEMENTED 2026-12-26, first run checked 2026-12-27 (b10-fit-run); the sizes hardly matter | B10 | 8 Tuning fit |
+| b10-fit-run | first Asimov run on the real templates: valid; R(D\*) ± 13.1 % (region alone), R(D⁺) ± 17.8 % and R(D\*) ± 12.9 % (together); but most of the R(D\*) precision comes from the assumed shape of the fake D | CHECKED 2026-12-27 | B10 | 8 Tuning fit |
+| b10-fakeD-shape | how the fit treats the shape of the fake D: free bin by bin, taken from the D_M sidebands (recommended), a few smooth shape parameters, or the MC shape as now | PROPOSED 2026-12-27 | B10 | 8 Tuning fit |
 | b10-dss-size | uncertainty of the size and shape of D\*\*ℓν + gap in the SR fit: 3 parameters (narrow 12 %, broad + gap with the factor 1.86 of the tuning, one shape term rates → tuned) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
 | reproc | all data and MC are processed again with `light-2611-makemake`, with one script, `Recon_scripts/2_Reconstruction.py`; BDT, corrections and BBbar tuning are redone | DECIDED (user 2026-12-26); script IMPLEMENTED 2026-12-27, not yet run with basf2; settings to confirm: `NEXT_REPROCESSING.md`, section 1 | user 2026-12-26 | 8 Tuning fit |
 | gap-mc | the gap mode signal MC of the working group (BELLE2-NOTE-PH-2025-031): samples, run steps, plan for the SR fit | priority STATED (user 2026-12-26); processing DECIDED (reproc); SR plan PROPOSED | user 2026-12-26 | 8 Tuning fit |
@@ -2931,6 +2933,48 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
 - Fake D has the most, but the share is the same in the window and in the D_M sidebands (1.60 against 1.49 % in e, 1.05 against 0.96 % in μ), so the sidebands absorb a change: 86 events (e), of which 80 follow from the sidebands. As expected.
 - The direct count of comb + hadB in the SR and the D\* veto region together (502 (e), 139 (μ), B⁺ included) is up to 10 % below the numbers above from the per-decay tables (554 and 154), which had to assume that every candidate has a known decay.
 - **NPs of the SR fit:** 18 instead of 16 (the flat transfer NP included): `bbbar_par_eig_e+mu_5` and `_9` now reach 0.30 %. The yield uncertainty of comb + hadB with all of them is 5.2 % (e), 5.4 % (μ), as before (5.1, 5.3).
+
+### b10-fakeD-shape: the shape of the fake D in the fit (PROPOSED 2026-12-27)
+**Context.** The first run (b10-fit-run) shows that the fit measures R(D\*) mostly with the fake D. The fake D holds decays B → D\*τν with a wrong D (1975 (e) and 863 (μ) events in the D_M sidebands, more than the 952 and 469 true D\*τν in the D\* veto region). They follow R(D\*) (b10-comb-signal), and they sit at higher MissM2 than the other fake D. The model has no uncertainty on the shape of the fake D, so the 120000 sideband events turn any small shape difference into a value of R(D\*).
+**Why that is not acceptable:** the MC shape of the fake D is not that good. In the WC-tight sidebands MissM2 and p_D_l fail in e (p = 1·10⁻⁴ and 4·10⁻⁴; v5-sidebands-run).
+**Expected errors** (Claude's estimate with templates read back from the plots of the report; it reproduces the run within about 6 % of the error):
+
+  | shape of the fake D | R(D\*), region alone | R(D⁺), together | R(D\*), together |
+  |---|---|---|---|
+  | MC shape, no uncertainty (as now) | 12.6 % (run: 13.1) | 16.9 % (17.8) | 12.4 % (12.9) |
+  | slopes and curvatures in MissM2 and p_D_l free, per channel | 17.5 % | 17.6 % | 16.1 % |
+  | third order | 19.6 % | 17.7 % | 17.9 % |
+  | free in every bin, per channel | 23.8 % | 18.8 % | 20.9 % |
+
+**Options.**
+- **A (recommended): free in every bin.** One free factor per bin and channel on the fake D, the same in the window and in the sidebands: the sideband data give the shape, the MC only the ratio window / sidebands per bin. *For:* no assumption on the MC shape; the D\*τν part of the fake D is right automatically; close to the user's older fits, which took the fake D template from the sidebands. *Against:* the largest error of R(D\*); script 7 needs the same bins in window and sidebands (one rerun).
+- **B: a few smooth shape parameters** (slopes and curvatures). *For:* smaller error, no rerun of script 7. *Against:* part of the R(D\*) precision still comes from the assumed shape, and it depends on how many parameters one takes.
+- **C: as now.** Not recommended.
+**R(D⁺) hardly depends on the choice** (17 to 19 %).
+
+### b10-fit-run: first Asimov run of the fit (CHECKED 2026-12-27, analyst commit 657e10e)
+**Checked:** both fits valid; true values 15 % higher come back (1.150); 742 and 478 bins; yields equal those of script 7; MC statistics raise the error by 13 %, as expected for four times the data (√1.25 = 1.12).
+
+  | error of ... (relative) | R(D\*), region alone | R(D⁺), together | R(D\*), together |
+  |---|---|---|---|
+  | total | 13.1 % (± 0.033) | 17.8 % (± 0.053) | 12.9 % (± 0.033) |
+  | data statistics | 6.5 | 7.3 | 7.4 |
+  | MC statistics | 5.4 | 8.3 | 6.0 |
+  | random slow π⁰ | 4.3 | 13.1 | 8.4 |
+  | D\*\*ℓν and gap | 2.3 | 10.8 | 2.2 |
+  | slow-π⁰ efficiency | not in it | 6.1 | 3.4 |
+  | transfer CR → SR | 1.8 | 4.6 | 1.9 |
+  | other BBbar NPs | 1.2 | 2.8 | 1.9 |
+  | fake leptons, fake tracks, continuum | 1.8 | 2.6 | 2.1 |
+  | D\*\*τν | 0.6 | 1.2 | 0.3 |
+  | R(D⁺) held at the SM value | 6.0 | free | free |
+
+- **Correlation of R(D⁺) and R(D\*): −0.59.**
+- **The provisional sizes do not matter:** the fit measures the random slow π⁰ to 1.3 % and the slow-π⁰ efficiency to 1.1 % by itself (priors 20 and 10 %); fake leptons and D\*\*τν contribute little. What costs precision is that the split of the fake D between the two regions is free; D_M sidebands for the veto variable (NEXT_REPROCESSING.md) would help.
+- **Broad D\*\*ℓν + gap** is measured by the fit too (size to 15 %, shape to 17 % of its prior): it relies on the present gap template, which the gap mode signal MC will replace.
+- **Abnormal:** with the Dτν and D\*τν parts of the backgrounds held at the SM rate the error of R(D\*) is 31 % instead of 13 %. So the parts carry most of the sensitivity, mainly those in the fake D: b10-fakeD-shape. The D\* veto region with its own D\*τν gives 20 to 30 %, as estimated before (b10-dstveto).
+- **For Part C:** the fit works and C1 can start. Its result for R(D⁺) has to be made with the final treatment of the fake D shape, because a K_L weight changes that shape too.
+- **cabinetry (user 2026-12-27):** `cabinetry.model_utils.prediction` is not used, it needs too much memory; the band is computed in `rd_fit_plots.band`.
 
 ### b10-fit-script: the script of the two fits, Asimov data only (IMPLEMENTED 2026-12-26; the sizes below PROPOSED)
 **Context.** b10-joint-fit needs a script for two fits with the same model. `scripts/15_RD_fit.py` (module `scripts/tools/rd_fit.py`; method: `BBBAR_FIT.md`, section 7.5) reads the template files of script 7, no ntuples and no data.
