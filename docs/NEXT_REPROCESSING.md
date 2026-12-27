@@ -24,7 +24,7 @@ above 0.05 GeV everywhere. Compared with the present on-resonance ntuples, the t
 | # | What | Who | How | Setting |
 |---|---|---|---|---|
 | 1 | **DONE 2026-12-27.** The current recommendations: global tag `performance_release08_20261126`, photon bias table `PhotonEnergyBiasCorrection`, both set | user | `b2setup light-2611-makemake`, then `b2help-recommendation -r 8 -t all -f rst --no-pager > recommendation.txt` (8 = MC16rd and its data); check that the file is not empty, then send it | `PERFORMANCE_GT`, `PHOTON_BIAS_TABLE`, `ROE_GAMMA_E` |
-| 2 | The content of the global tags | user | commands below the table | |
+| 2 | **DONE 2026-12-27.** The content of the global tags | user | commands below the table; result: all six track and cluster time payloads cover experiments 12-26 and 30-35, the photon bias table 12, 14, 16-18, 20-22, 24-26, 30-33, 35 (**not 34**: check that the data collections have no exp 34), photon MVAs in the analysis tag, no PID network in the performance tag | |
 | 3 | K_L check C1 on the present ntuples: does K_L matter? | Part C | script coded 2026-12-27, the user runs `scripts/16_KL_sensitivity.py` (`PART_C_KL.md`, section 3); if yes, the script also writes the K_L tree and the K_L clusters | `KL_DETAILS` |
 | 4 | **DECIDED: 0.6** (user, 2026-12-27). Lepton PID cut 0.9 or 0.6 | user | 0.6 keeps looser leptons, for PID studies and as a sideband (0.6-0.9) that tests the fake leptons in data; with 0.9 neither is possible later. The selection with 0.9 comes back offline: `ell_BFbrems_electronIDNN > 0.9` (e trees) or `ell_muonIDNN > 0.9` (μ trees), and `nTightLep == 1`, before the BCS, in every loader. Price: larger ntuples (compare one file with both values) | `LEPTON_PID_CUT` |
 | 5 | Timing cut of the ROE photons: `clusterTimeNorm90` or the old cut \|t\| < 2 · `clusterErrorTiming` (the brems photons use the new variable in both cases) | user | **keep the user's choice of 2026-11-20**: \|`clusterTimeNorm90`\| < 3 (or 4) is the recommended cut; marked preliminary, "not extensively tested", so compare data and MC in the test files | `ROE_GAMMA_TIME` |
@@ -49,9 +49,9 @@ Commands for item 2, in a basf2 shell:
 ```bash
 TAG=performance_release08_20261126
 ATAG=analysis_tools_light-2611-makemake
-# 1. must show all six payloads, together covering experiments 12 to 35 (columns: first exp, first run, last exp, last run; -1 = open)
-b2conditionsdb iov $TAG --run-range 12 0 35 -1 | \
-  grep -E "tracking_MomentumScaling_(data|MC)|tracking_EnergyLoss_(data|MC)|ECLTimingNormalization_(data|MC)"
+# 1. must show all six payloads (tracking_MomentumScaling, tracking_EnergyLoss, ECLTimingNormalization, each _data and _MC), together covering
+#    experiments 12 to 35 (a version with --run-range and grep printed nothing on KEKCC, reason not known)
+b2conditionsdb iov $TAG | grep -v Photon
 # 2. photon bias table and photon MVAs: each in at least one of the two tags; the performance tag wins
 for t in $TAG $ATAG; do
   echo "== $t"; b2conditionsdb iov $t | grep -E "PhotonEnergyBiasCorrection|BeamBackgroundMVA_MC16rd|FakePhotonMVA_MC16rd"
