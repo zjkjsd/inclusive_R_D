@@ -194,7 +194,8 @@ before C1 can run.
 | Global weights before HAMMER (user, 2026-11-27) | record | see section 6 | `DECISIONS_LOG.md`, 4.8-F1, 4.8-Q |
 
 **The Asimov R(D⁺) for C1** (2026-12-26): `scripts/15_RD_fit.py --templates <nominal> --asimov-from <template files with the K_L weight> --tag <name>` fits
-Asimov data made from the second file with the nominal model and prints the shift of R(D⁺) and R(D\*) (`BBBAR_FIT.md`, section 7.5). Script 7 cannot
+Asimov data made from the second file with the nominal model and prints the shift of R(D⁺) and R(D\*) (`BBBAR_FIT.md`, section 7.5). The first run of the fit is checked
+(2026-12-27, b10-fit-run: R(D⁺) ± 17.8 %), so C1 can start; its final number needs the decision on the fake D shape (b10-fakeD-shape), which a K_L weight changes too. Script 7 cannot
 apply the weight (1 + ε)^`nMC_K_L` yet; that is part of C1.
 
 ## Files

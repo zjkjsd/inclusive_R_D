@@ -303,6 +303,7 @@ def page_modifiers(info, st, region, kind):
 
 def page_effects(info, st, axis):
     """Relative change of all expected events per bin for +1 sigma of every constrained parameter."""
+    from matplotlib.lines import Line2D
     region = (('SR', 'win') if st['stage'] == 'joint' else (btp.VETO, 'win'))
     terms = [t for t in st['fine'].order if (info['terms'][t]['region'], info['terms'][t]['interval']) == region]
     m = st['fine']
@@ -334,8 +335,8 @@ def page_effects(info, st, axis):
     for ax in axes[:, 0]:
         ax.set_ylabel('change [%]', fontsize=7)
     fig.text(0.5, 0.025, f'{AXIS[axis]}, {where} window', ha='center', fontsize=9)
-    h, l = axes[0][0].get_legend_handles_labels()
-    fig.legend(h, l, loc='lower right', bbox_to_anchor=(0.98, 0.012), ncol=2, fontsize=9, frameon=False)
+    lines = [Line2D([], [], color=E_MU[info['terms'][t]['channel']], lw=1.6, label=CH[info['terms'][t]['channel']]) for t in terms]
+    fig.legend(handles=lines, loc='lower right', bbox_to_anchor=(0.98, 0.012), ncol=2, fontsize=9, frameon=False)
     return fig
 
 
