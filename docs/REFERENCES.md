@@ -74,6 +74,9 @@ in a private place. The version is the one printed in the document, not the one 
 | BaBar, B⁰ → D\*⁺D\*⁻K⁰_S branching fraction and time-dependent CP asymmetry | hep-ex/0608016 | PRD 74, 091101 (2006) | 723331 | AUBERT,B 2006Q | 2026-11-18 | P6 (S042.266) | D_s1(2536) fraction of the total 0.092; vetoed only in the time-dependent analysis: D_s1 inside the total |
 | BaBar, Study of B̄⁰ → Λ_c⁺p̄π⁺π⁻ and its intermediate states | 1302.0191 | PRD 87, 092004 (2013) | 1217425 | LEES 2013H | 2026-11-18 | P2, P6 | "non-resonant" = not through Σ_c(2455/2520); the total includes the Σ_c modes (Table VII) |
 | Belle, Charmed baryonic decays B̄⁰ → Σ_c p̄π | hep-ex/0608025 | PRD 75, 011101 (2007) | 723504 | PARK 2007 | 2026-11-18 | P2, P6 | same definition, by subtraction of the four Σ_c modes (Table II) |
+| Belle II, Evidence for B⁺ → K⁺νν̄ decays | 2311.14647 | PRD 109, 112006 (2024) | 2725943 | – | 2026-12-27 | c1-size | B → D → K_L X weighted up by (30 ± 10) % from control samples (30 ± 2 % pion-enriched, 35 ± 1 % μ, 38 ± 1 % e); K_L efficiency in the calorimeter 17 % lower in data, uncertainty 8.5 % |
+| Belle II, First measurement of R(X_τ/ℓ) as an inclusive test of the b → cτν anomaly | 2311.07248 | PRL 132, 211804 (2024) | 2721845 | – | 2026-12-27 | c1-size | data/MC differences at low M_X put down to D → K_L modeling; the MC is reweighted in M_X |
+| BESIII, inclusive D⁰, D⁺ → K_S X branching fractions | 2302.14488 | PRD 107, 112005 (2023) | 2637232 | PDG S032.13, S031.9 | 2026-12-27 (PDG 2026) | c1-size | D⁰ → K_S X 20.75 ± 0.23 %, D⁺ → K_S X 33.1 ± 0.4 %: replaces D⁰ → K⁰X 47 ± 4 % |
 
 ## 4. Adding a row
 

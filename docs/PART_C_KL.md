@@ -1,6 +1,6 @@
 # Part C: the global K_L check (steps C1-C3, also called K1-K3)
 
-Last updated: 2026-12-27 (section 7: the K_L variables are in the script for the full reprocessing, behind a switch). 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"; content unchanged since the old plan of 2026-11-27)
+Last updated: 2026-12-27 (**C1 is coded: `scripts/16_KL_sensitivity.py`, waiting for the analyst's run**; section 3 has the method, section 8 the size of ε). 2026-12-27 (section 7: the K_L variables are in the script for the full reprocessing, behind a switch). 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"; content unchanged since the old plan of 2026-11-27)
 
 **How to read this file.** It is the plan and the reference of Part C in one place: why the part exists, which
 steps lead to the goal, where each step stands, how it connects to Parts A and B, and what is still open. Read
@@ -27,14 +27,13 @@ photon is lost. Asimov R(D): the R(D) fitted on the expected (MC) data set; its 
   and M²miss: an escaping K_L pushes a Dℓν event toward the signal Dτν (AGREED; section 1).
 - **How to tell K_L from feed-down.** In q² < 3 alone a K_L excess looks like D\*/D\*\* feed-down;
   off-resonance, q² < 3 and the D\* veto region together can separate the two (AGREED; section 2).
-- **Steps** (all AGREED, none started):
+- **Steps** (all AGREED; C1 is coded, the others are not started):
   - **C1, sensitivity (MC only), first:** reweight by (1 + ε)^`nMC_K_L` with ε = 10-20 % and look at the shift
-    of the Asimov R(D). Small → a systematic, and Part C stops there. Runs before B6.
+    of the Asimov R(D). Small → a systematic, and Part C stops there. **Coded 2026-12-27, next: the analyst's run** (section 3).
   - **C2, data fit,** only if C1 says it matters: one K_L factor and one feed-down factor.
   - **C3, output:** a global MC correction next to PID, or a systematic on all templates.
 - **New K_L ntuple variables** only if C1 shows that K_L matters (STATED; section 7).
-- **Before C1:** `nMC_K_L` is in the present ntuples (checked 2026-12-26; section 8). The reconstruction script has
-  it only in commented-out lines since 2026-10-21: put them back before the next production.
+- **`nMC_K_L`** is in the present ntuples (checked 2026-12-26; section 8); the new reconstruction script writes it again.
 
 ## Big picture
 
@@ -42,7 +41,7 @@ photon is lost. Asimov R(D): the R(D) fitted on the expected (MC) data set; its 
 
 | Step | What | Purpose | Inputs | Status | Details |
 |---|---|---|---|---|---|
-| C1 (K1) | K_L sensitivity | does a plausible K_L mismodeling (reweight by (1 + ε)^`nMC_K_L`, ε = 10-20 %) move the Asimov R(D)? | MC only | AGREED, not started; run before B6; first confirm `nMC_K_L` (section 8) | section 3 |
+| C1 (K1) | K_L sensitivity | does a plausible K_L mismodeling (reweight by (1 + ε)^`nMC_K_L`, ε = 10-20 %) move the Asimov R(D)? | MC only | AGREED; coded 2026-12-27 (`scripts/16_KL_sensitivity.py`), to be run by the analyst | section 3 |
 | C2 (K2) | K_L data fit | one K_L factor vs one D\*/D\*\* feed-down factor; global vs B-specific | MC + data (off-resonance, q² < 3, D\* veto region) | AGREED, only if C1 says it matters | section 4 |
 | C3 (K3) | K_L output | a global MC correction (next to PID) or a systematic on all templates | C1 or C2 | AGREED; feeds B6, B8 and the SR fit | section 5 |
 
@@ -97,22 +96,53 @@ of the two tell them apart.
   the D\* veto region (mostly D\*ℓν), which share the tag side but differ on the signal side (second table of
   the big picture).
 
-## 3. Step C1 (K1): sensitivity, MC only (AGREED, not started; record: DECISIONS_LOG.md, C1 (K1))
+## 3. Step C1 (K1): sensitivity, MC only (AGREED; coded 2026-12-27; record: DECISIONS_LOG.md, C1 (K1), c1-code)
 
 *Context.* Before any data study or new ntuple variables, find out cheaply whether a plausible K_L
-mismodeling moves R(D) at all.
+mismodeling moves R(D) at all. It was planned before step B6; it runs now, with the final BBbar tuning and the Asimov SR fit of B10.
 
-- **When:** before step B6 (pre-tuning of the comb model), so that the comb fits to data don't absorb a K_L
-  effect. Steps B1-B4 and C1 can run in parallel (`PART_B_PLAN.md`, sections 14 and 16).
-- **Before it:** confirm that `nMC_K_L` is in the ntuples (section 8).
-- **Method:**
-  - Reweight every MC event by (1 + ε)^`nMC_K_L`, with ε = 10-20 %. A plausible size comes from comparing the
-    generator's inclusive D → K⁰ X rates with the PDG values (inputs: section 8).
-  - Compare the M²miss shapes in the SR, q² < 3, the D\* veto region and off-resonance, and the shift of the
-    Asimov R(D).
-- **Outcome:** if the shift is small compared with the other systematics, assign it as a systematic and stop.
-  Otherwise go to C2.
-- Reason for this order: C1 decides cheaply whether the data study and new ntuple variables are worth doing.
+**Question.** Nature has another K_L rate than the MC. How far is the fitted R(D⁺) and R(D\*) then from the truth?
+
+**Method** (`scripts/tools/kl_sensitivity.py`). Every MC event gets the weight (1 + ε)^n, n = `nMC_K_L`. The weighted MC is the pseudo-data, the
+unweighted model of `scripts/15_RD_fit.py` is fitted to it, and the shift of R(D⁺) and R(D\*) is the result, for ε = ±10, ±20, ±30 and +45 % (section 8).
+
+| Choice | Main variant | Also computed | Why |
+|---|---|---|---|
+| BBbar tuning | fitted again to control regions with the same K_L change | tuning fixed | in nature the control-region data have the same K_L, so the tuning has absorbed a part of the effect |
+| number of events | BB events scaled by one common factor, so that the Dℓν yield stays; all continuum events (with a fake D too) keep their own yield | every component keeps its yield, only shapes change (tuning fixed); the weight as it is (also changes the number of B mesons: not a physical case) | the Dℓν yield is free in the fit, so a common factor of signal and Dℓν cancels in R(D⁺); the exact factor, the mean weight of all generated events, is not known from the selected ntuples; the continuum yield is known from off-resonance data |
+| shape of the fake D in the D_M window | from the MC, as in the present fit | from the D_M sidebands (estimate) | the user's decision b10-fakeD-shape is open; the same K_L change in the window and in the sidebands then cancels |
+
+- **How much of the shift is a change of yields:** the script prints, with the tuning fixed, the difference between the common factor and "every component keeps
+  its yield". A component with more K_L than Dℓν (hadB, comb, fake D) gains yield with the common factor; the refit of the tuning takes most of this out again.
+- The parameter k_dds of the tuning is at its limit; it stays there in the main variant. A variant with k_dds free is computed too.
+- The refit of the tuning is linear (Fisher matrix at the tuned point); two full fits of the main variant (ε = −30 and +45 %) check it. The SR fit is always a full fit.
+- The report also shows which component causes the shift, the number of K_L per component and region, and the change of the M²miss shape in the SR, the
+  D\* veto region, q² < 3 GeV² and the D_M sidebands. All continuum events of the on-resonance MC, fake D included, stand for off-resonance (the off-resonance
+  ntuples have no `nMC_K_L`).
+- **Checked on made-up samples (independent review, 2026-12-27):** the main result agrees with a full recalculation (weighted candidates, full refit of the tuning,
+  new templates, MIGRAD fit) within 0.01 of the expected error at ε = ±20 %, and within 0.03 at ±30 %.
+
+**What C1 does not test:** how the detector responds to a K_L (L1 in section 7; section 8 has the size known from Belle II), K_S (whose rate would change together with that of K_L, and which is partly
+seen), the momentum of the K_L, and different changes for K_L from D decays, from B decays and from fragmentation (one ε for all). `nMC_K_L` also
+counts K_L made in the detector.
+
+**Run** (analyst; needs the `.npz` file of script 7, reads the SR MC and the control-region MC once, no data):
+
+```bash
+python3 scripts/16_KL_sensitivity.py --templates BBbkg_weights/bbbar_sr_templates_kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx
+```
+
+The first run takes about 0.5-1 hour and 5-8 GB of memory (estimates; a batch job needs 3 slots of 4 GB). Later runs take about 10 minutes and below 1 GB.
+
+Commit `BBbkg_weights/kl_sensitivity_<tag>.json`, `_shifts.csv`, `_nkl.csv`, `_tuning.csv` and
+`Notebooks/Plotting/plots/rd_fit/kl_sensitivity_<tag>.pdf`. The files `kl_sr_<tag>.npz` and `kl_cr_<tag>.npz` stay on the analyst's machine: with them the
+script runs again without the ntuples. After a rerun of script 7 with the same tuning (common bins for the fake D shape) only `--refill sr` is needed,
+after a new tuning `--refill sr cr`; the script stops and says so when the files do not belong together.
+
+**Outcome.** If the shift is small, it becomes a systematic and Part C stops. Otherwise go to C2. PROPOSED limit for "small" (c1-limit): at ε = −20 %
+and at ε = +30 %, the two ends of what the measurements allow (section 8), the main shift is below one third of the expected total error, 6 % for R(D⁺) and 4 %
+for R(D\*); a systematic of that size raises the total error by 5 %.
+The result also decides the switch `KL_DETAILS` of the full reprocessing (section 7).
 
 ## 4. Step C2 (K2): K_L data fit (AGREED, only if C1 says it matters; record: DECISIONS_LOG.md, C2 (K2))
 
@@ -171,7 +201,7 @@ record is `DECISIONS_LOG.md`, I13):
 
 | Variable | Needed for | When to add |
 |---|---|---|
-| `nMC_K_L` (kept at load time) | K_L sensitivity (C1) | now; in the current ntuples as far as the analysis uses it (counts all K_L in the event); origin to confirm (section 8) |
+| `nMC_K_L` (kept at load time) | K_L sensitivity (C1) | now; in all on-resonance MC trees of the current ntuples (counts all K_L in the event; section 8) |
 | K_L ancestry (mother and grandmother PDG) | attribute each K_L to its source and attach a correction to the right decay step | only if C1 shows K_L matters |
 | K_L momentum and polar angle | K_L spectrum and detector-response studies | only if C1 shows K_L matters |
 | calorimeter cluster from the K_L entering the ROE (flag, energy) | K_L detector response | only if C1 shows K_L matters; if feasible |
@@ -183,26 +213,39 @@ done, on the present ntuples, before the first big submission.
 
 ## 8. Open items and inputs carried from Part B
 
-*Context.* Three things were raised while working on Part B and are needed by C1; one check has to be made
-before C1 can run.
+*Context.* What Part B left for C1, and what is known about the size of ε.
 
 | Item | Status | What | Where the text lives |
 |---|---|---|---|
 | C1: confirm `nMC_K_L` is in the ntuples (C-L5) | DONE 2026-12-26: it is in all 8 MC trees (run 1 and 2, e and μ, `_loose` and `_comb`; checked by the user) | `nMC_K_L` is used by the analysis (kept at load time in `utilities.analysis_variables`, `scripts/tools/utilities.py`; also used by `classify_mc_KL` there), but `Recon_scripts/2_Reconstruction.py` has it only in commented-out lines. Confirm where the branch of the current ntuples comes from, and keep it. **Git history (2026-12-26):** written by the reconstruction from 2026-03-11 to 2026-10-21, then commented out with the new basf2 version; the present ntuples are older and have it. | `docs/NEXT_REPROCESSING.md`, "To check while there"; `PART_B_PLAN.md`, section 15 |
-| Inclusive D → K⁰ X rates for C1 (a cached PDG table of D decays) | AGREED 2026-11-17, to do with Part C | Not needed for step B1 (the B-level c), but C1 needs the inclusive D → K⁰ X rates to size ε. It can be built with the same code: `build_pdg_table` in `scripts/tools/pdg_match.py` would need a parent argument (the parents are fixed in `PDG_PARENTS`). | `DECISIONS_LOG.md`, piece-2 M4; `DECAY_TABLE_AND_PDG.md`, section 13 |
-| Inclusive D-decay composition (raised 2026-11-23; also for the cascade-lepton hypothesis H3 of step B3) | to use in C1 | BELLE2-NOTE-PH-2023-037 v5.04: D⁺ → K⁻X 30.5 % in MC vs PDG 25.7 ± 1.4 %; D⁰ → K⁰X 39.9 % vs 47 ± 4 %. | `DECISIONS_LOG.md`, 4-notes; the note: `REFERENCES.md` |
+| Inclusive D → K⁰ X rates for C1 (AGREED 2026-11-17) | DONE 2026-12-27 | They size ε: see "How large can ε be" below. The rates come from the decay file (a sum over all lines, resonances included) and the PDG 2026 package; no cached D-decay table was needed. | `DECISIONS_LOG.md`, c1-size, piece-2 M4 |
+| Inclusive D-decay composition (raised 2026-11-23; also for the cascade-lepton hypothesis H3 of step B3) | replaced for K⁰ by c1-size | BELLE2-NOTE-PH-2023-037 v5.04: D⁺ → K⁻X 30.5 % in MC vs PDG 25.7 ± 1.4 %; D⁰ → K⁰X 39.9 % vs 47 ± 4 % (the old PDG value). | `DECISIONS_LOG.md`, 4-notes; the note: `REFERENCES.md` |
 | Global weights before HAMMER (user, 2026-11-27) | record | see section 6 | `DECISIONS_LOG.md`, 4.8-F1, 4.8-Q |
 
-**The Asimov R(D⁺) for C1** (2026-12-26): `scripts/15_RD_fit.py --templates <nominal> --asimov-from <template files with the K_L weight> --tag <name>` fits
-Asimov data made from the second file with the nominal model and prints the shift of R(D⁺) and R(D\*) (`BBBAR_FIT.md`, section 7.5). The first run of the fit is checked
-(2026-12-27, b10-fit-run: R(D⁺) ± 17.8 %), so C1 can start; its final number needs the decision on the fake D shape (b10-fakeD-shape), which a K_L weight changes too. Script 7 cannot
-apply the weight (1 + ε)^`nMC_K_L` yet; that is part of C1.
+### How large can ε be? (c1-size, 2026-12-27)
+
+The measurements do not agree on the sign, so C1 tests both.
+
+| Source | What it says | As ε |
+|---|---|---|
+| B → K⁰/K̄⁰ X, PDG 2026 (ARGUS 1994, CLEO 1987) | 0.64 ± 0.04 per B; the MC has 0.75 (B⁺ 0.70, B⁰ 0.81) | −16 ± 5 % |
+| D → K_S X, BESIII 2023 | D⁰ 20.75 ± 0.23 % (MC 21.1 %), D⁺ 33.1 ± 0.4 % (MC 31.2 %) | −2 % (D⁰), +8 % (D⁺) |
+| Belle II, B⁺ → K⁺νν̄ | control samples want (30 ± 10) % more B → D → K_L X; the paper compares with the old D → K⁰ X values | +30 % as an event weight; +41 to +50 % if it is read as a D → K_L X rate |
+| Belle II, same paper: K_L in the calorimeter | data have 17 ± 9 % fewer deposits from a K_L than the MC | not a number of K_L, but it acts like more unseen K_L (positive ε); not tested by C1 |
+
+- MC numbers: decay file release 08 and the truth files. Per B the MC has 0.375 K_L; 74 % of the neutral kaons go through a charm hadron.
+- The new BESIII values leave no room for 10-20 % more K_L **per D decay**. The Belle II excess is therefore more likely an effective factor of a
+  missing-energy selection (number, momentum and detector response of the K_L together) than a branching fraction.
+- The MC has more D⁺ and D_s per B than the PDG (0.31 against 0.23, 0.15 against 0.11; known, `BBBAR_MODEL.md`, table of the inclusive rates). So most of the excess of K⁰ per B comes from charm yields, not from the D decays.
+  One factor for all K_L is fine for a test of the sensitivity, but **it must not be used as a correction**: that has to be done per source (C2, C3).
+- The weight (1 + ε)^n is applied per event. The rate of one decay with a K_L probability p changes by less, (1 + ε)/(1 + pε): ε = +30 % is +22 % for D⁰ and +19 % for D⁺.
 
 ## Files
 
 | File | Role | Status |
 |---|---|---|
-| K_L notebook | Part C (C1, then C2 if needed) | PROPOSED |
-| `scripts/tools/utilities.py` (`analysis_variables`, the list of kept columns) | keeps `nMC_K_L` at load time, input of C1 | in place; origin of the branch OPEN (section 8) |
+| `scripts/16_KL_sensitivity.py`, `scripts/tools/kl_sensitivity.py`, `kl_sensitivity_plots.py` | step C1: K_L weight, shift of the fit, report | coded and tested 2026-12-27, not run |
+| `scripts/tests/test_kl_sensitivity.py` | tests on made-up templates and samples | DONE 2026-12-27 |
+| `scripts/tools/utilities.py` (`analysis_variables`, the list of kept columns) | keeps `nMC_K_L` at load time, input of C1 | in place |
 | `docs/NEXT_REPROCESSING.md` | K_L variables, written behind the switch `KL_DETAILS` (sections 1 and 2 there) | DONE 2026-12-27; C1 decides on the switch |
 | `docs/DECISIONS_LOG.md`, section 11 | dated record of the Part C decisions | DONE |

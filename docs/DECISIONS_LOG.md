@@ -492,7 +492,10 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | Writer-checks | what the BBBAR_MODEL and BBBAR_FIT writers verified and chose | record | 2026-12-05 | 10 Checks |
 | C-global | K_L is a global question, not a parameter of the comb model | AGREED | ≤ 2026-11-27 | 11 Part C |
 | C-samples | off-resonance, q² < 3 and the D\* veto region to separate K_L from feed-down | AGREED | ≤ 2026-11-27 | 11 Part C |
-| C1 (K1) | K_L sensitivity, MC only, first | AGREED | ≤ 2026-11-27; not started | 11 Part C |
+| C1 (K1) | K_L sensitivity, MC only, first | AGREED | ≤ 2026-11-27; coded 2026-12-27 (c1-code) | 11 Part C |
+| c1-code | method and script of C1: K_L classes, pseudo-data of the SR fit, response of the BBbar tuning (`scripts/16_KL_sensitivity.py`) | IMPLEMENTED 2026-12-27, not run | 2026-12-27 | 11 Part C |
+| c1-size | size and sign of ε: B → K⁰ X −16 ± 5 %, D → K_S X −2 to +8 %, Belle II K⁺νν̄ +30 % | finding | 2026-12-27 | 11 Part C |
+| c1-limit | what counts as a small K_L effect: the shift below one third of the expected total error, for ε from −20 to +30 % | PROPOSED 2026-12-27 | 2026-12-27 | 11 Part C |
 | C2 (K2) | K_L data fit, only if C1 says it matters | AGREED | ≤ 2026-11-27; not started | 11 Part C |
 | C3 (K3) | K_L output: global MC correction or systematic | AGREED | ≤ 2026-11-27; not started | 11 Part C |
 | C-L1-L4 | limitations of `nMC_K_L`; new K_L ntuple variables only if C1 says K_L matters | STATED / known limitations | ≤ 2026-11-27 | 11 Part C |
@@ -5828,12 +5831,37 @@ mismodeled); off-resonance lacks only the B-decay-specific K_L sources. **Decisi
 and the D\* veto region (different mixtures, same tag side). **Reason.** q² < 3 alone can't separate the two.
 **Now in:** PART_C_KL.md, 2.
 
-### C1 (K1): K_L sensitivity, MC only, first (AGREED, ≤ 2026-11-27; not started)
+### C1 (K1): K_L sensitivity, MC only, first (AGREED, ≤ 2026-11-27; coded 2026-12-27, c1-code)
 **Context/facts.** `nMC_K_L` counts all K_L per event. **Decision.** Reweight MC by (1 + ε)^`nMC_K_L`, ε = 10-20 %
 (size from generator vs PDG inclusive D → K⁰ X); compare M²miss in SR, q² < 3, D\* veto region, off-resonance and
 the Asimov R(D) shift; small → systematic, stop; run before B6; B1-B4 and C1 in parallel. **Reason.** Decides
 cheaply whether a data study and new ntuple variables are worth doing; B6 fits must not absorb a K_L effect.
 **Now in:** PART_C_KL.md, 3; PART_B_PLAN.md, 14, 16.
+
+### c1-code: method and script of C1 (IMPLEMENTED 2026-12-27, not run)
+**Context/facts.** C1 needs the shift of the R(D) fit when nature has another number of K_L than the MC. The weight (1 + ε)^`nMC_K_L` is the same for all events
+with the same number of K_L, so templates split by that number, filled once, give every ε and every variant without the ntuples. **Implemented.**
+`scripts/16_KL_sensitivity.py` with `scripts/tools/kl_sensitivity.py` and `kl_sensitivity_plots.py`: weighted MC as pseudo-data for the model of script 15; the BBbar
+tuning follows the same weight in the control regions (linear response, checked by two full fits); script 7 and script 15 are unchanged. Main choices (Claude's; the
+alternatives are computed too): the BB events get one common factor that keeps the Dℓν yield of the SR selection, because this yield is free in the fit and a common factor
+of signal and Dℓν cancels in R(D⁺); all continuum events keep their own yield, known from off-resonance data; the tuning is fitted again, because in nature the control
+regions have the same K_L; the fake D shape from the MC, as in the present fit, and as an estimate from the sidebands (b10-fakeD-shape is open). **Reviewed** by four
+independent reviewers (method, code, running, size of ε) on made-up samples: the main result agrees with a full recalculation; fixed after the review: the continuum part of
+the fake D now keeps the continuum yield, the check of the linear response uses the main variant, files from an older tuning are refused, a fit without a minimum is marked,
+ε = +45 % added. **Not tested by C1:** the detector response to a K_L, K_S, the K_L momentum, different changes per
+K_L source. **Now in:** PART_C_KL.md, 3.
+
+### c1-size: how large ε can be (finding, 2026-12-27)
+**Context/facts.** C1 was planned with ε = 10-20 % from the old comparison D⁰ → K⁰X 39.9 % (MC) with 47 ± 4 % (PDG). **Found.** (1) BESIII 2023 replaced the old values: D⁰ →
+K_S X 20.75 ± 0.23 % (MC 21.1 %), D⁺ → K_S X 33.1 ± 0.4 % (MC 31.2 %); the D decays of the MC are right within −2 to +8 %. (2) B → K⁰/K̄⁰ X: PDG 0.64 ± 0.04 per B, MC 0.75, so ε =
+−16 ± 5 %; most of the excess comes from the D⁺ and D_s yields of the MC. (3) Belle II B⁺ → K⁺νν̄ (arXiv:2311.14647) weights B → D → K_L X up by 30 ± 10 % from control samples; compared
+with (1) this cannot be a D branching fraction, so it is probably an effective factor. (4) The same paper finds 17 ± 9 % fewer calorimeter deposits of K_L in data. **Consequence.**
+Both signs are tested, ε = ±10, ±20, ±30 % and +45 % (the 30 % read as a rate). One factor for all K_L is a test, not a correction. **Now in:** PART_C_KL.md, 8.
+
+### c1-limit: what counts as a small K_L effect (PROPOSED 2026-12-27)
+**Context/facts.** C1 needs a limit that is fixed before the result is seen. Expected total errors (b10-fit-run): R(D⁺) 17.8 %, R(D\*) 12.9 %. **Options.** (a) shift of the main variant below
+one third of the expected total error for ε = −20 % and +30 % (6 % for R(D⁺), 4 % for R(D\*)): such a systematic raises the total error by at most 5 %; (b) one fifth (raises it by
+2 %); (c) half (12 %). **Recommended:** (a). **Now in:** PART_C_KL.md, 3.
 
 ### C2 (K2): K_L data fit, only if C1 says it matters (AGREED, ≤ 2026-11-27; not started)
 **Context/facts.** As in C-samples. **Decision.** Joint fit of off-resonance, q² < 3 and the D\* veto region with
