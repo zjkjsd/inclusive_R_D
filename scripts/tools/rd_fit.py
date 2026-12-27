@@ -229,16 +229,18 @@ class Model:
         return float(v.sum() + 0.5 * (pull ** 2).sum() + 0.5 * (np.asarray(par)[~self.free] ** 2).sum())
 
     def fit(self, data, start=None, mc_stat=True):
-        """Minimum of nll with iminuit (MIGRAD, HESSE): dict of values, errors, covariance (arrays in the order of names)."""
+        """Minimum of nll with iminuit (MIGRAD): dict of values, errors, covariance (arrays in the order of names). The covariance is
+        expected_cov at the minimum: exact for Asimov data, while the numerical second derivatives of HESSE are only good to a few
+        percent here."""
         import iminuit
         m = iminuit.Minuit(lambda p: self.nll(p, data, mc_stat), self.start if start is None else start, name=self.names)
         m.errordef = 0.5
         m.errors = np.where(self.free, 0.02, 0.5)
         m.limits = [(0, 10) if f else (-6, 6) for f in self.free]
         m.migrad(ncall=100000)
-        m.hesse()
-        return dict(valid=bool(m.valid), accurate=bool(m.accurate), nll=float(m.fval), value=np.array(m.values),
-                    error=np.array(m.errors), cov=np.array(m.covariance))
+        value = np.array(m.values)
+        cov = self.expected_cov(value, mc_stat=mc_stat)
+        return dict(valid=bool(m.valid), nll=float(m.fval), value=value, error=np.sqrt(np.diag(cov)), cov=cov)
 
     def jacobian(self, par, step=1e-3):
         out = []

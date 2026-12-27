@@ -1,6 +1,8 @@
 """The report (PDF, US Letter) of the fit of R(D*) and R(D+): scripts/15_RD_fit.py, model in rd_fit.py; docs/BBBAR_FIT.md, section 7.5.
 
-Pages: overview with contents; samples and yields; templates; then for every stage: which modifier acts on which sample, the effect of
+write_cabinetry(...) makes a second PDF with the standard figures of cabinetry (modifier_grid, data_mc, pulls, correlation_matrix).
+
+Pages of the report: overview with contents; samples and yields; templates; then for every stage: which modifier acts on which sample, the effect of
 each constrained parameter, fit result, pulls and impacts, correlation matrix, projections. write_report(...) makes the file;
 everything it shows is computed in stage_info."""
 import os
@@ -67,20 +69,23 @@ def stage_info(arrays, info, stage, qq_width, channels, model, fit, data=None):
     lam, J = fine.expected(fine.start), fine.jacobian(fine.start)
     err = np.sqrt(np.diag(fit['cov']))
     return dict(stage=stage, channels=channels, model=model, fit=fit, err=err, corr=fit['cov'] / np.outer(err, err), fine=fine, lam=lam, J=J,
+                fit_lam=model.expected(model.start), fit_J=model.jacobian(model.start),
                 samples=sample_table(channels), data={t: lam[fine.slices[t]] for t in fine.order} if data is None else data)
 
 
-def band(st, t, keep):
-    """(expected, prefit error, postfit error) of the sums of the template bins of a term: keep (n_sums, n_bins) of 0 and 1.
+def band(st, t, keep, bins='fine'):
+    """(expected, prefit error, postfit error) of sums of bins of a term: keep (n_sums, n_bins) of 0 and 1; bins: 'fine' = the
+    template bins, 'fit' = the bins of the fit.
     Prefit: the constrained parameters at their widths and the MC statistics. Postfit: the covariance of the fit with the MC factors
     g fitted too: for given parameters g lam lies between the data (error^2 lam) and lam (error^2 v = (lam delta)^2), so it moves with
     lam by 1 / (1 + lam delta^2) and keeps the error^2 lam v / (lam + v)."""
-    s, m = st['fine'].slices[t], st['fine']
-    lam, delta = st['lam'][s], m.delta[s]
-    A = st['J'][:, s] @ keep.T
+    m, lam, J = (st['fine'], st['lam'], st['J']) if bins == 'fine' else (st['model'], st['fit_lam'], st['fit_J'])
+    s = m.slices[t]
+    lam, J, delta = lam[s], J[:, s], m.delta[s]
+    A = J @ keep.T
     pre = (A[~m.free] ** 2).sum(axis=0) + keep @ (lam * delta) ** 2
     follow = 1 / (1 + lam * delta ** 2)
-    A = (st['J'][:, s] * follow) @ keep.T
+    A = (J * follow) @ keep.T
     post = np.einsum('ik,ij,jk->k', A, st['fit']['cov'], A) + keep @ ((lam * delta) ** 2 * follow)
     return keep @ lam, np.sqrt(pre), np.sqrt(np.clip(post, 0, None))
 
@@ -339,10 +344,9 @@ def page_result(st, budget, shifted):
     m, r = st['model'], st['fit']
     names = rf.RESULT[st['stage']]
     fig = _page(f'{STAGE[st["stage"]]}: fit result',
-                'Fit of the Asimov data with MIGRAD and HESSE (all parameters start at their nominal values, so the values are the input by construction; the errors '
-                'are the result). A part of the error = what the total loses in quadrature when its parameters are held; the parts are correlated and do not add up. They '
-                'come from the Fisher matrix, whose total agrees with HESSE to about 1 % of the error.')
-    text = [f'minimum {"valid" if r["valid"] else "NOT VALID"}, error matrix {"accurate" if r["accurate"] else "NOT ACCURATE"}, -ln L = {abs(round(r["nll"], 4)):.4f} above a perfect fit', '',
+                'Fit of the Asimov data (MIGRAD, errors from the Fisher matrix at the minimum). The parameters start at their nominal values, so the values are the input; the errors '
+                'are the result. A part of the error = what the total loses in quadrature when its parameters are held; the parts are correlated and do not add up.')
+    text = [f'minimum {"valid" if r["valid"] else "NOT VALID"}, -ln L = {abs(round(r["nll"], 4)):.4f} above a perfect fit', '',
             f'{"free parameter":16s}{"value":>8s}{"error":>8s}   meaning']
     meaning = {'mu_RD': 'R(D+) / 0.296', 'mu_RDst': 'R(D*) / 0.254', 'mu_Dlnu': 'D l nu yield / MC', 'mu_Dstlnu': 'D* l nu yield / MC',
                'mu_fakeD_e': 'fake D yield / MC, e', 'mu_fakeD_mu': 'fake D yield / MC, mu'}
@@ -525,3 +529,78 @@ def write_report(path, arrays, info, stages, results, meta):
             pdf.savefig(fig, dpi=200)
             plt.close(fig)
     return contents
+
+
+# ------------------------------------------------------------------------------------------------
+# the standard figures of cabinetry (user 2026-12-26)
+# ------------------------------------------------------------------------------------------------
+def cabinetry_results(st):
+    """The fit as cabinetry.fit.FitResults (all parameters but the MC-statistics factors), for cabinetry.visualize."""
+    import cabinetry
+    m, r = st['model'], st['fit']
+    return cabinetry.fit.FitResults(np.asarray(r['value']), st['err'], list(m.names), st['corr'], 2 * r['nll'])
+
+
+def cabinetry_prediction(st):
+    """(cabinetry ModelPrediction after the fit, data) in the bins of the fit, the samples joined to the groups of STACK. The errors are
+    those of `band`: cabinetry's own calculation needs every pair of parameters in every bin, too much with one MC factor per bin."""
+    import pyhf
+    from cabinetry.model_utils import ModelPrediction
+    m = st['model']
+    yields, by_name = {}, {c['name']: c for c in st['channels']}
+    group = {comp: name for name, comps, _ in STACK for comp in comps}
+    for t in m.order:
+        yields[t] = {name: np.zeros(m.slices[t].stop - m.slices[t].start) for name, _, _ in STACK}
+        for x in by_name[t]['samples']:
+            yields[t][group[btp.base_component(x['name'])]] += np.array(x['data'])
+    one = [dict(name='mu', type='normfactor', data=None)]
+    joined = pyhf.Model(dict(channels=[dict(name=t, samples=[dict(name=n, data=h.tolist(), modifiers=one) for n, h in yields[t].items()])
+                                       for t in m.order]), poi_name='mu')
+    order = joined.config.samples
+    bins, totals = [], []
+    for t in joined.config.channels:
+        n = m.slices[t].stop - m.slices[t].start
+        none = [np.zeros(n)] * len(order)
+        bins.append(none + [band(st, t, np.eye(n), 'fit')[2]])
+        totals.append([0.0] * len(order) + [float(band(st, t, np.ones((1, n)), 'fit')[2][0])])
+    pred = ModelPrediction(joined, [[yields[t][n] for n in order] for t in joined.config.channels], bins, totals, 'after the fit')
+    return pred, np.concatenate([st['fit_lam'][m.slices[t]] for t in joined.config.channels])
+
+
+def write_cabinetry(path, stages, pruning=0.3):
+    """PDF with the figures of cabinetry.visualize for every stage: modifier_grid (one page per region), data_mc (bins of the fit in a
+    row), pulls, correlation_matrix (parameters with a correlation above `pruning`). Returns the number of pages."""
+    import inspect
+    import cabinetry
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    import pyhf
+    from matplotlib.backends.backend_pdf import PdfPages
+    draw = dict(save_figure=False, close_figure=False)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    pages = 0
+
+    def save(fig, title, size=PAGE):
+        nonlocal pages
+        fig.set_size_inches(*size)
+        fig.suptitle(title, fontsize=12)
+        pdf.savefig(fig)
+        plt.close(fig)
+        pages += 1
+    with PdfPages(path) as pdf, matplotlib.rc_context():
+        for stage, st in stages.items():
+            title, res = STAGE[stage], cabinetry_results(st)
+            for c in st['channels']:
+                poi = next(m['name'] for x in c['samples'] for m in x['modifiers'] if m['type'] == 'normfactor')
+                fig = cabinetry.visualize.modifier_grid(pyhf.Model(dict(channels=[c]), poi_name=poi), **draw)
+                save(fig, f'{title}: modifier_grid')
+            pred, data = cabinetry_prediction(st)
+            kw = dict(colors={n: color for n, _, color in STACK}) if 'colors' in inspect.signature(cabinetry.visualize.data_mc).parameters else {}
+            for d in cabinetry.visualize.data_mc(pred, data, log_scale=False, **draw, **kw):
+                for line in (x for ax in d['figure'].axes for x in ax.lines if x.get_marker() == 'o'):
+                    line.set_markersize(2)                      # some 250 bins: the points would hide the band
+                save(d['figure'], f'{title}: data_mc, Asimov data, bins of the fit (rows of MissM2, in each the bins of p_D_l)')
+            save(cabinetry.visualize.pulls(res, **draw), f'{title}: pulls', PAGE[::-1])
+            save(cabinetry.visualize.correlation_matrix(res, pruning_threshold=pruning, **draw), f'{title}: correlation_matrix, pruning_threshold = {pruning}')
+    return pages

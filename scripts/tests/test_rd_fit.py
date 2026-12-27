@@ -182,7 +182,7 @@ def test_report_numbers():
     channels, _ = rf.build_spec(arrays, info, 'joint', QQ)
     model = rf.Model(channels)
     cov = model.expected_cov()
-    st = rp.stage_info(arrays, info, 'joint', QQ, channels, model, dict(cov=cov, value=model.start, valid=True, accurate=True, nll=0.0))
+    st = rp.stage_info(arrays, info, 'joint', QQ, channels, model, dict(cov=cov, value=model.start, valid=True, nll=0.0))
     tab = st['samples'].set_index(['region', 'sample', 'modifier'])
     assert abs(tab.loc[('SR_win_e', 'bkg_continuum', 'qq_e'), 'up'] - 0.11) < 1e-12
     assert abs(tab.loc[('SR_win_e', btp.GAP, 'dss_broad_gap_size'), 'down'] + 0.86 / 1.86) < 1e-9
@@ -204,6 +204,30 @@ def test_report_numbers():
             rest = [j for j in range(len(cov)) if j != i]
             shift = -np.linalg.solve(F[np.ix_(rest, rest)], F[rest, i]) * np.sqrt(cov[i, i])
             assert abs(shift[rest.index(k)] - imp[i]) < 1e-8
+
+
+def test_against_cabinetry():
+    """cabinetry's own fit of the full workspace (Asimov data) and its prediction after the fit: same errors, correlations and band
+    (with the MC statistics) as the figures use."""
+    cabinetry = pytest.importorskip('cabinetry')
+    arrays, info = _templates()
+    channels, _ = rf.build_spec(arrays, info, 'joint', QQ)
+    model = rf.Model(channels)
+    lam = model.expected(model.start)
+    full, data = cabinetry.model_utils.model_and_data(rf.workspace(channels, {c: lam[model.slices[c]] for c in model.order}, 'joint'))
+    theirs = cabinetry.fit.fit(full, data)
+    st = rp.stage_info(arrays, info, 'joint', QQ, channels, model, model.fit(lam))
+    mine = rp.cabinetry_results(st)
+    i = [list(theirs.labels).index(n) for n in mine.labels]
+    assert np.allclose(theirs.bestfit[i], mine.bestfit, atol=0.01) and np.allclose(theirs.uncertainty[i] / mine.uncertainty, 1, atol=0.02)
+    assert np.allclose(theirs.corr_mat[np.ix_(i, i)], mine.corr_mat, atol=0.02)
+    a = cabinetry.model_utils.prediction(full, fit_results=theirs)
+    b, d = rp.cabinetry_prediction(st)
+    assert a.model.config.channels == b.model.config.channels and np.allclose(d, data[:len(d)])
+    for k in range(len(model.order)):
+        assert np.allclose(np.sum(a.model_yields[k], axis=0), np.sum(b.model_yields[k], axis=0))
+        assert np.allclose(np.array(a.total_stdev_model_bins[k][-1]) / b.total_stdev_model_bins[k][-1], 1, atol=0.03)
+        assert abs(a.total_stdev_model_channels[k][-1] / b.total_stdev_model_channels[k][-1] - 1) < 0.03
 
 
 def test_script(tmp_path, capsys):
@@ -236,6 +260,7 @@ def test_script(tmp_path, capsys):
     assert set(tab.stage) == {'veto', 'joint'} and (tab[~tab.free].error <= 1.0001).all()
     text = capsys.readouterr().out
     assert os.path.getsize(tmp_path / 'plots' / 'rdfit_toy.pdf') > 1000 and 'made of' in text and '(35 pages)' in text
+    assert 'cabinetry is not installed' in text or (os.path.getsize(tmp_path / 'plots' / 'rdfit_toy_cabinetry.pdf') > 1000 and '(24 pages' in text)
     c = pd.read_csv(tmp_path / 'rdfit_toy_correlation_joint.csv', index_col=0)
     assert list(c.index) == list(c.columns) and np.allclose(np.diag(c), 1) and np.allclose(c, c.T) and 'mu_RD' in c
     samples = pd.read_csv(tmp_path / 'rdfit_toy_samples.csv')
