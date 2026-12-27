@@ -1,0 +1,1263 @@
+Recommendations for release-8 and [all] tags:
+
+Integrated Luminosity
+=====================
+
+Description
+-----------
+Values for Run1 and Run2 (2024) are reported below. If you need the luminosity for smaller chunks of data, get in touch with the Trigger & Event Properties conveners. More details in the dedicated Wiki page: https://gitlab.desy.de/belle2/performance/trigger-event-properties/tep-wiki-page/-/wikis/Offline-Luminosity-Page
+
+Recommendation
+--------------
++ **Run1 luminosity** - See BELLE2-NOTE-PH-2022-056 v16.1 for more details (note that experiments 7 to 10 are _not_ present in proc16 Run1)
++ **Run1 all** - 421.19 ± 1.98 /fb
++ **Run1 4S** - 359.45 ± 1.67 /fb
++ **Run1 offres** - 41.93 ± 0.20 /fb
++ **Run1 5S scan** - 19.81 ± 0.09 /fb (detailed values per Ecms in the note)
++ **Run2 (2024) luminosity** - Preliminary values for exp30 to exp35 measured with the digamma process.
++ **Run2 (2024) all** - 150.98 ± 0.90 /fb
++ **Run2 (2024) 4S** - 132.90 ± 0.80 /fb
++ **Run2 (2024) offres** - 18.08 ± 0.11 /fb
+:Status: READY
+
++-------+----+-----------+---------------+
+| Tags: |Data|Systematics|EventProperties|
++-------+----+-----------+---------------+
+
+
+Equivalent Luminosity of MC Samples
+===================================
+
+Description
+-----------
+Values for equivalent generated luminosity in MC samples for Run1 and Run2 (2024) are reported below. If you need the luminosity for smaller chunks of data, get in touch with the Trigger & Event Properties conveners
+
+Recommendation
+--------------
++ **MC16rd** - The exact generated luminosity for each MC16rd and MCPromptRel08 sample is available here: https://gitlab.desy.de/belle2/data-production/mc/-/wikis/MC16rd-Collections
++ **special collection** - The produced luminosity can be checked in the collection metadata with the gbasf2 command: `gb2_ds_search collection --get_metadata <collection_path>`
+:Status: READY
+
++-------+--+---------------+
+| Tags: |MC|EventProperties|
++-------+--+---------------+
+
+
+Total Number of Produced B0 and B+ Mesons
+=========================================
+
+Description
+-----------
+Use the formula NB0 = 2*f00*NY4S or NB+ = 2*f+-*NY4S,
+where NY4S is indicated below, f00 = 0.4861+0.0074-0.0080, f+- = 0.5113+0.0073-0.0108.
+The f00 and f+- probability distributions can be considered as double-sided Gaussian. For measurements, where f is not the dominant systematics (notice that f+- is more asymmetric), consider the symmetrized values:
+f00 = 0.4861 ± 0.0080,  f+- = 0.5113 ± 0.0108.
+
+Recommendation
+--------------
++ **Run1 Y4S counting** - See https://docs.belle2.org/files/120/BELLE2-NOTE-PH-2023-011/2/BELLE2-NOTE-PH-2023-011.pdf (version 2 of the note, luminosity dependent method) for more details (note that experiments 7 to 10 are _not_ present in proc16 Run1)
++ **Run1 NY4S** - (380.9 ± 5.5) x 1e6
++ **Run2 (2024) Y4S counting** - Preliminary values for NY4S in exp30 to exp35
++ **Run2 (2024) NY4S** - (139.7 ± 2.1) x 1e6
++ **combined Run1 + Run2 NY4S** - (520.6 ± 7.6) x 1e6, assuming 100% correlation between Run1 and Run2 uncertainties
+:Status: READY
+
++-------+----+---------------+-----------+--+--+
+| Tags: |Data|EventProperties|Systematics|B0|B+|
++-------+----+---------------+-----------+--+--+
+
+
+L1 Trigger Efficiency
+=====================
+
+Description
+-----------
+The trigger efficiencies must be checked and corrected for analysis with less than 100% efficiency, i.e. mostly tau, dark sector, low multiplicity and some hadronic analysis. The trigger efficiency must be quantified on the signal sample and on the data and MC control samples. Corrections and systematic uncertainties should be considered through the analysis. It is recommended to look at the trigger efficiency and corrections as a dependence on the main kinematics properties (like transverse momentum and theta angle) of the analysis, as well as an experiment/run dependence.
+
+Snippet
+-------
+.. code-block:: python
+
+    import modularAnalysis as ma
+    from variables import variables
+    
+    # ..L1 trigger    
+    # https://xwiki.desy.de/xwiki/bin/view/BI/Belle+II+Internal/Detector+WebHome/Trigger+WebHome/TriggerBitTable/Trigger+bit+for+physics+analysis/
+        
+    # CDC standalone
+    CDCTriggers = ['fff', 'ffy', 'ffz', 'ffo', 'fyo', 'fzo', 'ff30', 'fy30', 'fz30', 'fso', 'syo', 'stt', 'sttz']    
+    variables.addAlias('CDCTrigger', 'passesEventCut('+' or '.join([f'[L1Prescale({l})==1 and L1PSNM({l})]' for l in CDCTriggers])+')')
+    
+    # ECL standalone
+    ECLTriggers = ['c4', 'hie', 'eclmumu', 'lml1', 'lml2', 'lml6', 'lml7', 'lml8', 'lml9', 'lml10', 'lml12']
+    variables.addAlias('ECLTrigger', 'passesEventCut('+' or '.join([f'[L1Prescale({l})==1 and L1PSNM({l})]' for l in ECLTriggers])+')')
+    
+    # KLM standalone
+    KLMTriggers = ['mu_b2b', 'mu_eb2b', 'eklm2', 'beklm']
+    variables.addAlias('KLMTrigger', 'passesEventCut('+' or '.join([f'[L1Prescale({l})==1 and L1PSNM({l})]' for l in KLMTriggers])+')')
+    
+    # CDC + KLM matching
+    CDCKLMTriggers = ['cdcklm1', 'cdcklm2', 'cdcklm3', 'cdcklm4', 'seklm1', 'seklm2']
+    variables.addAlias('CDCKLMTrigger', 'passesEventCut('+' or '.join([f'[L1Prescale({l})==1 and L1PSNM({l})]' for l in CDCKLMTriggers])+')')
+    
+    # ECL + CDC veto
+    ECLCDCTriggers = ['lml13', 'lml16', 'ggsel']
+    variables.addAlias('ECLCDCVetoTrigger', 'passesEventCut('+' or '.join([f'[L1Prescale({l})==1 and L1PSNM({l})]' for l in ECLCDCTriggers])+')')
+    
+    # CDC + ECL matching
+    CDCECLTriggers = ['cdcecl3', 'cdcecl4']
+    variables.addAlias('CDCECLTrigger', 'passesEventCut('+' or '.join([f'[L1Prescale({l})==1 and L1PSNM({l})]' for l in CDCECLTriggers])+')')
+    
+    # ECL + KLM matching
+    ECLKLMTriggers = ['ecleklm1']
+    variables.addAlias('ECLEKLMTrigger', 'passesEventCut('+' or '.join([f'[L1Prescale({l})==1 and L1PSNM({l})]' for l in ECLKLMTriggers])+')')
+        
+    # If you need to apply L1 trigger cut
+    ma.applyEventCuts('CDCTrigger or ECLTrigger or KLMTrigger or CDCKLMTrigger or CDCECLTrigger or ECLEKLMTrigger', path=mypath)
+
+Recommendation
+--------------
++ **L1 trigger efficiency guide** - (under construction) https://gitlab.desy.de/belle2/performance/trigger-event-properties/tep-wiki-page/-/wikis/TEP-wiki-home/Trigger-efficiencies-systematics-recommendations
++ **L1 trigger bits for physics** - https://xwiki.desy.de/xwiki/bin/view/BI/Belle%20II%20Internal/Detector%20WebHome/Trigger%20WebHome/TriggerBitTable/Trigger%20bit%20for%20physics%20analysis/
++ **Tau triggers guide** - https://gitlab.desy.de/belle2/physics/tau/tau-xwiki-page/-/wikis/home/Newcomer-Guide/Tau-Triggers-Guide
++ **Example of Tau analysis** - BELLE2-NOTE-PH-2024-120 and https://indico.belle2.org/event/10839/contributions/70337/attachments/25794/39430/tauLFU3x1_47thB2GM.pdf
+:Status: READY
+
++-------+--+----+---------------+-----------+----------+
+| Tags: |MC|Data|EventProperties|Systematics|Correction|
++-------+--+----+---------------+-----------+----------+
+
+
+HLT Filter Efficiency
+=====================
+
+Description
+-----------
+If the HLT efficiency is an important ingredient of your analysis, it is recommended to check data/MC trigger efficiency corrections directly on data using a reference trigger and/or in monitoring mode runs (list of runs available here https://xwiki.desy.de/xwiki/bin/view/BI/Belle%20II%20Internal/Physics%20Performance%20Webhome/Trigger%20performance/HLT%20monitoring%20mode%20runs/). Note that a detailed description of the HLT filter menu is available here: https://xwiki.desy.de/xwiki/bin/view/BI/Belle%20II%20Internal/Physics%20Performance%20Webhome/Trigger%20performance/HLT%20filter%20documentation/
+
+Recommendation
+--------------
++ **Run1** - no issues observed
++ **Run2 (2024)** - Be aware that the tracking efficiency on HLT in Run2 (2024) is degraded with respect to the tracking efficiency of the offline reconstruction of Run2 (2024). This has a consequence on the HLT filter performance, especially for low-multiplicity events. This effect is not reproduced in MC. ** Thus, if the HLT efficiency is an important ingredient of your analysis you should measure it directly in data**.
+:Status: READY
+
++-------+----+---------------+
+| Tags: |Data|EventProperties|
++-------+----+---------------+
+
+
+Mid-to-High Momentum Track Efficiency Systematics
+=================================================
+
+Description
+-----------
+Accounts for the different reconstruction efficiency in data and in MC. Note that this is PRELIMINARY, for Run1 and Run2 (2024), and usable only in specific cases (see below).
+
+Recommendation
+--------------
++ **systematic per track for Run1** - 0.375%. This is computed as the sum in quadrature of the correction and the uncertainties: delta* =(0.317 ± 0.037 (stat) ± 0.197 (syst)) %
++ **systematic per track for Run2 (2024 data)** - 0.375%. Chosen conservatively to be the same value as for Run1 as initial studies indicate a lower systematic for Run2 but need to be confirmed.
++ **cases in which it can be used** - this is NOT recommended but can be used for analyses that (1) can't wait for the improved value (see below) _and_ that (2) have a weak dependence on the tracking efficiency.
++ **note** - this systematic applies to tracks with p > 200 MeV/c . For tracks with lower momentum, the Slow Pion Efficiency Correction should be considered instead.
++ **reference** - https://indico.belle2.org/event/16849/#63-update-on-tau-3-1-tracking
++ **plans** - a theta-dependent correction with reduced systematics will be provided.
+:Status: READY
+
++-------+--+-----------+--------+--------+----+----+----+------+--------+
+| Tags: |MC|Systematics|Tracking|electron|muon|pion|kaon|proton|deuteron|
++-------+--+-----------+--------+--------+----+----+----+------+--------+
+
+
+Slow Pion Efficiency Correction
+===============================
+
+Description
+-----------
+accounts for the different reconstruction efficiency of low-momentum tracks in data and in MC, to be applied on MC. The correction is provided separately for Run1 and Run2 (2024 data). The per-track-correction should be applied according to the track momentum, the track momentum range between 50 and 200 MeV/c is split in three bins. For each bin the following quantities are provided: central value and three uncertainties (stat uncorrelated, stat correlated, systematics). 
+The central value is the correction to be applied to the MC efficiency to better reproduce the efficiency on data, the uncertainties should be used to evaluate the systematic impact of the correction on your observable. 
+To evaluate the systematic uncertainty due to the correction you should evaluate two contributions, one is uncorrelated among momentum bins (1) and the other is correlated among momentum bins (2): 
+(1): estimate the impact on your observable with ToyMC, varying the central value of the correction in each bin by randomly drawing from a gaussian with mean = central_value and width = stat_uncorr; 
+(2): vary the central_value of the correction by ±1sigma of the total correlated uncertainty ( sqrt(stat_correlated^2 + systematics^2) ) at the same time in all bins and see how the central value of your observable changes. 
+The total systematic uncertainty is the sum in quadrature of what obtained in (1) and (2). You should assume 100% correlation for the systematic uncertainty between Run1 and Run2.
+
+Recommendation
+--------------
++ **binning** - The track momentum range between 50 and 200 MeV/c is split in three bins: (1) 0.05 <= p < 0.12 GeV, (2) 0.12 <= p < 0.16 GeV, (3) 0.16 <= p < 0.20 GeV
++ **corrections Run1 and Run2 (2024 data)** - https://gitlab.desy.de/belle2/performance/correction-tables/-/tree/20261217/MC16/tracking/slow-pion?ref_type=tags
++ **note** - this correction has been derived using pions, and its applicability to other particle species has not been validated. Its use for particle species other than pions should be discussed with the tracking group.
+:Status: READY
+
++-------+--+-----------+----------+--------+----+
+| Tags: |MC|Systematics|Correction|Tracking|pion|
++-------+--+-----------+----------+--------+----+
+
+
+KShort Efficiency Correction
+============================
+
+Description
+-----------
+Accounts for the different reconstruction efficiency in data and in MC. Ks efficiency correction to be applied on MC. Please follow instructions in section 10 of BELLE2-NOTE-TE-2023-23 v2.1, which are briefly summarized below. 
+Please note that the actual numbers in the note refer to an older dataset (MC15), updated results for MCProc16 and MCPromptRel08 can be found in BELLE2-NOTE-TE-2026-015. Note: Corrections and uncertainties are given separately for Run1 and Run2 (2024 data). To evaluate the corresponding uncertainty in your analysis you should assume 100% correlation for the systematic uncertainty (sys_corr, there is no sys_uncorr) between Run1 and Run2 (2024). K_S0 corrections are estimated from K_S0 with only a minimal very basic selection. The systematic uncertainty coming from additional selection requirements must be evaluated by the analyst.
+
+Recommendation
+--------------
++ **binning** - the corrections and their uncertainties (a statistical component and a systematic component) are computed in 66 bins in the (momentum, cosTheta, 2d-vertex distance) 3D space of the Ks.
++ **variables** - p: Ks momentum, cosTheta: Ks cosTheta, d: Ks vertex distance relative to the IP in the xy plane (2d-vertex distance).
++ **corrections Run1 and Run2 (2024 data)** - https://gitlab.desy.de/belle2/performance/correction-tables/-/tree/20261111/MC16/tracking/Ks?ref_type=tags
++ **note** - for Ks with 2d-vertex distance < 0.5 cm use the efficiency corrections for the two Ks daughters based on their momentum: for tracks with p<0.2 GeV, use the slow-pion corrections; for tracks with p>0.2 GeV, use the mid-to-high momentum per-track systematic.
+:Status: READY
+
++-------+--+-----------+----------+--------+----+
+| Tags: |MC|Systematics|Correction|Tracking|K_S0|
++-------+--+-----------+----------+--------+----+
+
+
+Differential Track Momentum Scale and Energy Loss Corrections
+=============================================================
+
+Description
+-----------
+Imperfections in the B-field map and in the detector material description on basf2 require (small) corrections for the track momenta and the energy loss of the track in the material. We provide polar-angle-dependent corrections for the track momentum, and momentum-dependent energy-loss corrections for Run1 and Run2 2024 data and run-dependent MC (documented in BELLE2-NOTE-PH-2026-015). If your analysis is sensitive to this correction, it is recommended to re-run your analysis twice using the weights "total_up" and  "total_down", respectively, instead of the "central" weight, and assign the difference in the result as systematic uncertainty. The systematics for the momentum scale and the one for the energy loss must be evaluated separately and then added in quadrature. Note: The given global tag (GT) is valid for MC and data, for both Run1 and Run2 2024 data (exp 12 - 26 and exp 30 - 35). Corresponding payloads will be picked automatically.
+
+Snippet
+-------
+.. code-block:: python
+
+    import modularAnalysis as ma
+    import variables as va
+    
+    # global tag containing the payloads valid for both MC and data 
+    gt_name = "performance_release08_20261126"
+    
+    # there are different payloads for data and MC
+    # starting from light-2607-kasei, the correct version (data or MC) is automatically picked, so you need only the following two lines:
+    payload_name_cosTheta = "tracking_MomentumScaling"
+    payload_name_Eloss = "tracking_EnergyLoss"
+    # if instead you use light-2604-jellyfish or older, uncomment the block below (6 lines),
+    # and choose by hand if you are running on data or on MC:
+    #data_or_mc = "MC" # "MC" or "data" 
+    #payload_name_cosTheta = "tracking_MomentumScaling_data"
+    #payload_name_Eloss = "tracking_EnergyLoss_data"
+    #if data_or_mc == "MC":
+    #  payload_name_cosTheta = "tracking_MomentumScaling_MC"
+    #  payload_name_Eloss = "tracking_EnergyLoss_MC"
+    
+    
+    particle_lists = ["pi+:all"] #choose your lists
+    sf_name = "central"
+    
+    sf_keys = ["central",
+            "misAl_down", "misAl_up",
+            "bias_corr_down", "bias_corr_up",
+            "pdg_down", "pdg_up",
+            "stat_down", "stat_up",
+            "total_down", "total_up"]
+    
+    ## scale track momenta according to SFs given in the payload
+    basf2.conditions.prepend_globaltag(gt_name)
+    ma.scaleTrackMomenta(inputListNames=particle_lists,
+        payloadName=payload_name_cosTheta,
+        scalingFactorName=sf_name,
+        path=my_path)
+    ma.correctTrackEnergy(inputListNames=particle_lists,
+        payloadName=payload_name_Eloss,
+        correctionName=sf_name,
+        path=my_path)
+    ##
+    ## Add aliases for the corrections to store as new variables.
+    ## Here the tracks are scaled according to "central" but the variations
+    ## could still be included as extra variables in the tuples to be used
+    ## offline.
+    ## WARNING: the code below does not work with light-2607-kasei and light-2609-luna
+    var_names = []
+    for sf_key in sf_keys:
+      va.variables.addAlias(f"{sf_key}_momScale", f"extraInfo({payload_name_cosTheta}_{sf_key})")
+      va.variables.addAlias(f"{sf_key}_Ecorrection", f"extraInfo({payload_name_Eloss}_{sf_key})")
+      var_names += [f"{sf_key}_momScale", f"{sf_key}_Ecorrection"]
+    track_variables += var_names
+    
+
+Recommendation
+--------------
++ **GlobalTag** - performance_release08_20261126
++ **payloadNames** - tracking_EnergyLoss_data, tracking_EnergyLoss_MC, tracking_MomentumScaling_data, tracking_MomentumScaling_MC
++ **scalingFactorName** - central
++ **scalingFactorName to evaluate systematic uncertainties** - total_up, total_down
+:Status: READY
+
++-------+----+--+-----------+----------+--------+
+| Tags: |Data|MC|Systematics|Correction|Tracking|
++-------+----+--+-----------+----------+--------+
+
+
+Global Track Momentum Scale (deprecated)
+========================================
+
+Description
+-----------
+not supported after release-06, use the Differential Track Momentum Scale and Energy Loss Corrections.
+
+Recommendation
+--------------
++ **do not use it** - 
+:Status: DEPRECATED
+
++-------+----+-----------+----------+--------+--------+
+| Tags: |Data|Systematics|Correction|Steering|Tracking|
++-------+----+-----------+----------+--------+--------+
+
+
+Residual Detector Misalignment
+==============================
+
+Description
+-----------
+For the purpose of studying a misaligned detector geometry global tags with a small misalignment of the geometry for VXD and CDC are provided. The magnitude of the misalignment contained in these global tags is derived from the uncertainties in the alignment procedure. Each global tag contains the beam spot calibration, performed on the corresponding misaligned geometry. 
+For this systematic study new MC has to be produced, with the corresponding global tag prepended in front of the default global tag chain. One should always produce two MC samples, one aligned and one misaligned, and compare them. Comparing misaligned MC to the already available (aligned) generic MC samples may lead to a wrong estimation of this uncertainty. We provide two run-independent global tags corresponding to the PXD states on (exp 1003 and exp 1004) and off (exp 1004). Depending on which experiment number you choose (exp 1003 or exp 1004), the PXD geometry and alignment will be different! IMPORTANT: If you want to simulate events with PXD off you have to prepend the additional global tag tracking_PXD-off ! This has to be done in both cases: aligned and misaligned MC samples with PXD off.
+
+Recommendation
+--------------
++ **global tags** - tracking_release08_20260427_misalignment_proc2prompt_PXDoff, tracking_release08_20260427_misalignment_proc2prompt_PXDon, tracking_PXD-off
++ **payload names** - CDCAlignment, VXDAlignment, BeamSpot
++ **note** - NOT all analyses are sensitive to a misaligned detector. So consult with your working group if this is the case for your analysis. For analyses relying on a precise vertex position (e.g. decay time measurements, or time-dependent analyses) it is recommended to estimate this systematic.
+:Status: READY
+
++-------+--+--------+-----------+
+| Tags: |MC|Tracking|Systematics|
++-------+--+--------+-----------+
+
+
+Track Time Selection
+====================
+
+Description
+-----------
+A selection based on the track time helps reducing fakes and clones while keeping very high efficiency: signal tracks are expected to have a time consistent with 0 (i.e. the time of the e+e- collision). The track time is relative to the time of the collision, and it is computed only for tracks with associate SVD hits. The track time is NAN if no SVD hits are available or if the EventT0 is not available. Check BELLE2-NOTE-TE-2025-002 for more details and performance studies on data and MC.
+
+Recommendation
+--------------
++ **select tracks with track time within ±X ns** - the value of X is analysis dependent: it depends on the level of combinatorial background of your analysis and on the loss of efficiency that you can afford. Check Tables IV and V of BELLE2-NOTE-TE-2025-002 to be guided in the choice of the selection.
++ **basf2 variable** - trackTime
++ **systematics** - the systematic uncertainty related to this selection should be computed by the analysts, the efficiency and fake rate reported in the note are not meant to be used as systematics, but are intended only as a guide to choose your selection cut.
+:Status: READY
+
++-------+--+----+--------+
+| Tags: |MC|Data|Tracking|
++-------+--+----+--------+
+
+
+Countermeasures Against Charge Asymmetry
+========================================
+
+Description
+-----------
+The tracking reconstruction is known to be charge asymmetric, there are two types of asymmetries. (1) in reconstruction efficiency for tracks with pT<250 MeV/c in the transverse plane, and for tracks in the very forward and very backward directions (independently of pT). This asymmetry is partially reproduced in simulation. (2) in the number of CDC hits attached to tracks. This asymmetry has opposite sign in data and MC.
+
+Recommendation
+--------------
++ **select tracks in the CDC acceptance** - allows to avoid the very forward and backward regions, you can use the variable thetaInCDCAcceptance.
++ **avoid cutting on nCDCHits** - if the cut is unavoidable, it should be as loose as possible to minimize the effect on charge asymmetry. This cut will introduce systematic difference between data and MC since the asymmetry has opposite sign.
++ **systematics** - we recommend to find a control channel, equalize the kinematic and the selection with your signal channel; then measure the asymmetry in the control channel and correct your signal. The uncertainty on the correction represents a source of systematic uncertainty that you have to evaluate. This way you will cover the asymmetry induced by the whole reconstruction and selection.
+:Status: READY
+
++-------+--+----+--------+
+| Tags: |MC|Data|Tracking|
++-------+--+----+--------+
+
+
+Track Selection in Skims
+========================
+
+Description
+-----------
+Select tracks from the IP to reduce fake tracks or tracks from beam-background. Suggested cuts are reported below.
+
+Recommendation
+--------------
++ **slow pions** - dr < 2 and abs(dz) < 4 and thetaInCDCAcceptance
++ **other tracks** - dr < 1 and abs(dz) < 3 and thetaInCDCAcceptance
++ **note** - SVD-only tracks (outside the CDC acceptance) are tracks that can be used for analysis when efficiency is more important than momentum resolution. In the skim, the thetaInCDCAcceptance cut contribute to significantly reduce the fake rate.
++ **avoid cutting on nCDCHits** - A cut on nCDCHits will cause different efficiency for positive and negative tracks, which has an opposite sign in data and MC. See also Countermeasures Against Charge Asymmetry.
+:Status: READY
+
++-------+----+--+----+--------+
+| Tags: |Data|MC|Skim|Tracking|
++-------+----+--+----+--------+
+
+
+PID Variables
+=============
+
+Description
+-----------
+List of recommended PID variables. The PIDNN variables are trained using tracks without corrections, such as Bremsstrahlung corrections, and should therefore be evaluated before applying these corrections. Further documentation can be found in BELLE2-UTHESIS-2025-016, see Table 5.1. The performance of the PIDNN variables may be suboptimal when applied to tracks with less than 10 CDC hits, particularly for low-momentum tracks, tracks in very forward and backward directions, and leptons. In these cases, pure-likelihood based PID variables may yield better performance.
+
+Recommendation
+--------------
++ **Global PIDNN variables** - electronIDNN, muonIDNN, pionIDNN, kaonIDNN, protonIDNN, deuteronIDNN
++ **GlobalTag PIDNN** - pid_nn_release08_v2 but note that the Systematic Framework ntuples for the v2 global tag are not ready yet, so if you are close to finishing the analysis, stick to the pid_nn_release08_v1 or switch to pure-likelihood based variables
++ **PIDNN training** - on run-independent MC
++ **Global PID (pure-likelihood based)** - electronID, muonID, pionID, kaonID, protonID, deuteronID
+:Status: READY
+
++-------+----+--+---+--------+----+----+----+------+
+| Tags: |Data|MC|PID|electron|muon|pion|kaon|proton|
++-------+----+--+---+--------+----+----+----+------+
+
+
+PID Efficiency and Fake Rate Corrections
+========================================
+
+Description
+-----------
+Account for the different PID performance in data and in MC. The corrections should be applied to the MC. The correction tables and their uncertainties are computed via the Systematics Framework and they can be applied via the SysVar tool. The correction tables are determined without any other corrections, such as Bremsstrahlung corrections, applied to the tracks. Therefore, the track kinematics without other corrections should be used when applying the PID correction tables.
+
+Recommendation
+--------------
++ **Systematics Framework** - must use the tag 20261119 (or later), documentation at https://belle2.pages.desy.de/performance/systematic_corrections_framework/, list of tags at https://gitlab.desy.de/belle2/performance/systematic_corrections_framework/-/tags
++ **SysVar** - https://software.belle2.org/development/sphinx/analysis/doc/OfflineReweighting.html#charged-particle-identification-corrections
+:Status: READY
+
++-------+--+---+----------+-----------+--------+----+----+----+------+
+| Tags: |MC|PID|Correction|Systematics|electron|muon|pion|kaon|proton|
++-------+--+---+----------+-----------+--------+----+----+----+------+
+
+
+How to Choose the Systematic Framework Sample to Compute the Corrections
+========================================================================
+
+Description
+-----------
+When more than one calibration sample is available for a given particle species, we recommend selecting a single sample to derive the corrections. The preferred sample is the one with the lowest background contamination. The (p, cosTheta) coverage of the different samples for each particle species is summarized in this page: https://gitlab.desy.de/belle2/performance/pid/pid/-/wikis/Charged-Particle-Identification/PID-Performance-Samples . If the momentum range relevant to a given analysis requires the use of multiple samples, the samples should not be combined. Instead, the corrections should be evaluated independently in the corresponding momentum intervals, using only one sample per momentum bin. The recommendations provided below are expected to be appropriate for most analyses. Nevertheless, it remains the responsibility of the analyst to verify that the chosen samples and correction strategy are suitable for their specific analysis.
+
+Recommendation
+--------------
++ **electrons** - TwophotonEe sample (e+e- -> e+e-e+e-) for low momentum; Bhabha sample (e+e- -> e+e-gamma) for higher momentum
++ **muons** - TwophotonMumu sample (e+e- -> e+e-mu+mu-) for low momentum; Radmumu sample (e+e- -> mu+mu-gamma) for higher momentum
++ **pions** - Dst sample (D0 -> K-pi+ from D*+); KShort sample (K0S -> pi+pi-) for low momentum
++ **kaons** - Dst sample (D0 -> K-pi+ from D*+)
++ **protons** - Lambda0 sample (Lambda0 -> p+pi-)
++ **J/psi sample** - this is known to be a problematic sample: if you believe that you should use it get in touch with the PID conveners
+:Status: READY
+
++-------+--+---+----------+-----------+--------+----+----+----+------+
+| Tags: |MC|PID|Correction|Systematics|electron|muon|pion|kaon|proton|
++-------+--+---+----------+-----------+--------+----+----+----+------+
+
+
+Treatment of empty PID correction bins, NaN values, bins with large uncertainties (>100%) or bins with large corrections
+========================================================================================================================
+
+Recommendation
+--------------
++ **Recommendation** - If your data/MC PID correction maps contain empty bins, NaN values, bins with a relative uncertainty exceeding 100%, or bins with a very large correction factor (>10) that appear to be due to statistical fluctuations, consider not applying the correction to events in those bins and instead assigning a 100% uncertainty (1 ± 1).
+:Status: READY
+
++-------+--+---+----------+-----------+--------+----+----+----+------+
+| Tags: |MC|PID|Correction|Systematics|electron|muon|pion|kaon|proton|
++-------+--+---+----------+-----------+--------+----+----+----+------+
+
+
+Known phi-dependent data-MC Disagreement in KLM Efficiency
+==========================================================
+
+Description
+-----------
+a mismodeling of the efficiency of two KLM modules located at phi= ± 90 in the simulation has been observed in exp 18 and exp 25 of Run1: in data the two modules are inefficient, which is not reproduced by the simulation, i.e., in the simulation they work properly. We can't exclude that a similar mismodeling is present in other experiments and at different azimuthal angles. If the KLM plays a significant role in the reconstruction of your signal channel or for the main background contributions, we recommend to check the data-MC agreement carefully, e.g., by using muon samples from the systematics correction framework.
+
+Recommendation
+--------------
++ **check phi-dependence** - we recommend to check the phi dependence of your results and to properly account for the systematic difference between data and MC in the reconstruction efficiencies of muons and K_L0.
++ **GitLab work-item** - https://gitlab.desy.de/belle2/performance/proc-and-prompt/-/work_items/2
+:Status: READY
+
++-------+--+---+--------+----------+----+----+
+| Tags: |MC|PID|Neutrals|Correction|muon|K_L0|
++-------+--+---+--------+----------+----+----+
+
+
+Data and MC Collections
+=======================
+
+Description
+-----------
+List of recommended collections to be used for physics analysis.
+
+Snippet
+-------
+.. code-block:: python
+
+    # to filter only the events that pass your skim, this is an example code
+    ma.inputMdstList(filelist=infile, path=path)
+    
+    ma.applyEventCuts('eventExtraInfo(passes_{yourFavoriteSkim})==1',path=path)
+    
+    # example:
+    # ma.applyEventCuts('eventExtraInfo(passes_BtoDpipi_Kpipi)==1',path=path)
+    
+    
+    | f-skim          | f-skim code | skim name                                                |
+    | --------------- | ----------- | -------------------------------------------------------- |
+    | f_SLME_p1       | 71000100    | B0toDstarl_Kpi_Kpipi0_Kpipipi                            |
+    | f_SLME_p1       | 71000100    | BtoDl_and_ROE_e_or_mu_or_lowmult                         |
+    | f_SLME_p1       | 71000100    | LeptonicUntagged                                         |
+    | f_SLME_p1       | 71000100    | PRsemileptonicUntagged                                   |
+    | f_SLME_p1       | 71000100    | SLUntagged                                               |
+    | f_EWP_p1        | 72000100    | BtoXgamma                                                |
+    | f_EWP_p1        | 72000100    | BtoXll                                                   |
+    | f_EWP_p1        | 72000100    | BtoXll_LFV                                               |
+    | f_EWP_p1        | 72000100    | B0TwoBody                                                |
+    | f_EWP_p1        | 72000100    | FourLepton                                               |
+    | f_EWP_p1        | 72000100    | RadiativeDilepton                                        |
+    | f_TDCPV_p1      | 73000100    | TDCPV_qqs                                                |
+    | f_TDCPV_p1      | 73000100    | TDCPV_dilepton                                           |
+    | f_TDCPV_p2      | 73000200    | TDCPV_ccs                                                |
+    | f_TDCPV_p2      | 73000200    | TDCPV_klong                                              |
+    | f_TDCPV_p2      | 73000200    | TDCPV_inclusiveJpsi                                      |
+    | f_bhadronic_p1  | 74000100    | BtoD0h_Kpi                                               |
+    | f_bhadronic_p1  | 74000100    | BtoD0h_Kpipipi_Kpipi0                                    |
+    | f_bhadronic_p1  | 74000100    | BtoD0h_Kshh                                              |
+    | f_bhadronic_p1  | 74000100    | BtoD0h_Kspi0                                             |
+    | f_bhadronic_p1  | 74000100    | BtoD0h_Kspipipi0                                         |
+    | f_bhadronic_p1  | 74000100    | BtoD0h_hh                                                |
+    | f_bhadronic_p1  | 74000100    | B0toDomegapi_Kpipi_pipipi0                               |
+    | f_bhadronic_p1  | 74000100    | B0toDomegapi_Kspi_pipipi0                                |
+    | f_bhadronic_p1  | 74000100    | B0toD0Kpipi0_pi0                                         |
+    | f_bhadronic_p1  | 74000100    | B0toDD_Kpipi_Kspi                                        |
+    | f_bhadronic_p1  | 74000100    | B0toDDs0star                                             |
+    | f_bhadronic_p1  | 74000100    | B0toDpi_Kpipi                                            |
+    | f_bhadronic_p1  | 74000100    | B0toDpi_Kspi                                             |
+    | f_bhadronic_p1  | 74000100    | B0toDrho_Kpipi                                           |
+    | f_bhadronic_p1  | 74000100    | B0toDrho_Kspi                                            |
+    | f_bhadronic_p1  | 74000100    | B0toDs1D                                                 |
+    | f_bhadronic_p1  | 74000100    | B0toDstarD                                               |
+    | f_bhadronic_p1  | 74000100    | B0toDstarPi_D0pi_Kpi                                     |
+    | f_bhadronic_p1  | 74000100    | B0toDstarPi_D0pi_Kpipipi_Kpipi0                          |
+    | f_bhadronic_p1  | 74000100    | B0toDstarRho_D0pi_Kpi                                    |
+    | f_bhadronic_p1  | 74000100    | B0toDstarRho_D0pi_Kpipipi_Kpipi0                         |
+    | f_bhadronic_p1  | 74000100    | B0toDstaretapi_D0pi_Kpi                                  |
+    | f_bhadronic_p1  | 74000100    | B0toDstarpipi0_D0pi_Kpi                                  |
+    | f_bhadronic_p1  | 74000100    | BptoD0etapi_Kpi                                          |
+    | f_bhadronic_p1  | 74000100    | BptoD0pipi0_Kpi                                          |
+    | f_bhadronic_p1  | 74000100    | BtoD0pi_Kpiomega_pipipi0                                 |
+    | f_bhadronic_p1  | 74000100    | BtoD0rho_Kpi                                             |
+    | f_bhadronic_p1  | 74000100    | BtoDstarpipipi0_D0pi_Kpi                                 |
+    | f_bhadronic_p1  | 74000100    | BtoDstpipi_D0pi_Kpi                                      |
+    | f_bhadronic_p1  | 74000100    | BtoDpipi_Kpipi                                           |
+    | f_bhadronic_p1  | 74000100    | BtoDsDsst_Kpi_KK                                         |
+    | f_bhadronic_p1  | 74000100    | antiB0toDpipi0_Kpipi                                     |
+    | f_bhadronic_p2  | 74000200    | BtoEtapKstp                                              |
+    | f_bhadronic_p2  | 74000200    | BtoPi0Pi0                                                |
+    | f_bhadronic_p2  | 74000200    | BtoRhopRhom                                              |
+    | f_bhadronic_p2  | 74000200    | BtoPi0Eta                                                |
+    | f_bhadronic_p2  | 74000200    | BtoHad1Pi0                                               |
+    | f_bhadronic_p2  | 74000200    | BtoHad3Tracks1Pi0                                        |
+    | f_bhadronic_p2  | 74000200    | BtoHadTracks                                             |
+    | f_bhadronic_p2  | 74000200    | antiB0toDsDsst_Kpi0                                      |
+    | f_quarkonium_p1 | 75000100    | BottomoniumEtabExclusive                                 |
+    | f_quarkonium_p1 | 75000100    | BottomoniumUpsilon                                       |
+    | f_quarkonium_p1 | 75000100    | CharmoniumPsi                                            |
+    | f_quarkonium_p1 | 75000100    | InclusiveLambda                                          |
+    | f_quarkonium_p1 | 75000100    | InclusiveUpsilon                                         |
+    | f_charm_p1      | 77000100    | DpToEtaHp                                                |
+    | f_charm_p1      | 77000100    | DpToHpOmega                                              |
+    | f_charm_p1      | 77000100    | DpToHpPi0                                                |
+    | f_charm_p1      | 77000100    | DpToPipEpEm                                              |
+    | f_charm_p1      | 77000100    | DpToPipKpKm                                              |
+    | f_charm_p1      | 77000100    | DpToPipMupMum                                            |
+    | f_charm_p1      | 77000100    | DspToHpOmega                                             |
+    | f_charm_p1      | 77000100    | DstToD0Pi_D0ToHpHmHpJm                                   |
+    | f_charm_p1      | 77000100    | DstToD0Pi_D0ToHpJm                                       |
+    | f_charm_p1      | 77000100    | DstToD0Pi_D0ToHpJmEta                                    |
+    | f_charm_p1      | 77000100    | DstToD0Pi_D0ToHpJmKs                                     |
+    | f_charm_p1      | 77000100    | DstToD0Pi_D0ToHpJmPi0                                    |
+    | f_charm_p1      | 77000100    | DstToD0Pi_D0ToKsOmega                                    |
+    | f_charm_p1      | 77000100    | DstToD0Pi_D0ToNeutrals                                   |
+    | f_charm_p1      | 77000100    | DstToD0Pi_D0ToRare                                       |
+    | f_charm_p1      | 77000100    | DstToD0Pi_D0ToVGamma                                     |
+    | f_charm_p1      | 77000100    | DstToDpPi0_DpToHpPi0                                     |
+    | f_charm_p1      | 77000100    | EarlyData_DstToD0Pi_D0ToHpHmPi0                          |
+    | f_charm_p1      | 77000100    | EarlyData_DstToD0Pi_D0ToHpJmPi0                          |
+    | f_charm_p1      | 77000100    | LambdacToSHpJm                                           |
+    | f_charm_p1      | 77000100    | LambdacTopHpJm                                           |
+    | f_charm_p1      | 77000100    | XToD0_D0ToHpJm                                           |
+    | f_charm_p1      | 77000100    | XToD0_D0ToNeutrals                                       |
+    | f_charm_p1      | 77000100    | XToDp_DpToHpHmJp                                         |
+    | f_charm_p1      | 77000100    | XToDp_DpToKsHp                                           |
+    | f_charm_p1      | 77000100    | Xic0ToLHpJm                                              |
+    | f_charm_p1      | 77000100    | XicToXimPipPim                                           |
+    | f_charm_p1      | 77000100    | XicpToLKsHp                                              |
+    | f_charm_p1      | 77000100    | XicpTopHpJm                                              |
+    | f_charm_p1      | 77000100    | DstToD0Pi_D0ToGeneric                                    |
+    | f_charm_p1      | 77000100    | LambdacToGeneric                                         |
+    | f_dark_p1       | 78000100    | AA2uuuu                                                  |
+    | f_dark_p1       | 78000100    | ALP3Gamma                                                |
+    | f_dark_p1       | 78000100    | BtoKplusLLP                                              |
+    | f_dark_p1       | 78000100    | DielectronPlusMissingEnergy                              |
+    | f_dark_p1       | 78000100    | DielectronPlusVisibleDarkHiggs                           |
+    | f_dark_p1       | 78000100    | DimuonPlusMissingEnergy                                  |
+    | f_dark_p1       | 78000100    | DimuonPlusVisibleDarkHiggs                               |
+    | f_dark_p1       | 78000100    | EGammaControlDark                                        |
+    | f_dark_p1       | 78000100    | ElectronMuonPlusMissingEnergy                            |
+    | f_dark_p1       | 78000100    | GammaGammaControlKLMDark                                 |
+    | f_dark_p1       | 78000100    | InelasticDarkMatter                                      |
+    | f_dark_p1       | 78000100    | InelasticDarkMatterWithDarkHiggs                         |
+    | f_dark_p1       | 78000100    | LFVZpVisible                                             |
+    | f_dark_p1       | 78000100    | LowMassTwoTrack                                          |
+    | f_dark_p1       | 78000100    | RadBhabhaV0Control                                       |
+    | f_dark_p1       | 78000100    | SinglePhotonDark                                         |
+    | f_dark_p1       | 78000100    | SingleTagPseudoScalar                                    |
+    | f_dark_p1       | 78000100    | TwoTrackLeptonsForLuminosity                             |
+    | f_dark_p1       | 78000100    | DimuonRecoilMassSquared                                  |
+    | f_dark_p1       | 78000100    | LowMassOneTrack                                          |
+    | f_dark_p1       | 78000100    | DarkShower                                               |
+    | f_tau_p1        | 79000100    | TauGeneric                                               |
+    | f_tau_p1        | 79000100    | TauKshort                                                |
+    | f_tau_p1        | 79000100    | TauLFV                                                   |
+    | f_tau_p1        | 79000100    | TauKshort                                                |
+    | feiHadronic     | 11180500    | feiHadronic                                              |
+    | feiSL           | 11180600    | feiSL                                                    |
+
+Recommendation
+--------------
++ **Data Production Wiki Page** - Data Production wiki page: https://gitlab.desy.de/belle2/data-production/data/-/wikis/home
++ **Skim Wiki Page** - Skim wiki page with information how to find your skim collection: https://gitlab.desy.de/belle2/data-production/skim/skim-wiki/-/wikis/Skim-16-Campaign-Collections
++ **How To** - To get the actual collection name, run these two commands (in a `gbasf2` environment). The collection name contains the beam energy, the MC sample (if relevant) in addition to the f-skim code. Always use the collection with largest `_vN` in case there are more:
++ **MC Collection** - $ gb2_ds_search collection --list_all_collections /belle/collection/MC/* | grep 'S16_' | grep '{f-skim-code}'
++ **Data Collection** - $ gb2_ds_search collection --list_all_collections /belle/collection/Data/* | grep 'S16_' | grep '{f-skim-code}'
+:Status: READY
+
++-------+----+--+--------------+
+| Tags: |Data|MC|DataProduction|
++-------+----+--+--------------+
+
+
+Standard Particle Lists
+=======================
+
+Description
+-----------
+Most standard particle list functions (stdCharged, stdPhotons, stdPi0s, stdHyperons) are not maintained by the performance group and may lead to suboptimal analysis results. Their usage is generally not recommended. Since light-2604-jellyfish these functions emit a deprecation warning. They will be removed completely in a light release at the end of 2026. For recommended variables to use when optimising selections and guidance on obtaining the associated systematic uncertainties, refer to the dedicated recommendations in the relevant categories (Tracking, PID, Neutrals, etc.).
+
+Recommendation
+--------------
++ **feedback and questions** - https://gitlab.desy.de/belle2/software/basf2/-/work_items/11641
+:Status: DEPRECATED
+
++-------+----+--+-------------+
+| Tags: |Data|MC|AnalysisTools|
++-------+----+--+-------------+
+
+
+B0-meson Flavor Tagger - GFlaT
+==============================
+
+Description
+-----------
+GNN based Flavor Tagger, recommended to use with the MC15ri-based training also for MC16 analyses
+
+Snippet
+-------
+.. code-block:: python
+
+    import basf2 as b2
+    import flavorTagger as ft
+    import modularAnalysis as ma
+    
+    b2.conditions.append_globaltag(ma.getAnalysisGlobaltag())
+    
+    ft.flavorTagger(
+        particleLists=['B0:sig'],
+        weightFiles='B2nunubarBGx1',
+        prefix='MC15ri_light-2207-bengal_0',
+        useGNN=True,
+        identifierGNN='GFlaT_MC15ri_light_2303_iriomote_0',
+        path=path
+    )
+
+Recommendation
+--------------
++ **release** - light-2503-ceres or later
++ **GlobalTag** - ma.getAnalysisGlobaltag()
++ **argument, useGNN** - True
++ **argument, weightFiles** - B2nunubarBGx1
++ **argument, prefix** - MC15ri_light-2207-bengal_0
++ **argument, identifierGNN** - GFlaT_MC15ri_light_2303_iriomote_0
+:Status: READY
+
++-------+----+--+--+-------------+
+| Tags: |Data|MC|B0|AnalysisTools|
++-------+----+--+--+-------------+
+
+
+GFlaT Correction
+================
+
+Description
+-----------
+Preliminary calibration parameters with statistical errors are available, systematic uncertainties and correlations will be provided at a later stage.
+
+Recommendation
+--------------
++ **Correction tables** - https://gitlab.desy.de/belle2/performance/correction-tables/-/tree/20260205/MC16/GFlaT?ref_type=tags
+:Status: ONGOING
+
++-------+--+----+----------+-----------+--+-------------+
+| Tags: |MC|Data|Correction|Systematics|B0|AnalysisTools|
++-------+--+----+----------+-----------+--+-------------+
+
+
+B0-meson Flavor Tagger - TFlaT
+==============================
+
+Description
+-----------
+Transformer-based Flavor Tagger.
+The light release light-2609-luna includes a bugfix for events with more than one signal-side B candidate (the ranking of rest-of-event particles was not updated for each candidate, which could produce NaN input values). The training was unaffected, so the weight files are unchanged, but inference with older releases can be slightly degraded (effective tagging efficiency on Belle II MC: 0.4521 -> 0.4530).
+
+Snippet
+-------
+.. code-block:: python
+
+    import basf2 as b2
+    import modularAnalysis as ma
+    import tflat.flavorTagger as ft
+    
+    b2.conditions.append_globaltag(ma.getAnalysisGlobaltag())
+    
+    ft.flavorTagger(
+        particleLists=['B0:sig'],
+        uniqueIdentifier='TFlaT_MC16rd_light_2601_hyperion',  # do not set uniqueIdentifier to get the official weight files for used release
+        path=path)
+    
+    bvars += ['qrTFLAT']
+
+Recommendation
+--------------
++ **release** - light-2601-hyperion or later, light-2609-luna or later recommended (bugfix)
++ **GlobalTag** - ma.getAnalysisGlobaltag()
++ **argument, uniqueIdentifier** - TFlaT_MC16rd_light_2601_hyperion
++ **alias for the output of the Flavor Tagger** - qrTFLAT
+:Status: READY
+
++-------+----+--+--+-------------+
+| Tags: |Data|MC|B0|AnalysisTools|
++-------+----+--+--+-------------+
+
+
+TFlaT Correction
+================
+
+Description
+-----------
+calibrations are WORK IN PROGRESS
+
+Recommendation
+--------------
+:Status: ONGOING
+
++-------+--+----+----------+-----------+--+-------------+
+| Tags: |MC|Data|Correction|Systematics|B0|AnalysisTools|
++-------+--+----+----------+-----------+--+-------------+
+
+
+Charm Flavor Tagger
+===================
+
+Description
+-----------
+the Charm Flavor Tagger recommended usage in the basf2 is shown in the snippet below. Calibrations will not be provided.
+
+Snippet
+-------
+.. code-block:: python
+
+    import basf2 as b2
+    import modularAnalysis as ma
+    import charmFlavorTagger as cft
+    
+    b2.conditions.append_globaltag(ma.getAnalysisGlobaltag())
+    
+    cft.charmFlavorTagger(
+        particle_list,
+        uniqueIdentifier='CFT_ceres',
+        path=main)
+
+Recommendation
+--------------
++ **release** - light-2505-deimos or later
++ **GlobalTag** - ma.getAnalysisGlobaltag()
+:Status: READY
+
++-------+----+--+-----+-------------+
+| Tags: |Data|MC|Charm|AnalysisTools|
++-------+----+--+-----+-------------+
+
+
+Full Event Interpretation (FEI)
+===============================
+
+Description
+-----------
+Preferred usage of FEI is via the FEI skim. The FEI particle lists are directly usable when running on skimmed files, no need to run the FEI algorithm. 
+WARNING: The FEI skims were initially produced with the wrong weights (MC15 training instead of MC16). They have since been reproduced with the correct MC16 training and the new skims are now available. Using the newly produced skims is REQUIRED. The new skim collections carry the suffix v8. The old (wrong-training) skims will eventually be removed, and no calibration will be provided for them. Regarding FEI signal skims, analysts should get in contact with their Data Production liaisons to make sure that everything is consistent, i.e. that the signal skims were produced with the correct MC16 training. See the linked presentation for more details.
+
+Recommendation
+--------------
++ **FEI skim issue (PGM 2026-06-22)** - https://indico.belle2.org/event/19163/contributions/116241/attachments/41617/61861/20260622_PhysicsGeneralMeeting.pdf
++ **Grid collection names** - https://gitlab.desy.de/belle2/data-production/skim/skim-wiki/-/wikis/Skim-16-Campaign-Collections
++ **Semileptonic skim code** - 11180600
++ **Semileptonic particle lists** - 'B0:feiSL' and 'B+:feiSL'
++ **Hadronic skim code** - 11180500
++ **Hadronic particle lists** - 'B0:feiHadronic' and 'B+:feiHadronic'
++ **Useful variables** - 'extraInfo(SignalProbability)', 'extraInfo(decayModeID)', 'deltaE', 'Mbc'
+:Status: READY
+
++-------+----+--+---+--+--+-------------+
+| Tags: |Data|MC|FEI|B0|B+|AnalysisTools|
++-------+----+--+---+--+--+-------------+
+
+
+Hadronic FEI Correction
+=======================
+
+Description
+-----------
+Tag-side mode-dependent calibration factors that account for differences in FEI efficiency between data and MC. Must be applied to MC. 
+Note: due to the FEI skim training issue (see the FEI entry), recalibration with the correct MC16 training is currently ONGOING. The current calibration factors will be replaced once it is finished, however no large changes are expected.
+
+Snippet
+-------
+.. code-block:: python
+
+    import modularAnalysis as ma
+    
+    # ROE mask for continuum suppression
+    track_selection = " and ".join([
+        "[dr < 2]",
+        "[abs(dz) < 4]",
+        "[pt > 0.2]",
+        "[thetaInCDCAcceptance==1]"
+    ])
+    ecl_selection = "'[[[clusterReg==1] and [E>0.080]] or [[clusterReg==2] and [E > 0.03]] or [[clusterReg==3] and [E > 0.06]]] "
+    ecl_selection += "and [clusterNHits > 1.5] and [0.2967 < clusterTheta < 2.6180] and [abs(clusterTiming) < 200]"
+    roe_mask = (track_selection, ecl_selection)
+    
+    ma.buildRestOfEvent('B+:feiHadronic', path=path)
+    ma.appendROEMask('B+:feiHadronic', 'fei_mask', *roe_mask, path=path)
+    ma.buildContinuumSuppression('B+:feiHadronic', 'fei_mask', path=path)
+    
+    # Required selections on tag candidates
+    ma.applyCuts('B+:feiHadronic', 'Mbc > 5.27 and -0.15 < deltaE < 0.1 and cosTBTO(fei_mask) < 0.9', path=path)
+    
+    # Best candidate selection
+    ma.rankByHighest('B+:feiHadronic', 'extraInfo(SignalProbability)', outputVariable='sigProb_rank', path=path)
+    ma.cutAndCopyList('B+:BestCandidate', 'B+:feiHadronic', 'sigProb_rank == 1', path=path)
+
+Recommendation
+--------------
++ **Correction tables** - https://gitlab.desy.de/belle2/performance/correction-tables/-/tree/20261016/MC16/FEI/hadronic?ref_type=tags
++ **Required selections** - see code snippet below
+:Status: ONGOING
+
++-------+--+---+----------+-----------+--+--+-------------+
+| Tags: |MC|FEI|Correction|Systematics|B0|B+|AnalysisTools|
++-------+--+---+----------+-----------+--+--+-------------+
+
+
+Semileptonic FEI Correction
+===========================
+
+Description
+-----------
+accounts for the different FEI performance in data and in MC. It must be applied to MC. 
+Note: due to the FEI skim training issue (see the FEI entry), the calibration with the correct MC16 training is currently ONGOING.
+
+Recommendation
+--------------
+:Status: ONGOING
+
++-------+--+---+----------+-----------+--+--+-------------+
+| Tags: |MC|FEI|Correction|Systematics|B0|B+|AnalysisTools|
++-------+--+---+----------+-----------+--+--+-------------+
+
+
+KS0 selector
+============
+
+Description
+-----------
+Applies K_S0 selection MVA on the given particleList. Use with caution: validate performance for your specific analysis before application.
+
+Recommendation
+--------------
++ **release** - light-2511-gacrux or later
++ **GlobalTag** - ma.getAnalysisGlobaltag()
++ **argument, identifier_Ks** - Ks_LGBM_V0Selector_MC16
++ **argument, identifier_vLambda** - Ks_LGBM_LambdaVeto_MC16
++ **argument, useCustomThreshold** - True
++ **argument, output_label_name** - selected
++ **argument, threshold_V0Selector** - 0.92 or 0.98 or 0.43 depending on required purity (use appropriate calibration)
++ **argument, threshold_LambdaVeto** - 0.11 or 0.31 or 0.02 depending on required purity (use appropriate calibration)
++ **Useful variables** - 'extraInfo(KsSelector_V0Selector)', 'extraInfo(KsSelector_LambdaVeto)'
+:Status: READY
+
++-------+----+--+----+-------------+
+| Tags: |Data|MC|K_S0|AnalysisTools|
++-------+----+--+----+-------------+
+
+
+Bremsstrahlung Recovery (correctBrems)
+======================================
+
+Description
+-----------
+correctBrems is preferred over correctBremsBelle from release-08 onwards. The parameters below reflect the best-performing configuration identified in the referenced studies.
+
+Snippet
+-------
+.. code-block:: python
+
+    import basf2 as b2
+    import modularAnalysis as ma
+    
+    b2.conditions.prepend_globaltag("performance_release08_20261126")  # needed for clusterTimeNorm90
+    
+    gamma_cut = '[E > 0.020] and [E < 1.500] and [clusterNHits >= 1.5] and [abs(clusterTiming) < 200] and [abs(clusterTimeNorm90) < 3]'
+    ma.fillParticleList('gamma:brems', gamma_cut, path=path)
+    
+    ma.correctBrems(
+        outputList='e+:corrected',
+        inputList='e+:uncorrected',
+        gammaList='gamma:brems',
+        maximumAcceptance=3.0,
+        multiplePhotons=False,
+        usePhotonOnlyOnce=True,
+        path=path
+    )
+
+Recommendation
+--------------
++ **gamma energy** - 20 MeV < E < 1.5 GeV
++ **argument, maximumAcceptance** - 3.0
++ **reference, note** - https://docs.belle2.org/pub_data/documents/5198/
++ **reference, MC study** - https://indico.belle2.org/event/16218/contributions/99128/attachments/36626/54300/Brems_Correction_comparison_studies_16_09_25.pdf
++ **reference, MC+data study** - https://indico.belle2.org/event/18394/contributions/111251/attachments/40082/59975/correctBrems_clustimenorm90.pdf
++ **software documentation** - https://software.belle2.org/latest-light/sphinx/analysis/doc/MAWrappers.html#modularAnalysis.correctBrems
+:Status: READY
+
++-------+----+--+--------+-------------+
+| Tags: |Data|MC|electron|AnalysisTools|
++-------+----+--+--------+-------------+
+
+
+Reconstruction Performance in Run1 vs Run2 
+===========================================
+
+Description
+-----------
+Run2 is known to be less stable in terms of performance with respect to Run1, because of higher and new backgrounds (injection background) and less stable detector conditions (CDC in particular). Therefore the performance observed in Run1 should not be assumed to be valid in Run2, but rather checked following the suggestions below. Examples of known performance degradations are: (1) track momentum resolution (2) pi0 mass resolution and shift of the peak position (3) CDC PID. For (1) and (2) see https://indico.belle2.org/event/17880/contributions/116464/attachments/42144/62728/20260710_performance.pdf
+
+Recommendation
+--------------
++ **useful variables** - we suggest to add the following variables to your ntuples and to check the dependence of the performance on them: nECLOutOfTimeCrystals, timeSinceLastInjectionMicroSeconds, injectionInHER, nExtraCDCHits, nExtraCDCHitsPostCleaning
++ **split the sample (CDC conditions)** - if the reconstruction of your signal channel, or main backgrounds, heavily rely on the CDC, we suggest to split the sample in the following subsamples and compare the performance: exp < 27 (Run1), exp 30-35 (2024), exp 37 (2025), exp 39 (2026, CDC at nominal HV), exp 40 (2026, CDC SL0/1 at lower HV, high fresh-gas flow rate), exp 41,42 (2026, CDC SL0/1 at lower HV, low fresh-gas flow rate)
++ **split the sample (PXD conditions)** - if the reconstruction of your signal channel, or main backgrounds, heavily rely on the PXD, we suggest to split the sample in the following subsamples: exp < 27 (PXD1 on), exp 30-31 (PXD2 on), exp > 32 (PXD2 off). Consider performing separate trainings on PXD1/PXD2on and PXDoff datasets, better performance are expected.
+:Status: READY
+
++-------+--+----+--------+--------+---+---------------+
+| Tags: |MC|Data|Tracking|Neutrals|PID|EventProperties|
++-------+--+----+--------+--------+---+---------------+
+
+
+Photon-Energy Bias Correction
+=============================
+
+Description
+-----------
+The correction of the photon-energy bias is extracted as a function of energy and polar angle of the photon from symmetric pi0 decays, see BELLE2-NOTE-TE-2025-019 for more details. It should be applied on data to the gamma:all list before filling gamma, pi0, eta particle lists.
+
+Snippet
+-------
+.. code-block:: python
+
+    import basf2 as b2
+    import modularAnalysis as ma
+    
+    b2.conditions.prepend_globaltag("performance_release08_20261126")
+    
+    # mandatory selection implemented in stdPhoton:base list in light-2604-jellyfish or later
+    # otherwise:
+    mandatory_selection = "abs(clusterTiming)<200 and thetaInCDCAcceptance"
+    
+    ma.fillParticleList(decayString='gamma:sel',cut=mandatory_selection, path=my_path)
+    
+    table_name="PhotonEnergyBiasCorrection"
+    
+    ma.correctEnergyBias(inputListNames=['gamma:sel'], tableName=table_name , path=my_path)
+    
+
+Recommendation
+--------------
++ **global tag name** - performance_release08_20261126
++ **payloadName** - PhotonEnergyBiasCorrection
++ **scalingFactorName** - PhotonEnergyBiasCorrection_Weight
++ **systematics** - to calculate systematic uncertainty, re-process data by using PhotonEnergyBiasCorrection_upper and PhotonEnergyBiasCorrection_lower tables. Calculate the impact on the result by comparing the up and down variations to the central values.
+:Status: READY
+
++-------+----+--------+-----------+----------+-----+---+---+
+| Tags: |Data|Neutrals|Systematics|Correction|gamma|pi0|eta|
++-------+----+--------+-----------+----------+-----+---+---+
+
+
+Photon-Detection Efficiency Correction
+======================================
+
+Description
+-----------
+accounts for the different photon reconstruction efficiency in data and MC. The correction to be applied to the MC is extracted from the radiative dimuon sample as a function of momentum and polar angle. See  BELLE2-NOTE-TE-2025-021 for more details. The correction covers photons with energy > 30 MeV. The corrections are extracted for photons satisfying abs(clusterTiming)<200 ns criterion, hence, this requirement should be applied in the analysis too. Note that the corrections for Run1 and Run2 (2024) are different: there are two payloads that are anyway automatically selected by basf2. The correction must be applied to MC only.
+
+Snippet
+-------
+.. code-block:: python
+
+    import basf2 as b2
+    import modularAnalysis as ma
+    import variables as va
+    
+    b2.conditions.prepend_globaltag("performance_release08_20261126")
+    
+    weight_table_id = "PhotonEfficiencyDataMCRatio"
+    
+    va.variables.addAlias('Weight', f'extraInfo({weight_table_id}_Weight)')
+    va.variables.addAlias('TotalErrUp', f'extraInfo({weight_table_id}_TotalErrUp)')
+    va.variables.addAlias('TotalErrDown', f'extraInfo({weight_table_id}_TotalErrDown)')
+    
+    # mandatory selection implemented in stdPhoton:base list in light-2604-jellyfish or later
+    # otherwise:
+    mandatory_selection = "abs(clusterTiming)<200 and thetaInCDCAcceptance"
+    ma.fillParticleList(decayString='gamma:sel',cut=mandatory_selection, path=my_path)
+    
+    ma.addPhotonEfficiencyRatioVariables(['gamma:sel'], weight_table_id, path=path)
+    
+    # weight_vars to be saved then for the photons in the variablesToNtuple:
+    weight_vars = ['Weight', 'TotalErrUp', 'TotalErrDown'] 
+
+Recommendation
+--------------
++ **global tag** - performance_release08_20261126
++ **payloadName** - PhotonEfficiencyDataMCRatio
++ **scalingFactorName** - PhotonEfficiencyDataMCRatio_Weight
++ **how to calculate systematic uncertainty** - Calculate up and down variations by adding to/subtracting from the central value, PhotonEfficiencyDataMCRatio_Weight, corresponding uncertainty PhotonEfficiencyDataMCRatio_totalErrUp or PhotonEfficiencyDataMCRatio_totalErrDown. Calculate impact on the result by comparing up and down variations to the central values.
++ **comment** - The GT neutrals_release08_20260410 is exactly equivalent to the one recommended above. If you produced your ntuples using the global tag neutrals_release08_20250922, neutrals_release08_20260202, or neutrals_release08_20260327, they are still valid, but they only include corrections for photons with E>200 MeV. The correction names if you used neutrals_release08_20250922 are PhotonEfficiencyDataMCRatio_Proc16_Sept2025_Weight and PhotonEfficiencyDataMCRatio_Prompt_Sept2025_Weight.
++ **where to find more** - BELLE2-NOTE-PH-2026-019 and BELLE2-NOTE-TE-2025-021
+:Status: READY
+
++-------+--+--------+----------+-----------+-----+
+| Tags: |MC|Neutrals|Correction|Systematics|gamma|
++-------+--+--------+----------+-----------+-----+
+
+
+pi0 Efficiency Correction
+=========================
+
+Description
+-----------
+accounts for the different reconstruction efficiency in data and in MC. This is PRELIMINARY, but usable for analyses on Run1 and Run2 (2024) data.
+
+Recommendation
+--------------
++ **preliminary** - these are the same corrections provided for release-06 sample, can be applied to Run1 and Run2 (2024) data, **but only using one of the supported pi0 lists**
++ **how to use it** - Correction with total uncertainty (stat and syst are summed in quadrature) provided in bins of pi0 momentum and cosine of pi0 polar angle. Do not apply the photon efficiency correction to the pi0 daughters.
++ **where to find the corrections** - https://gitlab.desy.de/belle2/performance/correction-tables/-/tree/20260326/MC15/run_dependent/neutrals/pi0efficiency
+:Status: READY
+
++-------+--+--------+----------+-----------+---+
+| Tags: |MC|Neutrals|Correction|Systematics|pi0|
++-------+--+--------+----------+-----------+---+
+
+
+K_L0 Efficiency Correction
+==========================
+
+Description
+-----------
+accounts for the different K_L0 reconstruction efficiency in data and MC. There are not precompiled tables, the corrections are computed _upon request_. For this reason, it will take some time to compute and validate the corrections, the recommendation is to request the correction as soon as the K_L0 selection is frozen.
+
+Recommendation
+--------------
++ **who to contact** - the neutrals conveners (you find them here https://public.belle2.org/downloads/Organization.svg )
++ **information to be provided** - (1) light-release used for the analysis; (2) the selection applied to K_L0 (possibly implemented in a python script)
++ **timescale** - corrections will be provided in _at least_ 2 weeks; _at least_ 4 weeks if an MVA is used for the K_L0 selection
++ **what you will get** - a csv table with central values, statistical and systematic uncertainties
++ **how to calculate systematic uncertainty** - apply the correction ±1 sigma (sigma = stat+syst uncertainties in quadrature) and evaluate the impact on your observable.
++ **where to find more** - 53 B2GM presentation here https://indico.belle2.org/event/17236/contributions/104205/attachments/39055/58033/B2GM53_KLefficiency.pdf; more details here https://indico.belle2.org/event/17839/contributions/108086/attachments/38978/57871/KL_20260129.pdf
+:Status: READY
+
++-------+--+--------+----------+-----------+----+
+| Tags: |MC|Neutrals|Correction|Systematics|K_L0|
++-------+--+--------+----------+-----------+----+
+
+
+Mandatory Photon Selection
+==========================
+
+Description
+-----------
+There are two mandatory selection criteria on photons that must be applied (for example to be able to apply data/MC corrections). Each analyst can then freely optimize the photon/pi0 selection on top of the mandatory selection.
+
+Recommendation
+--------------
++ **selection** - It is mandatory to select photons in the CDC acceptance and to apply the selection |clusterTiming|<200(ns) to all photons.
++ **particle list** - starting from light-2604-jellyfish, the mandatory selection is implemented in the stdPhotons(listtype="base") list.
+:Status: READY
+
++-------+----+--+--------+
+| Tags: |Data|MC|Neutrals|
++-------+----+--+--------+
+
+
+ECL Cluster-Timing-Based Background Rejection Variables
+=======================================================
+
+Description
+-----------
+Recommended selection to suppress out-of-time photons
+
+Recommendation
+--------------
++ **variable** - The variable clusterTimeNorm90 is better calibrated than dt99. |clusterTimeNorm90|<3 (or 4) can be added in addition to the mandatory selection on clusterTiming. Do not apply a cut tighter than 1. This variable can be included in photonMVA, but you should check carefully data/MC. Do not use in skims: the calibration of this variable is not available at the skimming stage.
++ **GlobalTag to prepend** - performance_release08_20261126 is needed to use clusterTimeNorm90
++ **preliminary** - Not extensively tested. Check data/MC agreement if you want to use it.
++ **where to find more** - https://gitlab.desy.de/belle2/software/basf2/-/merge_requests/5255 and https://indico.belle2.org/event/18072/contributions/110282/attachments/39540/58833/clusterTimeNorm90%2026-Feb-2026.pdf
+:Status: READY
+
++-------+----+--+--------+
+| Tags: |Data|MC|Neutrals|
++-------+----+--+--------+
+
+
+ECL MVA-Based Background Rejection Variables
+============================================
+
+Description
+-----------
+the MVA-based variables beamBackgroundSuppression and fakePhotonSuppression remove beam background clusters and fake photons, respectively. In particular, they clean up the E_extra distribution. Both MVAs use the following features for the MC16 training: clusterE, clusterTiming, clusterPulseShapeDiscriminationMVA, clusterTheta. The fake photon MVA additionally uses minC2TDist. Both run-independent and run-dependent MVA weight files are available. Run-dependent weights for the run-dependent training use exp 12 run 6423 as the source for photons. Only photons with energies greater than 50 MeV, within the CDC acceptance and with clusterNHits greater than 1.5 were used for training. Photons coming from secondary decay processes have been removed from training. To achieve the best out of these variables, please look at the recommendations below. If using any of these tools, please cite the following: https://inspirehep.net/literature/2785196. 
+
+Snippet
+-------
+.. code-block:: python
+
+    import modularAnalysis as ma
+    import stdPhotons
+    
+    # load standard list for photons in cdc acceptance
+    # use run-dependent weights for both MVAs 
+    # (can also use the "MC16ri" weight option)
+    
+    # if using light-2604-jellyfish or later:
+    stdPhotons.stdPhotons(listtype="base", beamBackgroundMVAWeight="MC16rd", fakePhotonMVAWeight="MC16rd", path=my_path)
+    # if using light-2603-ina or older:
+    # stdPhotons.stdPhotons(listtype="cdc", beamBackgroundMVAWeight="MC16rd", fakePhotonMVAWeight="MC16rd", path=my_path)
+    
+    # apply additional cuts on photon list if needed
+    
+    # after loading the variables, they can be used for cuts or for ROE masks (example cut values used)
+    ma.keepInROEMasks("gamma:roe", "roe_mask", "beamBackgroundSuppression > 0.5 and fakePhotonSuppression > 0.1", path=roe_path)
+
+Recommendation
+--------------
++ **variables** - beamBackgroundSuppression to reject background clusters, fakePhotonSuppression to reject fake photons
++ **GlobalTag to prepend** - ma.getAnalysisGlobaltag()
++ **Check the data-MC agreement for your analysis** - Do not compare between analyses as we have seen that the data-MC agreement for the beamBackgroundSuppression can be analysis dependent. Changes between analyses reduce when using run-dependent weights.
++ **Use the E_extra distribution to check for the data-MC agreement** - Low energy photons can show disagreement when observing the MVA output distributions, but these have a minimal impact on the final E_extra distribution. It has been shown that although the MVA outputs may show some disagreements, the E_extra distribution can still be well-modelled.
++ **Remove photons from secondary processes when looking for the optimal MVA cut** - Using isSignal = 1 is not enough to remove these photons, instead, use mcSecPhysProc = 201. These photons should be treated equivalent to beam background/fake photons if using a figure of merit. 
+:Status: READY
+
++-------+----+--+--------+-----+---+
+| Tags: |Data|MC|Neutrals|gamma|pi0|
++-------+----+--+--------+-----+---+
+
+
+Input Variables for Custom Photon MVAs
+======================================
+
+Description
+-----------
+Recommended inputs for user-made photon MVAs, defined by ECL experts
+
+Recommendation
+--------------
++ **variables** - The variables used in custom photon MVA should be selected from the following, in addition to the mandatory selection described above: clusterAbsZernikeMoment40; clusterAbsZernikeMoment51; clusterE1E9; clusterE9E21; clusterLAT; clusterSecondMoment; clusterDeltaLTemp; minC2TDist; clusterE; clusterTheta; clusterPhi; clusterTimeNorm90; clusterPulseShapeDiscriminationMVA, if clusterHasPulseShapeDiscrimination is non-zero. clusterZernikeMVA can be powerful for isolated photons, but is very sensitive to nearby showers.
++ **notes** - For additional discussion, see https://indico.belle2.org/event/13391/contributions/83085/attachments/30695/45443/2024_10_04_ferber_showershapes.pdf, and usage notes in Sphinx. All shower shape variables depend on particle energy and beam background level (nECLOutOfTimeCrystals). Always check data-simulation agreement, and energy and beam background dependency. You may wish to present your work at a neutrals performance meeting to get feedback.
+:Status: READY
+
++-------+----+--+--------+-----+
+| Tags: |Data|MC|Neutrals|gamma|
++-------+----+--+--------+-----+
+
+
+pi0/eta Veto Tool For Higher Energy Photons
+===========================================
+
+Description
+-----------
+WORK IN PROGRESS
+
+Recommendation
+--------------
+:Status: ONGOING
+
++-------+----+--+--------+-----+
+| Tags: |Data|MC|Neutrals|gamma|
++-------+----+--+--------+-----+
+
+
+pi0/eta Veto Tool For Lower Energy Photons
+==========================================
+
+Description
+-----------
+WORK IN PROGRESS
+
+Recommendation
+--------------
+:Status: ONGOING
+
++-------+----+--+--------+-----+
+| Tags: |Data|MC|Neutrals|gamma|
++-------+----+--+--------+-----+
+
+
+Standard Photon Conversion List
+===============================
+
+Description
+-----------
+WORK IN PROGRESS
+
+Recommendation
+--------------
+:Status: ONGOING
+
++-------+----+--+--------+-----+
+| Tags: |Data|MC|Neutrals|gamma|
++-------+----+--+--------+-----+
+
+
+Standard K_L0 Lists
+===================
+
+Description
+-----------
+WORK IN PROGRESS
+
+Recommendation
+--------------
+:Status: ONGOING
+
++-------+----+--+--------+----+
+| Tags: |Data|MC|Neutrals|K_L0|
++-------+----+--+--------+----+
+
