@@ -100,11 +100,12 @@ def squeeze(x):
 
 
 def recon_calls(*argv, **settings):
-    """Calls of 3_Reconstruction_2611.py; settings replace the constants at the top of the script. The second ROE mask and
-    the kaon trees are off unless asked for, so that data and MC have the same steps."""
+    """Calls of 3_Reconstruction_2611.py; settings replace the constants at the top of the script. The second ROE mask,
+    the kaon trees and the decay text are off unless asked for, so that data and MC have the same steps."""
     settings.setdefault('PHOTON_EFF_TABLE', '')
     settings.setdefault('KL_DETAILS', False)
     settings.setdefault('KSHORT_TREE', False)
+    settings.setdefault('MC_DECAY_TEXT', False)
     with open(SCRIPT) as f:
         source = f.read()
     for name, value in settings.items():
@@ -246,6 +247,8 @@ def test_settings():
     assert [c[0] for c in kl if c[0] != 'vm.addAlias'][-3:] == ['ma.applyEventCuts', 'ma.variablesToNtuple', 'b2.process']
     assert set(trees(kl)['B0_e']) - set(trees(base)['B0_e']) == {'nKLcl_ROE', 'E_KLcl_ROE'}
     assert trees(recon_calls('--data_type', 'Data', KL_DETAILS=True)) == trees(recon_calls('--data_type', 'Data'))
+    with open(SCRIPT) as f:                                                       # switched on by the size test
+        assert re.search(r'^MC_DECAY_TEXT = True$', f.read(), flags=re.M)
     text = recon_calls(MC_DECAY_TEXT=True)                                        # one more call, before the trees; not in data
     names = [c[0] for c in text]
     assert names.count('ma.printMCParticles') == 1 and len(text) == len(base) + 1 and trees(text) == trees(base)

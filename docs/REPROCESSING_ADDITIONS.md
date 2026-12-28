@@ -1,7 +1,6 @@
 # Additions to the new reconstruction script
 
-Last updated: 2026-12-27. Status: **items 1-3 are in the script (2026-12-27)**, item 4 is in the script but
-switched off: a size test decides (user, 2026-12-27). Written against `Recon_scripts/3_Reconstruction_2611.py` of commit
+Last updated: 2026-12-27. Status: **items 1-4 are in the script (2026-12-27)**. Written against `Recon_scripts/3_Reconstruction_2611.py` of commit
 340a0fb. Tested with the stand-ins for basf2 only, nothing was run with basf2.
 
 | # | Change | Status |
@@ -9,7 +8,7 @@ switched off: a size test decides (user, 2026-12-27). Written against `Recon_scr
 | 1 | Electron momentum cut after the brems correction | AGREED (user, 2026-12-27), IMPLEMENTED |
 | 2 | Photon efficiency correction of the ROE | AGREED (user, 2026-12-27), IMPLEMENTED; one addition: a weight ≤ 0 (possible outside the range of the table) leaves the photon in |
 | 3 | Fourth daughter of the D\*\* | AGREED (user, 2026-12-27), IMPLEMENTED |
-| 4 | Full generated decay as text | DECIDED BY A SIZE TEST (user, 2026-12-27); in the script, off (`MC_DECAY_TEXT = False`) |
+| 4 | Full generated decay as text | AGREED (user, 2026-12-27) after the size test (3.2 % of the file), IMPLEMENTED (`MC_DECAY_TEXT = True`) |
 
 ## 1. Electron momentum cut after the brems correction
 
@@ -119,16 +118,16 @@ In `TRUTH_TREE`, after the line `((0, 2), ('PDG', 'p4'))`, add (10 more columns)
     ((0, 3),    ('PDG', 'p4')),                  # photon of D** -> D(*) pi pi gamma (PHOTOS)
 ```
 
-## 4. Optional: the full generated decay as text
+## 4. The full generated decay as text
 
-Branch `__MCDecayString__` in every tree. In the script behind the setting `MC_DECAY_TEXT` (off), in the block `if is_mc:` that fills `K_L0:mc`, before the decay trees:
+Branch `__MCDecayString__` in every tree. In the script behind the setting `MC_DECAY_TEXT` (on), in the block `if is_mc:` that fills `K_L0:mc`, before the decay trees:
 
 ```python
         ma.printMCParticles(onlyPrimaries=True, maxLevel=-1, suppressPrint=True, storeCompact=True, path=main_path)
 ```
 
-**A size test decides (user, 2026-12-27):** compare the output size of one MC file with `MC_DECAY_TEXT = True` and `False`. The text is stored once per candidate, and in the tree
-`MC_KL` once per K_L, in `KS` once per K_S candidate. Do not add `--printMCDecayTree` in this test: it replaces the short text by the long one.
+**Size test (user, 2026-12-27):** the text is 3.2 % of the output of a 5000-event MC file, so it is on. The text is stored once per candidate, and in the tree
+`MC_KL` once per K_L, in `KS` once per K_S candidate (tree added after the size test). Do not use `--printMCDecayTree`: it replaces the short text by the long one.
 
 ## Tests, `scripts/tests/test_reconstruction.py`
 

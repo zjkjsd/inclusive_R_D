@@ -54,8 +54,8 @@ KL_DETAILS = True
 # KSHORT_CUT: loose cut on top of the standard list, '' = none (for example 'significanceOfDistance > 3' if the files get too big)
 KSHORT_TREE = True
 KSHORT_CUT = ''
-# the full generated decay as text (branch __MCDecayString__ in every tree), MC only: size test decides
-MC_DECAY_TEXT = False
+# the full generated decay as text (branch __MCDecayString__ in every tree), MC only. On since the size test: 3.2 % of the file
+MC_DECAY_TEXT = True
 
 
 # ------------------------------------------------------------------------------------------------------------------

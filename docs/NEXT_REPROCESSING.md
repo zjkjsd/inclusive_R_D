@@ -72,6 +72,7 @@ before). Join event-level information on `__experiment__, __run__, __event__, __
 |---|---|---|
 | `mcB1_*`, `mcB2_*` (182) | decay trees of both true B: PDG codes (10 daughters of the B), number of daughters, four-vectors (lab, generator values), mass of the first daughter (`mcB1_0_M`) | MCAmbulance, HAMMER, gap templates (decisions 4.7, 4.8) |
 | `nMC_K_L`, `nMC_K_L_gen` | number of K_L in the event: all (exists already in the on-resonance ntuples; also counts K_L made in the detector), and only those of the generator | Part C |
+| `__MCDecayString__` | the full generated decay of the event as text (`MC_DECAY_TEXT`), in every tree, MC only | user, 2026-12-27; 3.2 % of the file |
 | `DstVeto_mcPDG`, `pi0_isSignal`, `pi0_genMotherPDG`, and the same with `SB` | truth of the best D\*-veto pair: is it a D\*, is the π⁰ real, what is its mother | real and random slow π⁰ (b10-dstveto) |
 
 Names of the decay trees: `mcB1` and `mcB2` are the two B of the event. Each further number is a daughter: `mcB1_0_*` is the first daughter of B 1,
