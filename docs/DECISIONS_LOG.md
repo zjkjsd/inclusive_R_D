@@ -493,9 +493,10 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | Writer-checks | what the BBBAR_MODEL and BBBAR_FIT writers verified and chose | record | 2026-12-05 | 10 Checks |
 | C-global | K_L is a global question, not a parameter of the comb model | AGREED | ≤ 2026-11-27 | 11 Part C |
 | C-samples | off-resonance, q² < 3 and the D\* veto region to separate K_L from feed-down | AGREED | ≤ 2026-11-27 | 11 Part C |
-| C1 (K1) | K_L sensitivity, MC only, first | AGREED | ≤ 2026-11-27; coded 2026-12-27 (c1-code) | 11 Part C |
-| c1-code | method and script of C1: K_L classes, pseudo-data of the SR fit, response of the BBbar tuning (`scripts/16_KL_sensitivity.py`) | IMPLEMENTED 2026-12-27, not run | 2026-12-27 | 11 Part C |
+| C1 (K1) | K_L sensitivity, MC only, first | DONE 2026-12-28, K_L matters (c1-run) | ≤ 2026-11-27; coded 2026-12-27 (c1-code) | 11 Part C |
+| c1-code | method and script of C1: K_L classes, pseudo-data of the SR fit, response of the BBbar tuning (`scripts/16_KL_sensitivity.py`) | IMPLEMENTED 2026-12-27, run and checked 2026-12-28 (c1-run) | 2026-12-27 | 11 Part C |
 | c1-size | size and sign of ε: B → K⁰ X −16 ± 5 %, D → K_S X −2 to +8 %, Belle II K⁺νν̄ +30 % | finding | 2026-12-27 | 11 Part C |
+| c1-run | result of C1: the K_L shift is above the agreed limit (R(D\*) up to 1.4, R(D⁺) up to 0.6 of the expected error); C2 is needed | CHECKED 2026-12-28 | 2026-12-28 | 11 Part C |
 | c1-limit | what counts as a small K_L effect: the shift below one third of the expected total error, for ε from −20 to +30 % | AGREED (user 2026-12-27) | 2026-12-27 | 11 Part C |
 | C2 (K2) | K_L data fit, only if C1 says it matters | AGREED | ≤ 2026-11-27; not started | 11 Part C |
 | C3 (K3) | K_L output: global MC correction or systematic | AGREED | ≤ 2026-11-27; not started | 11 Part C |
@@ -5921,6 +5922,24 @@ Both signs are tested, ε = ±10, ±20, ±30 % and +45 % (the 30 % read as a rat
 **Context/facts.** C1 needs a limit that is fixed before the result is seen. Expected total errors with the fake D shape from the sidebands (b10-fakeD-shape; estimates, to be confirmed by script 15): R(D⁺) 19 %, R(D\*) 21 % (before: 17.8 and 12.9 %, b10-fit-run). **Options.** (a) shift of the main variant below
 one third of the expected total error for ε = −20 % and +30 % (about 6 % for R(D⁺), 7 % for R(D\*)): such a systematic raises the total error by at most 5 %; (b) one fifth (raises it by
 2 %); (c) half (12 %). **Decision (user 2026-12-27, before any result was seen):** (a), as recommended; the errors are those that script 15 gives with the same templates. **Now in:** PART_C_KL.md, 3.
+
+### c1-run: result of C1 (CHECKED 2026-12-28, analyst commit 3be702a)
+**Context/facts.** Script 16 on the templates of the rerun of script 7 (fake D free per bin); all 105 fits valid; expected errors equal to those of script 15. Shifts of the main
+variant, in brackets divided by the expected error; the agreed limit (c1-limit) is 0.33:
+
+| ε | R(D⁺) (error 19.9 %) | R(D\*) (20.9 %) | R(D\*), D\* veto region alone (24.2 %) |
+|---|---|---|---|
+| −20 % | −6.3 % (−0.32) | −15.7 % (−0.75) | −18.0 % (−0.74) |
+| +30 % | +12.0 % (+0.60) | +28.9 % (+1.38) | +32.5 % (+1.34) |
+
+**Result: not small.** R(D\*) is above the limit at both ends and already at ±10 % (0.4); R(D⁺) is at the limit at −20 % and above it at +30 %. The finite MC gives ± 1.4 to 3 %. With the tuning
+fixed and only shapes changing the picture is the same (R(D⁺) −0.37 / +0.53, R(D\*) −0.87 / +1.19), so it does not rest on the normalization.
+- **Cause:** comb + hadB, with 0.91 K_L per event against 0.37 in Dℓν: +34 % on R(D⁺) and +52 % on R(D\*) at ε = +30 % to first order. The new tuning takes back −29 % and −35 %. Without it the
+  shifts would be 41 % and 61 %. The K_L of the signal and of Dℓν themselves matter little (at most 2.3 %).
+- **Limits of the numbers:** the tuned parameters move far (norm_fakeD 7σ, N₂ 5σ at +30 %). The linear response agrees with a full fit within 0.4σ at −30 % and 1.2σ at +45 %, but the templates also change
+  only to first order. As two large terms cancel, the +30 and +45 % numbers can be off by several percent of R(D); this does not change the conclusion for R(D\*).
+- **For C2:** ε = +30 % raises the high end of M²miss by about 20 % in the SR and the D\* veto region and by about 10 % in the sidebands (shape only). In q² < 3 GeV² the shape hardly changes (0.37 K_L per event, little comb), so q² < 3 is a weak handle on K_L.
+**Decision (rule C-L3).** The K_L variables go into the new ntuples: `KL_DETAILS = True`. C2 follows. **Now in:** PART_C_KL.md, 3, 4.
 
 ### C2 (K2): K_L data fit, only if C1 says it matters (AGREED, ≤ 2026-11-27; not started)
 **Context/facts.** As in C-samples. **Decision.** Joint fit of off-resonance, q² < 3 and the D\* veto region with

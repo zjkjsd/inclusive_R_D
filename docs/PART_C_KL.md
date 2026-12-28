@@ -1,6 +1,6 @@
 # Part C: the global K_L check (steps C1-C3, also called K1-K3)
 
-Last updated: 2026-12-27 (**C1 is coded: `scripts/16_KL_sensitivity.py`, waiting for the analyst's run**; section 3 has the method, section 8 the size of ε). 2026-12-27 (section 7: the K_L variables are in the script for the full reprocessing, behind a switch). 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"; content unchanged since the old plan of 2026-11-27)
+Last updated: 2026-12-28 (**C1 done: K_L matters, C2 is needed**; c1-run). 2026-12-27 (C1 is coded: `scripts/16_KL_sensitivity.py`; section 3 has the method, section 8 the size of ε). 2026-12-27 (section 7: the K_L variables are in the script for the full reprocessing, behind a switch). 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"; content unchanged since the old plan of 2026-11-27)
 
 **How to read this file.** It is the plan and the reference of Part C in one place: why the part exists, which
 steps lead to the goal, where each step stands, how it connects to Parts A and B, and what is still open. Read
@@ -29,7 +29,7 @@ photon is lost. Asimov R(D): the R(D) fitted on the expected (MC) data set; its 
   off-resonance, q² < 3 and the D\* veto region together can separate the two (AGREED; section 2).
 - **Steps** (all AGREED; C1 is coded, the others are not started):
   - **C1, sensitivity (MC only), first:** reweight by (1 + ε)^`nMC_K_L` with ε = 10-20 % and look at the shift
-    of the Asimov R(D). Small → a systematic, and Part C stops there. **Coded 2026-12-27, next: the analyst's run** (section 3).
+    of the Asimov R(D). Small → a systematic, and Part C stops there. **DONE 2026-12-28: not small** (section 3).
   - **C2, data fit,** only if C1 says it matters: one K_L factor and one feed-down factor.
   - **C3, output:** a global MC correction next to PID, or a systematic on all templates.
 - **New K_L ntuple variables** only if C1 shows that K_L matters (STATED; section 7).
@@ -41,8 +41,8 @@ photon is lost. Asimov R(D): the R(D) fitted on the expected (MC) data set; its 
 
 | Step | What | Purpose | Inputs | Status | Details |
 |---|---|---|---|---|---|
-| C1 (K1) | K_L sensitivity | does a plausible K_L mismodeling (reweight by (1 + ε)^`nMC_K_L`, ε = 10-20 %) move the Asimov R(D)? | MC only | AGREED; coded 2026-12-27 (`scripts/16_KL_sensitivity.py`), to be run by the analyst | section 3 |
-| C2 (K2) | K_L data fit | one K_L factor vs one D\*/D\*\* feed-down factor; global vs B-specific | MC + data (off-resonance, q² < 3, D\* veto region) | AGREED, only if C1 says it matters | section 4 |
+| C1 (K1) | K_L sensitivity | does a plausible K_L mismodeling (reweight by (1 + ε)^`nMC_K_L`, ε = 10-20 %) move the Asimov R(D)? | MC only | DONE 2026-12-28 (`scripts/16_KL_sensitivity.py`): K_L matters | section 3 |
+| C2 (K2) | K_L data fit | one K_L factor vs one D\*/D\*\* feed-down factor; global vs B-specific | MC + data (off-resonance, q² < 3, D\* veto region) | AGREED; needed (C1, 2026-12-28), not started | section 4 |
 | C3 (K3) | K_L output | a global MC correction (next to PID) or a systematic on all templates | C1 or C2 | AGREED; feeds B6, B8 and the SR fit | section 5 |
 
 If C1 shows a small effect, it becomes a systematic and Part C stops there.
@@ -144,10 +144,16 @@ and at ε = +30 %, the two ends of what the measurements allow (section 8), the 
 for R(D\*) with the errors expected for the new fake D fit (19 and 21 %, to be confirmed by the run of script 15); a systematic of that size raises the total error by 5 %.
 The result also decides the switch `KL_DETAILS` of the full reprocessing (section 7).
 
+**Result (2026-12-28, c1-run): the K_L effect is not small, C2 is needed.** Shift divided by the expected error (limit 0.33): R(D⁺) −0.32 at ε = −20 % and +0.60 at +30 %; R(D\*) −0.75 and +1.38.
+It comes from comb + hadB (0.91 K_L per event, Dℓν 0.37); the BBbar tuning absorbs more than half of it. So the switch `KL_DETAILS` has to be `True`.
+
 ## 4. Step C2 (K2): K_L data fit (AGREED, only if C1 says it matters; record: DECISIONS_LOG.md, C2 (K2))
 
 *Context.* If C1 shows that K_L matters, the size of the mismodeling has to be measured in data, separately
 from the feed-down that looks like it (section 2).
+
+**What C1 adds (2026-12-28, to be settled before C2 starts):** in q² < 3 the K_L weight hardly changes the M²miss shape, in the SR, the D\* veto region and the sidebands it raises the high end.
+So q² < 3 measures mostly the feed-down; the control regions and the D_M sidebands, whose data are open, are better handles on K_L.
 
 - Fit off-resonance, q² < 3 and the D\* veto region together, with one K_L factor and one D\*/D\*\* feed-down
   factor.
@@ -244,7 +250,7 @@ The measurements do not agree on the sign, so C1 tests both.
 
 | File | Role | Status |
 |---|---|---|
-| `scripts/16_KL_sensitivity.py`, `scripts/tools/kl_sensitivity.py`, `kl_sensitivity_plots.py` | step C1: K_L weight, shift of the fit, report | coded and tested 2026-12-27, not run |
+| `scripts/16_KL_sensitivity.py`, `scripts/tools/kl_sensitivity.py`, `kl_sensitivity_plots.py` | step C1: K_L weight, shift of the fit, report | run and checked 2026-12-28 |
 | `scripts/tests/test_kl_sensitivity.py` | tests on made-up templates and samples | DONE 2026-12-27 |
 | `scripts/tools/utilities.py` (`analysis_variables`, the list of kept columns) | keeps `nMC_K_L` at load time, input of C1 | in place |
 | `docs/NEXT_REPROCESSING.md` | K_L variables, written behind the switch `KL_DETAILS` (sections 1 and 2 there) | DONE 2026-12-27; C1 decides on the switch |
