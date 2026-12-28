@@ -20,8 +20,8 @@
 
 ## 3. What is still open
 
-1. **Local tests** of the script on one file of each kind (section 5). Nothing is submitted to the grid before they are fine.
-2. The latest versions of the data and MC collections.
+1. The latest versions of the data and MC collections.
+2. One small grid project of each kind of sample. The local tests with generic MC and off-resonance data are fine; the other kinds are tested this way.
 3. Energy cuts for photons per detector region: there is no recommendation, so the cut stays at 0.05 GeV everywhere unless decided otherwise.
 
 ## 4. Samples
@@ -31,7 +31,7 @@ Data on- and off-resonance, generic MC, off-resonance MC, signal MC and gap MC. 
 
 ## 5. Test and submission
 
-**Local tests**, in a basf2 shell on KEKCC. One file each of data on- and off-resonance, generic MC run 1 and run 2, off-resonance MC, signal MC and gap MC:
+**Local tests**, in a basf2 shell on KEKCC (done 2026-12-28 for generic MC and off-resonance data; repeat them after a change of the script):
 
 ```bash
 b2setup light-2611-makemake

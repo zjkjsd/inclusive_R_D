@@ -31,7 +31,7 @@ above 0.05 GeV everywhere. Compared with the present on-resonance ntuples, the t
 | 5 | Timing cut of the ROE photons: `clusterTimeNorm90` or the old cut \|t\| < 2 · `clusterErrorTiming` (the brems photons use the new variable in both cases) | user | **keep the user's choice of 2026-11-20**: \|`clusterTimeNorm90`\| < 3 (or 4) is the recommended cut; marked preliminary, "not extensively tested", so compare data and MC in the test files | `ROE_GAMMA_TIME` |
 | 6 | Energy cut of the ROE photons per ECL region (promised to the working group) | user | the recommendations give no thresholds per region; 0.05 GeV everywhere until the user decides otherwise | `ROE_GAMMA_E` |
 | 7 | Latest versions of the collections, their luminosities, and the exp 18 off-resonance MC | user | section 4 | |
-| 8 | Local tests on one file of each kind | user | section 5 | |
+| 8 | **DONE 2026-12-28.** Local tests: generic MC and off-resonance data; the other kinds are skipped (user), their first small grid project is the test | user | section 5 | |
 
 What `recommendation_2611.txt` says on the other points:
 - Photon MVA weights `MC16rd`, brems correction and mandatory photon selection: as in the script.
@@ -43,8 +43,8 @@ What `recommendation_2611.txt` says on the other points:
   has the table for experiments 12-26 and 30-35 (checked 2026-12-28). An empty answer of `b2conditionsdb` can be a server error (503): look at its
   messages too
 
-**Analysis global tag.** Every job looks it up again when it starts. Take its name from the log of the local test (`Appending analysis GT: ...`) and write
-it into `ANALYSIS_GT`, so that all projects use the same photon MVAs, also if a new tag appears during the production.
+**Analysis global tag.** Every job looks it up again when it starts. So its name from the log of the local
+test is fixed in `ANALYSIS_GT` (`analysis_tools_light-2611-makemake`, 2026-12-28), so that all projects use the same photon MVAs, also if a new tag appears during the production.
 
 Commands for item 2, in a basf2 shell:
 

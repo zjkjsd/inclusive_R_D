@@ -32,7 +32,7 @@ import stdV0s
 DATA_TYPE = 'MC'
 # analysis global tag (photon MVAs). '' = basf2 looks it up in every job; for the production write the name from the log of
 # the local test here ("Appending analysis GT: ..."), so that all projects use the same one
-ANALYSIS_GT = ''
+ANALYSIS_GT = 'analysis_tools_light-2611-makemake'
 # global tag with the track corrections and clusterTimeNorm90: take the name printed by b2help-recommendation
 PERFORMANCE_GT = 'performance_release08_20261126'
 # photon energy bias correction, applied to data only: table name from b2help-recommendation ('' = not applied)
