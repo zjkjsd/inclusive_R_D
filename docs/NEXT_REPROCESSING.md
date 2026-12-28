@@ -21,7 +21,7 @@
 
 ## 3. What is still open
 
-1. The latest versions of the data and MC collections.
+1. Does the run 2 data contain experiment 34? It has no table for the photon energy correction.
 2. One small grid project of each kind of sample. The local tests with generic MC and off-resonance data are fine; the other kinds are tested this way.
 3. Energy cuts for photons per detector region: there is no recommendation, so the cut stays at 0.05 GeV everywhere unless decided otherwise.
 
@@ -51,12 +51,12 @@ cd <repository>/Recon_scripts
 **Submission**, in a gbasf2 shell, one project per collection, first one small project of each kind:
 
 ```bash
-gbasf2 3_Reconstruction_2611.py -p <new name> -s light-2611-makemake -i <collection> --evtpersec <value>
+python3 submit_grid_2611.py --check             # do the collections exist, which experiments do they have
+python3 submit_grid_2611.py test --submit       # 7 small projects
+python3 submit_grid_2611.py data --submit       # then: data, generic_run1, generic_run2, offres, signal, gap
 ```
 
-- For data, set `DATA_TYPE = 'Data'` at the top of the script first.
-- For signal and gap collections, add `--input_grouping size`.
-- `--evtpersec` = events / (20 × seconds on KEKCC), measured with one whole file.
+Without `--submit` the commands are only printed. The script knows the names, the collections and the options, and sets data or MC.
 
 ## 6. Afterwards
 

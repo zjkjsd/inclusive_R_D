@@ -170,7 +170,7 @@ written any more; it is not a BDT input).
 All `gb2_...` and `gbasf2` commands need **a new login shell in which `b2setup` was not run**: `source /cvmfs/belle.kek.jp/grid/gbasf2/pro/bashrc`
 (the proxy is valid for 24 h, renew it with `gb2_proxy_init -g belle`). `gb2_check_release` must list `light-2611-makemake`.
 
-Take the highest version of each collection (only the number at the end may change) and note name, version and luminosity here:
+To look for newer versions (only the number at the end may change):
 
 ```bash
 # --list_all_collections takes only '/belle/collection/MC/*', '/belle/collection/Data/*' and a few more, no other patterns: select with grep
@@ -180,7 +180,8 @@ gb2_ds_search collection --list_all_collections '/belle/collection/Data/*' | gre
 gb2_ds_search collection --get_metadata <collection>
 ```
 
-**Data (checked 2026-12-28, list of the user):** the four data collections of the table below are still the only versions (`_v1`). MC: list still to come.
+**Checked 2026-12-28:** the four data collections are still the only versions (`_v1`); the MC collections of the table are those of the user's list. The metadata have the luminosity, but not the
+experiments: these are in the paths of `gb2_ds_search collection --list_datasets <collection>` (`/e0034/`).
 
 | Sample | Collection used so far | Remark |
 |---|---|---|
@@ -195,9 +196,16 @@ gb2_ds_search collection --get_metadata <collection>
 | Gap modes, τ | not known for MC16rd | `GAP_MC.md`, section 1 |
 | τ pairs | exist (`<type>` = taupair) | left out (user, 2026-12-06) |
 
-**Luminosity factor.** Our scripts use 0.25 for all generic MC. The official MC luminosities (first versions) divided by four are 357.3 and 129.3 fb⁻¹, not
-365 and 125 fb⁻¹. Data (`recommendation_2611.txt`): run 1 359.45 ± 1.67 fb⁻¹ (off-resonance 41.93 ± 0.20), run 2 132.90 ± 0.80 fb⁻¹ (off-resonance 18.08 ± 0.11,
-run 2 preliminary). With the MC numbers above the on-resonance factors are 0.2515 (run 1) and 0.2570 (run 2). Take the MC luminosities from the metadata and replace the common 0.25 by one factor per run and energy.
+**Luminosity factors, data / MC** (MC: metadata of the type in brackets, from the user 2026-12-28; data: `recommendation_2611.txt`, run 2 preliminary). They replace the common 0.25 of our scripts:
+
+| | Data [fb⁻¹] | MC [fb⁻¹] | Factor |
+|---|---|---|---|
+| on-resonance, run 1 | 359.45 ± 1.67 | 1428.52 (mixed) | 0.2516 |
+| on-resonance, run 2 | 132.90 ± 0.80 | 517.11 (mixed) | 0.2570 |
+| off-resonance, run 1 | 41.93 ± 0.20 | 168.48 (ccbar) | 0.2489 |
+| off-resonance, run 2 | 18.08 ± 0.11 | 71.50 (ccbar) | 0.2529 |
+
+To check once: that the other types have the same luminosity as the type named here (`submit_grid_2611.py --check`).
 
 ## 5. Test and submission (user, KEKCC and grid)
 
@@ -211,7 +219,7 @@ cd /home/belle/zhangboy/inclusive_R_D/Recon_scripts
 ```
 
 **First real run of the current script (user, 2026-12-28), 20000 events each:** generic mixed MC of exp 18 and off-resonance data of exp 18 end without ERROR or FATAL, 1.03 GB of memory, 101 s (MC) and 56 s
-(data). The tree `KS` is 16 % of the MC file and 8 % of the data file: no `KSHORT_CUT` needed. The content was checked with the script below (`Recon_scripts/check_local_test.txt`) and is fine:
+(data). The tree `KS` is 16 % of the MC file and 8 % of the data file: no `KSHORT_CUT` needed. The content was checked with the script below and is fine:
 - 20000 events in `event_counter`; no missing column; ROE filled (MC: 8.8 photons, 7.4 tracks, 3.0 GeV of extra energy per candidate); momentum scale 0.9998-1.0002 in MC, 0.995-1.001 in data;
 - `eff_mask` never has more photons than `my_mask`, 1.4-2.1 % fewer on average; `B0_KSFWV3` is equal in both, as it should be (`hso00`, charged particles only);
 - `MC_KL` has the number of rows of `nMC_K_L_gen` in all 808 events. `nMC_K_L` has the same mean as `nMC_K_L_gen`: K_L made in the detector hardly exist in these files;
@@ -237,18 +245,24 @@ Check (`python3 check_local_test.py <files>` in `Recon_scripts` prints the numbe
   `python3 -c "import ROOT as R; f=R.TFile('test_mixed_run1.root'); [print(t.GetName(), t.GetEntries(), 'entries', t.GetZipBytes(), 'bytes', sum(b.GetZipBytes() for b in t.GetListOfBranches() if 'KLcl' in b.GetName()), 'K_L', sum(b.GetZipBytes() for b in t.GetListOfBranches() if 'eff_mask' in b.GetName()), 'eff_mask', sum(b.GetZipBytes() for b in t.GetListOfBranches() if 'MCDecayString' in b.GetName()), 'text') for t in (f.Get(k.GetName()) for k in f.GetListOfKeys()) if t.InheritsFrom('TTree')]"`
 - in signal and gap MC `mcB1_0_PDG` or `mcB2_0_PDG` is the generated D, D\* or D\*\*.
 
-**Submission**, in the gbasf2 shell (section 4). One collection per project; project names never used before, at most 32 characters. The CPU time has to be given:
-`--evtpersec` = events / (20 × seconds on KEKCC), measured with one whole file of each kind (without `-n`). From the test of 2026-12-28 (user time): 20000 / (20 × 101 s) = 9.9 for generic MC, 17.8 for off-resonance data. Take about half of it
-as a reserve for slower computers; signal and gap MC have more candidates per event and get a lower value. If gbasf2 does not accept the value, use
-`--cputime` = 20 × minutes for one whole file.
+**Submission**, in the gbasf2 shell (section 4), with `Recon_scripts/submit_grid_2611.py`. It has the list of the 37 projects (names, collections, options) and submits one project per collection:
 
 ```bash
-gbasf2 3_Reconstruction_2611.py -p <new name> -s light-2611-makemake -i <collection> --evtpersec <value>
+cd /home/belle/zhangboy/inclusive_R_D/Recon_scripts
+python3 submit_grid_2611.py --check                 # do all collections exist, which experiments (34 in data?), luminosities
+python3 submit_grid_2611.py test                    # only prints the commands of 7 small projects (one dataset each)
+python3 submit_grid_2611.py test --submit           # gbasf2 shows a summary and asks before each project
+python3 submit_grid_2611.py data --submit           # later: data, generic_run1, generic_run2, offres, signal, gap
 ```
 
-- **Data:** set `DATA_TYPE = 'Data'` at the top of the script before submitting (how gbasf2 passes options to the script is not tested). A job whose files do not agree with the setting
-  stops at once (test this locally too: a data file without the option must stop).
-- **Signal and gap collections** contain run 1 and run 2: add `--input_grouping size`. The gbasf2 manual says that jobs fail otherwise when a project mixes campaigns.
+- Names: `lm2611_v1_<sample>`, test projects `lm2611_t1_<sample>`. A name can be used only once, also after deleting the project: `--version v2` for the next try.
+- **Data:** the script submits a copy with `DATA_TYPE = 'Data'` (folder `grid_2611/`, not in git; keep it, it is exactly what was submitted). A job whose files do not agree with the setting stops at once.
+- **CPU time:** `--evtpersec` = events / (20 × seconds on KEKCC). From the test of 2026-12-28 (user time): 20000 / (20 × 101 s) = 9.9 for generic MC, 17.8 for off-resonance data. The script uses about half of it
+  as a reserve for slower computers. On-resonance data, signal and gap MC are guesses: correct `EVTPERSEC` after the test projects. gbasf2 takes the average number of events per input **file**, not per job, so
+  with two files per job (off-resonance data, `-n 2`, user) the value is halved once more.
+- `--input_grouping size` keeps files of different campaigns in different jobs (the gbasf2 manual: jobs fail otherwise).
+- The test project of the off-resonance MC takes a run of experiment 18: `Ecms` in the output must be 10.52 GeV, not 10.58 (section 4, fix of December 2025).
+- The two B⁺ → D(\*)⁰η gap samples have no signal D⁺ and are not in the list.
 - One small project of each kind first, then the rest.
 - **Quota:** check `gb2_ds_quota` before each round (size of a test output × number of files). With a full quota jobs fail at the end and new projects are refused.
 - **Download** with `gb2_ds_get <project>` as soon as a project is done, and check that all files arrived: the output on the grid can be deleted 3 months after the project

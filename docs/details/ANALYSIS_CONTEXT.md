@@ -175,6 +175,7 @@ drift, and slow-π0 efficiency corrections for the D* veto region from
 |---|---|
 | `Recon_scripts/1_Reconstruction_test.py`, `2_Reconstruction.py`, `3_Reconstruction_2611.py` | basf2 steering scripts, signal-side + ROE/tag-side reconstruction, e and μ channels, correct and wrong charge. `3_Reconstruction_2611.py` is the one for the full reprocessing (`NEXT_REPROCESSING.md`) |
 | `Recon_scripts/gap_samples.json` | gap mode signal MC: sample list, BFs, weight formula (`GAP_MC.md`) |
+| `Recon_scripts/submit_grid_2611.py`, `check_local_test.py` | grid projects of `3_Reconstruction_2611.py`; summary of its output files for the checks |
 | `Recon_scripts/submit_local_jobs.sh` | Local batch submission helper for the steering scripts |
 | `scripts/2_LightGBM_Tuner.py` | Optuna/LightGBMTunerCV tuning for the binary off-resonance data/MC check; currently does not tune the final four-class classifier |
 | `scripts/3_LightGBM_Binary_Training.py` | Binary data/MC BDT (off-resonance validation) |

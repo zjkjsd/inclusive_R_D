@@ -190,3 +190,7 @@ dmypy.json
 
 # Pyre type checker
 .pyre/
+
+# Outputs of local tests and lists of grid collections: keep them out of this public repository
+Recon_scripts/*.txt
+Recon_scripts/grid_2611/
