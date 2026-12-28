@@ -21,9 +21,8 @@
 
 ## 3. What is still open
 
-1. Does the run 2 data contain experiment 34? It has no table for the photon energy correction.
-2. One small grid project of each kind of sample. The local tests with generic MC and off-resonance data are fine; the other kinds are tested this way.
-3. Energy cuts for photons per detector region: there is no recommendation, so the cut stays at 0.05 GeV everywhere unless decided otherwise.
+1. One small grid project of each kind of sample. The local tests with generic MC and off-resonance data are fine; the other kinds are tested this way.
+2. Energy cuts for photons per detector region: there is no recommendation, so the cut stays at 0.05 GeV everywhere unless decided otherwise.
 
 ## 4. Samples
 

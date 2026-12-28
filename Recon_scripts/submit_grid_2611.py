@@ -4,7 +4,7 @@
 In a gbasf2 shell (new login shell without b2setup), in the folder Recon_scripts:
 
     python3 submit_grid_2611.py --check                 # every collection: does it exist, which experiments, luminosity
-    python3 submit_grid_2611.py test                    # print the commands of the small test projects (one dataset each)
+    python3 submit_grid_2611.py test                    # print the commands of the small test projects (one job each)
     python3 submit_grid_2611.py test --submit           # submit them; gbasf2 shows a summary and asks before each project
     python3 submit_grid_2611.py data signal --submit    # the full projects of these groups
 
@@ -57,10 +57,24 @@ def projects():
 TEST = ['data_run1_4S', 'data_run2_4S', 'data_run2_offres', 'mixed_run2_4S', 'ccbar_run1_offres', 'sig_1163340001', 'gap_1196700001']
 
 
+def answer_of(*command):
+    """What a gb2 command prints."""
+    return subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, universal_newlines=True).stdout
+
+
 def search(option, collection):
-    """Answer of gb2_ds_search."""
-    return subprocess.run(['gb2_ds_search', 'collection', option, collection], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                          universal_newlines=True).stdout
+    return answer_of('gb2_ds_search', 'collection', option, collection)
+
+
+def first_files(dataset, n):
+    """The first n files of a dataset. A dataset can be a whole experiment: a test project must not take all of it."""
+    blocks = [x for x in answer_of('gb2_ds_query_datablock', dataset).split() if re.search(r'/sub\d+$', x)]
+    block = sorted(blocks)[0] if blocks else dataset + '/sub00'
+    answer = answer_of('gb2_ds_query_file', block)
+    files = sorted(x for x in answer.split() if x.startswith('/belle/') and x.endswith('.root'))
+    if not files:
+        print(f'  NO FILES in {block}, answer of gb2_ds_query_file: {answer.strip()[:300]}')
+    return files[:n]
 
 
 def datasets(collection):
@@ -102,13 +116,13 @@ def steering_files():
     return files
 
 
-def command(row, files, version, dataset=None):
+def command(row, files, version, file_list=None):
     group, name, collection, n, speed = row
     project = f'lm2611_{version}_{name}'
     assert len(project) <= 32, project
     # grouping by size keeps files of different campaigns in different jobs
-    return ['gbasf2', os.path.basename(files['Data' if group == 'data' else 'MC']), '-p', project, '-s', RELEASE, '-i', dataset or collection,
-            '-n', str(n), '--input_grouping', 'size', '--evtpersec', str(speed)]
+    return ['gbasf2', os.path.basename(files['Data' if group == 'data' else 'MC']), '-p', project, '-s', RELEASE,
+            *(['--input_dslist', file_list] if file_list else ['-i', collection]), '-n', str(n), '--input_grouping', 'size', '--evtpersec', str(speed)]
 
 
 def main():
@@ -133,7 +147,7 @@ def main():
     for row in rows:
         if (row[1] not in TEST) if test else (row[0] not in args.groups):
             continue
-        dataset = None
+        file_list = None
         if test:
             found = datasets(row[2])
             if not found:
@@ -142,7 +156,15 @@ def main():
             # off-resonance MC: experiment 18, whose first version was made with wrong conditions (check Ecms in the output)
             good = [d for d in found if '/e0034/' not in d]
             dataset = next((d for d in good if row[0] == 'offres' and '/e0018/' in d), (good or found)[0])
-        c = command(row, files, args.version or ('t1' if test else 'v1'), dataset)
+            inputs = first_files(dataset, row[3])
+            if not inputs:
+                failed.append(row[1])
+                continue
+            file_list = f'files_{row[1]}.txt'
+            with open(os.path.join(WORK, file_list), 'w') as f:
+                f.write('\n'.join(inputs) + '\n')
+            print('# ' + ' '.join(inputs))
+        c = command(row, files, args.version or ('t1' if test else 'v1'), file_list)
         print(' '.join(shlex.quote(x) for x in c), flush=True)
         if args.submit and subprocess.run(c + ['--force'] * args.force, cwd=WORK).returncode:
             failed.append(row[1])

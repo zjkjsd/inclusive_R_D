@@ -196,16 +196,18 @@ experiments: these are in the paths of `gb2_ds_search collection --list_datasets
 | Gap modes, τ | not known for MC16rd | `GAP_MC.md`, section 1 |
 | τ pairs | exist (`<type>` = taupair) | left out (user, 2026-12-06) |
 
-**Luminosity factors, data / MC** (MC: metadata of the type in brackets, from the user 2026-12-28; data: `b2help-recommendation`, 2026-12-27, run 2 preliminary). They replace the common 0.25 of our scripts:
+**Luminosity factors, data / MC** (MC: metadata of the collections, 2026-12-28; data: `b2help-recommendation`, 2026-12-27, run 2 preliminary). They replace the common 0.25 of our scripts:
 
 | | Data [fb⁻¹] | MC [fb⁻¹] | Factor |
 |---|---|---|---|
-| on-resonance, run 1 | 359.45 ± 1.67 | 1428.52 (mixed) | 0.2516 |
-| on-resonance, run 2 | 132.90 ± 0.80 | 517.11 (mixed) | 0.2570 |
-| off-resonance, run 1 | 41.93 ± 0.20 | 168.48 (ccbar) | 0.2489 |
-| off-resonance, run 2 | 18.08 ± 0.11 | 71.50 (ccbar) | 0.2529 |
+| on-resonance, run 1 | 359.45 ± 1.67 | 1428.98 (mixed, charged), 1429.23 (qq̄) | 0.2515 |
+| on-resonance, run 2 | 132.90 ± 0.80 | 517.11 (all types) | 0.2570 |
+| off-resonance, run 1 | 41.93 ± 0.20 | 168.48 (all types) | 0.2489 |
+| off-resonance, run 2 | 18.08 ± 0.11 | 71.50 (all types) | 0.2529 |
 
-To check once: that the other types have the same luminosity as the type named here (`submit_grid_2611.py --check`).
+**Check of the collections (user, 2026-12-28, `submit_grid_2611.py --check`):** all data, generic and signal collections exist. Data have experiments 12, 14, 16-18, 20, 22, 24, 26, 30, 33, 35 (4S) and 12, 18, 25,
+31, 32 (off-resonance): **no 34**, and the photon bias table covers all of them; the MC has the same experiments. The metadata of the data collections give 358.27, 129.45, 41.75 and 17.68 fb⁻¹, less than the
+recommended values (run 2: 2.6 % on- and 2.2 % off-resonance). The recommended ones, measured offline, are used; to confirm for run 2 with the processed events when N_Υ(4S) is used.
 
 ## 5. Test and submission (user, KEKCC and grid)
 
@@ -250,11 +252,12 @@ Check (`python3 check_local_test.py <files>` in `Recon_scripts` prints the numbe
 ```bash
 cd /home/belle/zhangboy/inclusive_R_D/Recon_scripts
 python3 submit_grid_2611.py --check                 # do all collections exist, which experiments (34 in data?), luminosities
-python3 submit_grid_2611.py test                    # only prints the commands of 7 small projects (one dataset each)
+python3 submit_grid_2611.py test                    # only prints the commands of 7 small projects (one job each)
 python3 submit_grid_2611.py test --submit           # gbasf2 shows a summary and asks before each project
 python3 submit_grid_2611.py data --submit           # later: data, generic_run1, generic_run2, offres, signal, gap
 ```
 
+- **The test projects take single files.** Most datasets are a whole experiment (`r00000`), so a project of one dataset would already be large.
 - Names: `lm2611_v1_<sample>`, test projects `lm2611_t1_<sample>`. A name can be used only once, also after deleting the project: `--version v2` for the next try.
 - **Data:** the script submits a copy with `DATA_TYPE = 'Data'` (folder `grid_2611/`, not in git; keep it, it is exactly what was submitted). A job whose files do not agree with the setting stops at once.
 - **CPU time:** `--evtpersec` = events / (20 × seconds on KEKCC). From the test of 2026-12-28 (user time): 20000 / (20 × 101 s) = 9.9 for generic MC, 17.8 for off-resonance data. The script uses about half of it
