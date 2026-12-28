@@ -1,6 +1,7 @@
 # Additions to the new reconstruction script
 
-Last updated: 2026-12-27. Status: **items 1-3 are in the script (2026-12-27)**, item 4 is not decided. Written against `Recon_scripts/3_Reconstruction_2611.py` of commit
+Last updated: 2026-12-27. Status: **items 1-3 are in the script (2026-12-27)**, item 4 is in the script but
+switched off: a size test decides (user, 2026-12-27). Written against `Recon_scripts/3_Reconstruction_2611.py` of commit
 340a0fb. Tested with the stand-ins for basf2 only, nothing was run with basf2.
 
 | # | Change | Status |
@@ -8,7 +9,7 @@ Last updated: 2026-12-27. Status: **items 1-3 are in the script (2026-12-27)**, 
 | 1 | Electron momentum cut after the brems correction | AGREED (user, 2026-12-27), IMPLEMENTED |
 | 2 | Photon efficiency correction of the ROE | AGREED (user, 2026-12-27), IMPLEMENTED; one addition: a weight ≤ 0 (possible outside the range of the table) leaves the photon in |
 | 3 | Fourth daughter of the D\*\* | AGREED (user, 2026-12-27), IMPLEMENTED |
-| 4 | Full generated decay as text | OPTIONAL, not decided: ask the user before adding it |
+| 4 | Full generated decay as text | DECIDED BY A SIZE TEST (user, 2026-12-27); in the script, off (`MC_DECAY_TEXT = False`) |
 
 ## 1. Electron momentum cut after the brems correction
 
@@ -120,17 +121,18 @@ In `TRUTH_TREE`, after the line `((0, 2), ('PDG', 'p4'))`, add (10 more columns)
 
 ## 4. Optional: the full generated decay as text
 
-Branch `__MCDecayString__` in every tree. In the block `if is_mc:` that fills `K_L0:mc`, before the decay trees, add:
+Branch `__MCDecayString__` in every tree. In the script behind the setting `MC_DECAY_TEXT` (off), in the block `if is_mc:` that fills `K_L0:mc`, before the decay trees:
 
 ```python
         ma.printMCParticles(onlyPrimaries=True, maxLevel=-1, suppressPrint=True, storeCompact=True, path=main_path)
 ```
 
-Compare the output size of one file with and without it.
+**A size test decides (user, 2026-12-27):** compare the output size of one MC file with `MC_DECAY_TEXT = True` and `False`. The text is stored once per candidate, and in the tree
+`MC_KL` once per K_L. Do not add `--printMCDecayTree` in this test: it replaces the short text by the long one.
 
 ## Tests, `scripts/tests/test_reconstruction.py`
 
 - `test_data_and_mc`: 172 becomes 182 (item 3)
 - `recon_calls`: `settings.setdefault('PHOTON_EFF_TABLE', '')` before the file is opened (item 2); add a test with the table on: every
   `B0_..._eff_mask` branch is in the four MC trees and in no data tree
-- `steps`: add `'ma.printMCParticles'` to the MC-only calls that are left out (item 4)
+- `test_settings`: with `MC_DECAY_TEXT` on there is exactly one more call, in MC only (item 4)

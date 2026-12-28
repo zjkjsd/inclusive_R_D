@@ -49,6 +49,8 @@ ROE_GAMMA_TIME = '[abs(clusterTimeNorm90) < 3]'
 PHOTON_EFF_TABLE = 'PhotonEfficiencyDataMCRatio'
 # extra K_L truth (tree MC_KL with every generated K_L, K_L clusters in the rest of event), all MC. On since step C1 (K_L matters)
 KL_DETAILS = True
+# the full generated decay as text (branch __MCDecayString__ in every tree), MC only: size test decides
+MC_DECAY_TEXT = False
 
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -381,6 +383,8 @@ if __name__ == "__main__":
         vm.addAlias('nMC_K_L', 'nParticlesInList(K_L0:mc)')
         vm.addAlias('nMC_K_L_gen', 'nParticlesInList(K_L0:gen)')
         truth_vars += ['nMC_K_L', 'nMC_K_L_gen']
+        if MC_DECAY_TEXT:
+            ma.printMCParticles(onlyPrimaries=True, maxLevel=-1, suppressPrint=True, storeCompact=True, path=main_path)
         # decay trees of both B mesons
         for name, var in truth_chain_variables():
             vm.addAlias(name, var)
