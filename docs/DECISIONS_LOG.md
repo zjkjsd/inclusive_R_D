@@ -3072,6 +3072,9 @@ the old file untouched and the changes in a new one** (2026-12-27), so that the 
 **Recommendations (user, `recommendation_2611.txt`, 2026-12-27):** global tag and photon bias table set in the script; timing cut of the ROE photons stays at the new variable.
 **Additions (user 2026-12-27; `REPROCESSING_ADDITIONS.md`, items 1-3), IMPLEMENTED 2026-12-27.** Electron p > 0.3 GeV after the brems correction (0.2 before);
 photon efficiency of the ROE in MC with a second ROE mask, `eff_mask`; fourth daughter of the D\*\*. Item 4 (generated decay as text, branch `__MCDecayString__`, MC only): on (`MC_DECAY_TEXT = True`; user 2026-12-27), because the size test gave 3.2 % of a 5000-event MC file.
+**`eff_mask` stays as it is, MC only (user 2026-12-27).** Test on 5000 generic MC events: the mean weight of the true ROE photons is 0.988; the mask drops 1.6 % of them where 1.2 % would be
+right, because weights above 1 (mostly at 0.05-0.2 GeV) cannot be applied. **Uncertainty:** templates with and without `eff_mask`. The overflow of the `photon_eff` histogram is photons below
+30 MeV without a weight, which the ROE energy cut removes.
 **Implemented (2026-12-27).** `Recon_scripts/3_Reconstruction_2611.py`, for data and every MC. Added: truth chains of both B (10 daughters each), ancestor-B variables, 10 daughter slots, `nMC_K_L`,
 event counter, D\* veto pair of the D_M sidebands and its truth, PID outputs and φ of the leptons, momentum-scale variations, number of ROE photons, `isMC`, HLT flag. Wrong-charge
 trees for every sample. Changed: tracks are corrected before the brems correction again; the undefined `my_path` (NameError) is `main_path`; `tagCurlTracks` removed (never

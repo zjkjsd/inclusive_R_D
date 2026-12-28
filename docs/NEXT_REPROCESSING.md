@@ -210,7 +210,7 @@ Check:
 - `B0_roeEextra_my_mask`, `B0_nROE_Photons_my_mask` not zero, and similar to the present ntuples (a missing
   payload gives FATAL or ERROR, but in a file without `EventLevelClusteringInfo` all ROE photons are lost without an error);
 - `ell_BFbrems_central_momScale` near 1 and not NaN;
-- MC: the histogram in `photon_eff` is filled, not only at one value, with (almost) nothing in the underflow; entries above 1 are photons that the method cannot correct;
+- MC: the histogram in `photon_eff` is filled, not only at one value, with (almost) nothing in the underflow (the overflow is photons below 30 MeV without a weight, not in the ROE); entries above 1 are photons that the method cannot correct;
 - MC: `B0_KSFWV3`, `B0_cosTBTO` and the other `my_mask` columns are not NaN, and equal those of a run with `PHOTON_EFF_TABLE = ''`; `B0_nROE_Photons_eff_mask` is never
   larger than `B0_nROE_Photons_my_mask`; compare time and file size of the two runs;
 - tree `KS` is there in data and MC, with a K_S peak in `KS_M`, and `isSignal` = 1 in the peak (MC); share of the file size from the command below;
@@ -279,7 +279,7 @@ The truth files and the scripts in `scripts/mc_truth` do not read the ntuples an
 - **truth columns:** a list of their own in `utilities.py`, read in step 6 and where the weights are computed. Without it step 6 drops them; in `all_relevant_variables`
   every script would load them;
 - **PID tables:** the electron tables start at 0.3 GeV (`P_E` in `1_create_PIDweights.py`): an extra bin 0.2-0.3 GeV, before step 2;
-- **photon efficiency:** MC reads the `_eff_mask` columns for the BDT inputs and the two ROE cuts;
+- **photon efficiency:** MC reads the `_eff_mask` columns for the BDT inputs and the two ROE cuts; uncertainty from templates with and without `eff_mask` (user, 2026-12-27);
 - **lepton ID (`LEPTON_PID_CUT` is 0.6):** every loader applies the lepton ID cut 0.9 and `nTightLep == 1` before the BCS (item 4 of section 1); both variables are not loaded today;
 - keep 7 daughter slots in the model in the first pass; 10 slots are a separate, tested change.
 

@@ -6,7 +6,7 @@ Last updated: 2026-12-27. Status: **items 1-4 are in the script (2026-12-27)**. 
 | # | Change | Status |
 |---|---|---|
 | 1 | Electron momentum cut after the brems correction | AGREED (user, 2026-12-27), IMPLEMENTED |
-| 2 | Photon efficiency correction of the ROE | AGREED (user, 2026-12-27), IMPLEMENTED; one addition: a weight ≤ 0 (possible outside the range of the table) leaves the photon in |
+| 2 | Photon efficiency correction of the ROE | AGREED (user, 2026-12-27), IMPLEMENTED, tested on 5000 MC events and kept as it is; one addition: a weight ≤ 0 (possible outside the range of the table) leaves the photon in |
 | 3 | Fourth daughter of the D\*\* | AGREED (user, 2026-12-27), IMPLEMENTED |
 | 4 | Full generated decay as text | AGREED (user, 2026-12-27) after the size test (3.2 % of the file), IMPLEMENTED (`MC_DECAY_TEXT = True`) |
 
@@ -109,6 +109,12 @@ In the local test on MC:
 - `B0_KSFWV3`, `B0_cosTBTO` and the other `my_mask` columns are not NaN and equal those of a run with `PHOTON_EFF_TABLE = ''`
 - `B0_nROE_Photons_eff_mask` is never larger than `B0_nROE_Photons_my_mask`
 - compare the running time and the output size with and without the second mask (27 more columns per tree)
+
+**Result of the test (user, 2026-12-27; 5000 generic MC events): `eff_mask` stays as it is, MC only.**
+
+- The mean weight of the true ROE photons is 0.988. The mask drops 1.6 % of them where 1.2 % would be right, because weights above 1 (mostly at 0.05-0.2 GeV) cannot be applied.
+- Uncertainty: templates with and without `eff_mask`.
+- The overflow of the `photon_eff` histogram is photons below 30 MeV without a weight. The ROE energy cut removes them.
 
 ## 3. Fourth daughter of the D\*\*
 
