@@ -205,7 +205,10 @@ cd /home/belle/zhangboy/inclusive_R_D/Recon_scripts
 /usr/bin/time -v basf2 3_Reconstruction_2611.py -i <data file> -o test_data_run1.root -n 5000 -- --data_type Data
 ```
 
-Check:
+**First real run of the current script (user, 2026-12-28), 20000 events each:** generic mixed MC of exp 18 and off-resonance data of exp 18 end without ERROR or FATAL, 1.03 GB of memory, 101 s (MC) and 56 s
+(data). The tree `KS` is 16 % of the MC file and 8 % of the data file: no `KSHORT_CUT` needed. The content is checked with the script below.
+
+Check (`python3 check_local_test.py <files>` in `Recon_scripts` prints the numbers for most of these points):
 - no ERROR or FATAL in the log; memory (`Maximum resident set size`) below 2 GB;
 - the four trees and `event_counter/expNum` with 5000 entries; `isMC` = 1 (0 in data), `HLT_hadron` = 1 in data and not NaN in MC;
 - `B0_roeEextra_my_mask`, `B0_nROE_Photons_my_mask` not zero, and similar to the present ntuples (a missing

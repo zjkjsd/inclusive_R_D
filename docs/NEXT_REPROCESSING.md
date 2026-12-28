@@ -40,7 +40,7 @@ cd <repository>/Recon_scripts
 /usr/bin/time -v basf2 3_Reconstruction_2611.py -i <data file> -o test_data_run1.root -n 5000 -- --data_type Data
 ```
 
-The most important checks (the full list is in [details/NEXT_REPROCESSING](details/NEXT_REPROCESSING.md), section 5):
+`python3 check_local_test.py test_mixed_run1.root test_data_run1.root` prints a summary for the checks. The most important ones (the full list is in [details/NEXT_REPROCESSING](details/NEXT_REPROCESSING.md), section 5):
 
 - no ERROR or FATAL in the log, and memory below 2 GB;
 - the energy and the number of photons in the rest of event are not zero and look like those of the present ntuples;

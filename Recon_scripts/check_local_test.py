@@ -1,0 +1,109 @@
+#!/usr/bin/env python3
+"""Summary of local test files of 3_Reconstruction_2611.py (NEXT_REPROCESSING.md, section 5). Prints counts and means only,
+and nothing about MissM2 or the signal region.
+
+    python3 check_local_test.py test_mc.root test_data.root > check_local_test.txt
+"""
+import sys
+
+import numpy as np
+import uproot
+
+TREES = ['B0_e', 'B0_mu', 'B0_wc_e', 'B0_wc_mu']
+EVENT = ['__experiment__', '__run__', '__event__', '__production__']
+
+
+def read(tree):
+    """All numeric branches."""
+    return {b.name: np.asarray(b.array(library='np'), dtype=float) for b in tree.branches if 'string' not in b.typename.lower()}
+
+
+def ids(a):
+    return np.array([a[n] for n in EVENT if n in a], dtype=np.int64).T
+
+
+def show(a, name):
+    if name not in a:
+        return print(f'    {name:32s} MISSING')
+    x = a[name]
+    ok = x[np.isfinite(x)]
+    text = f'mean {ok.mean():10.4f}  min {ok.min():10.4f}  max {ok.max():10.4f}' if len(ok) else 'no value'
+    print(f'    {name:32s} {text}  NaN {np.isnan(x).mean():6.1%}')
+
+
+def candidates(name, a, mc):
+    print(f'\n  {name}: {len(a["__event__"])} candidates in {len(np.unique(ids(a), axis=0))} events, {len(a)} numeric branches')
+    lepton = 'ell' if name.endswith('mu') else 'ell_BFbrems'
+    names = ['isMC', 'HLT_hadron', 'nTightLep', 'D_M', 'ell_p', 'B0_roeEextra_my_mask', 'B0_nROE_Photons_my_mask', 'B0_nROE_Tracks_my_mask',
+             'B0_CMS_roeE_my_mask', 'B0_roeMbc_my_mask', 'B0_R2', 'B0_cosTBTO', 'B0_KSFWV3', 'K_central_momScale',
+             f'{lepton}_central_momScale', f'{lepton}_central_Ecorrection', f'{lepton}_mdstIndex']
+    if mc:
+        names += ['B0_nROE_Photons_eff_mask', 'B0_roeEextra_eff_mask', 'B0_KSFWV3_eff_mask', 'nMC_K_L', 'nMC_K_L_gen', 'nKLcl_ROE',
+                  'E_KLcl_ROE', 'mcB1_PDG', 'mcB1_nDau', 'B0_mcPDG']
+    for n in names:
+        show(a, n)
+    if mc and {'B0_nROE_Photons_eff_mask', 'B0_nROE_Photons_my_mask'} <= set(a):
+        d = a['B0_nROE_Photons_eff_mask'] - a['B0_nROE_Photons_my_mask']
+        print(f'    eff_mask has more photons than my_mask: {np.sum(d > 0)} candidates (must be 0), fewer: {np.sum(d < 0)}')
+    print('    only NaN:', ' '.join(n for n, x in a.items() if np.isnan(x).all()) or 'none')
+    print('    one value only:', ' '.join(f'{n}={x[0]:g}' for n, x in a.items() if np.isfinite(x).all() and (x == x[0]).all()) or 'none')
+
+
+def kshort(a, trees, mc):
+    print(f'\n  KS: {len(a["KS_M"])} candidates in {len(np.unique(ids(a), axis=0))} events')
+    for n in ('KS_p', 'KS_distance', 'KS_distanceSig', 'KS_cosPointing', 'KS_chiProb', 'KS_goodBelle', 'KS_pi1_mdstIndex'):
+        show(a, n)
+    # tracks of the B candidates of the same event
+    used = {}
+    for name, t in trees.items():
+        lepton = 'ell' if name.endswith('mu') else 'ell_BFbrems'
+        for event, *tracks in zip(map(tuple, ids(t)), *(t[f'{x}_mdstIndex'] for x in ('K', 'pi1', 'pi2', lepton))):
+            used.setdefault(event, set()).update(tracks)
+    shared = np.array([bool({p, q} & used.get(e, set())) for e, p, q in zip(map(tuple, ids(a)), a['KS_pi1_mdstIndex'], a['KS_pi2_mdstIndex'])])
+    print(f'    shares a track with a B candidate: {shared.mean():.1%}; in an event without a B candidate: '
+          f'{sum(e not in used for e in map(tuple, ids(a)))} (must be 0)')
+    edges = np.linspace(0.45, 0.55, 11)
+    cuts = {'all': np.ones(len(shared), bool), 'distanceSig > 3': a['KS_distanceSig'] > 3, 'goodBelle': a['KS_goodBelle'] == 1}
+    if mc:
+        cuts['true K_S'] = a['KS_isSignal'] == 1
+        cuts['true, distanceSig > 3'] = cuts['true K_S'] & cuts['distanceSig > 3']
+    print('    KS_M in 10 bins from 0.45 to 0.55 GeV (K_S mass 0.498):')
+    for n, cut in cuts.items():
+        print(f'      {n:22s} {cut.sum():6d}  ', *(f'{x:5d}' for x in np.histogram(a['KS_M'][cut], edges)[0]))
+
+
+def main():
+    for filename in sys.argv[1:]:
+        with uproot.open(filename) as f:
+            print(f'\n===== {filename}: {f.file.source.num_bytes} bytes')
+            for key, cls in f.classnames(cycle=False).items():
+                if cls.startswith('TH1'):
+                    h = f[key].to_numpy(flow=True)
+                    print(f'  histogram {key}: {h[0].sum():.0f} entries, underflow {h[0][0]:.0f}, overflow {h[0][-1]:.0f}, '
+                          f'filled bins {np.sum(h[0][1:-1] > 0)}, mean {np.average((h[1][1:-2] + h[1][2:-1]) / 2, weights=h[0][1:-1]):.4f}')
+            keys = set(f.keys(cycle=False))
+            for name in [*TREES, 'KS', 'MC_KL']:
+                if name in keys:
+                    text = [b for b in f[name].branches if 'MCDecayString' in b.name]
+                    print(f'  tree {name}: {f[name].num_entries} rows, {f[name].compressed_bytes} bytes'
+                          + (f', of this decay text {sum(b.compressed_bytes for b in text)}' if text else ''))
+            trees = {name: read(f[name]) for name in TREES if name in keys and f[name].num_entries}
+            mc = 'MC_KL' in keys
+            for name, a in trees.items():
+                candidates(name, a, mc)
+            if 'KS' in keys and f['KS'].num_entries:
+                kshort(read(f['KS']), trees, mc)
+            if mc and f['MC_KL'].num_entries:
+                kl = read(f['MC_KL'])
+                rows = dict(zip(*(x.tolist() if x.ndim == 1 else map(tuple, x) for x in np.unique(ids(kl), axis=0, return_counts=True))))
+                n = {e: v for a in trees.values() for e, v in zip(map(tuple, ids(a)), a['nMC_K_L_gen'])}
+                print(f'\n  MC_KL: {len(kl["KL_p"])} K_L in {len(rows)} events; rows different from nMC_K_L_gen in '
+                      f'{sum(rows.get(e, 0) != v for e, v in n.items())} of {len(n)} events (must be 0)')
+                for v in ('KL_p', 'KL_seenInECL', 'KL_seenInKLM', 'KL_endRho', 'KL_levelD0', 'KL_ancestorB_index'):
+                    show(kl, v)
+                text = f['B0_e']['__MCDecayString__'].array(library='np', entry_stop=1) if '__MCDecayString__' in f['B0_e'].keys() else ['MISSING']
+                print('\n  decay text, first row:', *text)
+
+
+if __name__ == '__main__':
+    main()
