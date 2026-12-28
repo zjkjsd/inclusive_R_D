@@ -1,5 +1,5 @@
 """Pair truth of the comb + hadB background in CC-comb and WC-comb (b6-pairs, user 2026-12-20; method:
-scripts/tools/bbbar_pairs.py; docs/PART_B_PLAN.md, section 13).
+scripts/tools/bbbar_pairs.py; docs/details/PART_B_PLAN.md, section 13).
 
 Why: V4 fails (CC-comb and WC-comb want N1 and r_SL 4-5 sigma apart) and a free fake-D window / sideband factor per
 region does not close it (v4-fdwin-run). This MC-only script asks which physics sets CC relative to WC: it splits

@@ -1,5 +1,5 @@
-"""BBbar tuning on the control regions (step B1 model code, point M6; docs/BBBAR_FIT.md; records:
-docs/DECISIONS_LOG.md, M6.1-M6.8, 2026-12-04/05). Replaces Old_scripts/5_BBbkg_weights_optuna_minuit.py.
+"""BBbar tuning on the control regions (step B1 model code, point M6; docs/details/BBBAR_FIT.md; records:
+docs/details/DECISIONS_LOG.md, M6.1-M6.8, 2026-12-04/05). Replaces Old_scripts/5_BBbkg_weights_optuna_minuit.py.
 
 Run by the analyst (control-region data and MC; Belle II rule: data and MC are not passed to agents):
 
@@ -14,7 +14,7 @@ What it does:
      physics parameters and per channel the fakeD normalization of each region (free, with the D_M sidebands), the
      continuum prior of each region (5a) and the fakeTracks prior (20 %); Barlow-Beeston-lite MC statistics; all M2
      parameters with their priors (nu_nonres within [0, 1]), but the ones of the settings list 'fix', which are held
-     at their start values = prior centers (trim, user 2026-12-26; docs/DECISIONS_LOG.md; --fix replaces the list);
+     at their start values = prior centers (trim, user 2026-12-26; docs/details/DECISIONS_LOG.md; --fix replaces the list);
   3. closure (M6.4 C1): fits its own Asimov data set (the prediction at the start values) with Minuit; the fit must
      return the start values and HESSE must match the expected covariance (the inverse Fisher information that M5
      uses) within CLOSURE_SIGMA_TOL; nu_nonres starts on its boundary and is fixed there in the closure (as in M5);
@@ -609,7 +609,7 @@ def _run_form(samples, data, priors, chs, label, ftag, e_all, open_samples, regi
                             + (', MINOS' if minos else ''), **(extra_config or {}))
     binning = {t.name: [np.asarray(e).tolist() for e in t.edges] for t in obj.terms}
     doc = dict(meta=dict(written_by='scripts/5_BBbkg_tuning.py', date=datetime.date.today().isoformat(),
-                         decisions='docs/BBBAR_FIT.md; record: docs/DECISIONS_LOG.md, M6.1-M6.8'),
+                         decisions='docs/details/BBBAR_FIT.md; record: docs/details/DECISIONS_LOG.md, M6.1-M6.8'),
                config=config, binning=binning, **res)
     path = os.path.join(out_dir, f'bbbar_tuning_{ftag}.json')
     with open(path, 'w') as f:

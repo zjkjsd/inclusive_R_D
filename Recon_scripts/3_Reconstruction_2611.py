@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
 """Reconstruction for all samples: data and MC (generic, signal, gap modes), on- and off-resonance.
 
-Successor of 2_Reconstruction.py, which stays as it was; what changed: docs/NEXT_REPROCESSING.md, sections 2 and 3.
+Successor of 2_Reconstruction.py, which stays as it was; what changed: docs/details/NEXT_REPROCESSING.md, sections 2 and 3.
 Release: light-2611-makemake. One script and one selection for everything; do not mix with ntuples of other releases.
-What still has to be settled, the samples, the test and the submission: docs/NEXT_REPROCESSING.md.
+What still has to be settled, the samples, the test and the submission: docs/details/NEXT_REPROCESSING.md.
 
     basf2 3_Reconstruction_2611.py -i <mdst file> -o test.root -n 2000                        (MC, the default)
     basf2 3_Reconstruction_2611.py -i <mdst file> -o test.root -n 2000 -- --data_type Data    (data)
@@ -24,8 +24,8 @@ import stdPhotons
 import stdV0s
 
 # ------------------------------------------------------------------------------------------------------------------
-# Settings, to confirm before the first big submission (docs/NEXT_REPROCESSING.md, "To settle").
-# One set of values for data and all MC. Global tag and photon table: docs/recommendation_2611.txt.
+# Settings, to confirm before the first big submission (docs/details/NEXT_REPROCESSING.md, "To settle").
+# One set of values for data and all MC. Global tag and photon table: docs/details/recommendation_2611.txt.
 # ------------------------------------------------------------------------------------------------------------------
 # default of the option --data_type. For the data projects on the grid set 'Data' here (it is not tested how gbasf2 passes
 # options to this script). A job whose input does not agree with it stops at once.

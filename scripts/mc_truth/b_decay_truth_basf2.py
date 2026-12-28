@@ -14,7 +14,7 @@ no reconstruction. Writes one ROOT file with two trees:
     generated D0, D+, D_s+, Lambda_c+, Xi_c0, Xi_c+, Omega_c0, J/psi, psi(2S), chi_c0, chi_c1, chi_c2,
     eta_c (and antiparticles), with PDG, ancestorBIndex (array index of its first B ancestor, -1 if
     none) and pCMS (generated momentum magnitude in the e+e- CMS frame, GeV; added 2026-12-08 for the
-    generator-level normalization of the p*_D parameter of the BBbar model, docs/DECISIONS_LOG.md,
+    generator-level normalization of the p*_D parameter of the BBbar model, docs/details/DECISIONS_LOG.md,
     B4-pD-norm: the analysis uses D_CMS_p of the reconstructed D+). Joining ancestorBIndex to
     genParticleID of the B trees (same event) gives the charm content of each B decay chain.
 

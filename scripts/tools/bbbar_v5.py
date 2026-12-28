@@ -1,5 +1,5 @@
 """V5, the WC-tight check of the frozen BBbar tuning (validation ladder rung V5, step B9; rule v5-rule, user 2026-12-26;
-docs/PART_B_PLAN.md sections 11 and 13). Driver: scripts/8_BBbkg_wc_tight_check.py.
+docs/details/PART_B_PLAN.md sections 11 and 13). Driver: scripts/8_BBbkg_wc_tight_check.py.
 
 The rule, fixed before the WC-tight data are opened:
   1. Fake D: one yield and one p*_D slope per channel, fitted to the D_M sideband data of WC-tight with every BBbar

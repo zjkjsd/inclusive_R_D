@@ -1,8 +1,8 @@
-"""B3 diagnostics of the data/MC difference before the tuning (docs/PART_B_PLAN.md, section 5;
-decision B3-diag, docs/DECISIONS_LOG.md, user 2026-12-06).
+"""B3 diagnostics of the data/MC difference before the tuning (docs/details/PART_B_PLAN.md, section 5;
+decision B3-diag, docs/details/DECISIONS_LOG.md, user 2026-12-06).
 
 Question: before any tuning, the D_M-window data are 14-17 % below the MC in CC-comb and WC-comb, with a slope in
-MissM2 and p_D_l (docs/BBBAR_FIT.md, section 11.4). Where does it come from? This script only looks; it fits
+MissM2 and p_D_l (docs/details/BBBAR_FIT.md, section 11.4). Where does it come from? This script only looks; it fits
 nothing. It answers directly from MC and control-region data:
   * D_M window vs D_M sidebands;
   * two selection levels, each followed by the BCS (minimum B_D_ReChi2): 'nocut' (no BDT cut) and 'comb'
@@ -73,7 +73,7 @@ MC vs p*_D and nROE; the offline-cut variables in p*_D slices without the offlin
 candidate passing lgb_tight are removed, with or without the offline cut. Outputs <tag>_cutflow.csv, .json, PDF;
 derived _cutflow_eff.csv.
 
-Caveat: run1 e MC was partly used in the BDT training (docs/PART_A_SR_CUT.md, section 3.1), so its distributions
+Caveat: run1 e MC was partly used in the BDT training (docs/details/PART_A_SR_CUT.md, section 3.1), so its distributions
 after a BDT cut can be biased; the summary marks it.
 
 Outputs (aggregated only; Belle II rule: ntuples are not passed to agents; user 2026-12-07: keep only the necessary
@@ -2609,7 +2609,7 @@ def main(argv=None):
     out = os.path.join(ROOT, 'BBbkg_weights', f'bbbar_diagnostics_{tag}')
     _save_table(t, out + '.csv')
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
-                decisions='docs/DECISIONS_LOG.md, B3-diag, B3-inputs and SR-blind', mode='inputs' if a.inputs else 'default',
+                decisions='docs/details/DECISIONS_LOG.md, B3-diag, B3-inputs and SR-blind', mode='inputs' if a.inputs else 'default',
                 inputs=list(util.training_variables) + list(EXTRA_INPUT_VARS) if a.inputs else None, lgb_tight=util.lgb_tight,
                 lgb_comb=util.lgb_comb, continuum_slice=CONTINUUM_SLICE, mc_scale=MC_SCALE,
                 d_intervals=dict(D_INTERVALS), max_files=a.max_files,
@@ -2642,7 +2642,7 @@ def _write_grid(t, tag, a, util, veto_mc, files):
     out = os.path.join(ROOT, 'BBbkg_weights', f'bbbar_diagnostics_{tag}')
     _save_table(t, out + '.csv')
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
-                decisions='docs/DECISIONS_LOG.md, B3-diag, B3-grid and SR-blind', mode='grid',
+                decisions='docs/details/DECISIONS_LOG.md, B3-diag, B3-grid and SR-blind', mode='grid',
                 lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, mc_scale=MC_SCALE, cont_scale_alt=CONT_SCALE_ALT,
                 d_intervals=dict(GRID_INTERVALS), max_files=a.max_files,
                 grids={k: dict(x=x, x_edges=list(map(float, xe)), y=y, y_edges=list(map(float, ye)))
@@ -2664,7 +2664,7 @@ def _write_truth(acc, tag, a, util, veto_mc, files):
     _save_table(tg, out + '_grid.csv')
     par.to_csv(out + '_parents.csv', index=False)
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
-                decisions='docs/DECISIONS_LOG.md, B3-truth, B3-grid, MERGE-20 and SR-blind', mode='truth',
+                decisions='docs/details/DECISIONS_LOG.md, B3-truth, B3-grid, MERGE-20 and SR-blind', mode='truth',
                 lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, mc_scale=MC_SCALE, d_parents=list(D_PARENTS),
                 parent_ids=dict(D_star_plus=D_STAR_PLUS, D_starstar=list(D_STARSTAR), Ds_starstar=list(DS_STARSTAR),
                                 psi3770=30443, B=list(B_MESONS)),
@@ -2707,7 +2707,7 @@ def _write_modes(acc, tag, a, util, veto_mc, files):
     _save_table(join_mode_tables(tm, tu), out + '.csv')
     cells.to_csv(out + '_cells.csv', index=False)
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
-                decisions='docs/DECISIONS_LOG.md, B3-modes, B3-truth, MERGE-20 and SR-blind', mode='modes',
+                decisions='docs/details/DECISIONS_LOG.md, B3-modes, B3-truth, MERGE-20 and SR-blind', mode='modes',
                 lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, mc_scale=MC_SCALE, mode_groups=list(MODE_GROUPS),
                 mode_group_map=MODE_GROUP_MAP, mult_classes=list(MULT_CLASSES),
                 pd_edges=list(MODE_PD_EDGES), nroe_edges=list(MODE_NROE_EDGES), ref_cell=list(MODE_REF_CELL),
@@ -2727,7 +2727,7 @@ def _write_cands(acc, tag, a, util, veto_mc, files):
     _save_table(t, out + '.csv')
     _save_table(tc, out + '_counts.csv')
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
-                decisions='docs/DECISIONS_LOG.md, B3-cands, MERGE-20 and SR-blind', mode='cands',
+                decisions='docs/details/DECISIONS_LOG.md, B3-cands, MERGE-20 and SR-blind', mode='cands',
                 lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, mc_scale=MC_SCALE, bcs=BCS_COL,
                 count_vars={k: list(map(float, v)) for k, v in CAND_COUNT_VARS.items()}, d_intervals=dict(D_INTERVALS),
                 max_files=a.max_files, merge_rule=MERGE_RULE, mc_candidates_removed_by_blinding_veto=veto_mc,
@@ -2760,7 +2760,7 @@ def _write_cutflow(acc, tag, a, util, veto_mc, files):
     t = acc.table()
     _save_table(t, out + '.csv')
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
-                decisions='docs/DECISIONS_LOG.md, B3-cutflow, MERGE-20 and SR-blind', mode='cutflow',
+                decisions='docs/details/DECISIONS_LOG.md, B3-cutflow, MERGE-20 and SR-blind', mode='cutflow',
                 lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, offline_cut=util.offline_cut,
                 terms=dict(cut_terms(util.offline_cut)), mc_scale=MC_SCALE, d_intervals=dict(D_INTERVALS),
                 pd_slices=[list(s) for s in CUTFLOW_PD_SLICES], max_files=a.max_files, merge_rule=MERGE_RULE,
@@ -2791,7 +2791,7 @@ def _write_tracks(acc, tag, a, util, veto_mc, files):
     t = acc.table()
     _save_table(t, out + '.csv')
     meta = dict(written_by='scripts/6_BBbkg_diagnostics.py', date=datetime.date.today().isoformat(),
-                decisions='docs/DECISIONS_LOG.md, B3-tracks, MERGE-20 and SR-blind', mode='tracks',
+                decisions='docs/details/DECISIONS_LOG.md, B3-tracks, MERGE-20 and SR-blind', mode='tracks',
                 lgb_tight=util.lgb_tight, lgb_comb=util.lgb_comb, offline_cut=util.offline_cut, mc_scale=MC_SCALE,
                 d_intervals=dict(TRACK_INTERVALS), pd_edges=list(map(float, TRACK_PD_EDGES)),
                 pd_slices=[list(x) for x in TRACK_PD_SLICES],

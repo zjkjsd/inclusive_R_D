@@ -1,5 +1,5 @@
 """The report (PDF, US Letter) of the K_L sensitivity test: scripts/16_KL_sensitivity.py, numbers in kl_sensitivity.py;
-docs/PART_C_KL.md, section 3."""
+docs/details/PART_C_KL.md, section 3."""
 import os
 
 import numpy as np
@@ -17,7 +17,7 @@ LINES = (('main: control regions fitted again', ('Dlnu', 'refit', 'mc'), '#257de
          ('BBbar tuning fixed, only shapes change (every component keeps its yield)', ('own', 'fixed', 'mc'), '#00b894', '--'))
 OTHER = {('Dlnu', 'refit_free', 'mc'): 'main, parameters at a limit free too', ('raw', 'refit', 'mc'): 'weight without normalization (not a physical case)'}
 COMPS = (('D τν, D*τν', '#ec4647'), ('D ℓν, D*ℓν', '#008a17'), ('fake D', '#f47230'), ('comb + hadB', '#257de0'), (ks.ALL_QQ, '#00b894'))
-LOW, HIGH = -0.2, 0.3                                        # the ends of the measured range (docs/PART_C_KL.md, section 8)
+LOW, HIGH = -0.2, 0.3                                        # the ends of the measured range (docs/details/PART_C_KL.md, section 8)
 REGIONS = (('SR_win', 'SR, $D_M$ window'), ('DstVeto_win', r'$D^\ast$ veto region'), (f'{ks.LOWQ2}_win', r'$q^2 < 3$ GeV$^2$'),
            ('SR_sb', 'SR, $D_M$ sidebands'))
 
@@ -53,7 +53,7 @@ def page_overview(tab, meta, main):
     if not tab.valid.all():
         lines += ['!: the fit found no minimum, do not use this number.']
     lines += ['', 'K_L per event: the change of the mean number of K_L of the BB events in the SR selection. +-: finite MC statistics.', '',
-              'What the measurements say about eps (docs/PART_C_KL.md, section 8):',
+              'What the measurements say about eps (docs/details/PART_C_KL.md, section 8):',
               '  B -> K0 X, PDG (64 +- 4 %, MC 75 %)            -16 +- 5 %',
               '  D -> K_S X, BESIII 2023                        -2 % (D0), +8 % (D+)',
               '  Belle II B+ -> K+ nu nu, D -> K_L X weight     +30 +- 10 % (+41 to +50 % if read as a rate)',

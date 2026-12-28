@@ -1,5 +1,5 @@
 """Profile scans of the tuning's parameters (ladder V2, AGREED 2026-12-13: "profile scans single-minimum and
-near-parabolic within +-1 sigma"; scans, 2026-12-13; docs/PART_B_PLAN.md, section 13).
+near-parabolic within +-1 sigma"; scans, 2026-12-13; docs/details/PART_B_PLAN.md, section 13).
 
 For a parameter p with tuned value p^ and HESSE error s: p is held at p^ + k s for k = +-0.25, +-0.5, ..., +-3 (points
 outside the fit's limits are dropped) and every other free parameter of the tuning is refitted (bbbar_fit.minuit_fit,

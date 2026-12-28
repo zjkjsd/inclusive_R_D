@@ -1,5 +1,5 @@
 """Part C, step C2, first try on the present ntuples: how many K_L do the control-region data want? Driver: scripts/17_KL_data_fit.py;
-docs/PART_C_KL.md, section 4.
+docs/details/PART_C_KL.md, section 4.
 
 The model is the BBbar tuning (CC-comb and WC-comb, D_M window and sidebands) with one more parameter: every MC event gets the weight
 (1 + eps)^nMC_K_L as in step C1 (kl_sensitivity.py). All free parameters of the tuning are fitted together with eps, without a prior on it (eps is the K_L change here; the tuning has another

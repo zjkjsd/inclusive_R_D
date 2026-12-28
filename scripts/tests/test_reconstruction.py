@@ -7,7 +7,7 @@ The steering script runs with stand-ins for the basf2 modules that record every 
 * the job stops if the option --data_type does not agree with the input file;
 * the truth variables point to the right particles: their basf2 expressions are evaluated on toy decay trees;
 * the gap mode sample list has the 20 samples of the note, and its numbers reproduce the note's luminosities.
-What only basf2 can tell (that the release accepts the script) is the local test in docs/NEXT_REPROCESSING.md.
+What only basf2 can tell (that the release accepts the script) is the local test in docs/details/NEXT_REPROCESSING.md.
 
 Run: python3 scripts/tests/test_reconstruction.py   (seconds)
 """

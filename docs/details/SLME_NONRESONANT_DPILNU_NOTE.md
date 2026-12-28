@@ -2,7 +2,7 @@
 
 *Note for the SL/ME working group (MC Samples WG1). Date: 26 November 2026.*
 
-*Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
+*Naming: parts, steps, pieces, regions and point ids as in `docs/details/README.md` (documentation reorganized 2026-12-05).*
 
 ## Summary
 
@@ -141,7 +141,7 @@ Summary of the answer forwarded by the user (the full text is with the user):
   space; the EvtGen PHSP model misses the V−A structure and the Goity–Roberts model gives a wrong lepton
   spectrum.
 
-Our reading (2026-11-30; `docs/DECISIONS_LOG.md`, M2-SLME; the model's treatment: `docs/BBBAR_MODEL.md`, section 6.11): the arithmetic reproduces; the reply confirms
+Our reading (2026-11-30; `docs/details/DECISIONS_LOG.md`, M2-SLME; the model's treatment: `docs/details/BBBAR_MODEL.md`, section 6.11): the arithmetic reproduces; the reply confirms
 the leftover (0.26 % against our 0.29–0.31 %, the difference being the D₀\* rate) and treats it as an
 uncertainty, which is what our model does (masked lines at nominal, a one-sided nuisance up to the leftover).
 Two follow-up points: (1) the reply uses the full D₀\*ℓν rate 0.126 % (= HFLAV product 0.084 % × 1/f_π, f_π = 2/3),

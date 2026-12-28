@@ -1,8 +1,6 @@
 # Decisions log: inclusive tagged R(D+), Part B (BBbar background model) and Part C (K_L check)
 
-Last updated: 2026-12-06 (M6-rerun, SR-blind, B3-diag added); 2026-12-05 (created from the dated records of B1_PIECE1-4, B1_PIECE2_RECORD, B1_MODEL_CODE_REVIEW,
-B_DESIGN_REVIEW, B2_COMPOSITION_REVIEW, PLAN_B); condensed 2026-12-05 to about five lines per entry, user agreed;
-section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05.
+Last updated: 2026-12-28 (docs-short). Created 2026-12-05 from the older record files; about five lines per entry.
 
 ## How to read
 
@@ -39,8 +37,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 ## Summary
 
 - **Design (1).** BBbar tuned in CC-comb, WC-comb, WC-tight, transferred to the SR; physics parameters with priors
-  from measurements; B2 fixed region names, the chain cut → BCS and the region composition. WC-tight data blind
-  until B9, then unblinded like any control region (user, 2026-12-05).
+  from measurements; B2 fixed region names, the chain cut → BCS and the region composition. WC-tight data were blind
+  until B9 and opened on 2026-12-26 (v5-window-run).
 - **Decay table (2-3).** Each first-generation B decay exclusive or PYTHIA (piece 1); each exclusive line gets
   c = BF_PDG/BF_MC with σ_c (piece 2): product before total, 20 % interference allowance, 166 hand decisions.
 - **Unmeasured modes (4).** N₁ (single charm, free), N₂ (double charm, inclusive prior) with r_s; LHCb externals
@@ -48,10 +46,11 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 - **Priors (5).** c as nominal weights, σ_c by toys into SR eigen-NPs; correlated sources; ε, θ, D₁ weights;
   HFLAV D\*\*ℓν, SM R(D(\*)), gap rates, r_SL, r_bg; global form factors.
 - **Code and fit (6-8).** M1-M3 classes and weights; M4 source table (2377 sources); M5 linear propagation
-  (expected σ(s_gap) 0.095 joint); M6 tuning; first data run not usable, M6.6-M6.8 made it robust.
+  (expected σ(s_gap) 0.095 joint); M6 tuning. Final model with 22 parameters (trim, minimal); WC-tight check passed (v5-window-run);
+  Asimov fit of R(D⁺) and R(D\*) works (b10-fakeD-ratio), paused until the new ntuples exist (b10-pause).
 - **Documentation (9-10).** Reorganized by topic 2026-12-05; number mismatches traced (MM1-MM8).
 - **Part C (11).** K_L is a global question, not a comb parameter; sensitivity C1 (MC only) first, data fit C2 only if
-  it matters, output C3 as a global correction or systematic; none started; `nMC_K_L` origin to confirm (OPEN).
+  it matters, output C3 as a global correction or systematic. C1: it matters (c1-run); C2: first run not usable (c2-run).
 
 ## Index
 
@@ -481,6 +480,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | MC-map | map from the old layout of the model-code record | recorded | 2026-12-01 | 9 Docs/layout |
 | PLAN_B history | status updates of the Part B plan | record | 2026-12-01 to 2026-12-05 | 9 Docs/layout |
 | Reorg-2026-12-05 | documentation reorganized by topic; this log created | DONE | 2026-12-05 | 9 Docs/layout |
+| docs-short | short pages in `docs/`, the complete technical versions in `docs/details/` | DONE (user) | 2026-12-28 | 9 Docs/layout |
 | MM1 | B → D± X, 23.2 vs 23.3 % | traced | 2026-12-05 | 10 Checks |
 | MM2 | MC average D± X 29.8 vs 29.7 %, D⁰ X 67.5 vs 67.2 % | traced | 2026-12-05 | 10 Checks |
 | MM3 | B2 rerun change "≤ 0.05 points" vs "CC-comb cells ≤ 0.1" | traced | 2026-12-05 | 10 Checks |
@@ -5841,6 +5841,13 @@ other CRs (user, 2026-12-05), WC-comb following B7, band to 0.52, rel09 D₁′�
 kinds-of-c row counts and gap-line lists; BBBAR_FIT M4 leading sources (S042.103 15.8 %, φπ 11.8 %, S042.87 10.7 %,
 R(D) 10.4 %, R(D\*) 8.1 %); to ANALYSIS_CONTEXT.md: luminosities, the Belle II data/MC rule, R(X)-note
 secondary/fake-lepton facts. **Now in:** this log; README.md.
+
+### docs-short: short pages for reading, technical versions apart (DONE, user 2026-12-28)
+**Context/facts.** The user asked that all documents are up to date, match the physics done, and are "human readable, readability friendly and pedagogical, not too much details and focus on the
+physics and the main goal". The files in `docs/` had 1,000 to 105,000 words, mixed the physics with the run history, and several summaries described the state of early December. **Decision.** `docs/` holds twelve short pages, each on one question, written
+new. The long files moved unchanged in structure and section numbers to `docs/details/`; their outdated summaries, status columns and open-item lists were corrected, the long lists of dates at their tops removed (git history). `SR_FIT.md` is a new page.
+**Rule from now on.** Short pages: physics, result, next step, no run history. `details/`: methods, numbers, code. This log: every decision.
+**Old references.** Code and inputs now cite `docs/details/`. Outputs, notebooks and `Recon_scripts/2_Reconstruction.py` were not touched; "docs/X.md, section N" there means `docs/details/X.md`. **Now in:** docs/README.md, docs/details/README.md.
 
 ## 10. Number checks and traced mismatches (2026-12-05)
 

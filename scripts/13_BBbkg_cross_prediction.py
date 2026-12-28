@@ -1,5 +1,5 @@
 """The V4 cross-predictions of the BBbar tuning (validation ladder rung V4; v4-xpred, user 2026-12-19; method and
-criteria: scripts/tools/bbbar_v4.py, docs/PART_B_PLAN.md section 13).
+criteria: scripts/tools/bbbar_v4.py, docs/details/PART_B_PLAN.md section 13).
 
 Fit CC-comb alone, predict WC-comb, and the reverse. Needs two single-region tunings of 5_BBbkg_tuning.py with the
 nominal settings, e.g. (they can run at the same time):

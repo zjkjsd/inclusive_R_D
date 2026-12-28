@@ -1,6 +1,6 @@
 """Skeleton step 2 (sr-templates, 2026-12-11): SR templates of comb + hadB after the BBbar tuning, with one up/down
 variation per BBbar nuisance, for the SR fit (step B10). Method and conventions: scripts/tools/bbbar_templates.py and
-docs/BBBAR_FIT.md, section 7.4.
+docs/details/BBBAR_FIT.md, section 7.4.
 
 Run by the analyst on the ntuples (Belle II rule: MC is not passed to agents), after the nominal tuning and 5b:
 

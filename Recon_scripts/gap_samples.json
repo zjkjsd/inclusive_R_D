@@ -1,5 +1,5 @@
 {
- "about": "Gap-mode signal MC samples. Use: docs/GAP_MC.md. BFs and f: BELLE2-NOTE-PH-2025-031 (table given in the working group review). The working group is updating them (2026-12-22): change BF_percent and f here only.",
+ "about": "Gap-mode signal MC samples. Use: docs/details/GAP_MC.md. BFs and f: BELLE2-NOTE-PH-2025-031 (table given in the working group review). The working group is updating them (2026-12-22): change BF_percent and f here only.",
  "weight": "2 * n_leptons * N_Y4S * f_xx * f * BF / N_generated; f_xx = f00_MC (B0) or fpm_MC (B+); N_generated = events processed by the jobs (histogram event_counter/expNum), run 1 and run 2 separately",
  "constants": {
   "sigma_BB_nb": 1.05,
@@ -13,7 +13,7 @@
  "constants_note": "f00_MC, fpm_MC = 0.51 / 1.05 and 0.54 / 1.05, the values implied by the note's semileptonic luminosities. N_Y4S: performance value for the release-8 data, to be filled in.",
  "MC16rd": {
   "events_per_SL_sample": "about 1e7 (1196708001: 9971981)",
-  "tau_samples": "no MC16rd sample known (docs/GAP_MC.md, open points)"
+  "tau_samples": "no MC16rd sample known (docs/details/GAP_MC.md, open points)"
  },
  "MC15rd": {
   "n_generated_SL": 8000000,

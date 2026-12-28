@@ -1,5 +1,5 @@
 """Skeleton step 2 (SKELETON, sr-templates, 2026-12-11): the SR templates of comb + hadB after the BBbar tuning, with
-one up/down variation per BBbar nuisance, for the SR fit (step B10; docs/BBBAR_FIT.md, section 7.4).
+one up/down variation per BBbar nuisance, for the SR fit (step B10; docs/details/BBBAR_FIT.md, section 7.4).
 
 Inputs (all made by the analyst's runs):
   * the nominal tuning JSON (5_BBbkg_tuning.py, p*_D form mx) and the alternative one (form bins, same run);
@@ -438,7 +438,7 @@ def write_templates(arrays, info, summary, tag, out_dir, inputs):
     base = os.path.join(out_dir, f'bbbar_sr_templates_{tag}')
     np.savez_compressed(base + '.npz', **{k: v.astype(np.float64) for k, v in arrays.items()})
     meta = dict(written_by='scripts/7_BBbkg_sr_templates.py', date=datetime.date.today().isoformat(),
-                decisions='docs/BBBAR_FIT.md, section 7.4; docs/DECISIONS_LOG.md, sr-templates, b10-transfer, b10-tails',
+                decisions='docs/details/BBBAR_FIT.md, section 7.4; docs/details/DECISIONS_LOG.md, sr-templates, b10-transfer, b10-tails',
                 convention='up = nominal + delta, down = nominal - delta (linear, symmetric); arrays (n_MissM2, '
                            'n_p_D_l); binning auto = the 5b edges of the SR window with overflow folded, partA = utilities edges without '
                            'overflow (see binning); 5b NPs applied relative to the 5b '

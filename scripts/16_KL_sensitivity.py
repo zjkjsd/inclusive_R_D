@@ -1,5 +1,5 @@
 """Part C, step C1: does a wrong number of K_L in the MC matter for R(D+) and R(D*)? MC only, no data. Method: scripts/tools/kl_sensitivity.py
-and docs/PART_C_KL.md, section 3.
+and docs/details/PART_C_KL.md, section 3.
 
 Run by the analyst after script 7 (it needs the template files of script 7, .npz included):
 

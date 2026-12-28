@@ -1,4 +1,4 @@
-"""The report (PDF, US Letter) of the K_L fit to the control regions: scripts/17_KL_data_fit.py, numbers in kl_fit.py; docs/PART_C_KL.md,
+"""The report (PDF, US Letter) of the K_L fit to the control regions: scripts/17_KL_data_fit.py, numbers in kl_fit.py; docs/details/PART_C_KL.md,
 section 4."""
 import os
 
@@ -13,7 +13,7 @@ COLOR = {'Dlnu': '#257de0', 'own': '#f47230'}
 RESULT = {('veto', 'mu_RDst'): 'R(D*) veto region alone', ('joint', 'mu_RD'): 'R(D+) both regions', ('joint', 'mu_RDst'): 'R(D*) both regions'}
 VARIABLES = {'tuning': 'p*_D, p*_l and their angle (as in the BBbar tuning; without MissM2)', 'missm2': 'MissM2 x p_D_l (as in the SR fit)'}
 GROUP = {'all': 'everything', 'region': 'by control region', 'D_M': 'by D_M interval', 'lepton': 'by lepton', 'source': 'by origin of the event'}
-MEASURED = (('B → K⁰X, PDG', -0.16, 0.05), ('D → K_S X, BESIII', 0.03, 0.05), ('B⁺ → K⁺νν̄, Belle II', 0.30, 0.10))   # docs/PART_C_KL.md, section 8
+MEASURED = (('B → K⁰X, PDG', -0.16, 0.05), ('D → K_S X, BESIII', 0.03, 0.05), ('B⁺ → K⁺νν̄, Belle II', 0.30, 0.10))   # docs/details/PART_C_KL.md, section 8
 
 
 def page_overview(text, meta):

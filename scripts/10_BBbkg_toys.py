@@ -1,4 +1,4 @@
-"""V1 toys of the nominal tuning (ladder, AGREED 2026-12-13; docs/PART_B_PLAN.md, section 13): Poisson toys of the
+"""V1 toys of the nominal tuning (ladder, AGREED 2026-12-13; docs/details/PART_B_PLAN.md, section 13): Poisson toys of the
 tuning objective at the tuned point, each fitted like the data, for the V1 pull criteria and the V2 deviance
 reference.
 
@@ -439,7 +439,7 @@ def merge(tuning, tag=None, out_dir=OUT_DIR, plot_dir=PLOT_DIR, plots=True, file
         _atomic(paths['sr_yield'], lambda t: sry.to_csv(t, index=False))
     missing = sorted(set(range(int(tab.toy.max()) + 1)) - set(tab.toy.astype(int)))
     meta = dict(written_by=written_by, date=datetime.date.today().isoformat(),
-                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule, v1-leftovers, v1-limit-err, v1-limit-diff, v1-limit-each, v1-limit-bonf',
+                tuning=tuning if isinstance(tuning, str) else '(dict)', decisions='docs/details/DECISIONS_LOG.md, ladder, v1-toys, toy-fluct, nu-bound, lognormal-tilt, v1-limit-rule, v1-leftovers, v1-limit-err, v1-limit-diff, v1-limit-each, v1-limit-bonf',
                 fit_model=doc['config'].get('fit_model'), pd_form=doc['config'].get('pd_form'), seed=SEED,
                 job_files=[os.path.basename(f) for f in files], missing_indices=missing[:50],
                 point='tuned values',

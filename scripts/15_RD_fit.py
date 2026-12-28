@@ -1,5 +1,5 @@
 """Step B10 f (b10-joint-fit, user 2026-12-26): the fit of R(D*) in the D* veto region and of R(D+) and R(D*) in the SR and the
-D* veto region together, on Asimov data. Model and method: scripts/tools/rd_fit.py and docs/BBBAR_FIT.md, section 7.5.
+D* veto region together, on Asimov data. Model and method: scripts/tools/rd_fit.py and docs/details/BBBAR_FIT.md, section 7.5.
 
 Run by the analyst after script 7, on its template files (no ntuples; a few minutes):
 

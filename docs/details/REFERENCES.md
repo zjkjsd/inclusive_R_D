@@ -1,16 +1,16 @@
 # References
 
-*Naming: parts, steps, pieces, regions and point ids as in `docs/README.md` (documentation reorganized 2026-12-05).*
+*Naming: parts, steps, pieces, regions and point ids as in `docs/details/README.md` (documentation reorganized 2026-12-05).*
 
 Register of the documents that decided something in Part B (step B1) of the analysis. The decisions are
-recorded in `docs/DECISIONS_LOG.md` under the ids given in the "Decisions" columns; the current values are in
-`docs/DECAY_TABLE_AND_PDG.md` and `docs/BBBAR_MODEL.md`. In the "Decisions" columns, "piece N: N.x" is
+recorded in `docs/details/DECISIONS_LOG.md` under the ids given in the "Decisions" columns; the current values are in
+`docs/details/DECAY_TABLE_AND_PDG.md` and `docs/details/BBBAR_MODEL.md`. In the "Decisions" columns, "piece N: N.x" is
 point N.x of step B1 piece N; labels such as P1–P7, G3, D1 and M2 are decisions of piece 2 (in the log: "P1
 (piece 2)", "D1 (piece 2)", "piece-2 M2"), except "M2-e" (SL/ME reply row) and "M2-pythia" (PYTHIA manual row,
 formerly "M2 open item 1"), which are entries of point M2 of the step-B1 model code (M2-e = the gap nuisances). **Only critical references:** a document enters when a decision or a correction value
 rests on what it says beyond the PDG average (a number, a definition, a correction of the listing).
 Papers that only appear as inputs of a PDG average, or that were read as background, are not listed;
-the PDG identifier in `docs/DECAY_TABLE_AND_PDG.md` or `docs/DECISIONS_LOG.md` is enough for them.
+the PDG identifier in `docs/details/DECAY_TABLE_AND_PDG.md` or `docs/details/DECISIONS_LOG.md` is enough for them.
 
 Created 2026-11-18. Identifiers (arXiv, journal, INSPIRE, PDG document id) taken on 2026-11-18 from
 the pdgapi.lbl.gov listings and the INSPIRE API.
@@ -29,7 +29,7 @@ in a private place. The version is the one printed in the document, not the one 
 | BELLE2-NOTE-PH-2025-051 | B → X_sγ with hadronic tagging (MC15rd) | v0.4, 18 September 2026; over 200 pages in three files; file 2 (from section 6.3) read on 2026-11-18 | private: to be filled in | piece 3 proposal (point 1), piece 4; pointer to P5 | section 6.3, tables 18 and 19: weights per corrected mode with one nuisance parameter each; "unmatched" modes scaled by one common free factor (≈ 1.2) |
 | Belle II xwiki, Physics SLMissing / MC Samples WG1: "Correction of BF(B to Xc l ν) in generic MC" | F. Bernlochner, M. Prim (HFLAV 2023 table), maintained by R. van Tonder | version of 2026-11-17 (printed by the user 2026-11-26) | private: printout with the user | piece 4: 4.7 | the official Belle II semileptonic recipe: HFLAV 2023 isospin values, non-resonant D(\*)πℓν masked, gap filled with D(\*)ηℓν 0.88 / 0.92 % (100 % uncertainty in the text) |
 | M. Prim, "Update of b → c ℓν MC Branching Fractions & Gap Model" (indico event 12225, GapUpdate.pdf) | M. Prim | slides (preliminary), received 2026-11-26 | private: with the user | piece 4: 4.7 | plan for the generic decay file (gap through intermediate resonances, Goity–Roberts modes removed; 25/75 Dη : D\*η considered) |
-| SL/ME working group reply to `docs/SLME_NONRESONANT_DPILNU_NOTE.md` (e-mail, forwarded by the user) | SL/ME working group | received 2026-11-30 | private: with the user (summary in the note) | M2-e | HFLAV 2023 Tables 33–37, all pion charges (× 1/f_π = 3/2): Dπ residual 0.26 ± 0.28 %, D\*π 0.03 ± 0.04 %, non-resonant kept at zero; D₀\* error inflated 0.021 → 0.19 (5.7σ with the HFLAV error) |
+| SL/ME working group reply to `docs/details/SLME_NONRESONANT_DPILNU_NOTE.md` (e-mail, forwarded by the user) | SL/ME working group | received 2026-11-30 | private: with the user (summary in the note) | M2-e | HFLAV 2023 Tables 33–37, all pion charges (× 1/f_π = 3/2): Dπ residual 0.26 ± 0.28 %, D\*π 0.03 ± 0.04 %, non-resonant kept at zero; D₀\* error inflated 0.021 → 0.19 (5.7σ with the HFLAV error) |
 | BELLE2-NOTE-PH-2026-035 | Search for B → D(\*)ηℓν with hadronic FEI tagging; D. Ivanov, L. Wang, T. Koga, Q.-D. Zhou, T. Iijima | Version 8, 1 November 2026 (MC16rd) | private: to be filled in | piece 4: 4.1, 4.2, 4.6, 4.7, 4.8 | nominal weights + SysVar eigen-NPs, PYTHIA at 1 ± 100 % (4.1); PDG D\* correlation matrix (4.2); Table 4.4 SLME D\*\* and gap values (compared in 4.6; equal to the xwiki table adopted in 4.7, gap at 100 %: 0.88 ± 0.88 / 0.92 ± 0.92 %); dedicated MC16rd gap samples only FEI-skimmed (4.7); HAMMER v1.4.1 with FF_BLPRXP / FF_BLR NPs for normalization and own-B background D\*\*, MCAmbulance (4.8) |
 | BELLE2-NOTE-PH-2025-031 | Measurement of R(D\*) and P_τ in hadronic 1-prong τ decays with the hadronic FEI; I. Tsaklidis et al. | Version 4.2, 8 December 2025 (MC15rd); parts 1, 2, 4 read | private: to be filled in | piece 4: 4.1, 4.6, 4.7, 4.8 | SysVar procedure (4.1); R(D\*\*) source chain to BLR 2018, τ gap definition (4.6); interim gap recommendation, Sec. 3.2.3 Tables 5–7 and Q84 prior widths (4.7, superseded by the xwiki table); Tables 32, 44: HAMMER FF reweighting of signal, normalization and D\*\* background and its size (4.8) |
 | BELLE2-NOTE-PH-2023-037 | Probing lepton universality in inclusive semileptonic B decays, R(X_e/μ) and R(X_τ/ℓ); H. Junkerkalefeld et al. | v5.04, 9 August 2023 (MC14ri_a) | private: to be filled in | piece 4: 4.6, 4.7, 4.8 | 2022 version of the semileptonic recipe (its decay-file column equals our release 08); D\*\*τν correction precedent (4.6); gap via broad D\*\* (Table 5.2 efficiencies, M_X peak) (4.7); FF treatment and sizes, Tables 6.4, 7.3 (4.8) |
@@ -81,6 +81,6 @@ in a private place. The version is the one printed in the document, not the one 
 ## 4. Adding a row
 
 Add a row when a document decides something: identifiers from INSPIRE or the PDG listing, the
-version printed in the document, the date read, the decision labels as in `docs/DECISIONS_LOG.md`, and the
+version printed in the document, the date read, the decision labels as in `docs/details/DECISIONS_LOG.md`, and the
 numbers taken with page or table. Remove a row if the decision it supported is replaced and nothing
 else rests on it.

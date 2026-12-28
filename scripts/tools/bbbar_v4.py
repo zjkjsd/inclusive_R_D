@@ -1,5 +1,5 @@
 """The V4 cross-predictions of the BBbar tuning (validation ladder rung V4; v4-xpred, user 2026-12-19;
-docs/PART_B_PLAN.md section 13, docs/BBBAR_FIT.md).
+docs/details/PART_B_PLAN.md section 13, docs/details/BBBAR_FIT.md).
 
 V4 rule (PART_B_PLAN section 13): fit CC-comb alone, predict WC-comb, and the reverse; the mismatch Delta sets
 u = |Delta| / D (D the composition distance of the two regions, BBBAR_MODEL section 3.3); fail if |Delta| > 2 x its

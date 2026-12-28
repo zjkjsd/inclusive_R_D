@@ -1,5 +1,5 @@
 """Part C, step C1: how far a wrong number of K_L in the MC moves R(D+) and R(D*). MC only. Driver: scripts/16_KL_sensitivity.py;
-docs/PART_C_KL.md, section 3.
+docs/details/PART_C_KL.md, section 3.
 
 The question: nature has another K_L rate than the MC. Every MC event gets the weight (1 + eps)^n, n = nMC_K_L (all K_L of the event);
 the weighted MC is the "data", the unweighted MC the model, and the fit of R(D+) and R(D*) (rd_fit.py) gives the shift.
@@ -40,7 +40,7 @@ import rd_fit as rf
 
 KL, Q2 = 'nMC_K_L', 'B0_recQ2BhSimple'
 KMAX = 6                                                     # the last class holds n >= KMAX
-EPS = (-0.3, -0.2, -0.1, 0.1, 0.2, 0.3, 0.45)                # why this range: docs/PART_C_KL.md, section 8
+EPS = (-0.3, -0.2, -0.1, 0.1, 0.2, 0.3, 0.45)                # why this range: docs/details/PART_C_KL.md, section 8
 DL, QQ, FAKED = r'$D\ell\nu$', 'bkg_continuum', 'bkg_fakeD'
 NORMS, TUNING, FAKE_D = ('Dlnu', 'raw', 'own'), ('fixed', 'refit', 'refit_free'), ('mc', 'sidebands')
 Q2_MAX = 3.0                                                 # GeV^2: below m_tau^2, no D tau nu (the plots of the analysis)

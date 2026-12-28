@@ -1,9 +1,9 @@
-"""Pair truth of the comb + hadB background in CC-comb and WC-comb (b6-pairs, user 2026-12-20; docs/PART_B_PLAN.md,
+"""Pair truth of the comb + hadB background in CC-comb and WC-comb (b6-pairs, user 2026-12-20; docs/details/PART_B_PLAN.md,
 section 13, after v4-fdwin-run).
 
 Question: V4 fails because CC-comb and WC-comb want different N1 and r_SL (4-5 sigma apart), and a free fake-D
 window / sideband factor per region does not close the gap (v4-fdwin-run). Which physics that sets CC relative to
-WC has no knob in the model? Charge correlations decide the region (docs/BBBAR_MODEL.md, section 2.5): a lower-vertex
+WC has no knob in the model? Charge correlations decide the region (docs/details/BBBAR_MODEL.md, section 2.5): a lower-vertex
 D plus the primary lepton of the other B is same-sign (WC) unless the B0 pair mixed; CC comb is a cascade lepton
 (charm of the other B), a mixed B0 pair, or an upper-vertex D. This module labels every comb + hadB candidate by
 
@@ -22,14 +22,14 @@ delta.
 
 Flavour of a side's B (signed PDG, B0 = 511 = (d b-bar)): the model classification's b_flavor (exclusive decays,
 charged B); else the D's (lepton's) generator mother or grandmother if it is a B (the stored B is the flavour at
-decay, docs/BBBAR_MODEL.md, section 7); else, on the D side, a single-charm decay class (n1_*: lower vertex by
+decay, docs/details/BBBAR_MODEL.md, section 7); else, on the D side, a single-charm decay class (n1_*: lower vertex by
 construction) gives it from the D charge. Lower vertex: sign(D PDG) * sign(B flavour) < 0 (B-bar0 = -511 -> D+).
 """
 import numpy as np
 import pandas as pd
 
 B_CODES = (511, 521)
-CHI_D = 0.1858          # time-integrated B0 mixing, PDG 2024 (the generator value, docs/BBBAR_MODEL.md section 7)
+CHI_D = 0.1858          # time-integrated B0 mixing, PDG 2024 (the generator value, docs/details/BBBAR_MODEL.md section 7)
 DELTA = 0.10            # size of the fingerprint step
 COMPONENTS = ('bkg_combinatorial', 'bkg_hadronicB_secondaryL')
 CASCADE = {421: 'casc_D0', 411: 'casc_D+', 431: 'casc_Ds', 4122: 'casc_Lc'}

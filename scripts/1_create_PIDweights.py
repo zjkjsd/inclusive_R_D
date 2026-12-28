@@ -1,5 +1,5 @@
 """PID correction tables (data / MC) from the Belle II Systematics Framework (SF): the script version of
-Notebooks/1_create_PIDweights.ipynb (2026-12-23, docs/DECISIONS_LOG.md, pid-tables).
+Notebooks/1_create_PIDweights.ipynb (2026-12-23, docs/details/DECISIONS_LOG.md, pid-tables).
 
 It makes the 30 tables utilities.apply_pid_corrections reads (15 per run), with the settings of the notebook but for the
 lowest momentum bins of pi_efficiency and pi_k_fake (merged, pid-pi-bins, user 2026-12-24), and the heatmap of each one. A table replaces the old file only when it is complete (every bin once, no missing value); the

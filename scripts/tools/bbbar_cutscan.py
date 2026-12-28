@@ -1,4 +1,4 @@
-"""Skeleton step 4 (cutscan, 2026-12-12): the B7 tool (Use B, docs/PART_B_PLAN.md, section 9): for candidate
+"""Skeleton step 4 (cutscan, 2026-12-12): the B7 tool (Use B, docs/details/PART_B_PLAN.md, section 9): for candidate
 CC-comb cuts, the expected uncertainty of the SR comb + hadB yield after the tuning, on MC only.
 
 Candidate cuts: a grid over all four BDT outputs (fakeD_prob < F, continuum_prob < C, combinatorial_prob > K and

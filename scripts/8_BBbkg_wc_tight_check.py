@@ -1,5 +1,5 @@
 """Skeleton step 3 (wctight-check, 2026-12-12): the frozen BBbar tuning applied to WC-tight (wrong-charge candidates
-after lgb_tight -> BCS), the comb-rich region next to the SR in the BDT (step B9; docs/PART_B_PLAN.md, section 11).
+after lgb_tight -> BCS), the comb-rich region next to the SR in the BDT (step B9; docs/details/PART_B_PLAN.md, section 11).
 
 The pass / fail rule (V5, v5-rule, user 2026-12-26) is in scripts/tools/bbbar_v5.py: fake-D yield and p*_D slope from the
 WC-tight D_M sidebands, the window a pure prediction; window yield within 2 sigma_tot per channel; MissM2 and p_D_l shapes

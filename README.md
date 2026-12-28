@@ -12,11 +12,10 @@ The repository covers the chain from grid reconstruction and ntuple production t
 BBbar background model and its tuning, template construction, and a two-dimensional binned likelihood fit with
 `pyhf`. The analysis is split by data-taking period (`run1`, `run2`) and lepton channel (`e`, `mu`).
 
-**Documentation:** [docs/README.md](docs/README.md) is the index (reading order, one line per document, the
-terms used everywhere, status labels). Read [the analysis context](docs/ANALYSIS_CONTEXT.md) and the latest
-dated analysis status slides before changing selections, MC categories, fit bins, corrections or other physics
-logic; the slides are collaboration material and are not stored here. The settings, samples and steps of the
-full reprocessing with `light-2611-makemake` are in [docs/NEXT_REPROCESSING.md](docs/NEXT_REPROCESSING.md).
+**Documentation:** start with [docs/README.md](docs/README.md): short pages that explain the physics, the state and the next steps.
+Methods, numbers and the record of all decisions are in [docs/details/](docs/details/README.md). Read
+[the analysis context](docs/ANALYSIS_CONTEXT.md) before changing selections, MC categories, fit bins, corrections or other physics logic.
+All data and MC will be processed again with `light-2611-makemake`: [docs/NEXT_REPROCESSING.md](docs/NEXT_REPROCESSING.md).
 
 ## Repository layout
 
@@ -29,11 +28,11 @@ full reprocessing with `light-2611-makemake` are in [docs/NEXT_REPROCESSING.md](
 | `BBbkg_weights/` | Outputs of the BBbar tuning and σ_c propagation (JSON, CSV) and the continuum priors |
 | `csv_output/` | Committed decision tables of the BBbar model (sample decay-mode tables, PDG comparison, sources, composition); the code writes here by absolute path |
 | `Samples/` | Local grid ntuples (never commit them); exceptions: the committed inputs `Samples/dec/` (decay file, evt.pdl, PDG cache, exceptions, model constants) and `Samples/mc_truth/` (generator truth) |
-| `docs/` | Documentation ([index](docs/README.md)) |
+| `docs/` | Documentation: short pages ([start](docs/README.md)); technical versions in [docs/details/](docs/details/README.md) |
 | `Old_scripts/` | Superseded implementations kept for reference (e.g. the old BBbar tuning); not the default workflow |
 
-A map of the files by role: `docs/ANALYSIS_CONTEXT.md`, section 6; the Part B files by step:
-`docs/PART_B_PLAN.md`, section 17.
+A map of the files by role: `docs/details/ANALYSIS_CONTEXT.md`, section 6; the Part B files by step:
+`docs/details/PART_B_PLAN.md`, section 17.
 
 ## How to run
 
@@ -48,12 +47,12 @@ outputs, options, who runs it): [scripts/README.md](scripts/README.md).
 3. **Train the classifiers:** `scripts/4_LightGBM_Multiclass_Training.py` (four-class selection BDT);
    `scripts/2_LightGBM_Tuner.py` and `scripts/3_LightGBM_Binary_Training.py` are the off-resonance data/MC check.
 4. **Choose the SR cut:** `Notebooks/7_bdt_cut_optimization.ipynb` with `scripts/tools/bdt_cut_optimization.py`
-   (Part A, DONE: `docs/PART_A_SR_CUT.md`).
+   (Part A, DONE: `docs/details/PART_A_SR_CUT.md`).
 5. **Tune the BBbar background model** in the control regions: `scripts/5a_continuum_priors.py`, then
    `scripts/5_BBbkg_tuning.py`; propagate the σ_c with `scripts/5b_BBbkg_c_propagation.py`
-   (Part B: `docs/PART_B_PLAN.md`, `docs/BBBAR_FIT.md`).
-6. **Build templates and fit:** `scripts/tools/fitting.py` (`create_templates_new`, `create_workspace`,
-   `pyhf_utils`, `toy_utils`); examples in `Notebooks/3_fitting_cabinetry_2d_SR.ipynb` (preliminary).
+   (Part B: `docs/details/PART_B_PLAN.md`, `docs/details/BBBAR_FIT.md`).
+6. **Build templates and fit:** `scripts/7_BBbkg_sr_templates.py`, then `scripts/15_RD_fit.py` for R(D⁺) and R(D\*) on the MC expectation
+   ([docs/SR_FIT.md](docs/SR_FIT.md)). Older examples: `scripts/tools/fitting.py`, `Notebooks/3_fitting_cabinetry_2d_SR.ipynb`.
 7. **Validate** with the data/MC notebooks in `Notebooks/Plotting/` in unblinded control regions; these checks do
    not unblind the SR.
 
@@ -75,7 +74,7 @@ environment (present ntuples `light-2505-deimos`, next ones `light-2611-makemake
 
 ## Before making changes
 
-Follow the conventions of `docs/ANALYSIS_CONTEXT.md`, section 9 (run/channel split, category names as
+Follow the conventions of `docs/details/ANALYSIS_CONTEXT.md`, section 9 (run/channel split, category names as
 interfaces, fixed fit-support mask, provenance) and the one-way import direction of `scripts/tools/`
 ([scripts/README.md](scripts/README.md)). Do not commit ntuples,
 Optuna databases, ROOT output or other large regenerable files. The `.gitignore` ignores everything by default;

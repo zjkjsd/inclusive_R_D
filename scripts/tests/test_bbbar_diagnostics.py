@@ -1,4 +1,4 @@
-"""Tests of the B3 diagnostics script (scripts/6_BBbkg_diagnostics.py; decision B3-diag, docs/DECISIONS_LOG.md):
+"""Tests of the B3 diagnostics script (scripts/6_BBbkg_diagnostics.py; decision B3-diag, docs/details/DECISIONS_LOG.md):
 selection levels and BCS, the blinding veto (SR-blind), lepton origin, histograms, slope and shape estimators,
 the per-file pipeline with a stand-in for utilities, the US Letter PDF, the --inputs mode (B3-inputs), the --grid
 mode (B3-grid), the --truth mode (B3-truth) and the binning rule MERGE-20. No ntuples are read (Belle II rule).

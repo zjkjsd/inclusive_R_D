@@ -5,7 +5,7 @@ Every B decay of an event (side, b_abs, 7-slot daughter list) is turned into
   - its nominal correction c (from the decay's own row; anti-B rows included),
   - its model class, the parameters that scale it and whether the 4.1/4.2 toys draw its sigma_c.
 
-Rules: `docs/BBBAR_MODEL.md`, section 4; decisions: `docs/DECISIONS_LOG.md`, M1, M1-a (2026-11-30), built on
+Rules: `docs/details/BBBAR_MODEL.md`, section 4; decisions: `docs/details/DECISIONS_LOG.md`, M1, M1-a (2026-11-30), built on
 B1 pieces 3 and 4 (same file, sections 4 and 5). Precedence of the classes:
 veto -> semileptonic -> inclusive -> measured (by `how`) -> theta family -> N2 D_s class -> N2 -> N1 ->
 charmless. PYTHIA decays: N2 (cc pair: >= 2 open-charm hadrons or a charmonium), N1 (one open-charm
@@ -95,7 +95,7 @@ CLASSES = {
     'no_b':               ('one', 'no', 'no ancestor B'),
 }
 
-# order and labels of the share table (docs/BBBAR_MODEL.md, section 3.2; M1 fact 6)
+# order and labels of the share table (docs/details/BBBAR_MODEL.md, section 3.2; M1 fact 6)
 GROUPS = ['measured hadronic', 'N1 exclusive', 'N1 PYTHIA same', 'N1 PYTHIA other', 'N1 PYTHIA rest',
           'N2 exclusive theta', 'N2 exclusive D_s', 'N2 exclusive other', 'N2 PYTHIA', 'r_SL',
           'tau r_SL', 'broad D** and tau', 'gap eta', 'gap pipi', 'gap non-resonant', 'other',
@@ -511,7 +511,7 @@ def class_shares(paths, model=None, weight='sum_w', with_c=False, dm_region=None
 # --------------------------------------------------------------------------------------------
 # M2: parameterized weights
 # --------------------------------------------------------------------------------------------
-# Parameters: docs/BBBAR_MODEL.md, section 6; decisions: docs/DECISIONS_LOG.md, M2-a to M2-h (2026-11-30).
+# Parameters: docs/details/BBBAR_MODEL.md, section 6; decisions: docs/details/DECISIONS_LOG.md, M2-a to M2-h (2026-11-30).
 # Prior kinds:
 #   ('free',)                      no penalty
 #   ('gauss', mu, sigma)           ((x - mu) / sigma)^2
@@ -1278,7 +1278,7 @@ def first_order_change(classified, weights, params, ref=None, use_c=False):
 
 
 # --------------------------------------------------------------------------------------------
-# Step B2: composition study (docs/BBBAR_MODEL.md, section 3; decisions of 2026-12-01: docs/DECISIONS_LOG.md, B2.1-B2.9)
+# Step B2: composition study (docs/details/BBBAR_MODEL.md, section 3; decisions of 2026-12-01: docs/details/DECISIONS_LOG.md, B2.1-B2.9)
 # --------------------------------------------------------------------------------------------
 # Counting views: 'both' = every B decay of the target sample (comb: two, hadB: one); 'D' = the B of
 # the D (comb D side + hadB); 'ell' = the B of the lepton (comb ell side + hadB).

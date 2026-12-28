@@ -1,5 +1,5 @@
 """Part C, step C2, first try on the present ntuples: how many K_L do the control-region data want, and is it the same number everywhere?
-Method: scripts/tools/kl_fit.py and docs/PART_C_KL.md, section 4.
+Method: scripts/tools/kl_fit.py and docs/details/PART_C_KL.md, section 4.
 
 Run by the analyst after script 16 (it needs BBbkg_weights/kl_sensitivity_<tag>.json and kl_sr_<tag>.npz of that script):
 
@@ -11,7 +11,7 @@ data, no data of the D* veto region. The BBbar tuning gets one more parameter, e
 --variables missm2 (default): the histograms are MissM2 x p_D_l, where an escaping K_L leaves its mark. --variables tuning: those of the BBbar
 tuning (p*_D, p*_l, angle), the run of 2026-12-28; MissM2 is not in it, so it says little about K_L by itself.
 
-The limits were fixed before the first run (docs/PART_C_KL.md, section 4):
+The limits were fixed before the first run (docs/details/PART_C_KL.md, section 4):
   precise enough   the error of eps moves R(D+) and R(D*) by less than one third of their expected errors (slopes and errors of step C1)
   one K_L factor   (each split of the data) control regions, D_M intervals, leptons and origins each agree on one eps (p >= 0.01)
 

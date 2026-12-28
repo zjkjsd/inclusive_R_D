@@ -1,5 +1,5 @@
 """The fit of R(D*) and R(D+) (step B10 f; b10-joint-fit, user 2026-12-26): the pyhf model from the templates of script 7,
-the fit and its expected errors. Driver: scripts/15_RD_fit.py; docs/BBBAR_FIT.md, section 7.5.
+the fit and its expected errors. Driver: scripts/15_RD_fit.py; docs/details/BBBAR_FIT.md, section 7.5.
 
 Two stages with the same model:
   veto   the D* veto region (D_M window) and the D_M sidebands of the SR selection: R(D*); no SR window, R(D+) held at

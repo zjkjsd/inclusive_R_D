@@ -1,5 +1,5 @@
 """The V3 monitor of the BBbar tuning (validation ladder rung V3, "variables not in the fit"; v3-monitor, user
-2026-12-17; docs/PART_B_PLAN.md section 13, docs/BBBAR_FIT.md).
+2026-12-17; docs/details/PART_B_PLAN.md section 13, docs/details/BBBAR_FIT.md).
 
 V3 criterion: after the tuning the MissM2, p_D_l, nROE and D_M projections of the control regions agree with the data
 within stat + BBbar uncertainty (p >= P_MIN) and are no worse than before the tuning. The user added (2026-12-17):

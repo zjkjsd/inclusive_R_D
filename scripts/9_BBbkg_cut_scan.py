@@ -1,7 +1,7 @@
 """Step B7 (cutscan, 2026-12-12; transfer term b7-transfer, 2026-12-21): scan candidate CC-comb cuts (Use B) on MC
 only: per cut the expected sigma_B / B of the SR comb + hadB window yield after the tuning (parameter block and c
 block), the composition distance D(CC-comb at the cut, SR) and the transfer term u x D (method and what is left out:
-scripts/tools/bbbar_cutscan.py; docs/PART_B_PLAN.md, section 9).
+scripts/tools/bbbar_cutscan.py; docs/details/PART_B_PLAN.md, section 9).
 
 Run by the analyst (Belle II rule: MC is not passed to agents; no data is read):
 

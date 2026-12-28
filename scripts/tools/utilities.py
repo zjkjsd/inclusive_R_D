@@ -553,7 +553,7 @@ LEPTON_EFF_SAMPLES = {'e': ('TwophotonEe', 'Bhabha'), 'mu': ('TwophotonMumu', 'R
 # where the two-photon sample is used: up to the lab momentum p_max (GeV) and in this cos(theta) range; the other sample
 # everywhere else. All three numbers must be edges of both tables. Outside the range the two-photon sample fills only
 # a part of the table's bins (it ends at cos(theta) about -0.72 and 0.92, Belle II plots of the samples). 1.5 GeV is our
-# choice (user 2026-12-24): the two tables agree there; the note names no number. docs/DECISIONS_LOG.md, pid-switch.
+# choice (user 2026-12-24): the two tables agree there; the note names no number. docs/details/DECISIONS_LOG.md, pid-switch.
 # Recorded in every tuning (bbbar_io.check_lepton_eff)
 LEPTON_EFF_TWOPHOTON = {'e': {'p_max': 1.5, 'cos': [-0.682, 0.8829]}, 'mu': {'p_max': 1.5, 'cos': [-0.682, 0.8829]}}
 
@@ -1723,7 +1723,7 @@ def _prepare_side(
 
 
 def _deprecated_bbbar(func):
-    """M6.5 (docs/BBBAR_FIT.md, section 7.2; record: docs/DECISIONS_LOG.md, M6.5, 2026-12-04): the class-weight reweighting by dmID is
+    """M6.5 (docs/details/BBBAR_FIT.md, section 7.2; record: docs/details/DECISIONS_LOG.md, M6.5, 2026-12-04): the class-weight reweighting by dmID is
     replaced by the BBbar model (bbbar_model.tuned_weights with the result of scripts/5_BBbkg_tuning.py); kept
     until the notebooks use the helper, removed at the piece-5 merge."""
     import functools
@@ -1945,8 +1945,8 @@ def classify_mc_KL(df):
 #
 # One CSV per sample / B charge / side, listing every distinct decay mode of the ancestor B of
 # the D (side 'D') or of the lepton (side 'ell'), with its candidate count. These are the input
-# for matching MC decays to the lines of DECAY_BELLE2.DEC (step B1 of docs/PART_B_PLAN.md;
-# details in docs/DECAY_TABLE_AND_PDG.md, section 3).
+# for matching MC decays to the lines of DECAY_BELLE2.DEC (step B1 of docs/details/PART_B_PLAN.md;
+# details in docs/details/DECAY_TABLE_AND_PDG.md, section 3).
 #
 # * Signed PDG codes are kept: abs() would merge different decays, e.g. B+ -> D- pi+ pi+ and
 #   B+ -> D+ pi- pi+, and loses the B flavor (sum of daughter charges) needed to match the

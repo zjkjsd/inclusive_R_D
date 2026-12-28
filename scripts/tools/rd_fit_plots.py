@@ -1,4 +1,4 @@
-"""The report (PDF, US Letter) of the fit of R(D*) and R(D+): scripts/15_RD_fit.py, model in rd_fit.py; docs/BBBAR_FIT.md, section 7.5.
+"""The report (PDF, US Letter) of the fit of R(D*) and R(D+): scripts/15_RD_fit.py, model in rd_fit.py; docs/details/BBBAR_FIT.md, section 7.5.
 
 write_cabinetry(...) makes a second PDF with the standard figures of cabinetry (modifier_grid, data_mc, pulls, correlation_matrix).
 
