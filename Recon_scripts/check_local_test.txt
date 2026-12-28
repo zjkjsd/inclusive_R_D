@@ -1,270 +1,338 @@
 
-===== test_mc.root: 1851076 bytes
-  histogram event_counter/expNum: 20000 entries, underflow 0, overflow 0, filled bins 1, mean 18.0000
-  histogram photon_eff/extraInfo__boPhotonEfficiencyDataMCRatio_Weight__bc: 380530 entries, underflow 0, overflow 67256, filled bins 38, mean 0.9942
-  tree B0_e: 375 rows, 413424 bytes, of this decay text 17126
-  tree B0_mu: 370 rows, 404148 bytes, of this decay text 15954
-  tree B0_wc_e: 194 rows, 249562 bytes, of this decay text 9942
-  tree B0_wc_mu: 166 rows, 223219 bytes, of this decay text 7960
-  tree KS: 4759 rows, 304495 bytes, of this decay text 92847
-  tree MC_KL: 456 rows, 38050 bytes, of this decay text 21471
+===== test_mc.root: 585907 bytes
+  histogram event_counter/expNum: 2000 entries, underflow 0, overflow 0, filled bins 1, mean 18.0000
+  histogram photon_eff/extraInfo__boPhotonEfficiencyDataMCRatio_Weight__bc: 38363 entries, underflow 0, overflow 6816, filled bins 37, mean 0.9940
+  tree B0_e: 43 rows, 93551 bytes, of this decay text 2236
+  tree B0_mu: 48 rows, 97645 bytes, of this decay text 2320
+  tree B0_wc_e: 18 rows, 66986 bytes, of this decay text 1324
+  tree B0_wc_mu: 19 rows, 68365 bytes, of this decay text 1207
+  tree KS: 610 rows, 35178 bytes, of this decay text 1324
+  tree MC_KL: 52 rows, 4198 bytes, of this decay text 272
 
-  B0_e: 375 candidates in 297 events, 461 numeric branches
+  B0_e: 43 candidates in 33 events, 471 numeric branches
     isMC                             mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
     HLT_hadron                       mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
-    nTightLep                        mean     0.8827  min     0.0000  max     1.0000  NaN   0.0%
-    D_M                              mean     1.8638  min     1.7901  max     1.9495  NaN   0.0%
-    ell_p                            mean     0.8914  min     0.3043  max     2.4585  NaN   0.0%
-    B0_roeEextra_my_mask             mean     3.0534  min     0.8373  max     9.7795  NaN   0.0%
-    B0_nROE_Photons_my_mask          mean     8.8400  min     0.0000  max    24.0000  NaN   0.0%
-    B0_nROE_Tracks_my_mask           mean     7.3707  min     1.0000  max    14.0000  NaN   0.0%
-    B0_CMS_roeE_my_mask              mean     5.5189  min     2.4035  max     9.7361  NaN   0.0%
-    B0_roeMbc_my_mask                mean     5.1193  min     4.2040  max     5.2865  NaN   0.0%
-    B0_R2                            mean     0.1255  min     0.0058  max     0.3980  NaN   0.0%
-    B0_cosTBTO                       mean     0.5844  min     0.0041  max     0.9989  NaN   0.0%
-    B0_KSFWV3                        mean     0.4332  min     0.0203  max     0.7935  NaN   0.0%
+    L1Trigger                        mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    HighLevelTrigger                 mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    nTightLep                        mean     0.7907  min     0.0000  max     1.0000  NaN   0.0%
+    nECLOutOfTimeCrystals            mean   147.9535  min    72.0000  max   277.0000  NaN   0.0%
+    nExtraCDCHits                    mean   924.3256  min   501.0000  max  1845.0000  NaN   0.0%
+    nExtraCDCHitsPostCleaning        mean   434.6744  min   157.0000  max  1145.0000  NaN   0.0%
+    timeSinceLastInjectionMicroSeconds mean 534590.0421  min  3167.1370  max 5654722.5000  NaN   0.0%
+    injectionInHER                   mean     0.2558  min     0.0000  max     1.0000  NaN   0.0%
+    D_M                              mean     1.8746  min     1.7901  max     1.9490  NaN   0.0%
+    ell_p                            mean     0.8776  min     0.3226  max     2.1619  NaN   0.0%
+    B0_roeEextra_my_mask             mean     2.9852  min     1.6033  max     4.8988  NaN   0.0%
+    B0_nROE_Photons_my_mask          mean     8.8837  min     1.0000  max    24.0000  NaN   0.0%
+    B0_nROE_Tracks_my_mask           mean     7.6977  min     2.0000  max    13.0000  NaN   0.0%
+    B0_CMS_roeE_my_mask              mean     5.5516  min     3.2177  max     9.7361  NaN   0.0%
+    B0_roeMbc_my_mask                mean     5.0894  min     4.7049  max     5.2854  NaN   0.0%
+    B0_R2                            mean     0.1188  min     0.0194  max     0.2784  NaN   0.0%
+    B0_cosTBTO                       mean     0.5688  min     0.0440  max     0.9900  NaN   0.0%
+    B0_KSFWV3                        mean     0.4447  min     0.1267  max     0.6897  NaN   0.0%
     K_central_momScale               mean     1.0000  min     0.9998  max     1.0002  NaN   0.0%
-    ell_BFbrems_central_momScale     mean     1.0000  min     0.9998  max     1.0002  NaN   0.0%
-    ell_BFbrems_central_Ecorrection  mean    -0.0000  min    -0.0002  max     0.0000  NaN   0.0%
-    ell_BFbrems_mdstIndex            mean     5.6560  min     0.0000  max    15.0000  NaN   0.0%
-    B0_nROE_Photons_eff_mask         mean     8.6880  min     0.0000  max    23.0000  NaN   0.0%
-    B0_roeEextra_eff_mask            mean     3.0217  min     0.7638  max     9.7795  NaN   0.0%
-    B0_KSFWV3_eff_mask               mean     0.4332  min     0.0203  max     0.7935  NaN   0.0%
-    nMC_K_L                          mean     0.5467  min     0.0000  max     3.0000  NaN   0.0%
-    nMC_K_L_gen                      mean     0.5467  min     0.0000  max     3.0000  NaN   0.0%
-    nKLcl_ROE                        mean     0.3307  min     0.0000  max     5.0000  NaN   0.0%
-    E_KLcl_ROE                       mean     0.0663  min     0.0000  max     0.8418  NaN   0.0%
-    mcB1_PDG                         mean    31.3413  min  -511.0000  max   511.0000  NaN   0.0%
-    mcB1_nDau                        mean     3.9760  min     2.0000  max    10.0000  NaN   0.0%
-    B0_mcPDG                         mean 251275.6398  min  -511.0000  max 300553.0000  NaN   0.8%
-    eff_mask has more photons than my_mask: 0 candidates (must be 0), fewer: 53
+    ell_BFbrems_central_momScale     mean     1.0000  min     0.9999  max     1.0002  NaN   0.0%
+    ell_BFbrems_central_Ecorrection  mean    -0.0000  min    -0.0001  max     0.0000  NaN   0.0%
+    ell_BFbrems_mdstIndex            mean     4.2791  min     0.0000  max    12.0000  NaN   0.0%
+    B0_nROE_Photons_eff_mask         mean     8.7674  min     1.0000  max    22.0000  NaN   0.0%
+    B0_roeEextra_eff_mask            mean     2.9607  min     1.5786  max     4.8988  NaN   0.0%
+    B0_KSFWV3_eff_mask               mean     0.4447  min     0.1267  max     0.6897  NaN   0.0%
+    nMC_K_L                          mean     0.5581  min     0.0000  max     1.0000  NaN   0.0%
+    nMC_K_L_gen                      mean     0.5581  min     0.0000  max     1.0000  NaN   0.0%
+    nKLcl_ROE                        mean     0.3953  min     0.0000  max     3.0000  NaN   0.0%
+    E_KLcl_ROE                       mean     0.0618  min     0.0000  max     0.8418  NaN   0.0%
+    mcB1_PDG                         mean   -11.8837  min  -511.0000  max   511.0000  NaN   0.0%
+    mcB1_nDau                        mean     3.5814  min     2.0000  max     7.0000  NaN   0.0%
+    B0_mcPDG                         mean 272570.8140  min  -511.0000  max 300553.0000  NaN   0.0%
+    eff_mask has more photons than my_mask: 0 candidates (must be 0), fewer: 4
+    D* veto: 37 candidates with a pair in the event, in 32 it is the own D; own D without a pair: 6; own pair better than the best one: 0 (must be 0); own D in the best pair but another value: 0 (must be 0)
     only NaN: none
-    one value only: __experiment__=18 __run__=2375 __production__=52291 __weight__=1 Ecms=10.5742 isMC=1 HLT_hadron=1 mcB1_index=3 mcB2_index=4 mcB2_9_PDG=-1 B0_isContinuumEvent=0 D_511_8_daughterPDG=-1 D_511_9_daughterPDG=-1 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 ell_511_9_daughterPDG=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1
+    one value only: __experiment__=18 __run__=2375 __production__=52291 __weight__=1 Ecms=10.5742 isMC=1 HLT_hadron=1 L1Trigger=1 HighLevelTrigger=1 mcB1_index=3 mcB1_7_PDG=-1 mcB1_8_PDG=-1 mcB1_9_PDG=-1 mcB2_index=4 mcB2_7_PDG=-1 mcB2_8_PDG=-1 mcB2_9_PDG=-1 B0_isContinuumEvent=0 D_511_5_daughterPDG=-1 D_511_6_daughterPDG=-1 D_511_7_daughterPDG=-1 D_511_8_daughterPDG=-1 D_511_9_daughterPDG=-1 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 ell_BFbrems_isCloneTrack=0 ell_511_7_daughterPDG=-1 ell_511_8_daughterPDG=-1 ell_511_9_daughterPDG=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1 ell_mcSecPhysProc=0
 
-  B0_mu: 370 candidates in 284 events, 458 numeric branches
+  B0_mu: 48 candidates in 36 events, 468 numeric branches
     isMC                             mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
     HLT_hadron                       mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
-    nTightLep                        mean     0.6189  min     0.0000  max     1.0000  NaN   0.0%
-    D_M                              mean     1.8633  min     1.7902  max     1.9491  NaN   0.0%
-    ell_p                            mean     1.1297  min     0.6001  max     2.6847  NaN   0.0%
-    B0_roeEextra_my_mask             mean     2.9882  min     0.8537  max     6.3924  NaN   0.0%
-    B0_nROE_Photons_my_mask          mean     8.5622  min     0.0000  max    24.0000  NaN   0.0%
-    B0_nROE_Tracks_my_mask           mean     7.3946  min     2.0000  max    18.0000  NaN   0.0%
-    B0_CMS_roeE_my_mask              mean     5.4573  min     1.9854  max     8.2140  NaN   0.0%
-    B0_roeMbc_my_mask                mean     5.1292  min     4.2682  max     5.2841  NaN   0.0%
-    B0_R2                            mean     0.1225  min     0.0062  max     0.4655  NaN   0.0%
-    B0_cosTBTO                       mean     0.5631  min     0.0013  max     0.9999  NaN   0.0%
-    B0_KSFWV3                        mean     0.4472  min     0.0460  max     0.9037  NaN   0.0%
-    K_central_momScale               mean     1.0000  min     0.9998  max     1.0002  NaN   0.0%
-    ell_central_momScale             mean     1.0000  min     0.9998  max     1.0002  NaN   0.0%
-    ell_central_Ecorrection          mean     0.0000  min    -0.0001  max     0.0000  NaN   0.0%
-    ell_mdstIndex                    mean     6.5027  min     0.0000  max    18.0000  NaN   0.0%
-    B0_nROE_Photons_eff_mask         mean     8.4405  min     0.0000  max    24.0000  NaN   0.0%
-    B0_roeEextra_eff_mask            mean     2.9653  min     0.8537  max     6.3924  NaN   0.0%
-    B0_KSFWV3_eff_mask               mean     0.4472  min     0.0460  max     0.9037  NaN   0.0%
-    nMC_K_L                          mean     0.5027  min     0.0000  max     3.0000  NaN   0.0%
-    nMC_K_L_gen                      mean     0.5027  min     0.0000  max     3.0000  NaN   0.0%
-    nKLcl_ROE                        mean     0.2595  min     0.0000  max     5.0000  NaN   0.0%
-    E_KLcl_ROE                       mean     0.0641  min     0.0000  max     1.8002  NaN   0.0%
-    mcB1_PDG                         mean    -5.5243  min  -511.0000  max   511.0000  NaN   0.0%
-    mcB1_nDau                        mean     4.0135  min     2.0000  max    10.0000  NaN   0.0%
-    B0_mcPDG                         mean 241960.7382  min  -511.0000  max 300553.0000  NaN   3.0%
-    eff_mask has more photons than my_mask: 0 candidates (must be 0), fewer: 42
-    only NaN: none
-    one value only: __experiment__=18 __run__=2375 __production__=52291 __weight__=1 Ecms=10.5742 isMC=1 HLT_hadron=1 mcB1_index=3 mcB2_index=4 mcB2_9_PDG=-1 B0_isContinuumEvent=0 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1
-
-  B0_wc_e: 194 candidates in 162 events, 461 numeric branches
-    isMC                             mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
-    HLT_hadron                       mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
-    nTightLep                        mean     0.8247  min     0.0000  max     1.0000  NaN   0.0%
-    D_M                              mean     1.8637  min     1.7904  max     1.9500  NaN   0.0%
-    ell_p                            mean     0.7809  min     0.3037  max     2.3502  NaN   0.0%
-    B0_roeEextra_my_mask             mean     3.0971  min     1.0220  max     5.5723  NaN   0.0%
-    B0_nROE_Photons_my_mask          mean     9.3351  min     2.0000  max    21.0000  NaN   0.0%
-    B0_nROE_Tracks_my_mask           mean     7.7990  min     1.0000  max    15.0000  NaN   0.0%
-    B0_CMS_roeE_my_mask              mean     5.6780  min     1.2751  max     8.7027  NaN   0.0%
-    B0_roeMbc_my_mask                mean     5.1095  min     4.3540  max     5.2846  NaN   0.0%
-    B0_R2                            mean     0.1117  min     0.0088  max     0.3218  NaN   0.0%
-    B0_cosTBTO                       mean     0.5647  min     0.0045  max     0.9961  NaN   0.0%
-    B0_KSFWV3                        mean     0.4377  min     0.0685  max     0.8185  NaN   0.0%
-    K_central_momScale               mean     1.0000  min     0.9998  max     1.0002  NaN   0.0%
-    ell_BFbrems_central_momScale     mean     1.0000  min     0.9998  max     1.0002  NaN   0.0%
-    ell_BFbrems_central_Ecorrection  mean    -0.0000  min    -0.0002  max     0.0000  NaN   0.0%
-    ell_BFbrems_mdstIndex            mean     5.7784  min     0.0000  max    14.0000  NaN   0.0%
-    B0_nROE_Photons_eff_mask         mean     9.1392  min     2.0000  max    20.0000  NaN   0.0%
-    B0_roeEextra_eff_mask            mean     3.0592  min     1.0220  max     5.3921  NaN   0.0%
-    B0_KSFWV3_eff_mask               mean     0.4377  min     0.0685  max     0.8185  NaN   0.0%
-    nMC_K_L                          mean     0.5928  min     0.0000  max     4.0000  NaN   0.0%
-    nMC_K_L_gen                      mean     0.5928  min     0.0000  max     4.0000  NaN   0.0%
-    nKLcl_ROE                        mean     0.3505  min     0.0000  max     4.0000  NaN   0.0%
-    E_KLcl_ROE                       mean     0.0885  min     0.0000  max     1.6028  NaN   0.0%
-    mcB1_PDG                         mean     0.0000  min  -511.0000  max   511.0000  NaN   0.0%
-    mcB1_nDau                        mean     4.0258  min     2.0000  max     9.0000  NaN   0.0%
-    B0_mcPDG                         mean 278580.7917  min -10411.0000  max 300553.0000  NaN   1.0%
-    eff_mask has more photons than my_mask: 0 candidates (must be 0), fewer: 37
-    only NaN: none
-    one value only: __experiment__=18 __run__=2375 __production__=52291 __weight__=1 Ecms=10.5742 isMC=1 HLT_hadron=1 mcB1_index=3 mcB1_9_PDG=-1 mcB2_index=4 mcB2_9_PDG=-1 B0_isContinuumEvent=0 D_511_8_daughterPDG=-1 D_511_9_daughterPDG=-1 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 ell_BFbrems_isCloneTrack=0 ell_511_9_daughterPDG=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1
-
-  B0_wc_mu: 166 candidates in 141 events, 458 numeric branches
-    isMC                             mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
-    HLT_hadron                       mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
-    nTightLep                        mean     0.6325  min     0.0000  max     1.0000  NaN   0.0%
-    D_M                              mean     1.8641  min     1.7902  max     1.9500  NaN   0.0%
-    ell_p                            mean     1.1043  min     0.6130  max     2.5592  NaN   0.0%
-    B0_roeEextra_my_mask             mean     3.1762  min     1.0812  max     5.4605  NaN   0.0%
-    B0_nROE_Photons_my_mask          mean     8.9398  min     1.0000  max    18.0000  NaN   0.0%
-    B0_nROE_Tracks_my_mask           mean     7.1325  min     2.0000  max    16.0000  NaN   0.0%
-    B0_CMS_roeE_my_mask              mean     5.5587  min     2.1439  max     8.4846  NaN   0.0%
-    B0_roeMbc_my_mask                mean     5.0677  min     4.1995  max     5.2738  NaN   0.0%
-    B0_R2                            mean     0.1237  min     0.0089  max     0.3874  NaN   0.0%
-    B0_cosTBTO                       mean     0.5954  min     0.0118  max     0.9988  NaN   0.0%
-    B0_KSFWV3                        mean     0.4396  min     0.0652  max     0.9486  NaN   0.0%
+    L1Trigger                        mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    HighLevelTrigger                 mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    nTightLep                        mean     0.4167  min     0.0000  max     1.0000  NaN   0.0%
+    nECLOutOfTimeCrystals            mean   149.0417  min    88.0000  max   191.0000  NaN   0.0%
+    nExtraCDCHits                    mean   906.4792  min   515.0000  max  1565.0000  NaN   0.0%
+    nExtraCDCHitsPostCleaning        mean   432.1458  min   159.0000  max   951.0000  NaN   0.0%
+    timeSinceLastInjectionMicroSeconds mean 270519.1932  min  4989.8838  max 4587293.5000  NaN   0.0%
+    injectionInHER                   mean     0.4792  min     0.0000  max     1.0000  NaN   0.0%
+    D_M                              mean     1.8613  min     1.7909  max     1.9425  NaN   0.0%
+    ell_p                            mean     1.0584  min     0.6203  max     2.0432  NaN   0.0%
+    B0_roeEextra_my_mask             mean     2.7234  min     0.8537  max     5.3912  NaN   0.0%
+    B0_nROE_Photons_my_mask          mean     7.5000  min     1.0000  max    24.0000  NaN   0.0%
+    B0_nROE_Tracks_my_mask           mean     7.7083  min     3.0000  max    14.0000  NaN   0.0%
+    B0_CMS_roeE_my_mask              mean     5.3550  min     2.3866  max     8.2140  NaN   0.0%
+    B0_roeMbc_my_mask                mean     5.1154  min     4.6791  max     5.2804  NaN   0.0%
+    B0_R2                            mean     0.1044  min     0.0062  max     0.3781  NaN   0.0%
+    B0_cosTBTO                       mean     0.5140  min     0.0392  max     0.9999  NaN   0.0%
+    B0_KSFWV3                        mean     0.4786  min     0.1565  max     0.8505  NaN   0.0%
     K_central_momScale               mean     1.0000  min     0.9998  max     1.0002  NaN   0.0%
     ell_central_momScale             mean     1.0000  min     0.9998  max     1.0002  NaN   0.0%
     ell_central_Ecorrection          mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
-    ell_mdstIndex                    mean     6.0482  min     0.0000  max    17.0000  NaN   0.0%
-    B0_nROE_Photons_eff_mask         mean     8.8012  min     1.0000  max    17.0000  NaN   0.0%
-    B0_roeEextra_eff_mask            mean     3.1475  min     1.0812  max     5.4517  NaN   0.0%
-    B0_KSFWV3_eff_mask               mean     0.4396  min     0.0652  max     0.9486  NaN   0.0%
-    nMC_K_L                          mean     0.4819  min     0.0000  max     4.0000  NaN   0.0%
-    nMC_K_L_gen                      mean     0.4819  min     0.0000  max     4.0000  NaN   0.0%
-    nKLcl_ROE                        mean     0.2892  min     0.0000  max     4.0000  NaN   0.0%
-    E_KLcl_ROE                       mean     0.0726  min     0.0000  max     1.8002  NaN   0.0%
-    mcB1_PDG                         mean   -12.3133  min  -511.0000  max   511.0000  NaN   0.0%
-    mcB1_nDau                        mean     4.1687  min     2.0000  max    10.0000  NaN   0.0%
-    B0_mcPDG                         mean 284074.8171  min  -511.0000  max 300553.0000  NaN   1.2%
-    eff_mask has more photons than my_mask: 0 candidates (must be 0), fewer: 21
+    ell_mdstIndex                    mean     6.3750  min     0.0000  max    14.0000  NaN   0.0%
+    B0_nROE_Photons_eff_mask         mean     7.2917  min     1.0000  max    24.0000  NaN   0.0%
+    B0_roeEextra_eff_mask            mean     2.6963  min     0.8537  max     5.3912  NaN   0.0%
+    B0_KSFWV3_eff_mask               mean     0.4786  min     0.1565  max     0.8505  NaN   0.0%
+    nMC_K_L                          mean     0.5417  min     0.0000  max     2.0000  NaN   0.0%
+    nMC_K_L_gen                      mean     0.5417  min     0.0000  max     2.0000  NaN   0.0%
+    nKLcl_ROE                        mean     0.4583  min     0.0000  max     2.0000  NaN   0.0%
+    E_KLcl_ROE                       mean     0.0873  min     0.0000  max     0.7823  NaN   0.0%
+    mcB1_PDG                         mean   -42.5833  min  -511.0000  max   511.0000  NaN   0.0%
+    mcB1_nDau                        mean     3.7500  min     2.0000  max     8.0000  NaN   0.0%
+    B0_mcPDG                         mean 250503.4167  min  -511.0000  max 300553.0000  NaN   0.0%
+    eff_mask has more photons than my_mask: 0 candidates (must be 0), fewer: 9
+    D* veto: 39 candidates with a pair in the event, in 32 it is the own D; own D without a pair: 9; own pair better than the best one: 0 (must be 0); own D in the best pair but another value: 0 (must be 0)
     only NaN: none
-    one value only: __experiment__=18 __run__=2375 __production__=52291 __weight__=1 Ecms=10.5742 isMC=1 HLT_hadron=1 mcB1_index=3 mcB2_index=4 B0_isContinuumEvent=0 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1
+    one value only: __experiment__=18 __run__=2375 __production__=52291 __weight__=1 Ecms=10.5742 isMC=1 HLT_hadron=1 L1Trigger=1 HighLevelTrigger=1 mcB1_index=3 mcB1_8_PDG=-1 mcB1_9_PDG=-1 mcB2_index=4 mcB2_7_PDG=-1 mcB2_8_PDG=-1 mcB2_9_PDG=-1 B0_isContinuumEvent=0 D_511_4_daughterPDG=-1 D_511_5_daughterPDG=-1 D_511_6_daughterPDG=-1 D_511_7_daughterPDG=-1 D_511_8_daughterPDG=-1 D_511_9_daughterPDG=-1 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 K_mcErrors=0 pi2_mcErrors=0 ell_511_8_daughterPDG=-1 ell_511_9_daughterPDG=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1 ell_isCloneTrack=0
 
-  KS: 4759 candidates in 782 events
-    KS_p                             mean     0.7323  min     0.0075  max     5.8003  NaN   0.0%
-    KS_distance                      mean     5.1551  min     0.0024  max   189.8591  NaN   0.0%
-    KS_distanceSig                   mean    23.3012  min     0.0739  max  2472.8657  NaN   0.0%
-    KS_cosPointing                   mean     0.1166  min    -1.0000  max     1.0000  NaN   0.0%
-    KS_chiProb                       mean     0.2719  min     0.0000  max     0.9998  NaN   0.0%
-    KS_goodBelle                     mean     0.0492  min     0.0000  max     1.0000  NaN   0.0%
-    KS_pi1_mdstIndex                 mean     6.3078  min     0.0000  max    25.0000  NaN   0.0%
-    shares a track with a B candidate: 48.1%; in an event without a B candidate: 0 (must be 0)
+  B0_wc_e: 18 candidates in 16 events, 471 numeric branches
+    isMC                             mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    HLT_hadron                       mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    L1Trigger                        mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    HighLevelTrigger                 mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    nTightLep                        mean     0.8333  min     0.0000  max     1.0000  NaN   0.0%
+    nECLOutOfTimeCrystals            mean   434.8889  min    99.0000  max  2678.0000  NaN   0.0%
+    nExtraCDCHits                    mean   987.2778  min   506.0000  max  1662.0000  NaN   0.0%
+    nExtraCDCHitsPostCleaning        mean   541.6667  min   203.0000  max  1067.0000  NaN   0.0%
+    timeSinceLastInjectionMicroSeconds mean 287994.2823  min  1479.6296  max 4587293.5000  NaN   0.0%
+    injectionInHER                   mean     0.5556  min     0.0000  max     1.0000  NaN   0.0%
+    D_M                              mean     1.8758  min     1.8064  max     1.9457  NaN   0.0%
+    ell_p                            mean     0.7943  min     0.3248  max     2.0880  NaN   0.0%
+    B0_roeEextra_my_mask             mean     3.1387  min     1.9673  max     5.5210  NaN   0.0%
+    B0_nROE_Photons_my_mask          mean    10.0000  min     5.0000  max    15.0000  NaN   0.0%
+    B0_nROE_Tracks_my_mask           mean     8.7778  min     6.0000  max    14.0000  NaN   0.0%
+    B0_CMS_roeE_my_mask              mean     5.8599  min     4.0221  max     7.4769  NaN   0.0%
+    B0_roeMbc_my_mask                mean     5.1172  min     4.9128  max     5.2702  NaN   0.0%
+    B0_R2                            mean     0.0895  min     0.0209  max     0.1950  NaN   0.0%
+    B0_cosTBTO                       mean     0.5250  min     0.1214  max     0.9296  NaN   0.0%
+    B0_KSFWV3                        mean     0.4184  min     0.2279  max     0.6893  NaN   0.0%
+    K_central_momScale               mean     1.0000  min     0.9998  max     1.0000  NaN   0.0%
+    ell_BFbrems_central_momScale     mean     1.0000  min     0.9998  max     1.0002  NaN   0.0%
+    ell_BFbrems_central_Ecorrection  mean    -0.0000  min    -0.0001  max     0.0000  NaN   0.0%
+    ell_BFbrems_mdstIndex            mean     6.9444  min     0.0000  max    13.0000  NaN   0.0%
+    B0_nROE_Photons_eff_mask         mean     9.8889  min     5.0000  max    15.0000  NaN   0.0%
+    B0_roeEextra_eff_mask            mean     3.1011  min     1.9673  max     5.5210  NaN   0.0%
+    B0_KSFWV3_eff_mask               mean     0.4184  min     0.2279  max     0.6893  NaN   0.0%
+    nMC_K_L                          mean     0.6667  min     0.0000  max     2.0000  NaN   0.0%
+    nMC_K_L_gen                      mean     0.6667  min     0.0000  max     2.0000  NaN   0.0%
+    nKLcl_ROE                        mean     0.4444  min     0.0000  max     2.0000  NaN   0.0%
+    E_KLcl_ROE                       mean     0.0938  min     0.0000  max     0.6044  NaN   0.0%
+    mcB1_PDG                         mean   -56.7778  min  -511.0000  max   511.0000  NaN   0.0%
+    mcB1_nDau                        mean     4.1667  min     2.0000  max     9.0000  NaN   0.0%
+    B0_mcPDG                         mean 283884.0000  min   511.0000  max 300553.0000  NaN   0.0%
+    eff_mask has more photons than my_mask: 0 candidates (must be 0), fewer: 2
+    D* veto: 17 candidates with a pair in the event, in 14 it is the own D; own D without a pair: 1; own pair better than the best one: 0 (must be 0); own D in the best pair but another value: 0 (must be 0)
+    only NaN: mcB1_0_3_E mcB1_0_3_px mcB1_0_3_py mcB1_0_3_pz
+    one value only: __experiment__=18 __run__=2375 __production__=52291 __weight__=1 Ecms=10.5742 isMC=1 HLT_hadron=1 L1Trigger=1 HighLevelTrigger=1 mcB1_index=3 mcB1_9_PDG=-1 mcB1_0_3_PDG=-1 mcB2_index=4 mcB2_6_PDG=-1 mcB2_7_PDG=-1 mcB2_8_PDG=-1 mcB2_9_PDG=-1 B0_isContinuumEvent=0 D_511_5_daughterPDG=-1 D_511_6_daughterPDG=-1 D_511_7_daughterPDG=-1 D_511_8_daughterPDG=-1 D_511_9_daughterPDG=-1 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 K_mcErrors=0 pi2_mcErrors=0 ell_BFbrems_isCloneTrack=0 ell_511_6_daughterPDG=-1 ell_511_7_daughterPDG=-1 ell_511_8_daughterPDG=-1 ell_511_9_daughterPDG=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1
+
+  B0_wc_mu: 19 candidates in 17 events, 468 numeric branches
+    isMC                             mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    HLT_hadron                       mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    L1Trigger                        mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    HighLevelTrigger                 mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    nTightLep                        mean     0.6316  min     0.0000  max     1.0000  NaN   0.0%
+    nECLOutOfTimeCrystals            mean   144.4737  min   111.0000  max   247.0000  NaN   0.0%
+    nExtraCDCHits                    mean   875.6316  min   550.0000  max  1523.0000  NaN   0.0%
+    nExtraCDCHitsPostCleaning        mean   391.5789  min   222.0000  max   916.0000  NaN   0.0%
+    timeSinceLastInjectionMicroSeconds mean 996726.6686  min  4989.8838  max 5064463.5000  NaN   0.0%
+    injectionInHER                   mean     0.5263  min     0.0000  max     1.0000  NaN   0.0%
+    D_M                              mean     1.8560  min     1.7918  max     1.9497  NaN   0.0%
+    ell_p                            mean     1.0913  min     0.6212  max     1.9615  NaN   0.0%
+    B0_roeEextra_my_mask             mean     2.9233  min     1.0812  max     5.0357  NaN   0.0%
+    B0_nROE_Photons_my_mask          mean     8.2632  min     1.0000  max    16.0000  NaN   0.0%
+    B0_nROE_Tracks_my_mask           mean     7.9474  min     4.0000  max    10.0000  NaN   0.0%
+    B0_CMS_roeE_my_mask              mean     5.6595  min     2.4534  max     8.4846  NaN   0.0%
+    B0_roeMbc_my_mask                mean     5.0232  min     4.1995  max     5.2677  NaN   0.0%
+    B0_R2                            mean     0.1127  min     0.0089  max     0.3866  NaN   0.0%
+    B0_cosTBTO                       mean     0.6298  min     0.0405  max     0.9881  NaN   0.0%
+    B0_KSFWV3                        mean     0.4863  min     0.2405  max     0.6938  NaN   0.0%
+    K_central_momScale               mean     1.0000  min     0.9998  max     1.0001  NaN   0.0%
+    ell_central_momScale             mean     1.0000  min     0.9998  max     1.0002  NaN   0.0%
+    ell_central_Ecorrection          mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
+    ell_mdstIndex                    mean     7.2105  min     0.0000  max    12.0000  NaN   0.0%
+    B0_nROE_Photons_eff_mask         mean     8.0000  min     1.0000  max    16.0000  NaN   0.0%
+    B0_roeEextra_eff_mask            mean     2.8751  min     1.0812  max     5.0357  NaN   0.0%
+    B0_KSFWV3_eff_mask               mean     0.4863  min     0.2405  max     0.6938  NaN   0.0%
+    nMC_K_L                          mean     0.3684  min     0.0000  max     2.0000  NaN   0.0%
+    nMC_K_L_gen                      mean     0.3684  min     0.0000  max     2.0000  NaN   0.0%
+    nKLcl_ROE                        mean     0.1053  min     0.0000  max     1.0000  NaN   0.0%
+    E_KLcl_ROE                       mean     0.0148  min     0.0000  max     0.1724  NaN   0.0%
+    mcB1_PDG                         mean   -26.8947  min  -511.0000  max   511.0000  NaN   0.0%
+    mcB1_nDau                        mean     4.1579  min     2.0000  max     7.0000  NaN   0.0%
+    B0_mcPDG                         mean 284761.3158  min   511.0000  max 300553.0000  NaN   0.0%
+    eff_mask has more photons than my_mask: 0 candidates (must be 0), fewer: 5
+    D* veto: 15 candidates with a pair in the event, in 15 it is the own D; own D without a pair: 4; own pair better than the best one: 0 (must be 0); own D in the best pair but another value: 0 (must be 0)
+    only NaN: none
+    one value only: __experiment__=18 __run__=2375 __production__=52291 __weight__=1 Ecms=10.5742 isMC=1 HLT_hadron=1 L1Trigger=1 HighLevelTrigger=1 mcB1_index=3 mcB1_7_PDG=-1 mcB1_8_PDG=-1 mcB1_9_PDG=-1 mcB2_index=4 B0_isContinuumEvent=0 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 K_mcErrors=0 pi1_mcErrors=0 pi2_mcErrors=0 ell_511_5_daughterPDG=-1 ell_511_6_daughterPDG=-1 ell_511_7_daughterPDG=-1 ell_511_8_daughterPDG=-1 ell_511_9_daughterPDG=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1 ell_isCloneTrack=0
+
+  KS: 610 candidates in 89 events
+    KS_p                             mean     0.7012  min     0.0077  max     3.3024  NaN   0.0%
+    KS_distance                      mean     6.3996  min     0.0025  max   132.5241  NaN   0.0%
+    KS_distanceSig                   mean    27.1892  min     0.1231  max  1743.2137  NaN   0.0%
+    KS_cosPointing                   mean     0.1560  min    -0.9999  max     1.0000  NaN   0.0%
+    KS_chiProb                       mean     0.2539  min     0.0000  max     0.9968  NaN   0.0%
+    KS_goodBelle                     mean     0.0607  min     0.0000  max     1.0000  NaN   0.0%
+    KS_pi1_mdstIndex                 mean     6.6311  min     0.0000  max    19.0000  NaN   0.0%
+    KS_pi1_p                         mean     0.4140  min     0.0608  max     1.4861  NaN   0.0%
+    KS_pi2_p                         mean     0.4066  min     0.0647  max     1.7872  NaN   0.0%
+    shares a track with a B candidate: 45.4%; in an event without a B candidate: 0 (must be 0)
     KS_M in 10 bins from 0.45 to 0.55 GeV (K_S mass 0.498):
-      all                      4759     457   533   438   448   654   502   426   452   407   442
-      distanceSig > 3          1858     166   213   143   154   367   190   144   163   154   164
-      goodBelle                 234       3     7     2     9   173    26     5     4     3     2
-      true K_S                  247       0     1     4    14   189    31     4     3     1     0
-      true, distanceSig > 3     238       0     1     4    12   184    30     3     3     1     0
+      all                       610      64    62    43    61    89    60    47    70    56    58
+      distanceSig > 3           266      26    26    17    25    49    27    18    29    25    24
+      goodBelle                  37       0     2     0     1    27     5     0     1     1     0
+      true K_S                   37       0     0     0     1    28     6     1     1     0     0
+      true, distanceSig > 3      37       0     0     0     1    28     6     1     1     0     0
 
-  MC_KL: 456 K_L in 355 events; rows different from nMC_K_L_gen in 0 of 808 events (must be 0)
-    KL_p                             mean     0.6485  min     0.0653  max     2.1623  NaN   0.0%
-    KL_seenInECL                     mean     0.7610  min     0.0000  max     1.0000  NaN   0.0%
+  MC_KL: 52 K_L in 47 events; rows different from nMC_K_L_gen in 0 of 93 events (must be 0)
+    KL_p                             mean     0.6478  min     0.1271  max     1.3195  NaN   0.0%
+    KL_seenInECL                     mean     0.7885  min     0.0000  max     1.0000  NaN   0.0%
     KL_seenInKLM                     mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
-    KL_endRho                        mean   128.5851  min     1.0735  max   291.5940  NaN   0.0%
-    KL_levelD0                       mean     0.4496  min     0.0000  max     4.0000  NaN   0.0%
-    KL_ancestorB_index               mean     3.5044  min     3.0000  max     4.0000  NaN   0.0%
+    KL_endRho                        mean   135.4634  min     1.3990  max   235.1319  NaN   0.0%
+    KL_levelD0                       mean     0.4231  min     0.0000  max     4.0000  NaN   0.0%
+    KL_ancestorB_index               mean     3.6538  min     3.0000  max     4.0000  NaN   0.0%
 
   decay text, first row: e- e+ Upsilon(4S) -> [anti-B0 -> [D_1+ -> [D*0 -> [D0 -> K- pi+ [pi0 -> gamma gamma] gammaP] [pi0 -> gamma gamma]] pi+] [tau- -> e- anti-nu_e nu_tau] anti-nu_tau] [B0 -> [D*- -> [D- -> [eta -> gamma gamma] pi+ pi- pi-] [pi0 -> gamma gamma]] pi+ pi- [omega -> pi- pi+ [pi0 -> gamma gamma]] [eta' -> [rho0 -> pi+ pi-] gamma] [pi0 -> gamma gamma] pi+]
 
-===== test_data.root: 360475 bytes
-  histogram event_counter/expNum: 20000 entries, underflow 0, overflow 0, filled bins 1, mean 18.0000
-  tree B0_e: 41 rows, 43779 bytes
-  tree B0_mu: 56 rows, 50854 bytes
-  tree B0_wc_e: 29 rows, 38601 bytes
-  tree B0_wc_mu: 47 rows, 47084 bytes
-  tree KS: 643 rows, 28482 bytes
+===== test_data.root: 260490 bytes
+  histogram event_counter/expNum: 2000 entries, underflow 0, overflow 0, filled bins 1, mean 18.0000
+  tree B0_e: 8 rows, 27832 bytes
+  tree B0_mu: 3 rows, 23413 bytes
+  tree B0_wc_e: 1 rows, 22321 bytes
+  tree B0_wc_mu: 1 rows, 22179 bytes
+  tree KS: 58 rows, 4956 bytes
 
-  B0_e: 41 candidates in 39 events, 242 numeric branches
+  B0_e: 8 candidates in 8 events, 252 numeric branches
     isMC                             mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
     HLT_hadron                       mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
-    nTightLep                        mean     0.5366  min     0.0000  max     1.0000  NaN   0.0%
-    D_M                              mean     1.8614  min     1.7993  max     1.9485  NaN   0.0%
-    ell_p                            mean     0.7385  min     0.3013  max     2.0859  NaN   0.0%
-    B0_roeEextra_my_mask             mean     3.2553  min     0.9041  max     7.1625  NaN   0.0%
-    B0_nROE_Photons_my_mask          mean     7.7317  min     1.0000  max    17.0000  NaN   0.0%
-    B0_nROE_Tracks_my_mask           mean     5.6341  min     1.0000  max    13.0000  NaN   0.0%
-    B0_CMS_roeE_my_mask              mean     5.6790  min     1.1268  max     8.4043  NaN   0.0%
-    B0_roeMbc_my_mask                mean     5.0430  min     4.6120  max     5.2503  NaN   0.0%
-    B0_R2                            mean     0.3123  min     0.0837  max     0.6621  NaN   0.0%
-    B0_cosTBTO                       mean     0.8728  min     0.1704  max     0.9994  NaN   0.0%
-    B0_KSFWV3                        mean     0.4462  min     0.0550  max     0.9133  NaN   0.0%
-    K_central_momScale               mean     0.9995  min     0.9954  max     1.0007  NaN   0.0%
-    ell_BFbrems_central_momScale     mean     0.9994  min     0.9954  max     1.0007  NaN   0.0%
-    ell_BFbrems_central_Ecorrection  mean    -0.0000  min    -0.0002  max     0.0000  NaN   0.0%
-    ell_BFbrems_mdstIndex            mean     4.8293  min     0.0000  max    12.0000  NaN   0.0%
+    L1Trigger                        mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    HighLevelTrigger                 mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    nTightLep                        mean     0.7500  min     0.0000  max     1.0000  NaN   0.0%
+    nECLOutOfTimeCrystals            mean   111.7500  min    72.0000  max   144.0000  NaN   0.0%
+    nExtraCDCHits                    mean   836.6250  min   567.0000  max  1131.0000  NaN   0.0%
+    nExtraCDCHitsPostCleaning        mean   353.1250  min   152.0000  max   651.0000  NaN   0.0%
+    timeSinceLastInjectionMicroSeconds mean 920003.0347  min 38758.5898  max 4157717.2500  NaN   0.0%
+    injectionInHER                   mean     0.1250  min     0.0000  max     1.0000  NaN   0.0%
+    D_M                              mean     1.8681  min     1.8015  max     1.9381  NaN   0.0%
+    ell_p                            mean     0.7452  min     0.3138  max     1.8356  NaN   0.0%
+    B0_roeEextra_my_mask             mean     3.5165  min     1.9427  max     4.9176  NaN   0.0%
+    B0_nROE_Photons_my_mask          mean    10.0000  min     6.0000  max    17.0000  NaN   0.0%
+    B0_nROE_Tracks_my_mask           mean     5.5000  min     2.0000  max     9.0000  NaN   0.0%
+    B0_CMS_roeE_my_mask              mean     6.1508  min     3.1714  max     8.4043  NaN   0.0%
+    B0_roeMbc_my_mask                mean     4.9004  min     4.6120  max     5.2208  NaN   0.0%
+    B0_R2                            mean     0.3420  min     0.0837  max     0.5735  NaN   0.0%
+    B0_cosTBTO                       mean     0.8435  min     0.1704  max     0.9969  NaN   0.0%
+    B0_KSFWV3                        mean     0.4636  min     0.2031  max     0.9122  NaN   0.0%
+    K_central_momScale               mean     0.9995  min     0.9966  max     1.0007  NaN   0.0%
+    ell_BFbrems_central_momScale     mean     1.0001  min     0.9982  max     1.0007  NaN   0.0%
+    ell_BFbrems_central_Ecorrection  mean    -0.0001  min    -0.0002  max     0.0000  NaN   0.0%
+    ell_BFbrems_mdstIndex            mean     3.6250  min     1.0000  max     7.0000  NaN   0.0%
+    D* veto: 6 candidates with a pair in the event, in 6 it is the own D; own D without a pair: 2; own pair better than the best one: 0 (must be 0); own D in the best pair but another value: 0 (must be 0)
     only NaN: B0_mcDaughter_0_PDG B0_mcDaughter_1_PDG B0_mcXc_M B0_mcRecoD_M B0_mcPDG B0_mcMomTransfer2 D_mcPDG D_mcP_Bframe K_mcPDG pi1_mcPDG pi2_mcPDG ell_mcPDG ell_BFbrems_mcPDG ell_BFbrems_isCloneTrack ell_mcP_Bframe ell_mcSecPhysProc
-    one value only: __experiment__=18 __production__=0 __weight__=1 isMC=0 HLT_hadron=1 B0_isContinuumEvent=1 B0_mcErrors=512 D_genGMPDG=0 D_genMotherPDG=0 D_mcErrors=512 D_511_0_daughterPDG=-1 D_511_1_daughterPDG=-1 D_511_2_daughterPDG=-1 D_511_3_daughterPDG=-1 D_511_4_daughterPDG=-1 D_511_5_daughterPDG=-1 D_511_6_daughterPDG=-1 D_511_7_daughterPDG=-1 D_511_8_daughterPDG=-1 D_511_9_daughterPDG=-1 D_511_PDG=-1 D_511_nDaughters=-1 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 D_ancestorB_index=-1 K_mcErrors=512 pi1_mcErrors=512 pi2_mcErrors=512 ell_genGMPDG=0 ell_genMotherPDG=0 ell_mcErrors=512 ell_511_0_daughterPDG=-1 ell_511_1_daughterPDG=-1 ell_511_2_daughterPDG=-1 ell_511_3_daughterPDG=-1 ell_511_4_daughterPDG=-1 ell_511_5_daughterPDG=-1 ell_511_6_daughterPDG=-1 ell_511_7_daughterPDG=-1 ell_511_8_daughterPDG=-1 ell_511_9_daughterPDG=-1 ell_511_PDG=-1 ell_511_nDaughters=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1 ell_ancestorB_index=-1
+    one value only: __experiment__=18 __run__=640 __production__=0 __candidate__=0 __ncandidates__=1 __weight__=1 Ecms=10.5158 isMC=0 HLT_hadron=1 L1Trigger=1 HighLevelTrigger=1 B0_isContinuumEvent=1 B0_mcErrors=512 D_genGMPDG=0 D_genMotherPDG=0 D_mcErrors=512 D_511_0_daughterPDG=-1 D_511_1_daughterPDG=-1 D_511_2_daughterPDG=-1 D_511_3_daughterPDG=-1 D_511_4_daughterPDG=-1 D_511_5_daughterPDG=-1 D_511_6_daughterPDG=-1 D_511_7_daughterPDG=-1 D_511_8_daughterPDG=-1 D_511_9_daughterPDG=-1 D_511_PDG=-1 D_511_nDaughters=-1 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 D_ancestorB_index=-1 K_mcErrors=512 pi1_mcErrors=512 pi2_mcErrors=512 ell_genGMPDG=0 ell_genMotherPDG=0 ell_mcErrors=512 ell_511_0_daughterPDG=-1 ell_511_1_daughterPDG=-1 ell_511_2_daughterPDG=-1 ell_511_3_daughterPDG=-1 ell_511_4_daughterPDG=-1 ell_511_5_daughterPDG=-1 ell_511_6_daughterPDG=-1 ell_511_7_daughterPDG=-1 ell_511_8_daughterPDG=-1 ell_511_9_daughterPDG=-1 ell_511_PDG=-1 ell_511_nDaughters=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1 ell_ancestorB_index=-1
 
-  B0_mu: 56 candidates in 48 events, 239 numeric branches
+  B0_mu: 3 candidates in 3 events, 249 numeric branches
     isMC                             mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
     HLT_hadron                       mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
-    nTightLep                        mean     0.4107  min     0.0000  max     1.0000  NaN   0.0%
-    D_M                              mean     1.8748  min     1.7906  max     1.9495  NaN   0.0%
-    ell_p                            mean     0.8721  min     0.6028  max     1.6831  NaN   0.0%
-    B0_roeEextra_my_mask             mean     3.0430  min     0.3955  max     6.9028  NaN   0.0%
-    B0_nROE_Photons_my_mask          mean     7.6429  min     2.0000  max    18.0000  NaN   0.0%
-    B0_nROE_Tracks_my_mask           mean     5.5714  min     0.0000  max    16.0000  NaN   0.0%
-    B0_CMS_roeE_my_mask              mean     5.5659  min     1.2140  max     8.5726  NaN   0.0%
-    B0_roeMbc_my_mask                mean     5.0394  min     4.1797  max     5.2502  NaN   0.0%
-    B0_R2                            mean     0.2565  min     0.0417  max     0.5376  NaN   0.0%
-    B0_cosTBTO                       mean     0.8319  min     0.1453  max     0.9998  NaN   0.0%
-    B0_KSFWV3                        mean     0.4245  min     0.0000  max     0.9225  NaN   0.0%
-    K_central_momScale               mean     0.9994  min     0.9954  max     1.0007  NaN   0.0%
-    ell_central_momScale             mean     0.9996  min     0.9954  max     1.0007  NaN   0.0%
+    L1Trigger                        mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    HighLevelTrigger                 mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    nTightLep                        mean     0.6667  min     0.0000  max     1.0000  NaN   0.0%
+    nECLOutOfTimeCrystals            mean   117.3333  min   114.0000  max   121.0000  NaN   0.0%
+    nExtraCDCHits                    mean   929.6667  min   714.0000  max  1300.0000  NaN   0.0%
+    nExtraCDCHitsPostCleaning        mean   407.3333  min   242.0000  max   618.0000  NaN   0.0%
+    timeSinceLastInjectionMicroSeconds mean 53341.1003  min 16287.4570  max 74104.8359  NaN   0.0%
+    injectionInHER                   mean     0.3333  min     0.0000  max     1.0000  NaN   0.0%
+    D_M                              mean     1.9191  min     1.8757  max     1.9471  NaN   0.0%
+    ell_p                            mean     0.9579  min     0.6132  max     1.5610  NaN   0.0%
+    B0_roeEextra_my_mask             mean     2.5540  min     1.6265  max     3.3852  NaN   0.0%
+    B0_nROE_Photons_my_mask          mean     5.3333  min     5.0000  max     6.0000  NaN   0.0%
+    B0_nROE_Tracks_my_mask           mean     6.0000  min     2.0000  max    14.0000  NaN   0.0%
+    B0_CMS_roeE_my_mask              mean     5.8036  min     2.3356  max     8.2495  NaN   0.0%
+    B0_roeMbc_my_mask                mean     5.0750  min     5.0481  max     5.0973  NaN   0.0%
+    B0_R2                            mean     0.3285  min     0.1948  max     0.4573  NaN   0.0%
+    B0_cosTBTO                       mean     0.9478  min     0.8744  max     0.9992  NaN   0.0%
+    B0_KSFWV3                        mean     0.4965  min     0.1692  max     0.9225  NaN   0.0%
+    K_central_momScale               mean     0.9986  min     0.9954  max     1.0004  NaN   0.0%
+    ell_central_momScale             mean     0.9980  min     0.9954  max     1.0004  NaN   0.0%
     ell_central_Ecorrection          mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
-    ell_mdstIndex                    mean     4.6429  min     0.0000  max    11.0000  NaN   0.0%
+    ell_mdstIndex                    mean     2.6667  min     1.0000  max     5.0000  NaN   0.0%
+    D* veto: 3 candidates with a pair in the event, in 3 it is the own D; own D without a pair: 0; own pair better than the best one: 0 (must be 0); own D in the best pair but another value: 0 (must be 0)
     only NaN: B0_mcDaughter_0_PDG B0_mcDaughter_1_PDG B0_mcXc_M B0_mcRecoD_M B0_mcPDG B0_mcMomTransfer2 D_mcPDG D_mcP_Bframe K_mcPDG pi1_mcPDG pi2_mcPDG ell_mcPDG ell_mcP_Bframe ell_isCloneTrack ell_mcSecPhysProc
-    one value only: __experiment__=18 __production__=0 __weight__=1 isMC=0 HLT_hadron=1 B0_isContinuumEvent=1 B0_mcErrors=512 D_genGMPDG=0 D_genMotherPDG=0 D_mcErrors=512 D_511_0_daughterPDG=-1 D_511_1_daughterPDG=-1 D_511_2_daughterPDG=-1 D_511_3_daughterPDG=-1 D_511_4_daughterPDG=-1 D_511_5_daughterPDG=-1 D_511_6_daughterPDG=-1 D_511_7_daughterPDG=-1 D_511_8_daughterPDG=-1 D_511_9_daughterPDG=-1 D_511_PDG=-1 D_511_nDaughters=-1 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 D_ancestorB_index=-1 K_mcErrors=512 pi1_mcErrors=512 pi2_mcErrors=512 ell_genGMPDG=0 ell_genMotherPDG=0 ell_mcErrors=512 ell_511_0_daughterPDG=-1 ell_511_1_daughterPDG=-1 ell_511_2_daughterPDG=-1 ell_511_3_daughterPDG=-1 ell_511_4_daughterPDG=-1 ell_511_5_daughterPDG=-1 ell_511_6_daughterPDG=-1 ell_511_7_daughterPDG=-1 ell_511_8_daughterPDG=-1 ell_511_9_daughterPDG=-1 ell_511_PDG=-1 ell_511_nDaughters=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1 ell_ancestorB_index=-1
+    one value only: __experiment__=18 __run__=640 __production__=0 __candidate__=0 __ncandidates__=1 __weight__=1 Ecms=10.5158 isMC=0 HLT_hadron=1 L1Trigger=1 HighLevelTrigger=1 nLooseLep=1 B0_roeCharge_my_mask=0 B0_isContinuumEvent=1 B0_mcErrors=512 D_genGMPDG=0 D_genMotherPDG=0 D_mcErrors=512 D_511_0_daughterPDG=-1 D_511_1_daughterPDG=-1 D_511_2_daughterPDG=-1 D_511_3_daughterPDG=-1 D_511_4_daughterPDG=-1 D_511_5_daughterPDG=-1 D_511_6_daughterPDG=-1 D_511_7_daughterPDG=-1 D_511_8_daughterPDG=-1 D_511_9_daughterPDG=-1 D_511_PDG=-1 D_511_nDaughters=-1 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 D_ancestorB_index=-1 K_mcErrors=512 pi1_mcErrors=512 pi2_mcErrors=512 ell_genGMPDG=0 ell_genMotherPDG=0 ell_mcErrors=512 ell_511_0_daughterPDG=-1 ell_511_1_daughterPDG=-1 ell_511_2_daughterPDG=-1 ell_511_3_daughterPDG=-1 ell_511_4_daughterPDG=-1 ell_511_5_daughterPDG=-1 ell_511_6_daughterPDG=-1 ell_511_7_daughterPDG=-1 ell_511_8_daughterPDG=-1 ell_511_9_daughterPDG=-1 ell_511_PDG=-1 ell_511_nDaughters=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1 ell_ancestorB_index=-1
 
-  B0_wc_e: 29 candidates in 25 events, 242 numeric branches
+  B0_wc_e: 1 candidates in 1 events, 252 numeric branches
     isMC                             mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
     HLT_hadron                       mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
-    nTightLep                        mean     0.6207  min     0.0000  max     1.0000  NaN   0.0%
-    D_M                              mean     1.8636  min     1.7942  max     1.9482  NaN   0.0%
-    ell_p                            mean     0.5637  min     0.3212  max     1.3603  NaN   0.0%
-    B0_roeEextra_my_mask             mean     3.1420  min     1.0186  max     6.2172  NaN   0.0%
-    B0_nROE_Photons_my_mask          mean     8.1379  min     2.0000  max    14.0000  NaN   0.0%
-    B0_nROE_Tracks_my_mask           mean     7.3793  min     3.0000  max    11.0000  NaN   0.0%
-    B0_CMS_roeE_my_mask              mean     6.1856  min     4.2407  max     7.9058  NaN   0.0%
-    B0_roeMbc_my_mask                mean     4.9706  min     4.1050  max     5.2446  NaN   0.0%
-    B0_R2                            mean     0.2592  min     0.0555  max     0.5294  NaN   0.0%
-    B0_cosTBTO                       mean     0.8633  min     0.6085  max     0.9998  NaN   0.0%
-    B0_KSFWV3                        mean     0.4941  min     0.1793  max     0.7711  NaN   0.0%
-    K_central_momScale               mean     0.9994  min     0.9954  max     1.0006  NaN   0.0%
-    ell_BFbrems_central_momScale     mean     0.9988  min     0.9954  max     1.0007  NaN   0.0%
-    ell_BFbrems_central_Ecorrection  mean    -0.0000  min    -0.0002  max     0.0000  NaN   0.0%
-    ell_BFbrems_mdstIndex            mean     5.9310  min     0.0000  max    13.0000  NaN   0.0%
+    L1Trigger                        mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    HighLevelTrigger                 mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    nTightLep                        mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
+    nECLOutOfTimeCrystals            mean   144.0000  min   144.0000  max   144.0000  NaN   0.0%
+    nExtraCDCHits                    mean  1473.0000  min  1473.0000  max  1473.0000  NaN   0.0%
+    nExtraCDCHitsPostCleaning        mean   936.0000  min   936.0000  max   936.0000  NaN   0.0%
+    timeSinceLastInjectionMicroSeconds mean 915530.5000  min 915530.5000  max 915530.5000  NaN   0.0%
+    injectionInHER                   mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
+    D_M                              mean     1.8797  min     1.8797  max     1.8797  NaN   0.0%
+    ell_p                            mean     0.6511  min     0.6511  max     0.6511  NaN   0.0%
+    B0_roeEextra_my_mask             mean     2.8278  min     2.8278  max     2.8278  NaN   0.0%
+    B0_nROE_Photons_my_mask          mean     7.0000  min     7.0000  max     7.0000  NaN   0.0%
+    B0_nROE_Tracks_my_mask           mean     8.0000  min     8.0000  max     8.0000  NaN   0.0%
+    B0_CMS_roeE_my_mask              mean     6.7390  min     6.7390  max     6.7390  NaN   0.0%
+    B0_roeMbc_my_mask                mean     5.0224  min     5.0224  max     5.0224  NaN   0.0%
+    B0_R2                            mean     0.2820  min     0.2820  max     0.2820  NaN   0.0%
+    B0_cosTBTO                       mean     0.9478  min     0.9478  max     0.9478  NaN   0.0%
+    B0_KSFWV3                        mean     0.6679  min     0.6679  max     0.6679  NaN   0.0%
+    K_central_momScale               mean     1.0006  min     1.0006  max     1.0006  NaN   0.0%
+    ell_BFbrems_central_momScale     mean     1.0004  min     1.0004  max     1.0004  NaN   0.0%
+    ell_BFbrems_central_Ecorrection  mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
+    ell_BFbrems_mdstIndex            mean     5.0000  min     5.0000  max     5.0000  NaN   0.0%
+    D* veto: 1 candidates with a pair in the event, in 1 it is the own D; own D without a pair: 0; own pair better than the best one: 0 (must be 0); own D in the best pair but another value: 0 (must be 0)
     only NaN: B0_mcDaughter_0_PDG B0_mcDaughter_1_PDG B0_mcXc_M B0_mcRecoD_M B0_mcPDG B0_mcMomTransfer2 D_mcPDG D_mcP_Bframe K_mcPDG pi1_mcPDG pi2_mcPDG ell_mcPDG ell_BFbrems_mcPDG ell_BFbrems_isCloneTrack ell_mcP_Bframe ell_mcSecPhysProc
-    one value only: __experiment__=18 __production__=0 __weight__=1 isMC=0 HLT_hadron=1 B0_isContinuumEvent=1 B0_mcErrors=512 D_genGMPDG=0 D_genMotherPDG=0 D_mcErrors=512 D_511_0_daughterPDG=-1 D_511_1_daughterPDG=-1 D_511_2_daughterPDG=-1 D_511_3_daughterPDG=-1 D_511_4_daughterPDG=-1 D_511_5_daughterPDG=-1 D_511_6_daughterPDG=-1 D_511_7_daughterPDG=-1 D_511_8_daughterPDG=-1 D_511_9_daughterPDG=-1 D_511_PDG=-1 D_511_nDaughters=-1 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 D_ancestorB_index=-1 K_mcErrors=512 pi1_mcErrors=512 pi2_mcErrors=512 ell_genGMPDG=0 ell_genMotherPDG=0 ell_mcErrors=512 ell_511_0_daughterPDG=-1 ell_511_1_daughterPDG=-1 ell_511_2_daughterPDG=-1 ell_511_3_daughterPDG=-1 ell_511_4_daughterPDG=-1 ell_511_5_daughterPDG=-1 ell_511_6_daughterPDG=-1 ell_511_7_daughterPDG=-1 ell_511_8_daughterPDG=-1 ell_511_9_daughterPDG=-1 ell_511_PDG=-1 ell_511_nDaughters=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1 ell_ancestorB_index=-1
+    one value only: __experiment__=18 __run__=640 __event__=705773 __production__=0 __candidate__=0 __ncandidates__=1 __weight__=1 Ecms=10.5158 isMC=0 HLT_hadron=1 L1Trigger=1 HighLevelTrigger=1 nPi0=2 nLooseLep=2 nTightLep=0 nECLOutOfTimeCrystals=144 nExtraCDCHits=1473 nExtraCDCHitsPostCleaning=936 timeSinceLastInjectionMicroSeconds=915530 injectionInHER=0 DstVeto_massDiff_0=0.155077 pi0_p=0.134503 pi0_cosTheta=0.53521 DstVeto_D_p=0.840281 DstVetoSB_massDiff_0=-1 pi0SB_p=-1 pi0SB_cosTheta=-1 DstVetoSB_D_p=-1 B0_R2=0.281954 B0_thrustBm=0.882805 B0_thrustOm=0.760127 B0_cosTBTO=0.94783 B0_cosTBz=0.495736 B0_Mbc=5.06696 B0_deltaE=-2.46146 B0_roeMbc_my_mask=5.02242 B0_roeM_my_mask=6.55692 B0_roeDeltae_my_mask=1.48108 B0_roeCharge_my_mask=2 B0_roeEextra_my_mask=2.82779 B0_CMS_roeP_my_mask=1.55595 B0_CMS_roeE_my_mask=6.739 B0_nROE_Tracks_my_mask=8 B0_nROE_Photons_my_mask=7 B0_isContinuumEvent=1 B0_KSFWV2=0.886021 B0_KSFWV3=0.667896 B0_KSFWV4=0.161009 B0_KSFWV5=0.254008 B0_KSFWV6=0.130276 B0_KSFWV7=0.0954987 B0_KSFWV8=0.170902 B0_KSFWV9=0.022531 B0_KSFWV10=-0.0163434 B0_KSFWV11=0.0353194 B0_KSFWV12=-0.00659896 B0_KSFWV13=-0.00754358 B0_KSFWV14=0.0851539 B0_KSFWV15=-0.00348583 B0_KSFWV16=0.0119684 B0_KSFWV17=0.00466664 B0_KSFWV18=-0.00577823 B0_vtxReChi2=3.68376 B0_TagVReChi2IP=0.0104662 B0_mcErrors=512 B0_dr=0.00679699 B0_D_l_DisSig=3.40767 B0_CMS_cos_angle_0_1=0.754978 B0_recMissM2=4.08717 B0_recQ2Bh=10.1821 B0_recQ2BhSimple=10.1821 B0_missingMomentumOfEvent_theta=2.4235 D_CMS_px=-0.700545 D_CMS_py=-0.128805 D_CMS_pz=-0.0138095 D_CMS_pt=0.712288 D_CMS_p=0.712422 D_CMS_E=2.01014 D_px=-0.615649 D_py=-0.128228 D_pz=0.55732 D_pt=0.628861 D_p=0.840281 D_E=2.05893 D_daughterInvM_0_1=1.53434 D_daughterInvM_0_2=1.01631 D_daughterInvM_1_2=0.655643 D_M=1.87966 D_ErrM=0.00270848 D_SigM=3.69659 D_InvM=1.87997 D_vtxReChi2=3.36465 D_genGMPDG=0 D_genMotherPDG=0 D_mcErrors=512 D_511_0_daughterPDG=-1 D_511_1_daughterPDG=-1 D_511_2_daughterPDG=-1 D_511_3_daughterPDG=-1 D_511_4_daughterPDG=-1 D_511_5_daughterPDG=-1 D_511_6_daughterPDG=-1 D_511_7_daughterPDG=-1 D_511_8_daughterPDG=-1 D_511_9_daughterPDG=-1 D_511_PDG=-1 D_511_nDaughters=-1 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 D_ancestorB_index=-1 D_pErr=0.0029 D_dM=0.0100121 D_BFM=1.8803 D_A1FflightDistanceSig_IP=-0.258083 D_ownDstVeto_massDiff_0=0.155077 K_p=1.09391 K_cosTheta=0.206805 K_theta=1.36249 K_phi=-3.01001 K_charge=1 K_PDG=321 K_mdstIndex=11 K_pionIDNN=0.000458118 K_kaonIDNN=0.999147 K_mcErrors=512 K_electronIDNN=2.70355e-08 K_muonIDNN=0.000371993 K_central_momScale=1.00057 K_central_Ecorrection=-5.0226e-05 K_total_down_momScale=1.00051 K_total_down_Ecorrection=-9.90775e-05 K_total_up_momScale=1.00061 K_total_up_Ecorrection=-1.0824e-05 pi1_p=0.615211 pi1_cosTheta=0.772255 pi1_theta=0.688413 pi1_phi=-0.197482 pi1_charge=-1 pi1_PDG=-211 pi1_mdstIndex=3 pi1_pionIDNN=0.314919 pi1_kaonIDNN=4.49047e-06 pi1_mcErrors=512 pi1_electronIDNN=1.7705e-05 pi1_muonIDNN=0.685059 pi1_central_momScale=0.998156 pi1_central_Ecorrection=2.31483e-05 pi1_total_down_momScale=0.998038 pi1_total_down_Ecorrection=-3.5459e-05 pi1_total_up_momScale=0.998241 pi1_total_up_Ecorrection=5.09867e-05 pi2_p=0.18048 pi2_cosTheta=-0.798988 pi2_theta=2.49641 pi2_phi=0.96138 pi2_charge=-1 pi2_PDG=-211 pi2_mdstIndex=0 pi2_pionIDNN=0.289132 pi2_kaonIDNN=0.00558922 pi2_mcErrors=512 pi2_electronIDNN=0.400527 pi2_muonIDNN=0.303906 pi2_central_momScale=1.00074 pi2_central_Ecorrection=-0.000186573 pi2_total_down_momScale=1.00063 pi2_total_down_Ecorrection=-0.000238457 pi2_total_up_momScale=1.00101 pi2_total_up_Ecorrection=-0.000125605 ell_CMS_px=-0.603658 ell_CMS_py=0.0518134 ell_CMS_pz=-0.501834 ell_CMS_pt=0.605878 ell_CMS_p=0.786718 ell_CMS_E=0.786718 ell_px=-0.576522 ell_py=0.0520172 ell_pz=-0.297967 ell_pt=0.578864 ell_p=0.651051 ell_E=0.651052 ell_genGMPDG=0 ell_genMotherPDG=0 ell_mcErrors=512 ell_BFbrems_electronIDNN=0.855668 ell_BFbrems_muonIDNN=4.59399e-06 ell_BFbrems_p=0.651051 ell_BFbrems_cosTheta=-0.457671 ell_BFbrems_theta=2.04617 ell_BFbrems_phi=3.05161 ell_BFbrems_charge=-1 ell_BFbrems_PDG=11 ell_BFbrems_mdstIndex=5 ell_BFbrems_central_momScale=1.00042 ell_BFbrems_central_Ecorrection=2.31483e-05 ell_BFbrems_total_down_momScale=1.00035 ell_BFbrems_total_down_Ecorrection=-3.5459e-05 ell_BFbrems_total_up_momScale=1.0005 ell_BFbrems_total_up_Ecorrection=5.09867e-05 ell_511_0_daughterPDG=-1 ell_511_1_daughterPDG=-1 ell_511_2_daughterPDG=-1 ell_511_3_daughterPDG=-1 ell_511_4_daughterPDG=-1 ell_511_5_daughterPDG=-1 ell_511_6_daughterPDG=-1 ell_511_7_daughterPDG=-1 ell_511_8_daughterPDG=-1 ell_511_9_daughterPDG=-1 ell_511_PDG=-1 ell_511_nDaughters=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1 ell_ancestorB_index=-1 ell_isBremsCorrected=0 ell_pValue=0.000115624
 
-  B0_wc_mu: 47 candidates in 38 events, 239 numeric branches
+  B0_wc_mu: 1 candidates in 1 events, 249 numeric branches
     isMC                             mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
     HLT_hadron                       mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
-    nTightLep                        mean     0.3404  min     0.0000  max     1.0000  NaN   0.0%
-    D_M                              mean     1.8582  min     1.7925  max     1.9494  NaN   0.0%
-    ell_p                            mean     0.9931  min     0.6070  max     3.1457  NaN   0.0%
-    B0_roeEextra_my_mask             mean     2.9532  min     0.5912  max     5.2661  NaN   0.0%
-    B0_nROE_Photons_my_mask          mean     7.0000  min     2.0000  max    13.0000  NaN   0.0%
-    B0_nROE_Tracks_my_mask           mean     5.4468  min     2.0000  max    10.0000  NaN   0.0%
-    B0_CMS_roeE_my_mask              mean     5.1655  min     1.2750  max     7.9201  NaN   0.0%
-    B0_roeMbc_my_mask                mean     4.9934  min     4.1585  max     5.2392  NaN   0.0%
-    B0_R2                            mean     0.3083  min     0.1060  max     0.8082  NaN   0.0%
-    B0_cosTBTO                       mean     0.8465  min     0.0332  max     0.9969  NaN   0.0%
-    B0_KSFWV3                        mean     0.4255  min     0.0590  max     0.8098  NaN   0.0%
-    K_central_momScale               mean     0.9994  min     0.9954  max     1.0007  NaN   0.0%
-    ell_central_momScale             mean     0.9991  min     0.9954  max     1.0007  NaN   0.0%
-    ell_central_Ecorrection          mean     0.0000  min    -0.0001  max     0.0000  NaN   0.0%
-    ell_mdstIndex                    mean     5.6809  min     0.0000  max    12.0000  NaN   0.0%
+    L1Trigger                        mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    HighLevelTrigger                 mean     1.0000  min     1.0000  max     1.0000  NaN   0.0%
+    nTightLep                        mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
+    nECLOutOfTimeCrystals            mean   252.0000  min   252.0000  max   252.0000  NaN   0.0%
+    nExtraCDCHits                    mean   723.0000  min   723.0000  max   723.0000  NaN   0.0%
+    nExtraCDCHitsPostCleaning        mean   368.0000  min   368.0000  max   368.0000  NaN   0.0%
+    timeSinceLastInjectionMicroSeconds mean   895.1650  min   895.1650  max   895.1650  NaN   0.0%
+    injectionInHER                   mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
+    D_M                              mean     1.7983  min     1.7983  max     1.7983  NaN   0.0%
+    ell_p                            mean     0.6198  min     0.6198  max     0.6198  NaN   0.0%
+    B0_roeEextra_my_mask             mean     3.6705  min     3.6705  max     3.6705  NaN   0.0%
+    B0_nROE_Photons_my_mask          mean     5.0000  min     5.0000  max     5.0000  NaN   0.0%
+    B0_nROE_Tracks_my_mask           mean     8.0000  min     8.0000  max     8.0000  NaN   0.0%
+    B0_CMS_roeE_my_mask              mean     6.8641  min     6.8641  max     6.8641  NaN   0.0%
+    B0_roeMbc_my_mask                mean     4.9372  min     4.9372  max     4.9372  NaN   0.0%
+    B0_R2                            mean     0.2367  min     0.2367  max     0.2367  NaN   0.0%
+    B0_cosTBTO                       mean     0.7695  min     0.7695  max     0.7695  NaN   0.0%
+    B0_KSFWV3                        mean     0.5786  min     0.5786  max     0.5786  NaN   0.0%
+    K_central_momScale               mean     1.0004  min     1.0004  max     1.0004  NaN   0.0%
+    ell_central_momScale             mean     0.9972  min     0.9972  max     0.9972  NaN   0.0%
+    ell_central_Ecorrection          mean     0.0000  min     0.0000  max     0.0000  NaN   0.0%
+    ell_mdstIndex                    mean     3.0000  min     3.0000  max     3.0000  NaN   0.0%
+    D* veto: 0 candidates with a pair in the event, in 0 it is the own D; own D without a pair: 1; own pair better than the best one: 0 (must be 0); own D in the best pair but another value: 0 (must be 0)
     only NaN: B0_mcDaughter_0_PDG B0_mcDaughter_1_PDG B0_mcXc_M B0_mcRecoD_M B0_mcPDG B0_mcMomTransfer2 D_mcPDG D_mcP_Bframe K_mcPDG pi1_mcPDG pi2_mcPDG ell_mcPDG ell_mcP_Bframe ell_isCloneTrack ell_mcSecPhysProc
-    one value only: __experiment__=18 __production__=0 __weight__=1 isMC=0 HLT_hadron=1 B0_isContinuumEvent=1 B0_mcErrors=512 D_genGMPDG=0 D_genMotherPDG=0 D_mcErrors=512 D_511_0_daughterPDG=-1 D_511_1_daughterPDG=-1 D_511_2_daughterPDG=-1 D_511_3_daughterPDG=-1 D_511_4_daughterPDG=-1 D_511_5_daughterPDG=-1 D_511_6_daughterPDG=-1 D_511_7_daughterPDG=-1 D_511_8_daughterPDG=-1 D_511_9_daughterPDG=-1 D_511_PDG=-1 D_511_nDaughters=-1 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 D_ancestorB_index=-1 K_mcErrors=512 pi1_mcErrors=512 pi2_mcErrors=512 ell_genGMPDG=0 ell_genMotherPDG=0 ell_mcErrors=512 ell_511_0_daughterPDG=-1 ell_511_1_daughterPDG=-1 ell_511_2_daughterPDG=-1 ell_511_3_daughterPDG=-1 ell_511_4_daughterPDG=-1 ell_511_5_daughterPDG=-1 ell_511_6_daughterPDG=-1 ell_511_7_daughterPDG=-1 ell_511_8_daughterPDG=-1 ell_511_9_daughterPDG=-1 ell_511_PDG=-1 ell_511_nDaughters=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1 ell_ancestorB_index=-1
+    one value only: __experiment__=18 __run__=640 __event__=203114 __production__=0 __candidate__=0 __ncandidates__=1 __weight__=1 Ecms=10.5158 isMC=0 HLT_hadron=1 L1Trigger=1 HighLevelTrigger=1 nPi0=0 nLooseLep=1 nTightLep=0 nECLOutOfTimeCrystals=252 nExtraCDCHits=723 nExtraCDCHitsPostCleaning=368 timeSinceLastInjectionMicroSeconds=895.165 injectionInHER=0 DstVeto_massDiff_0=-1 pi0_p=-1 pi0_cosTheta=-1 DstVeto_D_p=-1 DstVetoSB_massDiff_0=-1 pi0SB_p=-1 pi0SB_cosTheta=-1 DstVetoSB_D_p=-1 B0_R2=0.236698 B0_thrustBm=0.801496 B0_thrustOm=0.790635 B0_cosTBTO=0.769525 B0_cosTBz=0.663483 B0_Mbc=4.99491 B0_deltaE=-2.37774 B0_roeMbc_my_mask=4.93716 B0_roeM_my_mask=6.62158 B0_roeDeltae_my_mask=1.60615 B0_roeCharge_my_mask=-2 B0_roeEextra_my_mask=3.67045 B0_CMS_roeP_my_mask=1.80837 B0_CMS_roeE_my_mask=6.86407 B0_nROE_Tracks_my_mask=8 B0_nROE_Photons_my_mask=5 B0_isContinuumEvent=1 B0_KSFWV2=0.501048 B0_KSFWV3=0.578604 B0_KSFWV4=0.0819412 B0_KSFWV5=0.0879309 B0_KSFWV6=-0.140414 B0_KSFWV7=0.103007 B0_KSFWV8=0.277071 B0_KSFWV9=0.00700508 B0_KSFWV10=0.00965218 B0_KSFWV11=0.0402105 B0_KSFWV12=0.00112607 B0_KSFWV13=-0.0143537 B0_KSFWV14=0.0891992 B0_KSFWV15=-0.00284024 B0_KSFWV16=0.0123978 B0_KSFWV17=0.00348852 B0_KSFWV18=-0.00600521 B0_vtxReChi2=3.85902 B0_TagVReChi2IP=30.2102 B0_mcErrors=512 B0_dr=0.00290824 B0_D_l_DisSig=3.2485 B0_CMS_cos_angle_0_1=0.0588347 B0_recMissM2=2.95704 B0_recQ2Bh=6.15915 B0_recQ2BhSimple=6.15915 B0_missingMomentumOfEvent_theta=2.94311 D_CMS_px=-1.25657 D_CMS_py=-0.396705 D_CMS_pz=-0.782687 D_CMS_pt=1.3177 D_CMS_p=1.53262 D_CMS_E=2.36279 D_px=-1.16612 D_py=-0.396061 D_pz=-0.141736 D_pt=1.23154 D_p=1.23967 D_E=2.18417 D_daughterInvM_0_1=1.52661 D_daughterInvM_0_2=0.840774 D_daughterInvM_1_2=0.692398 D_M=1.79828 D_ErrM=0.00225776 D_SigM=-31.6095 D_InvM=1.79838 D_vtxReChi2=7.21893 D_genGMPDG=0 D_genMotherPDG=0 D_mcErrors=512 D_511_0_daughterPDG=-1 D_511_1_daughterPDG=-1 D_511_2_daughterPDG=-1 D_511_3_daughterPDG=-1 D_511_4_daughterPDG=-1 D_511_5_daughterPDG=-1 D_511_6_daughterPDG=-1 D_511_7_daughterPDG=-1 D_511_8_daughterPDG=-1 D_511_9_daughterPDG=-1 D_511_PDG=-1 D_511_nDaughters=-1 D_521_0_daughterPDG=-1 D_521_1_daughterPDG=-1 D_521_2_daughterPDG=-1 D_521_3_daughterPDG=-1 D_521_4_daughterPDG=-1 D_521_5_daughterPDG=-1 D_521_6_daughterPDG=-1 D_521_7_daughterPDG=-1 D_521_8_daughterPDG=-1 D_521_9_daughterPDG=-1 D_521_PDG=-1 D_521_nDaughters=-1 D_ancestorB_index=-1 D_pErr=0.00323946 D_dM=-0.0713667 D_BFM=1.79752 D_A1FflightDistanceSig_IP=2.21036 D_ownDstVeto_massDiff_0=-1 K_p=1.21864 K_cosTheta=-0.463434 K_theta=2.05266 K_phi=-3.05144 K_charge=-1 K_PDG=-321 K_mdstIndex=10 K_pionIDNN=2.07821e-06 K_kaonIDNN=0.999983 K_mcErrors=512 K_electronIDNN=1.46652e-10 K_muonIDNN=2.12124e-11 K_central_momScale=1.00042 K_central_Ecorrection=0 K_total_down_momScale=1.00035 K_total_down_Ecorrection=0 K_total_up_momScale=1.0005 K_total_up_Ecorrection=0 pi1_p=0.458663 pi1_cosTheta=0.632855 pi1_theta=0.885562 pi1_phi=-0.806584 pi1_charge=1 pi1_PDG=211 pi1_mdstIndex=7 pi1_pionIDNN=0.990633 pi1_kaonIDNN=7.88757e-07 pi1_mcErrors=512 pi1_electronIDNN=6.22339e-06 pi1_muonIDNN=0.00936031 pi1_central_momScale=1 pi1_central_Ecorrection=-2.58902e-05 pi1_total_down_momScale=0.999957 pi1_total_down_Ecorrection=-5.58172e-05 pi1_total_up_momScale=1.00008 pi1_total_up_Ecorrection=-4.73093e-07 pi2_p=0.364205 pi2_cosTheta=0.36466 pi2_theta=1.19753 pi2_phi=-3.01596 pi2_charge=1 pi2_PDG=211 pi2_mdstIndex=5 pi2_pionIDNN=0.98318 pi2_kaonIDNN=3.30044e-06 pi2_mcErrors=512 pi2_electronIDNN=0.0165227 pi2_muonIDNN=0.000293671 pi2_central_momScale=1.00048 pi2_central_Ecorrection=-9.80358e-05 pi2_total_down_momScale=1.00041 pi2_total_down_Ecorrection=-0.000126903 pi2_total_up_momScale=1.00052 pi2_total_up_Ecorrection=-7.60296e-05 ell_CMS_px=-0.135173 ell_CMS_py=-0.352725 ell_CMS_pz=0.337439 ell_CMS_pt=0.377739 ell_CMS_p=0.50651 ell_CMS_E=0.517413 ell_px=-0.109291 ell_py=-0.352563 ell_pz=0.497953 ell_pt=0.369114 ell_p=0.619841 ell_E=0.628781 ell_genGMPDG=0 ell_genMotherPDG=0 ell_mcErrors=512 ell_511_0_daughterPDG=-1 ell_511_1_daughterPDG=-1 ell_511_2_daughterPDG=-1 ell_511_3_daughterPDG=-1 ell_511_4_daughterPDG=-1 ell_511_5_daughterPDG=-1 ell_511_6_daughterPDG=-1 ell_511_7_daughterPDG=-1 ell_511_8_daughterPDG=-1 ell_511_9_daughterPDG=-1 ell_511_PDG=-1 ell_511_nDaughters=-1 ell_521_0_daughterPDG=-1 ell_521_1_daughterPDG=-1 ell_521_2_daughterPDG=-1 ell_521_3_daughterPDG=-1 ell_521_4_daughterPDG=-1 ell_521_5_daughterPDG=-1 ell_521_6_daughterPDG=-1 ell_521_7_daughterPDG=-1 ell_521_8_daughterPDG=-1 ell_521_9_daughterPDG=-1 ell_521_PDG=-1 ell_521_nDaughters=-1 ell_ancestorB_index=-1 ell_cosTheta=0.803357 ell_theta=0.637885 ell_phi=-1.87139 ell_charge=1 ell_PDG=-13 ell_mdstIndex=3 ell_electronIDNN=0.000354501 ell_muonIDNN=0.675618 ell_central_momScale=0.997182 ell_central_Ecorrection=2.31483e-05 ell_total_down_momScale=0.997082 ell_total_down_Ecorrection=-3.5459e-05 ell_total_up_momScale=0.997227 ell_total_up_Ecorrection=5.09867e-05 ell_pValue=0.745221
 
-  KS: 643 candidates in 125 events
-    KS_p                             mean     0.8236  min     0.0149  max     4.2189  NaN   0.0%
-    KS_distance                      mean     5.0676  min     0.0020  max   109.8821  NaN   0.0%
-    KS_distanceSig                   mean    21.9664  min     0.0409  max  1130.8827  NaN   0.0%
-    KS_cosPointing                   mean     0.0120  min    -1.0000  max     1.0000  NaN   0.0%
-    KS_chiProb                       mean     0.3035  min     0.0000  max     0.9943  NaN   0.0%
-    KS_goodBelle                     mean     0.0295  min     0.0000  max     1.0000  NaN   0.0%
-    KS_pi1_mdstIndex                 mean     5.5614  min     0.0000  max    19.0000  NaN   0.0%
-    shares a track with a B candidate: 51.0%; in an event without a B candidate: 0 (must be 0)
+  KS: 58 candidates in 10 events
+    KS_p                             mean     0.9594  min     0.1444  max     2.2722  NaN   0.0%
+    KS_distance                      mean     8.3988  min     0.0038  max    92.2565  NaN   0.0%
+    KS_distanceSig                   mean    29.4484  min     0.0409  max   393.4147  NaN   0.0%
+    KS_cosPointing                   mean    -0.0671  min    -0.9994  max     1.0000  NaN   0.0%
+    KS_chiProb                       mean     0.2841  min     0.0000  max     0.9278  NaN   0.0%
+    KS_goodBelle                     mean     0.0172  min     0.0000  max     1.0000  NaN   0.0%
+    KS_pi1_mdstIndex                 mean     6.4310  min     0.0000  max    17.0000  NaN   0.0%
+    KS_pi1_p                         mean     0.5562  min     0.0709  max     1.9531  NaN   0.0%
+    KS_pi2_p                         mean     0.4896  min     0.0674  max     1.8023  NaN   0.0%
+    shares a track with a B candidate: 41.4%; in an event without a B candidate: 0 (must be 0)
     KS_M in 10 bins from 0.45 to 0.55 GeV (K_S mass 0.498):
-      all                       643      64    76    62    62    77    66    66    58    60    52
-      distanceSig > 3           222      23    25    18    26    34    26    21    11    21    17
-      goodBelle                  19       1     0     0     2    16     0     0     0     0     0
+      all                        58       3    11     4     5     9     7     8     6     2     3
+      distanceSig > 3            22       3     3     2     3     1     3     3     3     0     1
+      goodBelle                   1       0     0     0     0     1     0     0     0     0     0
