@@ -145,7 +145,7 @@ for R(D\*) with the errors expected for the new fake D fit (19 and 21 %, to be c
 The result also decides the switch `KL_DETAILS` of the full reprocessing (section 7).
 
 **Result (2026-12-28, c1-run): the K_L effect is not small, C2 is needed.** Shift divided by the expected error (limit 0.33): R(D⁺) −0.32 at ε = −20 % and +0.60 at +30 %; R(D\*) −0.75 and +1.38.
-It comes from comb + hadB (0.91 K_L per event, Dℓν 0.37); the BBbar tuning absorbs more than half of it. So the switch `KL_DETAILS` has to be `True`.
+It comes from comb + hadB (0.91 K_L per event, Dℓν 0.37); the BBbar tuning absorbs more than half of it. So the switch `KL_DETAILS` is `True` (set 2026-12-28).
 
 ## 4. Step C2 (K2): K_L data fit (AGREED, only if C1 says it matters; record: DECISIONS_LOG.md, C2 (K2))
 
@@ -214,8 +214,8 @@ record is `DECISIONS_LOG.md`, I13):
 
 New reconstruction variables are requested together, in one reprocessing, because reprocessing is the
 expensive part. That reprocessing is decided (user, 2026-12-26; `NEXT_REPROCESSING.md`): all these variables are in
-`Recon_scripts/3_Reconstruction_2611.py`, switched on with `KL_DETAILS = True` (tree `MC_KL`; `nKLcl_ROE`, `E_KLcl_ROE`). So C1 has to be
-done, on the present ntuples, before the first big submission.
+`Recon_scripts/3_Reconstruction_2611.py`, switched on with `KL_DETAILS = True` (tree `MC_KL`; `nKLcl_ROE`, `E_KLcl_ROE`). C1 was
+done first, on the present ntuples (2026-12-28), and switched them on.
 
 ## 8. Open items and inputs carried from Part B
 

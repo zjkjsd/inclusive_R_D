@@ -100,9 +100,10 @@ def squeeze(x):
 
 
 def recon_calls(*argv, **settings):
-    """Calls of 3_Reconstruction_2611.py; settings replace the constants at the top of the script. The second ROE mask is off
-    unless asked for, so that data and MC have the same steps."""
+    """Calls of 3_Reconstruction_2611.py; settings replace the constants at the top of the script. The second ROE mask and
+    the K_L details are off unless asked for, so that data and MC have the same steps."""
     settings.setdefault('PHOTON_EFF_TABLE', '')
+    settings.setdefault('KL_DETAILS', False)
     with open(SCRIPT) as f:
         source = f.read()
     for name, value in settings.items():
@@ -237,6 +238,8 @@ def test_settings():
     low = changed(ROE_GAMMA_E=(0.05, 0.03, 0.06))                                 # the first mask must let them through
     assert len(low) == 8 and sum("'0.03< clusterE < 5.5'" in m for m in low) == 4
     assert trees(recon_calls(DATA_TYPE='Data')) == trees(recon_calls('--data_type', 'Data')) != trees(base)
+    with open(SCRIPT) as f:                                                       # switched on by the result of step C1
+        assert re.search(r'^KL_DETAILS = True$', f.read(), flags=re.M)
     kl = recon_calls(KL_DETAILS=True)
     assert list(trees(kl)) == TREES + ['MC_KL']
     assert [c[0] for c in kl][-3:] == ['ma.applyEventCuts', 'ma.variablesToNtuple', 'b2.process']

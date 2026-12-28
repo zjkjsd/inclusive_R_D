@@ -47,8 +47,8 @@ ROE_GAMMA_E = (0.05, 0.05, 0.05)
 ROE_GAMMA_TIME = '[abs(clusterTimeNorm90) < 3]'
 # photon efficiency correction (data / MC) of the rest of event, MC only: second ROE mask eff_mask, '' = off
 PHOTON_EFF_TABLE = 'PhotonEfficiencyDataMCRatio'
-# extra K_L truth (tree MC_KL with every generated K_L, K_L clusters in the rest of event), MC only: step C1 decides
-KL_DETAILS = False
+# extra K_L truth (tree MC_KL with every generated K_L, K_L clusters in the rest of event), all MC. On since step C1 (K_L matters)
+KL_DETAILS = True
 
 
 # ------------------------------------------------------------------------------------------------------------------

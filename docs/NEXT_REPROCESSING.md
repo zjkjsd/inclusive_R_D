@@ -113,7 +113,7 @@ the B, its daughters 0-4, `0_0` to `0_3`, `1_0` to `1_3`, `0_0_0` and `0_0_1`; t
 
 `event_counter/expNum` is a histogram with the number of processed events per experiment, filled before any cut (N_generated of the signal and gap weights).
 
-**With `KL_DETAILS = True`** (only if C1 shows that K_L matters, C-L3): tree `MC_KL` with one row per generated K_L of the events with a candidate (momentum, angles, mother, charm and B
+**K_L (`KL_DETAILS = True`, on since 2026-12-28, c1-run), all MC, also off-resonance:** tree `MC_KL` with one row per generated K_L of the events with a candidate (momentum, angles, mother, charm and B
 ancestor, seen in ECL or KLM, decay vertex) and `nKLcl_ROE`, `E_KLcl_ROE` (calorimeter clusters of K_L that pass the photon cuts of the ROE). About 20 bytes
 per event.
 
@@ -204,6 +204,8 @@ Check:
 - MC: the histogram in `photon_eff` is filled, not only at one value, with (almost) nothing in the underflow; entries above 1 are photons that the method cannot correct;
 - MC: `B0_KSFWV3`, `B0_cosTBTO` and the other `my_mask` columns are not NaN, and equal those of a run with `PHOTON_EFF_TABLE = ''`; `B0_nROE_Photons_eff_mask` is never
   larger than `B0_nROE_Photons_my_mask`; compare time and file size of the two runs;
+- MC: tree `MC_KL` is there, and `nKLcl_ROE`, `E_KLcl_ROE` are not NaN. Size of each tree, and of the K_L and `eff_mask` columns:
+  `python3 -c "import ROOT as R; f=R.TFile('test_mixed_run1.root'); [print(t.GetName(), t.GetEntries(), 'entries', t.GetZipBytes(), 'bytes', sum(b.GetZipBytes() for b in t.GetListOfBranches() if 'KLcl' in b.GetName()), 'K_L', sum(b.GetZipBytes() for b in t.GetListOfBranches() if 'eff_mask' in b.GetName()), 'eff_mask') for t in (f.Get(k.GetName()) for k in f.GetListOfKeys()) if t.InheritsFrom('TTree')]"`
 - in signal and gap MC `mcB1_0_PDG` or `mcB2_0_PDG` is the generated D, D\* or D\*\*.
 
 **Submission**, in the gbasf2 shell (section 4). One collection per project; project names never used before, at most 32 characters. The CPU time has to be given:
