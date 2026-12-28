@@ -189,7 +189,7 @@ and ε has no prior. This is needed because the present tuning has already absor
 
 **What this fit cannot tell.** Anything else that is wrong at high M²miss in all regions (photons, clusters of the ROE) looks like K_L too. So a value of ε is a number of an effective factor, not a proof that K_L are wrong.
 
-**Proposal for the new ntuples: count K_S (PROPOSED 2026-12-28, c2-kshort).** A neutral kaon becomes a K_S or a K_L with equal probability, and K_S → π⁺π⁻ can be reconstructed. The number of K_S in data and MC therefore gives the
+**For the new ntuples: count K_S (AGREED, user 2026-12-28, c2-kshort).** A neutral kaon becomes a K_S or a K_L with equal probability, and K_S → π⁺π⁻ can be reconstructed. The number of K_S in data and MC therefore gives the
 number of K_L directly, without M²miss, per region and momentum. It does not test how the detector responds to a K_L.
 
 **Run** (analyst; script 16 first, without `--refill`: no ntuples, 10 minutes, because the fit has the four slopes of b10-fakeD-ratio since 2026-12-28; then script 17, which reads MC and data of the control regions; estimate 1-2 hours, 5-8 GB):

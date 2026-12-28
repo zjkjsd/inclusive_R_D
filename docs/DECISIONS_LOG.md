@@ -498,7 +498,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | c1-size | size and sign of ε: B → K⁰ X −16 ± 5 %, D → K_S X −2 to +8 %, Belle II K⁺νν̄ +30 % | finding | 2026-12-27 | 11 Part C |
 | c2-first | C2 starts with a first try on the present ntuples (control regions and D_M sidebands); the final result comes from the new ntuples | AGREED, user | 2026-12-28 | 11 Part C |
 | c2-code | method, limits and script of the first try (`scripts/17_KL_data_fit.py`) | IMPLEMENTED 2026-12-28, not run | 2026-12-28 | 11 Part C |
-| c2-kshort | reconstructed K_S in the new ntuples, to measure the number of neutral kaons in data | PROPOSED | 2026-12-28 | 11 Part C |
+| c2-kshort | reconstructed K_S in the new ntuples, to measure the number of neutral kaons in data | AGREED, user | 2026-12-28 | 11 Part C |
 | c1-run | result of C1: the K_L shift is above the agreed limit (R(D\*) up to 1.4, R(D⁺) up to 0.6 of the expected error); C2 is needed | CHECKED 2026-12-28 | 2026-12-28 | 11 Part C |
 | c1-limit | what counts as a small K_L effect: the shift below one third of the expected total error, for ε from −20 to +30 % | AGREED (user 2026-12-27) | 2026-12-27 | 11 Part C |
 | C2 (K2) | K_L data fit, only if C1 says it matters | AGREED | ≤ 2026-11-27; not started | 11 Part C |
@@ -5961,10 +5961,10 @@ variance is held at the tuned point; parameters at a limit stay there. **Limits 
 errors (8 % in ε with the C1 numbers of 2026-12-28); one factor only if the parts agree with p ≥ 0.01. **Tested** on made-up samples: ε = 0.05 in the expected bins comes back in both variants and all splits; pseudo-data drawn with
 +15 % give +17 ± 4 %; a change in one region only is found in that region. **Not in it:** SR sidebands, off-resonance and q² < 3 (the plan of C-samples stays for the new ntuples), D\* veto region data. **Now in:** PART_C_KL.md, 4.
 
-### c2-kshort: K_S in the new ntuples (PROPOSED 2026-12-28)
+### c2-kshort: K_S in the new ntuples (AGREED, user 2026-12-28)
 **Context/facts.** The only sign of a K_L in our data is the shape of M²miss, which other effects change too. K_S and K_L are produced equally often, and K_S → π⁺π⁻ is reconstructed. The reconstruction script has no K_S so far. **Proposal.** A small
 tree with one row per K_S candidate of the events with a candidate, data and MC (mass, momentum, flight distance, daughter tracks). Data / MC of the K_S yield is then the rate of neutral kaons per region and momentum. It does not
-test the detector response to a K_L. **Now in:** PART_C_KL.md, 4.
+test the detector response to a K_L. **Decision (user 2026-12-28, card):** yes; it goes into `Recon_scripts/3_Reconstruction_2611.py` before the local tests. **Now in:** PART_C_KL.md, 4.
 
 ### C2 (K2): K_L data fit, only if C1 says it matters (AGREED, ≤ 2026-11-27; first try 2026-12-28, c2-first)
 **Context/facts.** As in C-samples. **Decision.** Joint fit of off-resonance, q² < 3 and the D\* veto region with
