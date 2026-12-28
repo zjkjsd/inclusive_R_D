@@ -56,7 +56,7 @@ Semitauonic (total BF: B⁰ 0.322 ± 0.076 %, B⁺ 0.334 ± 0.082 %, shared out 
 - The τ samples exist for MC15rd (3·10⁶ events each). In April 2026 there were no semitauonic MC16rd samples; the request made then
   (358) covers only the user's Dτν, D\*τν, D\*\*τν signal files (1163340001, 1163342000, 1163344000, 3·10⁷ each, collections `_v1`).
   Quick check whether they exist by now:
-  `gb2_ds_search collection --list_all_collections '/belle/collection/MC/MC16rd_signal*' | grep -E "1[12]9630(0001|0004|8000|8001)"`
+  `gb2_ds_search collection --list_all_collections '/belle/collection/MC/*' | grep MC16rd_signal | grep -E "1[12]9630(0001|0004|8000|8001)"`
 - `gb2_ds_count_events` on these collections counts only one experiment (it gave 9 · 10⁵ of 1·10⁷); the files are all there
   (`gb2_ds_search collection --list_datasets`).
 

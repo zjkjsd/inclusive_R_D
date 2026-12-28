@@ -173,12 +173,14 @@ All `gb2_...` and `gbasf2` commands need **a new login shell in which `b2setup` 
 Take the highest version of each collection (only the number at the end may change) and note name, version and luminosity here:
 
 ```bash
-gb2_ds_search collection --list_all_collections '/belle/collection/MC/MC16rd_proc16*' | grep -v S16_
-gb2_ds_search collection --list_all_collections '/belle/collection/MC/MC16rd_prompt*' | grep -v S16_
-gb2_ds_search collection --list_all_collections '/belle/collection/Data/*'
-gb2_ds_search collection --list_all_collections '/belle/collection/MC/MC16rd_signal*' | grep -E "Signal_(116334(0001|2000|4000)|1[12]967|1[12]963)"
+# --list_all_collections takes only '/belle/collection/MC/*', '/belle/collection/Data/*' and a few more, no other patterns: select with grep
+gb2_ds_search collection --list_all_collections '/belle/collection/MC/*' | grep MC16rd | grep -v S16_ \
+  | grep -E "_(mixed|charged|uubar|ddbar|ssbar|ccbar)_|Signal_(116334(0001|2000|4000)|1[12]967|1[12]963)" | sort
+gb2_ds_search collection --list_all_collections '/belle/collection/Data/*' | grep -E "proc16_(4S|offres)_had|exp30_to_exp35_had" | sort
 gb2_ds_search collection --get_metadata <collection>
 ```
+
+**Data (checked 2026-12-28, list of the user):** the four data collections of the table below are still the only versions (`_v1`). MC: list still to come.
 
 | Sample | Collection used so far | Remark |
 |---|---|---|
