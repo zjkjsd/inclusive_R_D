@@ -1,6 +1,6 @@
 # Part C: the global K_L check (steps C1-C3, also called K1-K3)
 
-Last updated: 2026-12-28 (**first try of C2 coded: `scripts/17_KL_data_fit.py`, waiting for the analyst's run**; c2-first, c2-code). 2026-12-28 (C1 done: K_L matters, C2 is needed; c1-run). 2026-12-27 (C1 is coded: `scripts/16_KL_sensitivity.py`; section 3 has the method, section 8 the size of ε). 2026-12-27 (section 7: the K_L variables are in the script for the full reprocessing, behind a switch). 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"; content unchanged since the old plan of 2026-11-27)
+Last updated: 2026-12-28 (**runs of scripts 16 and 17 checked: no single K_L factor, but the fit had no M²miss in it; second run with `--variables missm2` needed**; c1-rerun, c2-run, c2-missm2). 2026-12-28 (first try of C2 coded; c2-first, c2-code). 2026-12-28 (C1 done: K_L matters, C2 is needed; c1-run). 2026-12-27 (C1 is coded: `scripts/16_KL_sensitivity.py`; section 3 has the method, section 8 the size of ε). 2026-12-27 (section 7: the K_L variables are in the script for the full reprocessing, behind a switch). 2026-12-05 (created from the old plan and review files listed in `docs/README.md`, "Reorganized 2026-12-05"; content unchanged since the old plan of 2026-11-27)
 
 **How to read this file.** It is the plan and the reference of Part C in one place: why the part exists, which
 steps lead to the goal, where each step stands, how it connects to Parts A and B, and what is still open. Read
@@ -42,7 +42,7 @@ photon is lost. Asimov R(D): the R(D) fitted on the expected (MC) data set; its 
 | Step | What | Purpose | Inputs | Status | Details |
 |---|---|---|---|---|---|
 | C1 (K1) | K_L sensitivity | does a plausible K_L mismodeling (reweight by (1 + ε)^`nMC_K_L`, ε = 10-20 %) move the Asimov R(D)? | MC only | DONE 2026-12-28 (`scripts/16_KL_sensitivity.py`): K_L matters | section 3 |
-| C2 (K2) | K_L data fit | one K_L factor vs one D\*/D\*\* feed-down factor; global vs B-specific | MC + data (off-resonance, q² < 3, D\* veto region) | AGREED; needed (C1, 2026-12-28); first try on the present ntuples coded (`scripts/17_KL_data_fit.py`), to be run by the analyst | section 4 |
+| C2 (K2) | K_L data fit | one K_L factor vs one D\*/D\*\* feed-down factor; global vs B-specific | MC + data (off-resonance, q² < 3, D\* veto region) | AGREED; needed (C1, 2026-12-28); first try on the present ntuples run once (c2-run), second run in M²miss × p_D_l to be done by the analyst | section 4 |
 | C3 (K3) | K_L output | a global MC correction (next to PID) or a systematic on all templates | C1 or C2 | AGREED; feeds B6, B8 and the SR fit | section 5 |
 
 If C1 shows a small effect, it becomes a systematic and Part C stops there.
@@ -147,6 +147,16 @@ The result also decides the switch `KL_DETAILS` of the full reprocessing (sectio
 **Result (2026-12-28, c1-run): the K_L effect is not small, C2 is needed.** Shift divided by the expected error (limit 0.33): R(D⁺) −0.32 at ε = −20 % and +0.60 at +30 %; R(D\*) −0.75 and +1.38.
 It comes from comb + hadB (0.91 K_L per event, Dℓν 0.37); the BBbar tuning absorbs more than half of it. So the switch `KL_DETAILS` is `True` (set 2026-12-28).
 
+**Rerun with the four fake D slopes (2026-12-28, c1-rerun):** the errors are larger and the shifts of R(D\*) half as big, those of R(D⁺) a little bigger. The conclusion stays: above the limit of 0.33.
+
+| ε | R(D⁺) (error 21.6 %) | R(D\*) (25.4 %) | R(D\*), D\* veto region alone (29.4 %) |
+|---|---|---|---|
+| −20 % | −8.5 % (−0.40) | −8.9 % (−0.35) | −11.2 % (−0.38) |
+| ±10 % | −4.4 / +4.7 % (0.2) | −4.6 / +4.8 % (0.2) | −5.7 / +5.8 % (0.2) |
+| +30 % | +15.1 % (+0.70) | +15.0 % (+0.59) | +17.8 % (+0.61) |
+
+An ε known to 16 % keeps all three below one third of their errors.
+
 ## 4. Step C2 (K2): K_L data fit (AGREED, only if C1 says it matters; record: DECISIONS_LOG.md, C2 (K2))
 
 *Context.* If C1 shows that K_L matters, the size of the mismodeling has to be measured in data, separately
@@ -187,21 +197,36 @@ and ε has no prior. This is needed because the present tuning has already absor
 | precise, parts differ | not one K_L factor: the origin of the event tells where to look (B decays or continuum) |
 | not precise | the control regions are not enough; the new ntuples need another handle (next paragraph) |
 
-**What this fit cannot tell.** Anything else that is wrong at high M²miss in all regions (photons, clusters of the ROE) looks like K_L too. So a value of ε is a number of an effective factor, not a proof that K_L are wrong.
+**What this fit cannot tell.** Anything else that is wrong in the variables of the fit (at high M²miss: photons, clusters of the ROE) looks like K_L too. So a value of ε is a number of an effective factor, not a proof that K_L are wrong.
+
+**First run (2026-12-28, c2-run): precise, but the parts of the data do not agree.** One ε for everything: +8.4 ± 3.3 % (shapes only +10.2 ± 3.3 %; full fits agree). Per part:
+
+| Split | ε (main variant) | p (equal) |
+|---|---|---|
+| control region | CC-comb +6.0 ± 3.4 %, WC-comb +17.0 ± 4.4 % | 0.003 |
+| D_M interval | window +2.3 ± 3.5 %, sidebands +19.4 ± 3.9 % | 4 × 10⁻⁸ |
+| lepton | e +13.2 ± 3.6 %, μ +1.9 ± 3.8 % | 4 × 10⁻⁴ (shapes only 0.97) |
+| origin of the event | fake D +22.7 ± 4.7 %, true D of BB −9.8 ± 4.7 %, continuum +5 ± 18 % | 1 × 10⁻⁷ |
+
+So +8 % must not be used as a K_L factor. **And this run says little about K_L, because of a mistake in its design (Claude's):** the histograms of the BBbar tuning are p\*_D, p\*_ℓ and the angle between them. M²miss, where an escaping
+K_L leaves its mark, is not in them. ε then takes up what is left over in the momenta, most of all for the fake D, whose momentum is corrected only by a straight line.
+
+**Second run: the same fit in M²miss × p_D_ℓ (c2-missm2), the variables of the SR fit.** `--variables missm2` (now the default): the tuning parameters are fitted again to these histograms, with their priors, then together with ε. Same candidates, same
+two limits. If it is K_L, this fit has to find one ε for all parts. A first look at M²miss after the tuning (V3 projections, no ε): above 4 GeV² data / MC is 0.89-1.07 without the last bin, with errors of 3-8 %
+per bin and no common trend; the tuning may have absorbed a part, so only the fit can tell.
 
 **For the new ntuples: count K_S (AGREED, user 2026-12-28, c2-kshort).** A neutral kaon becomes a K_S or a K_L with equal probability, and K_S → π⁺π⁻ can be reconstructed. The number of K_S in data and MC therefore gives the
 number of K_L directly, without M²miss, per region and momentum. It does not test how the detector responds to a K_L.
 In the script since 2026-12-28 (tree `KS`, `NEXT_REPROCESSING.md`, section 2).
 
-**Run** (analyst; script 16 first, without `--refill`: no ntuples, 10 minutes, because the fit has the four slopes of b10-fakeD-ratio since 2026-12-28; then script 17, which reads MC and data of the control regions; estimate 1-2 hours, 5-8 GB):
+**Run** (analyst; script 16 is up to date; it reads MC and data of the control regions like the first run):
 
 ```bash
 T=kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx
-python3 scripts/16_KL_sensitivity.py --templates BBbkg_weights/bbbar_sr_templates_${T}
-python3 scripts/17_KL_data_fit.py --tuning BBbkg_weights/bbbar_tuning_${T}.json
+python3 scripts/17_KL_data_fit.py --tuning BBbkg_weights/bbbar_tuning_${T}.json --variables missm2
 ```
 
-Commit `BBbkg_weights/kl_sensitivity_<tag>*` and `kl_fit_<tag>.json`, `_parts.csv`, `_scan.csv` (not the `.npz` files) and the PDF files in `Notebooks/Plotting/plots/rd_fit/`.
+Commit `BBbkg_weights/kl_fit_<tag>_missm2.json`, `_parts.csv`, `_scan.csv` and the PDF file in `Notebooks/Plotting/plots/rd_fit/`.
 
 ## 5. Step C3 (K3): output (AGREED; record: DECISIONS_LOG.md, C3 (K3))
 
@@ -294,7 +319,7 @@ The measurements do not agree on the sign, so C1 tests both.
 |---|---|---|
 | `scripts/16_KL_sensitivity.py`, `scripts/tools/kl_sensitivity.py`, `kl_sensitivity_plots.py` | step C1: K_L weight, shift of the fit, report | run and checked 2026-12-28 |
 | `scripts/tests/test_kl_sensitivity.py` | tests on made-up templates and samples | DONE 2026-12-27 |
-| `scripts/17_KL_data_fit.py`, `scripts/tools/kl_fit.py`, `kl_fit_plots.py` | step C2, first try: ε as a parameter of the BBbar tuning, control-region data | coded and tested 2026-12-28, not run |
+| `scripts/17_KL_data_fit.py`, `scripts/tools/kl_fit.py`, `kl_fit_plots.py` | step C2, first try: ε as a parameter of the BBbar tuning, control-region data | first run checked 2026-12-28; second run (`--variables missm2`) to be done |
 | `scripts/tests/test_kl_fit.py` | tests on made-up samples | DONE 2026-12-28 |
 | `scripts/tools/utilities.py` (`analysis_variables`, the list of kept columns) | keeps `nMC_K_L` at load time, input of C1 | in place |
 | `docs/NEXT_REPROCESSING.md` | K_L variables, written behind the switch `KL_DETAILS` (sections 1 and 2 there) | DONE 2026-12-27; C1 decides on the switch |

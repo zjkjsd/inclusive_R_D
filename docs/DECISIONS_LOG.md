@@ -496,8 +496,11 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | C1 (K1) | K_L sensitivity, MC only, first | DONE 2026-12-28, K_L matters (c1-run) | ≤ 2026-11-27; coded 2026-12-27 (c1-code) | 11 Part C |
 | c1-code | method and script of C1: K_L classes, pseudo-data of the SR fit, response of the BBbar tuning (`scripts/16_KL_sensitivity.py`) | IMPLEMENTED 2026-12-27, run and checked 2026-12-28 (c1-run) | 2026-12-27 | 11 Part C |
 | c1-size | size and sign of ε: B → K⁰ X −16 ± 5 %, D → K_S X −2 to +8 %, Belle II K⁺νν̄ +30 % | finding | 2026-12-27 | 11 Part C |
+| c1-rerun | C1 with the four fake D slopes: shifts of R(D\*) half as big, still above the limit | CHECKED 2026-12-28 | 2026-12-28 | 11 Part C |
+| c2-run | first run of the K_L fit to the control regions: +8.4 ± 3.3 %, but the parts of the data disagree, and M²miss was not in the fit | CHECKED 2026-12-28 | 2026-12-28 | 11 Part C |
+| c2-missm2 | the same fit in M²miss × p_D_ℓ (`--variables missm2`) | IMPLEMENTED 2026-12-28, not run | 2026-12-28 | 11 Part C |
 | c2-first | C2 starts with a first try on the present ntuples (control regions and D_M sidebands); the final result comes from the new ntuples | AGREED, user | 2026-12-28 | 11 Part C |
-| c2-code | method, limits and script of the first try (`scripts/17_KL_data_fit.py`) | IMPLEMENTED 2026-12-28, not run | 2026-12-28 | 11 Part C |
+| c2-code | method, limits and script of the first try (`scripts/17_KL_data_fit.py`) | IMPLEMENTED 2026-12-28, run and checked (c2-run) | 2026-12-28 | 11 Part C |
 | c2-kshort | reconstructed K_S in the new ntuples, to measure the number of neutral kaons in data | AGREED, user | 2026-12-28 | 11 Part C |
 | c1-run | result of C1: the K_L shift is above the agreed limit (R(D\*) up to 1.4, R(D⁺) up to 0.6 of the expected error); C2 is needed | CHECKED 2026-12-28 | 2026-12-28 | 11 Part C |
 | c1-limit | what counts as a small K_L effect: the shift below one third of the expected total error, for ε from −20 to +30 % | AGREED (user 2026-12-27) | 2026-12-27 | 11 Part C |
@@ -5952,6 +5955,21 @@ fixed and only shapes changing the picture is the same (R(D⁺) −0.37 / +0.53,
   only to first order. As two large terms cancel, the +30 and +45 % numbers can be off by several percent of R(D); this does not change the conclusion for R(D\*).
 - **For C2:** ε = +30 % raises the high end of M²miss by about 20 % in the SR and the D\* veto region and by about 10 % in the sidebands (shape only). In q² < 3 GeV² the shape hardly changes (0.37 K_L per event, little comb), so q² < 3 is a weak handle on K_L.
 **Decision (rule C-L3).** The K_L variables go into the new ntuples: `KL_DETAILS = True`. C2 follows. **Now in:** PART_C_KL.md, 3, 4.
+
+### c1-rerun: C1 with the four fake D slopes (CHECKED 2026-12-28, analyst commit 85e1736)
+**Context/facts.** The fit got four slopes for the fake D ratio window / sidebands (b10-fakeD-ratio). Script 16 was run on this fit: its expected errors (21.6 % R(D⁺), 25.4 % R(D\*), 29.4 % R(D\*) alone) are those of the new run of script 15. All 105 fits
+valid. **Result.** Shift / error at ε = −20 % and +30 %: R(D⁺) −0.40 / +0.70 (was −0.32 / +0.60), R(D\*) −0.35 / +0.59 (was −0.75 / +1.38), R(D\*) alone −0.38 / +0.61. Still above 0.33 at both ends, so c1-run stays: C2 is needed. The error of ε
+that keeps every shift below one third is now 16 % (from R(D⁺)); it was 8 %. **Now in:** PART_C_KL.md, 3.
+
+### c2-run: first run of script 17 (CHECKED 2026-12-28, analyst commit 85e1736)
+**Context/facts.** All fits valid; linear and full fits agree (+8.4 ± 3.3 and +8.2 ± 3.3 %; shapes only +10.2 and +10.0 ± 3.3 %); χ² falls by 6.0 (9.1). The script used the limit of 8 %, from script 16 before the four slopes; with the new 16 % the
+verdict is the same. **Limits.** (1) Precise enough: yes, 3.3 %. (2) One K_L factor: no; all four splits fail (p from 0.003 to 4 × 10⁻⁸). Fake D wants +22.7 ± 4.7 %, true D from BB −9.8 ± 4.7 %. **Mistake in the design (Claude's).** The fit
+uses the histograms of the BBbar tuning (p\*_D, p\*_ℓ, angle; B4-target). M²miss is not among them, so ε is not tied to missing energy; it takes up leftover differences in the momenta. The run is therefore no measurement of K_L, in either direction.
+**Consequence.** No K_L factor from this run; c2-missm2. **Now in:** PART_C_KL.md, 4.
+
+### c2-missm2: the K_L fit in M²miss × p_D_ℓ (IMPLEMENTED 2026-12-28, not run)
+**Context/facts.** c2-run. **Implemented.** `scripts/17_KL_data_fit.py --variables missm2` (default): histograms M²miss × p_D_ℓ (fit model `kinematic-2d`, automatic bins from the candidates of the control regions), the tuning parameters fitted again to them with their
+priors, then ε with everything free; limits as in c2-code. The BBbar tuning itself does not change. **Tested** on made-up samples: ε = 0.10 comes back within 0.02; pseudo-data drawn with +15 % give +13.3 ± 1.2 %. **Now in:** PART_C_KL.md, 4.
 
 ### c2-first: when C2 starts (AGREED, user 2026-12-28)
 **Context/facts.** C1 says that K_L matters (c1-run); everything will be reprocessed. **Options.** (a) a first try on the present ntuples, on data that are open (control regions, D_M sidebands), final result from the new

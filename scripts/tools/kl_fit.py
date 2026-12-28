@@ -10,6 +10,10 @@ parameter of that name, the outputs call this one eps_KL).
                 (GROUPINGS). It gives the expected error (from the MC alone), the value in data and the agreement of the parts.
   scan          full fits at fixed eps: the profile of eps, a check of the linear result.
 
+Variables of the fit (VARIABLES): 'tuning' = those of the BBbar tuning, p*_D, p*_l and the angle between them; MissM2 is not among them, so eps
+is then seen only through these kinematics and the yields. 'missm2' = MissM2 x p_D_l, the variables of the SR fit, where an escaping K_L
+leaves its mark; the tuning parameters are then fitted again to these histograms, with their priors, before anything else (refit).
+
 The bin variance (Poisson, MC statistics, shape terms) is held at the tuned point, where the quasi-likelihood of the tuning has it too. Parameters of
 the tuning at a limit stay there.
 norm: 'Dlnu' (main) and 'own', as in step C1. With 'own' every component keeps its yield in a region and channel (base weights): only shapes count.
@@ -30,6 +34,7 @@ ATOMS = ('fake D', 'true D, BB events', 'continuum')
 NORMS = ('Dlnu', 'own')
 STEP = 0.05                                                  # for the derivative
 SCAN = (-0.3, -0.2, -0.1, 0.0, 0.1, 0.2, 0.3)
+VARIABLES = {'tuning': None, 'missm2': 'kinematic-2d'}        # fit model of bbbar_io.FIT_MODELS; None: the tuning's own
 P_MIN = 0.01                                                 # parts of the data agree if p >= P_MIN (as in the validation ladder)
 
 
@@ -64,14 +69,34 @@ def weighted(samples, eps, norm, dlnu, atoms=(0, 1, 2)):
     return out
 
 
+def with_variables(tuning, variables, samples, data):
+    """The tuning JSON with the histograms of `variables`; bins from the selected MC and data candidates of the control regions with the
+    automatic rule of the tuning (bbbar_io.region_edges). data {channel: {region: DataFrame}}."""
+    model = VARIABLES[variables]
+    if model is None:
+        return tuning
+    doc = dict(tuning, config=dict(tuning['config'], fit_model=model), binning={})
+    for ch, by in samples.items():
+        for region, s in by.items():
+            frames = [df for df in s.values() if df is not None and len(df)] + [data[ch][region]]
+            for (kind, suffix), e in bio.region_edges(frames, model).items():
+                doc['binning'][bio.term_name(region, kind, ch, suffix)] = [np.asarray(x, float).tolist() for x in e]
+    return doc
+
+
 class KLFit:
     """samples {channel: {region: {component: DataFrame}}} with the K_L column; tuning: its JSON; W: ModelWeights."""
 
     def __init__(self, samples, tuning, W, dlnu):
         self.samples, self.tuning, self.W, self.dlnu = samples, tuning, W, np.asarray(dlnu, float)
         self.obj = self.objective(samples)
-        self.p0, self.fitted = dict(self.obj.theta0), list(self.obj.fitted)
-        held = ks.held_parameters(tuning)
+        self.fitted = list(self.obj.fitted)
+        self.expand(dict(self.obj.theta0), ks.held_parameters(tuning))
+
+    def expand(self, p0, held):
+        """Prediction, derivatives and bin variance at p0; `held`: parameters that stay there."""
+        self.p0, self.held = dict(p0), list(held)
+        self.obj.fitted = list(self.fitted)
         self.nu0, self.J = self.obj.nu(self.p0), self.obj.jac_theta(self.p0)
         self.V = {t.name: np.asarray(self.obj.variance(t, self.nu0[t.name], self.p0), float) for t in self.obj.terms}
         H = self.obj.prior_half_hessian(self.p0)
@@ -79,6 +104,20 @@ class KLFit:
         self.free, self.H = [self.fitted[i] for i in keep], H[np.ix_(keep, keep)]
         self.J = {t: j[:, keep] for t, j in self.J.items()}
         self.D = {}
+
+    def refit(self, data, rounds=8, tol=0.02):
+        """Fits the tuning parameters (eps = 0) to the histograms `data` and expands there; the bin variance follows until the parameters stay
+        within tol of their errors. Returns whether it converged."""
+        for _ in range(rounds):
+            o, old = copy.copy(self.obj), self.p0
+            o.variance = lambda t, nu, p=None: self.V[t.name]
+            p, at, ok = self.fit(o, data, old)
+            size = dict(zip(self.free, self.errors()))
+            step = max(abs(p[n] - old[n]) / size[n] for n in self.free)
+            self.expand(p, self.held + at)
+            if ok and step < tol:
+                return True
+        return False
 
     def objective(self, samples):
         obj = bio.tuning_objective(samples, self.tuning, self.W)

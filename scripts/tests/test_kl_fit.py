@@ -85,6 +85,26 @@ def test_finds_eps(toy):
         f.obj.recentre_prior(at=False)
 
 
+def test_missm2(toy):
+    """The fit in MissM2 x p_D_l: the parameters are fitted again, then a known eps is found again."""
+    raw = {ch: {r: tt_concat(s) for r, s in by.items()} for ch, by in toy['raw'].items()}
+    f = kf.KLFit(toy['cr'], kf.with_variables(toy['nom'], 'missm2', toy['cr'], raw), toy['W'], DLNU)
+    assert all(t.variables == (bio.MISSM2, bio.PDL) for t in f.obj.terms) and set(kf.with_variables(toy['nom'], 'tuning', None, None)) == set(toy['nom'])
+    f.obj.recentre_prior(f.p0)
+    data = {t: x.copy() for t, x in f.objective(kf.weighted(f.samples, 0.1, 'Dlnu', f.dlnu)).nu(f.p0).items()}
+    assert f.refit(data)                                       # absorbs a part of the change
+    s = f.scan(data, 'Dlnu', points=(-0.1, 0.0, 0.1, 0.2))
+    x = kf.profile(s.eps_KL, s.chi2)[0]
+    r = f.linear(data, 'Dlnu')
+    print('missm2', x, r['value'], r['error'])
+    assert s.valid.all() and abs(x - 0.1) < 0.02 and abs(r['value'][0] - 0.1) < 0.03 and s.chi2.idxmin() == 2
+
+
+def tt_concat(s):
+    import pandas as pd
+    return pd.concat([df[[c for c in bio.LOAD_COLUMNS if c in df]] for df in s.values()], ignore_index=True)
+
+
 def test_profile_and_limits():
     x = np.linspace(-0.3, 0.3, 7)
     m, lo, hi, c = kf.profile(x, 100 + ((x - 0.07) / 0.04) ** 2)
@@ -118,7 +138,7 @@ def test_script(toy, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(s17, 'load', lambda ts, args, table: (toy['cr'], data))
     monkeypatch.setattr(bio, 'check_comb_cut', lambda *a: None)
     monkeypatch.setitem(sys.modules, 'utilities', sys)
-    s17.main(['--tuning', tuning])
+    s17.main(['--tuning', tuning, '--variables', 'tuning'])
     text = capsys.readouterr().out
     print(text)
     doc = json.load(open(os.path.join(out, 'kl_fit_toy_mx.json')))
@@ -128,6 +148,11 @@ def test_script(toy, tmp_path, monkeypatch, capsys):
     for n in kf.NORMS:
         a, b = doc['linear'][n], doc['profile'][n]
         assert b['eps'] is None or abs(a['value'] - b['eps']) < 1.0 * a['error']
+    s17.main(['--tuning', tuning])                            # MissM2, compared with the first one
+    text = capsys.readouterr().out
+    print(text)
+    new = json.load(open(os.path.join(out, 'kl_fit_toy_mx_missm2.json')))
+    assert 'For comparison' in text and new['meta']['variables'] == 'missm2' and new['verdict']['valid'] and abs(new['profile']['Dlnu']['eps'] - 0.15) < 4 * new['linear']['Dlnu']['error']
     ks.write(os.path.join(out, 'kl_sr_toy_mx.npz'), sr, dict(tuning_hash='other'))
     with pytest.raises(SystemExit, match='another tuning'):
         s17.main(['--tuning', tuning])
