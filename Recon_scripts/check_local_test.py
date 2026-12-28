@@ -35,7 +35,7 @@ def candidates(name, a, mc):
     print(f'\n  {name}: {len(a["__event__"])} candidates in {len(np.unique(ids(a), axis=0))} events, {len(a)} numeric branches')
     lepton = 'ell' if name.endswith('mu') else 'ell_BFbrems'
     names = ['isMC', 'HLT_hadron', 'L1Trigger', 'HighLevelTrigger', 'nTightLep', 'nECLOutOfTimeCrystals', 'nExtraCDCHits',
-             'nExtraCDCHitsPostCleaning', 'timeSinceLastInjectionMicroSeconds', 'injectionInHER', 'D_M', 'ell_p', 'B0_roeEextra_my_mask', 'B0_nROE_Photons_my_mask', 'B0_nROE_Tracks_my_mask',
+             'nExtraCDCHitsPostCleaning', 'timeSinceLastInjectionSignalMicroSeconds', 'injectionInHER', 'D_M', 'ell_p', 'B0_roeEextra_my_mask', 'B0_nROE_Photons_my_mask', 'B0_nROE_Tracks_my_mask',
              'B0_CMS_roeE_my_mask', 'B0_roeMbc_my_mask', 'B0_R2', 'B0_cosTBTO', 'B0_KSFWV3', 'K_central_momScale',
              f'{lepton}_central_momScale', f'{lepton}_central_Ecorrection', f'{lepton}_mdstIndex']
     if mc:

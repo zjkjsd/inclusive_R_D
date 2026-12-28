@@ -179,7 +179,7 @@ def test_data_and_mc():
         assert len(t_mc[tree]) - len(set(t_mc[tree])) <= 2, tree            # p and mcPDG of the muon, as before
         assert {'isMC', 'nTightLep', 'DstVeto_massDiff_0', 'DstVetoSB_massDiff_0', 'DstVeto_D_p', 'DstVetoSB_D_p',
                 'D_ownDstVeto_massDiff_0', 'L1Trigger', 'HighLevelTrigger', 'nECLOutOfTimeCrystals', 'nExtraCDCHits',
-                'nExtraCDCHitsPostCleaning', 'timeSinceLastInjectionMicroSeconds', 'injectionInHER'} <= set(t_data[tree]), tree
+                'nExtraCDCHitsPostCleaning', 'timeSinceLastInjectionSignalMicroSeconds', 'injectionInHER'} <= set(t_data[tree]), tree
     assert not [c for c in data if c[0] == 'ma.fillParticleListFromMC']
     for argv, table in (((), ''), (('--data_type', 'Data'), 'TABLE')):
         photons = [c[2] for c in recon_calls(*argv, PHOTON_BIAS_TABLE='TABLE') if c[0] == 'stdPhotons.stdPhotons']

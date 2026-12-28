@@ -21,10 +21,9 @@
 
 ## 3. What is still open
 
-1. One short local test of the final version: columns were added after the independent review of 2026-12-28, which found no mistake in the script.
-2. The latest versions of the data and MC collections.
-3. One small grid project of each kind of sample. The local tests with generic MC and off-resonance data are fine; the other kinds are tested this way.
-4. Energy cuts for photons per detector region: there is no recommendation, so the cut stays at 0.05 GeV everywhere unless decided otherwise.
+1. The latest versions of the data and MC collections.
+2. One small grid project of each kind of sample. The local tests with generic MC and off-resonance data are fine; the other kinds are tested this way.
+3. Energy cuts for photons per detector region: there is no recommendation, so the cut stays at 0.05 GeV everywhere unless decided otherwise.
 
 ## 4. Samples
 

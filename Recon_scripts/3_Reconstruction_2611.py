@@ -586,8 +586,9 @@ if __name__ == "__main__":
     # the data collections contain only events with the HLT hadron flag, the MC is not skimmed: store the flag, no cut
     vm.addAlias('HLT_hadron', 'SoftwareTriggerResult(software_trigger_cut&skim&accept_hadron)')
     # beam background and injection, for the comparison of run 1 and run 2 (recommendation_2611.txt). The injection variables can be
-    # NaN: no cut and no dropna on them
-    background_vars = ['nECLOutOfTimeCrystals', 'nExtraCDCHits', 'nExtraCDCHitsPostCleaning', 'timeSinceLastInjectionMicroSeconds',
+    # NaN: no cut and no dropna on them. The recommended timeSinceLastInjectionMicroSeconds needs the payload TTDOffsets, which is in
+    # none of our global tags (an ERROR per event); ...Signal... is the same time without the delay (one constant per ring, HER or LER)
+    background_vars = ['nECLOutOfTimeCrystals', 'nExtraCDCHits', 'nExtraCDCHitsPostCleaning', 'timeSinceLastInjectionSignalMicroSeconds',
                        'injectionInHER']
     event_vars = ['Ecms', 'isMC', 'HLT_hadron', 'L1Trigger', 'HighLevelTrigger', 'nPi0', 'nLooseLep', 'nTightLep'] + background_vars \
         + veto_vars + truth_vars

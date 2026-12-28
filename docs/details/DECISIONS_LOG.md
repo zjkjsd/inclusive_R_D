@@ -3116,7 +3116,8 @@ the findings against the code and the basf2 source. **Result.** No mistake found
 **Added (user 2026-12-28).** Five background and injection variables of the recommendations; ΔM of the best D\* pair of the candidate's own D and the momentum of the D in the best pair of the event (the veto itself is
 unchanged: best pair of the event); momenta of the two pions in `KS`; `L1Trigger`, `HighLevelTrigger`; a fixed random seed, so that a job that runs again gives the same `eff_mask`.
 **Later.** The uncertainty of the photon energy correction needs a second pass over data with the tables `PhotonEnergyBiasCorrection_upper` and `_lower` (both are in the performance tag; setting `PHOTON_BIAS_TABLE`),
-for example on off-resonance data. **Not run with basf2 yet:** short local test (`NEXT_REPROCESSING.md`, section 5). **Now in:** `NEXT_REPROCESSING.md`, 2, 5.
+for example on off-resonance data. **Local test (user 2026-12-28, 2000 events each):** fine. Only errors: the recommended
+`timeSinceLastInjectionMicroSeconds` needs the payload `TTDOffsets`, which is in none of our global tags; replaced by `timeSinceLastInjectionSignalMicroSeconds` (without the constant delay per ring). Details: `NEXT_REPROCESSING.md`, section 5. **Now in:** `NEXT_REPROCESSING.md`, 2, 5.
 
 ### gap-mc: the gap mode signal MC for the SR templates (processing DECIDED 2026-12-26: reproc; SR plan PROPOSED)
 **Context.** The SL/ME working group asks for the resonant gap samples (D₀\*, D₁′ → D(\*)ππ, D(\*)η; ℓ and τ) in place of the generic phase-space gap,
