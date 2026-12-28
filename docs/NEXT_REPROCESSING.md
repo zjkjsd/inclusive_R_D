@@ -38,8 +38,9 @@ What `recommendation_2611.txt` says on the other points:
   the kinematics for the PID tables have to be taken before other corrections: the PIDNN is; the stored momenta include the track corrections (10⁻³), which can be undone
   with the stored `central_*` values.
 - The order of track and brems corrections is not mentioned; the script keeps "tracks first" (section 3).
-- Photon efficiency correction: in the script as a second ROE mask, `eff_mask` (user, 2026-12-27; `REPROCESSING_ADDITIONS.md`, item 2). Check that the
-  tag has the table for experiments 12-26 and 30-35: `b2conditionsdb iov performance_release08_20261126 | grep PhotonEfficiencyDataMCRatio`
+- Photon efficiency correction: in the script as a second ROE mask, `eff_mask` (user, 2026-12-27; `REPROCESSING_ADDITIONS.md`, item 2). The tag
+  has the table for experiments 12-26 and 30-35 (checked 2026-12-28). An empty answer of `b2conditionsdb` can be a server error (503): look at its
+  messages too
 
 **Analysis global tag.** Every job looks it up again when it starts. Take its name from the log of the local test (`Appending analysis GT: ...`) and write
 it into `ANALYSIS_GT`, so that all projects use the same photon MVAs, also if a new tag appears during the production.
