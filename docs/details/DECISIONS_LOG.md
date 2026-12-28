@@ -499,7 +499,9 @@ Last updated: 2026-12-28 (docs-short). Created 2026-12-05 from the older record 
 | c1-size | size and sign of ε: B → K⁰ X −16 ± 5 %, D → K_S X −2 to +8 %, Belle II K⁺νν̄ +30 % | finding | 2026-12-27 | 11 Part C |
 | c1-rerun | C1 with the four fake D slopes: shifts of R(D\*) half as big, still above the limit | CHECKED 2026-12-28 | 2026-12-28 | 11 Part C |
 | c2-run | first run of the K_L fit to the control regions: +8.4 ± 3.3 %, but the parts of the data disagree, and M²miss was not in the fit | CHECKED 2026-12-28 | 2026-12-28 | 11 Part C |
-| c2-missm2 | the same fit in M²miss × p_D_ℓ (`--variables missm2`) | IMPLEMENTED 2026-12-28, not run | 2026-12-28 | 11 Part C |
+| c3-provisional | what to do with the K_L result until the new ntuples: no correction, ε = ±10 % as uncertainty | PROPOSED | 2026-12-28 | 11 Part C |
+| c2-run2 | second run of the K_L fit, in M²miss × p_D_ℓ: ε = +1.0 ± 4.1 %, both limits passed; shapes only, fake D and true D disagree | CHECKED 2026-12-28 | 2026-12-28 | 11 Part C |
+| c2-missm2 | the same fit in M²miss × p_D_ℓ (`--variables missm2`) | IMPLEMENTED 2026-12-28, run and checked (c2-run2) | 2026-12-28 | 11 Part C |
 | c2-first | C2 starts with a first try on the present ntuples (control regions and D_M sidebands); the final result comes from the new ntuples | AGREED, user | 2026-12-28 | 11 Part C |
 | c2-code | method, limits and script of the first try (`scripts/17_KL_data_fit.py`) | IMPLEMENTED 2026-12-28, run and checked (c2-run) | 2026-12-28 | 11 Part C |
 | c2-kshort | reconstructed K_S in the new ntuples, to measure the number of neutral kaons in data | AGREED, user | 2026-12-28 | 11 Part C |
@@ -5995,6 +5997,15 @@ uses the histograms of the BBbar tuning (p\*_D, p\*_ℓ, angle; B4-target). M²m
 ### c2-missm2: the K_L fit in M²miss × p_D_ℓ (IMPLEMENTED 2026-12-28, not run)
 **Context/facts.** c2-run. **Implemented.** `scripts/17_KL_data_fit.py --variables missm2` (default): histograms M²miss × p_D_ℓ (fit model `kinematic-2d`, automatic bins from the candidates of the control regions), the tuning parameters fitted again to them with their
 priors, then ε with everything free; limits as in c2-code. The BBbar tuning itself does not change. **Tested** on made-up samples: ε = 0.10 comes back within 0.02; pseudo-data drawn with +15 % give +13.3 ± 1.2 %. **Now in:** PART_C_KL.md, 4.
+
+### c2-run2: second run of script 17 (CHECKED 2026-12-28, analyst commit 66314f4)
+**Context/facts.** `--variables missm2`; all fits valid. ε = +1.0 ± 4.1 % (main), −2.1 ± 4.0 % (shapes only). **Limits.** (1) Error 4.1 %, limit 16 %: passed. (2) Main variant: p = 0.032, 0.021, 0.023, 0.038 for region, D_M, lepton, origin; all ≥ 0.01: passed,
+but all low. Shapes only: D_M 0.006 and origin 0.0001 (fake D +13 ± 6 %, true D −26 ± 7 %) are below 0.01. χ² = 1723 for 1466 degrees of freedom (p = 3 × 10⁻⁶): the fit does not describe everything. **Consequence.** One common change of −20 or +30 % is excluded; no sign that
+one common K_L correction is needed. Differences between sources stay open; the new ntuples (source of each K_L, K_S) have to answer them. **Now in:** PART_C_KL.md, 4.
+
+### c3-provisional: the K_L result until the new ntuples (PROPOSED 2026-12-28)
+**Options.** (a) no correction, ε = ±10 % on all templates as uncertainty: about ±5 % on R(D⁺) and R(D\*), 0.2 of the expected error, raises the total error by about 2 %; (b) ±16 %, the deviation of the PDG rate of B → K⁰X: about ±7-8 %, raises it by about 5 %; (c) nothing
+until the new ntuples. **Recommendation:** (a). **Now in:** PART_C_KL.md, 4.
 
 ### c2-first: when C2 starts (AGREED, user 2026-12-28)
 **Context/facts.** C1 says that K_L matters (c1-run); everything will be reprocessed. **Options.** (a) a first try on the present ntuples, on data that are open (control regions, D_M sidebands), final result from the new

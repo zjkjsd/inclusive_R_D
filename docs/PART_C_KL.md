@@ -1,6 +1,6 @@
 # Part C: is the number of K_L in the MC right?
 
-*Status: step C1 done, step C2 in progress. Last updated: 2026-12-28. Technical version: [details/PART_C_KL](details/PART_C_KL.md).*
+*Status: step C1 done, step C2 done on the present ntuples. Last updated: 2026-12-28. Technical version: [details/PART_C_KL](details/PART_C_KL.md).*
 
 ## 1. The problem
 
@@ -17,8 +17,8 @@ K_L come from every component of the sample, not only from the BB̄ background. 
 | Step | Question | Status |
 |---|---|---|
 | **C1** | Would a plausible error of the K_L number matter for R(D⁺)? | done: **yes** |
-| **C2** | What do the data say about the number of K_L? | first try done, not conclusive; second run is next |
-| **C3** | Correct the MC, or assign an uncertainty | after C2 |
+| **C2** | What do the data say about the number of K_L? | first answer: right on average, ε = +1 ± 4 %; final answer with the new ntuples |
+| **C3** | Correct the MC, or assign an uncertainty | proposed for now: ±10 % on the number of K_L, no correction |
 
 ## 3. C1: it matters
 
@@ -39,16 +39,12 @@ We had agreed before that a shift above one third of the total error is too larg
 **First run (2026-12-28).** We added ε as one more parameter to the BB̄ fit in the control regions. The result is ε = +8 ± 3 %, but it cannot be used: different parts of the data want different values
 (fake D +23 ± 5 %, real D from BB̄ −10 ± 5 %). A real K_L effect would be the same everywhere. The likely reason is that this fit did not contain M²miss, the variable in which a K_L is visible.
 
-**Second run (next, by the analyst).** The same fit in M²miss and p_D_ℓ. Script 16 does not have to be run again.
+**Second run (2026-12-28).** The same fit in M²miss and p_D_ℓ, the variables of the final fit: **ε = +1 ± 4 %**. On average, the MC has the right number of K_L. A common change of −20 % or +30 % is excluded.
 
-```bash
-T=kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx
-python3 scripts/17_KL_data_fit.py --tuning BBbkg_weights/bbbar_tuning_${T}.json --variables missm2
-```
+One question stays open. The parts of the data agree only barely, and if we use only the shapes, fake D wants more K_L (+13 ± 6 %) and real D from BB̄ fewer (−26 ± 7 %). So the number may be right on average but wrong for single sources.
+The present ntuples cannot tell, because they do not store where a K_L comes from.
 
-Commit `BBbkg_weights/kl_fit_<tag>_missm2.json`, `_parts.csv`, `_scan.csv` and the PDF file in `Notebooks/Plotting/plots/rd_fit/`.
-
-How to read the result: ε is useful only if it is precise **and** all parts of the data agree on it. Even then it is an effective number, because other problems at high M²miss look similar.
+**What it means for R(D).** An uncertainty of ±10 % on the number of K_L would move R(D⁺) and R(D\*) by about 5 %, one fifth of their expected errors.
 
 **With the new ntuples** there is a more direct way. A neutral kaon becomes a K_S or a K_L with equal probability, and K_S → π⁺π⁻ can be seen. Counting K_S in data and MC gives the number
 of K_L. The new reconstruction script stores the K_S for this purpose.

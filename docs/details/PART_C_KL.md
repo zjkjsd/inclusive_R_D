@@ -2,7 +2,7 @@
 
 > **Complete technical version.** Start with the short page: [../PART_C_KL.md](../PART_C_KL.md).
 
-Last updated: 2026-12-28. Earlier changes: git history of this file and `DECISIONS_LOG.md`.
+Last updated: 2026-12-28 (**second run of script 17 checked: ε = +1.0 ± 4.1 %**; c2-run2, c3-provisional). 2026-12-28. Earlier changes: git history of this file and `DECISIONS_LOG.md`.
 
 **How to read this file.** It is the plan and the reference of Part C in one place: why the part exists, which
 steps lead to the goal, where each step stands, how it connects to Parts A and B, and what is still open. Read
@@ -44,7 +44,7 @@ photon is lost. Asimov R(D): the R(D) fitted on the expected (MC) data set; its 
 | Step | What | Purpose | Inputs | Status | Details |
 |---|---|---|---|---|---|
 | C1 (K1) | K_L sensitivity | does a plausible K_L mismodeling (reweight by (1 + ε)^`nMC_K_L`, ε = 10-20 %) move the Asimov R(D)? | MC only | DONE 2026-12-28 (`scripts/16_KL_sensitivity.py`): K_L matters | section 3 |
-| C2 (K2) | K_L data fit | one K_L factor vs one D\*/D\*\* feed-down factor; global vs B-specific | MC + data (off-resonance, q² < 3, D\* veto region) | AGREED; needed (C1, 2026-12-28); first try on the present ntuples run once (c2-run), second run in M²miss × p_D_l to be done by the analyst | section 4 |
+| C2 (K2) | K_L data fit | one K_L factor vs one D\*/D\*\* feed-down factor; global vs B-specific | MC + data (off-resonance, q² < 3, D\* veto region) | AGREED; needed (C1, 2026-12-28); first try on the present ntuples done (c2-run, c2-run2): ε = +1 ± 4 %, final result from the new ntuples | section 4 |
 | C3 (K3) | K_L output | a global MC correction (next to PID) or a systematic on all templates | C1 or C2 | AGREED; feeds B6, B8 and the SR fit | section 5 |
 
 If C1 shows a small effect, it becomes a systematic and Part C stops there.
@@ -217,18 +217,25 @@ K_L leaves its mark, is not in them. ε then takes up what is left over in the m
 two limits. If it is K_L, this fit has to find one ε for all parts. A first look at M²miss after the tuning (V3 projections, no ε): above 4 GeV² data / MC is 0.89-1.07 without the last bin, with errors of 3-8 %
 per bin and no common trend; the tuning may have absorbed a part, so only the fit can tell.
 
+**Result of the second run (2026-12-28, c2-run2): ε = +1.0 ± 4.1 %** (shapes only −2.1 ± 4.0 %; full fits agree; all valid). Precise enough (limit 16 %). The error is statistical, from data and MC.
+
+| Split | ε, main variant | p | p, shapes only |
+|---|---|---|---|
+| control region | CC-comb −1.3 ± 4.3 %, WC-comb +8.3 ± 5.4 % | 0.032 | 0.047 |
+| D_M interval | window −2.7 ± 4.4 %, sidebands +6.5 ± 4.8 % | 0.021 | **0.006** |
+| lepton | e +4.9 ± 4.5 %, μ −3.5 ± 4.6 % | 0.023 | 0.61 |
+| origin of the event | fake D +11.7 ± 6.2 %, true D of BB −7.5 ± 5.9 %, continuum −8 ± 16 % | 0.038 | **0.0001** (fake D +13.3 ± 6.0 %, true D −26.1 ± 7.0 %) |
+
+- **Limits:** the main variant passes both, but all four p values are low (they are not independent: same data). Shapes only, two splits are below 0.01. In both runs the fake D wants more K_L and the true D fewer.
+- **What it excludes:** one common change of −20 % or +30 % (χ² rises by 29 and 48; shapes only 23 and 66), so also the +30 % of the Belle II K⁺νν̄ analysis as one factor for all our events.
+- **What it does not show:** that K_L from every source are right. χ² is 1723 for 1466 degrees of freedom, so the fit does not describe everything in M²miss × p_D_ℓ; some tuning parameters move far from the nominal tuning (r_bg −5.0σ, r_SL −3.4σ).
+- **For R(D):** ε = ±10 %, which contains the first run (+8.4 %) and all parts of the main variant except the center of the fake D (+11.7 %), whose shape the fit takes from the sidebands, moves R(D⁺) and R(D\*) by about ±5 %, 0.2 of their expected errors. The −26 % of the true D (shapes only), taken for
+  all K_L, would be −11 % (0.5).
+- **Proposal (c3-provisional):** no correction; an uncertainty of ε = ±10 % on all templates until the new ntuples, where K_S and the source of each K_L decide.
+
 **For the new ntuples: count K_S (AGREED, user 2026-12-28, c2-kshort).** A neutral kaon becomes a K_S or a K_L with equal probability, and K_S → π⁺π⁻ can be reconstructed. The number of K_S in data and MC therefore gives the
 number of K_L directly, without M²miss, per region and momentum. It does not test how the detector responds to a K_L.
 In the script since 2026-12-28 (tree `KS`, `NEXT_REPROCESSING.md`, section 2).
-
-**Run** (analyst; script 16 is up to date; it reads MC and data of the control regions like the first run):
-
-```bash
-T=kinematic-3d_CC+WC_run1+run2_nominal_b7_pid2_trim_fdtilt_mx
-python3 scripts/17_KL_data_fit.py --tuning BBbkg_weights/bbbar_tuning_${T}.json --variables missm2
-```
-
-Commit `BBbkg_weights/kl_fit_<tag>_missm2.json`, `_parts.csv`, `_scan.csv` and the PDF file in `Notebooks/Plotting/plots/rd_fit/`.
 
 ## 5. Step C3 (K3): output (AGREED; record: DECISIONS_LOG.md, C3 (K3))
 
@@ -321,7 +328,7 @@ The measurements do not agree on the sign, so C1 tests both.
 |---|---|---|
 | `scripts/16_KL_sensitivity.py`, `scripts/tools/kl_sensitivity.py`, `kl_sensitivity_plots.py` | step C1: K_L weight, shift of the fit, report | run and checked 2026-12-28 |
 | `scripts/tests/test_kl_sensitivity.py` | tests on made-up templates and samples | DONE 2026-12-27 |
-| `scripts/17_KL_data_fit.py`, `scripts/tools/kl_fit.py`, `kl_fit_plots.py` | step C2, first try: ε as a parameter of the BBbar tuning, control-region data | first run checked 2026-12-28; second run (`--variables missm2`) to be done |
+| `scripts/17_KL_data_fit.py`, `scripts/tools/kl_fit.py`, `kl_fit_plots.py` | step C2, first try: ε as a parameter of the BBbar tuning, control-region data | both runs checked 2026-12-28 |
 | `scripts/tests/test_kl_fit.py` | tests on made-up samples | DONE 2026-12-28 |
 | `scripts/tools/utilities.py` (`analysis_variables`, the list of kept columns) | keeps `nMC_K_L` at load time, input of C1 | in place |
 | `docs/details/NEXT_REPROCESSING.md` | K_L variables, written behind the switch `KL_DETAILS` (sections 1 and 2 there) | DONE 2026-12-27; C1 decides on the switch |
