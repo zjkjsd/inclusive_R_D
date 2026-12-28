@@ -54,7 +54,7 @@ KL_DETAILS = True
 # KSHORT_CUT: loose cut on top of the standard list, '' = none (for example 'significanceOfDistance > 3' if the files get too big)
 KSHORT_TREE = True
 KSHORT_CUT = ''
-# the full generated decay as text (branch __MCDecayString__ in every tree), MC only. On since the size test: 3.2 % of the file
+# the full generated decay as text (branch __MCDecayString__ in the four candidate trees), MC only. On since the size test: 3 % of the file
 MC_DECAY_TEXT = True
 
 
@@ -773,6 +773,9 @@ if __name__ == "__main__":
     # one row per kaon; join on __experiment__, __run__, __event__ (and __production__ in MC). ROE and the trees above are not touched
     ma.applyEventCuts('[nParticlesInList(B0:De)>0] or [nParticlesInList(B0:Dmu)>0] or \
                       [nParticlesInList(B0:wc_De)>0] or [nParticlesInList(B0:wc_Dmu)>0]', path=main_path)
+    if is_mc and MC_DECAY_TEXT and (KSHORT_TREE or KL_DETAILS):
+        # without the decay text in the kaon trees (it is in the four trees above): one level only, a short constant text
+        ma.printMCParticles(onlyPrimaries=True, maxLevel=1, suppressPrint=True, storeCompact=True, path=main_path)
     kaon_truth = {'index':'genParticleID', 'motherPDG':'genMotherPDG', 'GMPDG':'genMotherPDG(1)',
                   # 1: mother, 2: grandmother, ...; 0: no such ancestor
                   'levelDplus':'hasAncestor(411, 0)', 'levelD0':'hasAncestor(421, 0)', 'levelDs':'hasAncestor(431, 0)',

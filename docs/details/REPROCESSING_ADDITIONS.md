@@ -126,14 +126,14 @@ In `TRUTH_TREE`, after the line `((0, 2), ('PDG', 'p4'))`, add (10 more columns)
 
 ## 4. The full generated decay as text
 
-Branch `__MCDecayString__` in every tree. In the script behind the setting `MC_DECAY_TEXT` (on), in the block `if is_mc:` that fills `K_L0:mc`, before the decay trees:
+Branch `__MCDecayString__` in the four candidate trees. In the script behind the setting `MC_DECAY_TEXT` (on), in the block `if is_mc:` that fills `K_L0:mc`, before the decay trees:
 
 ```python
         ma.printMCParticles(onlyPrimaries=True, maxLevel=-1, suppressPrint=True, storeCompact=True, path=main_path)
 ```
 
-**Size test (user, 2026-12-27):** the text is 3.2 % of the output of a 5000-event MC file, so it is on. The text is stored once per candidate, and in the tree
-`MC_KL` once per K_L, in `KS` once per K_S candidate (tree added after the size test). Do not use `--printMCDecayTree`: it replaces the short text by the long one.
+**Size test (user, 2026-12-27):** the text is 3.2 % of the output of a 5000-event MC file, so it is on. The text is stored once per candidate.
+In the first test with the tree `KS` it was 8.9 %, most of it in `KS` and `MC_KL`; there it is now cut to one level (2026-12-28), because these trees can be joined by event. Do not use `--printMCDecayTree`: it replaces the short text by the long one.
 
 ## Tests, `scripts/tests/test_reconstruction.py`
 

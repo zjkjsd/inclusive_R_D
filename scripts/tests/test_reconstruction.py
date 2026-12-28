@@ -253,6 +253,8 @@ def test_settings():
     names = [c[0] for c in text]
     assert names.count('ma.printMCParticles') == 1 and len(text) == len(base) + 1 and trees(text) == trees(base)
     assert names.index('ma.printMCParticles') < names.index('ma.variablesToNtuple')
+    levels = [c[2]['maxLevel'] for c in recon_calls(MC_DECAY_TEXT=True, KSHORT_TREE=True, KL_DETAILS=True) if c[0] == 'ma.printMCParticles']
+    assert levels == [-1, 1]                                                      # full text for the four trees only
     assert 'ma.printMCParticles' not in [c[0] for c in base + recon_calls('--data_type', 'Data', MC_DECAY_TEXT=True)]
 
 

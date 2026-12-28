@@ -73,7 +73,7 @@ before). Join event-level information on `__experiment__, __run__, __event__, __
 |---|---|---|
 | `mcB1_*`, `mcB2_*` (182) | decay trees of both true B: PDG codes (10 daughters of the B), number of daughters, four-vectors (lab, generator values), mass of the first daughter (`mcB1_0_M`) | MCAmbulance, HAMMER, gap templates (decisions 4.7, 4.8) |
 | `nMC_K_L`, `nMC_K_L_gen` | number of K_L in the event: all (exists already in the on-resonance ntuples; also counts K_L made in the detector), and only those of the generator | Part C |
-| `__MCDecayString__` | the full generated decay of the event as text (`MC_DECAY_TEXT`), in every tree, MC only | user, 2026-12-27; 3.2 % of the file |
+| `__MCDecayString__` | the full generated decay of the event as text (`MC_DECAY_TEXT`), in the four trees, MC only (`KS`, `MC_KL`: first level only) | user, 2026-12-27; about 3 % of the file |
 | `DstVeto_mcPDG`, `pi0_isSignal`, `pi0_genMotherPDG`, and the same with `SB` | truth of the best D\*-veto pair: is it a D\*, is the π⁰ real, what is its mother | real and random slow π⁰ (b10-dstveto) |
 
 Names of the decay trees: `mcB1` and `mcB2` are the two B of the event. Each further number is a daughter: `mcB1_0_*` is the first daughter of B 1,
@@ -206,7 +206,13 @@ cd /home/belle/zhangboy/inclusive_R_D/Recon_scripts
 ```
 
 **First real run of the current script (user, 2026-12-28), 20000 events each:** generic mixed MC of exp 18 and off-resonance data of exp 18 end without ERROR or FATAL, 1.03 GB of memory, 101 s (MC) and 56 s
-(data). The tree `KS` is 16 % of the MC file and 8 % of the data file: no `KSHORT_CUT` needed. The content is checked with the script below.
+(data). The tree `KS` is 16 % of the MC file and 8 % of the data file: no `KSHORT_CUT` needed. The content was checked with the script below (`Recon_scripts/check_local_test.txt`) and is fine:
+- 20000 events in `event_counter`; no missing column; ROE filled (MC: 8.8 photons, 7.4 tracks, 3.0 GeV of extra energy per candidate); momentum scale 0.9998-1.0002 in MC, 0.995-1.001 in data;
+- `eff_mask` never has more photons than `my_mask`, 1.4-2.1 % fewer on average; `B0_KSFWV3` is equal in both, as it should be (`hso00`, charged particles only);
+- `MC_KL` has the number of rows of `nMC_K_L_gen` in all 808 events. `nMC_K_L` has the same mean as `nMC_K_L_gen`: K_L made in the detector hardly exist in these files;
+- **`KL_seenInKLM` is 0 for every K_L, also for those that end outside r = 2 m: do not use it.** `KL_endRho` and `KL_endZ` tell where the K_L ended; `KL_seenInECL` works (76 %);
+- `KS`: clear K_S peak in MC (173 of 234 `goodBelle` candidates in 0.49-0.50 GeV) and data (16 of 19). `KS_distanceSig` > 3 keeps 238 of 247 true K_S and drops 61 % of the rows: a good first cut offline.
+  Half of the candidates share a track with a B candidate, so the comparison of the `mdstIndex` is needed.
 
 Check (`python3 check_local_test.py <files>` in `Recon_scripts` prints the numbers for most of these points):
 - no ERROR or FATAL in the log; memory (`Maximum resident set size`) below 2 GB;
