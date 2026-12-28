@@ -43,8 +43,9 @@ PHOTON_BIAS_TABLE = 'PhotonEnergyBiasCorrection'
 # ell_BFbrems_electronIDNN). Their ROE variables can differ slightly if there is a second, looser lepton
 LEPTON_PID_CUT = 0.6
 # photons of the rest of event: minimal clusterE in GeV (forward endcap, barrel, backward endcap), and the timing cut.
+# Forward and backward are above the 0.05 of the present ntuples, for the working group review (user, 2026-12-28).
 # |clusterTimeNorm90| < 3 is the recommended cut (marked preliminary: check data / MC). Timing cut of the present ntuples: '[abs(clusterTiming) < formula(2*clusterErrorTiming)]'
-ROE_GAMMA_E = (0.05, 0.05, 0.05)
+ROE_GAMMA_E = (0.08, 0.05, 0.06)
 ROE_GAMMA_TIME = '[abs(clusterTimeNorm90) < 3]'
 # photon efficiency correction (data / MC) of the rest of event, MC only: second ROE mask eff_mask, '' = off
 PHOTON_EFF_TABLE = 'PhotonEfficiencyDataMCRatio'

@@ -19,8 +19,8 @@ Last updated: 2026-12-28. Earlier changes: git history of this file and `DECISIO
 
 ## 1. To settle before the first big submission, in order
 
-The settings are constants at the top of the script. Settled on 2026-12-27: item 1 (`b2help-recommendation`, 2026-12-27), item 4 (0.6), item 5 (keep the new variable). ROE photons are
-above 0.05 GeV everywhere. Compared with the present on-resonance ntuples, the timing cut of the ROE photons is already the new one (section 3).
+The settings are constants at the top of the script. Settled on 2026-12-27: item 1 (`b2help-recommendation`, 2026-12-27), item 4 (0.6), item 5 (keep the new variable). The ROE photons are
+above 0.08 / 0.05 / 0.06 GeV (forward / barrel / backward) since 2026-12-28, item 6. Compared with the present on-resonance ntuples, the timing cut of the ROE photons is already the new one (section 3).
 
 | # | What | Who | How | Setting |
 |---|---|---|---|---|
@@ -29,7 +29,7 @@ above 0.05 GeV everywhere. Compared with the present on-resonance ntuples, the t
 | 3 | K_L check C1 on the present ntuples: does K_L matter? | Part C | DONE 2026-12-28: yes, it matters (`PART_C_KL.md`, section 3); so the script also writes the K_L tree and the K_L clusters | `KL_DETAILS` |
 | 4 | **DECIDED: 0.6** (user, 2026-12-27). Lepton PID cut 0.9 or 0.6 | user | 0.6 keeps looser leptons, for PID studies and as a sideband (0.6-0.9) that tests the fake leptons in data; with 0.9 neither is possible later. The selection with 0.9 comes back offline: `ell_BFbrems_electronIDNN > 0.9` (e trees) or `ell_muonIDNN > 0.9` (μ trees), and `nTightLep == 1`, before the BCS, in every loader. Price: larger ntuples (compare one file with both values) | `LEPTON_PID_CUT` |
 | 5 | Timing cut of the ROE photons: `clusterTimeNorm90` or the old cut \|t\| < 2 · `clusterErrorTiming` (the brems photons use the new variable in both cases) | user | **keep the user's choice of 2026-11-20**: \|`clusterTimeNorm90`\| < 3 (or 4) is the recommended cut; marked preliminary, "not extensively tested", so compare data and MC in the test files | `ROE_GAMMA_TIME` |
-| 6 | Energy cut of the ROE photons per ECL region (promised to the working group) | user | the recommendations give no thresholds per region; 0.05 GeV everywhere until the user decides otherwise | `ROE_GAMMA_E` |
+| 6 | **DECIDED 2026-12-28: 0.08 / 0.05 / 0.06 GeV** (forward / barrel / backward). Energy cut of the ROE photons per ECL region (for the working group review) | user | the recommendations give no thresholds per region; before: 0.05 GeV everywhere. The clusters between barrel and endcaps have the barrel cut. Local comparison with the old cuts: section 5, not run yet | `ROE_GAMMA_E` |
 | 7 | Latest versions of the collections, their luminosities, and the exp 18 off-resonance MC | user | section 4 | |
 | 8 | **DONE 2026-12-28.** Local tests: generic MC and off-resonance data; the other kinds are skipped (user), their first small grid project is the test | user | section 5 | |
 
@@ -232,6 +232,24 @@ cd /home/belle/zhangboy/inclusive_R_D/Recon_scripts
 **Test after the independent review (user, 2026-12-28, 2000 events each):** the new columns are filled, and all checks of `check_local_test.py` give 0 where they must. In MC the best D\* pair of the event has another D for
 15 of 108 candidates with a pair (off-resonance data: 0 of 10). `L1Trigger`, `HighLevelTrigger` and `HLT_hadron` are 1 for all 128 MC candidates. The only errors in the logs were the missing payload `TTDOffsets`, fixed
 afterwards with the `Signal` variable (section 2).
+
+**Comparison of the photon cuts of the rest of event (to run, before the full grid projects).** The same events with 0.05 GeV everywhere and with 0.08 / 0.05 / 0.06 GeV; off-resonance data. The four jobs
+run in parallel. `--compare` matches the candidates and prints how many are lost or new, and the means of the number of photons, `roeEextra`, `roeMbc` and the K_L clusters:
+
+```bash
+mkdir -p ~/roe_test && cd ~/roe_test
+S=/home/belle/zhangboy/inclusive_R_D/Recon_scripts
+sed 's/^ROE_GAMMA_E = .*/ROE_GAMMA_E = (0.05, 0.05, 0.05)/' $S/3_Reconstruction_2611.py > old_cuts.py
+basf2 old_cuts.py -i <MC file> -o mc_old.root -n 20000 > mc_old.log 2>&1 &
+basf2 $S/3_Reconstruction_2611.py -i <MC file> -o mc_new.root -n 20000 > mc_new.log 2>&1 &
+basf2 old_cuts.py -i <data file> -o data_old.root -n 20000 -- --data_type Data > data_old.log 2>&1 &
+basf2 $S/3_Reconstruction_2611.py -i <data file> -o data_new.root -n 20000 -- --data_type Data > data_new.log 2>&1 &
+wait
+python3 $S/check_local_test.py --compare mc_old.root mc_new.root > compare.txt
+python3 $S/check_local_test.py --compare data_old.root data_new.root >> compare.txt
+```
+
+Expected: fewer photons and less extra energy, in no candidate more photons; a few candidates lost or new, because of the cuts on `roeMbc` and `roeDeltae`; the number of tracks does not change.
 
 Check (`python3 check_local_test.py <files>` in `Recon_scripts` prints the numbers for most of these points):
 - no ERROR or FATAL in the log; memory (`Maximum resident set size`) below 2 GB;

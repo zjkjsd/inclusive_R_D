@@ -3126,6 +3126,12 @@ the docs. `.gitignore` keeps `Recon_scripts/*.txt` out from now on, because the 
 **Also removed (user 2026-12-28, card):** `docs/details/recommendation_2611.txt`, the internal performance recommendations; the docs point to the command `b2help-recommendation`.
 **Now in:** `NEXT_REPROCESSING.md`, 4, 5.
 
+### reproc-roe-gamma: photon energy cut of the rest of event per ECL region (DECIDED by the user 2026-12-28; IMPLEMENTED, comparison not run yet)
+**Decision.** `ROE_GAMMA_E = (0.08, 0.05, 0.06)` GeV: forward endcap, barrel, backward endcap, for the working group review. Before: 0.05 GeV everywhere, as in the present ntuples. The performance recommendations
+give no thresholds per region. **Consequences.** The cut also holds for `eff_mask` and for the K_L clusters (`nKLcl_ROE`, `E_KLcl_ROE`). Photons below the cuts cannot be brought back offline, and every ROE variable
+differs from the present ntuples (the BDT is trained again anyway). **Check.** `check_local_test.py --compare` on the same events with the old and new cuts, before the full grid projects.
+The small grid test projects stay valid if they ran with the old cuts: they test the samples and the grid. **Now in:** `NEXT_REPROCESSING.md`, 1, 5.
+
 ### gap-mc: the gap mode signal MC for the SR templates (processing DECIDED 2026-12-26: reproc; SR plan PROPOSED)
 **Context.** The SL/ME working group asks for the resonant gap samples (D₀\*, D₁′ → D(\*)ππ, D(\*)η; ℓ and τ) in place of the generic phase-space gap,
 scaled to the BFs of BELLE2-NOTE-PH-2025-031. Order of the work (user, 2026-12-26): Part C, gap MC, MCAmbulance, HAMMER.

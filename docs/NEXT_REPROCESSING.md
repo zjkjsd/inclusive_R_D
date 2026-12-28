@@ -15,6 +15,7 @@
 | looser lepton identification (0.6 instead of 0.9) | the events between 0.6 and 0.9 test the fake leptons in data |
 | truth of both B decays, and the whole decay as text | gap modes, form factors, D\*\* mass shapes |
 | K_L information and reconstructed K_S | Part C ([PART_C_KL](PART_C_KL.md)) |
+| photon energy cuts in the rest of event per detector region: 0.08 GeV forward, 0.05 barrel, 0.06 backward (before: 0.05 everywhere) | less beam background in the endcaps; for the working group review |
 | correction of the photon efficiency in the rest of event | the MC finds slightly more photons than the data |
 | D\* veto region and its sidebands in ΔM; the best D\* pair of the candidate's own D | rate of random slow π⁰; how often the veto takes another D of the event |
 | beam background, time since injection, trigger flags | comparison of run 1 and run 2, trigger efficiency |
@@ -22,7 +23,7 @@
 ## 3. What is still open
 
 1. One small grid project of each kind of sample. The local tests with generic MC and off-resonance data are fine; the other kinds are tested this way.
-2. Energy cuts for photons per detector region: there is no recommendation, so the cut stays at 0.05 GeV everywhere unless decided otherwise.
+2. Effect of the new photon energy cuts in the rest of event: a local comparison with the old cut (commands in [details/NEXT_REPROCESSING](details/NEXT_REPROCESSING.md), section 5).
 
 ## 4. Samples
 

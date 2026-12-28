@@ -3,6 +3,7 @@
 and nothing about MissM2 or the signal region.
 
     python3 check_local_test.py test_mc.root test_data.root > check_local_test.txt
+    python3 check_local_test.py --compare old.root new.root        # same input file, other photon cuts of the rest of event
 """
 import sys
 
@@ -81,7 +82,32 @@ def kshort(a, trees, mc):
         print(f'      {n:22s} {cut.sum():6d}  ', *(f'{x:5d}' for x in np.histogram(a['KS_M'][cut], edges)[0]))
 
 
+def compare(old, new):
+    """Candidates and rest of event of two files made from the same events with other cuts on the ROE photons."""
+    print(f'\n===== old: {old}   new: {new}')
+    with uproot.open(old) as f, uproot.open(new) as g:
+        entries = [h['event_counter/expNum'].values(flow=True).sum() for h in (f, g)]
+        print(f'  events processed: {entries[0]:.0f} and {entries[1]:.0f}' + ('' if entries[0] == entries[1] else '   NOT THE SAME EVENTS'))
+        for name in TREES:
+            a, b = read(f[name]), read(g[name])
+            lepton = 'ell' if name.endswith('mu') else 'ell_BFbrems'
+            rows = [{key: i for i, key in enumerate(zip(map(tuple, ids(t).tolist()), *(t[f'{x}_mdstIndex'] for x in ('K', 'pi1', 'pi2', lepton))))}
+                    for t in (a, b)]
+            both = [key for key in rows[0] if key in rows[1]]
+            print(f'\n  {name}: {len(a["__event__"])} candidates before, {len(b["__event__"])} after; in both {len(both)}, '
+                  f'lost {len(rows[0]) - len(both)}, new {len(rows[1]) - len(both)}')
+            i, j = ([r[key] for key in both] for r in rows)
+            for v in ('B0_nROE_Photons_my_mask', 'B0_nROE_Photons_eff_mask', 'B0_roeEextra_my_mask', 'B0_roeEextra_eff_mask', 'B0_CMS_roeE_my_mask',
+                      'B0_roeMbc_my_mask', 'B0_roeDeltae_my_mask', 'B0_nROE_Tracks_my_mask', 'nKLcl_ROE', 'E_KLcl_ROE'):
+                if both and v in a and v in b:
+                    x, y = a[v][i], b[v][j]
+                    more = f'   more than before: {np.sum(y > x + 1e-4)} (must be 0)' if 'Photons' in v or 'KLcl' in v else ''
+                    print(f'    {v:28s} mean {np.nanmean(x):8.4f} -> {np.nanmean(y):8.4f}   changed in {np.mean(abs(y - x) > 1e-4):6.1%}{more}')
+
+
 def main():
+    if sys.argv[1:2] == ['--compare']:
+        return compare(*sys.argv[2:])
     for filename in sys.argv[1:]:
         with uproot.open(filename) as f:
             print(f'\n===== {filename}: {f.file.source.num_bytes} bytes')
