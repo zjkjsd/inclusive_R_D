@@ -18,7 +18,7 @@ K_L come from every component of the sample, not only from the BB̄ background. 
 |---|---|---|
 | **C1** | Would a plausible error of the K_L number matter for R(D⁺)? | done: **yes** |
 | **C2** | What do the data say about the number of K_L? | first answer: right on average, ε = +1 ± 4 %; final answer with the new ntuples |
-| **C3** | Correct the MC, or assign an uncertainty | proposed for now: ±10 % on the number of K_L, no correction |
+| **C3** | Correct the MC, or assign an uncertainty | for now: ±10 % on the number of K_L, no correction |
 
 ## 3. C1: it matters
 
@@ -44,7 +44,7 @@ We had agreed before that a shift above one third of the total error is too larg
 One question stays open. The parts of the data agree only barely, and if we use only the shapes, fake D wants more K_L (+13 ± 6 %) and real D from BB̄ fewer (−26 ± 7 %). So the number may be right on average but wrong for single sources.
 The present ntuples cannot tell, because they do not store where a K_L comes from.
 
-**What it means for R(D).** An uncertainty of ±10 % on the number of K_L would move R(D⁺) and R(D\*) by about 5 %, one fifth of their expected errors.
+**What it means for R(D).** Until the new ntuples are ready we use an uncertainty of ±10 % on the number of K_L and no correction. It moves R(D⁺) and R(D\*) by about 5 %, one fifth of their expected errors.
 
 **With the new ntuples** there is a more direct way. A neutral kaon becomes a K_S or a K_L with equal probability, and K_S → π⁺π⁻ can be seen. Counting K_S in data and MC gives the number
 of K_L. The new reconstruction script stores the K_S for this purpose.

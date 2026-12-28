@@ -10,7 +10,7 @@ and every decision with its date is in [details/DECISIONS_LOG](details/DECISIONS
 | Part A, signal region | done on the present ntuples | repeat with the new ones |
 | Part B, BB̄ model | final (22 parameters); blind test in WC-tight passed | repeat with the new ones |
 | Final fit | works on the MC expectation: R(D⁺) ± 22 %, R(D\*) ± 25 % | **paused** until the new ntuples exist; then three cross-checks (log: b10-pause) |
-| Part C, K_L | a 20-30 % error would matter; the data say +1 ± 4 % on average | **user:** size of the uncertainty until then (log: c3-provisional); then the new ntuples, with K_S ([PART_C_KL](PART_C_KL.md), section 4) |
+| Part C, K_L | a 20-30 % error would matter; the data say +1 ± 4 % on average; ±10 % as uncertainty for now | **paused** until the new ntuples exist; then K_S and the K_L sources ([PART_C_KL](PART_C_KL.md), section 4) |
 | Reprocessing | script ready | **analyst:** local tests ([NEXT_REPROCESSING](NEXT_REPROCESSING.md), section 5) |
 | Gap modes | semileptonic samples ready | processed with everything else; ask for the τ samples |
 

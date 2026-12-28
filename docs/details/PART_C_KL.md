@@ -231,7 +231,7 @@ per bin and no common trend; the tuning may have absorbed a part, so only the fi
 - **What it does not show:** that K_L from every source are right. χ² is 1723 for 1466 degrees of freedom, so the fit does not describe everything in M²miss × p_D_ℓ; some tuning parameters move far from the nominal tuning (r_bg −5.0σ, r_SL −3.4σ).
 - **For R(D):** ε = ±10 %, which contains the first run (+8.4 %) and all parts of the main variant except the center of the fake D (+11.7 %), whose shape the fit takes from the sidebands, moves R(D⁺) and R(D\*) by about ±5 %, 0.2 of their expected errors. The −26 % of the true D (shapes only), taken for
   all K_L, would be −11 % (0.5).
-- **Proposal (c3-provisional):** no correction; an uncertainty of ε = ±10 % on all templates until the new ntuples, where K_S and the source of each K_L decide.
+- **Decision (c3-provisional, user 2026-12-28):** no correction; an uncertainty of ε = ±10 % until the new ntuples, where K_S and the source of each K_L decide. For now it is added in quadrature: R(D⁺) 21.6 → 22.1 %, R(D\*) 25.4 → 25.8 %.
 
 **For the new ntuples: count K_S (AGREED, user 2026-12-28, c2-kshort).** A neutral kaon becomes a K_S or a K_L with equal probability, and K_S → π⁺π⁻ can be reconstructed. The number of K_S in data and MC therefore gives the
 number of K_L directly, without M²miss, per region and momentum. It does not test how the detector responds to a K_L.

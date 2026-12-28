@@ -499,7 +499,7 @@ Last updated: 2026-12-28 (docs-short). Created 2026-12-05 from the older record 
 | c1-size | size and sign of ε: B → K⁰ X −16 ± 5 %, D → K_S X −2 to +8 %, Belle II K⁺νν̄ +30 % | finding | 2026-12-27 | 11 Part C |
 | c1-rerun | C1 with the four fake D slopes: shifts of R(D\*) half as big, still above the limit | CHECKED 2026-12-28 | 2026-12-28 | 11 Part C |
 | c2-run | first run of the K_L fit to the control regions: +8.4 ± 3.3 %, but the parts of the data disagree, and M²miss was not in the fit | CHECKED 2026-12-28 | 2026-12-28 | 11 Part C |
-| c3-provisional | what to do with the K_L result until the new ntuples: no correction, ε = ±10 % as uncertainty | PROPOSED | 2026-12-28 | 11 Part C |
+| c3-provisional | what to do with the K_L result until the new ntuples: no correction, ε = ±10 % as uncertainty | AGREED, user | 2026-12-28 | 11 Part C |
 | c2-run2 | second run of the K_L fit, in M²miss × p_D_ℓ: ε = +1.0 ± 4.1 %, both limits passed; shapes only, fake D and true D disagree | CHECKED 2026-12-28 | 2026-12-28 | 11 Part C |
 | c2-missm2 | the same fit in M²miss × p_D_ℓ (`--variables missm2`) | IMPLEMENTED 2026-12-28, run and checked (c2-run2) | 2026-12-28 | 11 Part C |
 | c2-first | C2 starts with a first try on the present ntuples (control regions and D_M sidebands); the final result comes from the new ntuples | AGREED, user | 2026-12-28 | 11 Part C |
@@ -6003,9 +6003,10 @@ priors, then ε with everything free; limits as in c2-code. The BBbar tuning its
 but all low. Shapes only: D_M 0.006 and origin 0.0001 (fake D +13 ± 6 %, true D −26 ± 7 %) are below 0.01. χ² = 1723 for 1466 degrees of freedom (p = 3 × 10⁻⁶): the fit does not describe everything. **Consequence.** One common change of −20 or +30 % is excluded; no sign that
 one common K_L correction is needed. Differences between sources stay open; the new ntuples (source of each K_L, K_S) have to answer them. **Now in:** PART_C_KL.md, 4.
 
-### c3-provisional: the K_L result until the new ntuples (PROPOSED 2026-12-28)
+### c3-provisional: the K_L result until the new ntuples (AGREED, user 2026-12-28)
 **Options.** (a) no correction, ε = ±10 % on all templates as uncertainty: about ±5 % on R(D⁺) and R(D\*), 0.2 of the expected error, raises the total error by about 2 %; (b) ±16 %, the deviation of the PDG rate of B → K⁰X: about ±7-8 %, raises it by about 5 %; (c) nothing
-until the new ntuples. **Recommendation:** (a). **Now in:** PART_C_KL.md, 4.
+until the new ntuples. **Decision (user 2026-12-28, card):** (a), as recommended. The numbers of step C1 at ε = ±10 % are added in quadrature: R(D⁺) 21.6 → 22.1 %, R(D\*) 25.4 → 25.8 %, R(D\*) alone 29.4 → 30.0 %. It is not yet a parameter of the fit of
+script 15 (B10 pauses, b10-pause); it becomes one with the new ntuples, with the size that K_S and the K_L sources give. **Now in:** PART_C_KL.md, 4, 5; NEXT_REPROCESSING.md, 6.
 
 ### c2-first: when C2 starts (AGREED, user 2026-12-28)
 **Context/facts.** C1 says that K_L matters (c1-run); everything will be reprocessed. **Options.** (a) a first try on the present ntuples, on data that are open (control regions, D_M sidebands), final result from the new
