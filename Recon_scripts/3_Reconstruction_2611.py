@@ -25,7 +25,7 @@ import stdV0s
 
 # ------------------------------------------------------------------------------------------------------------------
 # Settings, to confirm before the first big submission (docs/details/NEXT_REPROCESSING.md, "To settle").
-# One set of values for data and all MC. Global tag and photon table: docs/details/recommendation_2611.txt.
+# One set of values for data and all MC. Global tag and photon table: from b2help-recommendation (2026-12-27).
 # ------------------------------------------------------------------------------------------------------------------
 # default of the option --data_type. For the data projects on the grid set 'Data' here (it is not tested how gbasf2 passes
 # options to this script). A job whose input does not agree with it stops at once.
@@ -585,7 +585,7 @@ if __name__ == "__main__":
     lepton_pid = ['electronIDNN','muonIDNN']
     # the data collections contain only events with the HLT hadron flag, the MC is not skimmed: store the flag, no cut
     vm.addAlias('HLT_hadron', 'SoftwareTriggerResult(software_trigger_cut&skim&accept_hadron)')
-    # beam background and injection, for the comparison of run 1 and run 2 (recommendation_2611.txt). The injection variables can be
+    # beam background and injection, for the comparison of run 1 and run 2 (b2help-recommendation). The injection variables can be
     # NaN: no cut and no dropna on them. The recommended timeSinceLastInjectionMicroSeconds needs the payload TTDOffsets, which is in
     # none of our global tags (an ERROR per event); ...Signal... is the same time without the delay (one constant per ring, HER or LER)
     background_vars = ['nECLOutOfTimeCrystals', 'nExtraCDCHits', 'nExtraCDCHitsPostCleaning', 'timeSinceLastInjectionSignalMicroSeconds',

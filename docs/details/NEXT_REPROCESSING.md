@@ -19,7 +19,7 @@ Last updated: 2026-12-28. Earlier changes: git history of this file and `DECISIO
 
 ## 1. To settle before the first big submission, in order
 
-The settings are constants at the top of the script. Settled on 2026-12-27: item 1 (`recommendation_2611.txt`), item 4 (0.6), item 5 (keep the new variable). ROE photons are
+The settings are constants at the top of the script. Settled on 2026-12-27: item 1 (`b2help-recommendation`, 2026-12-27), item 4 (0.6), item 5 (keep the new variable). ROE photons are
 above 0.05 GeV everywhere. Compared with the present on-resonance ntuples, the timing cut of the ROE photons is already the new one (section 3).
 
 | # | What | Who | How | Setting |
@@ -33,7 +33,7 @@ above 0.05 GeV everywhere. Compared with the present on-resonance ntuples, the t
 | 7 | Latest versions of the collections, their luminosities, and the exp 18 off-resonance MC | user | section 4 | |
 | 8 | **DONE 2026-12-28.** Local tests: generic MC and off-resonance data; the other kinds are skipped (user), their first small grid project is the test | user | section 5 | |
 
-What `recommendation_2611.txt` says on the other points:
+What the recommendations (output of `b2help-recommendation` of 2026-12-27; not in this public repository, to see them run the command of item 1) say on the other points:
 - Photon MVA weights `MC16rd`, brems correction and mandatory photon selection: as in the script.
 - PID: a new network tag `pid_nn_release08_v2` exists, but its systematics samples are not ready; stay with v1. PID tables from framework tag 20261119 (ours). The PIDNN and
   the kinematics for the PID tables have to be taken before other corrections: the PIDNN is; the stored momenta include the track corrections (10⁻³), which can be undone
@@ -196,7 +196,7 @@ experiments: these are in the paths of `gb2_ds_search collection --list_datasets
 | Gap modes, τ | not known for MC16rd | `GAP_MC.md`, section 1 |
 | τ pairs | exist (`<type>` = taupair) | left out (user, 2026-12-06) |
 
-**Luminosity factors, data / MC** (MC: metadata of the type in brackets, from the user 2026-12-28; data: `recommendation_2611.txt`, run 2 preliminary). They replace the common 0.25 of our scripts:
+**Luminosity factors, data / MC** (MC: metadata of the type in brackets, from the user 2026-12-28; data: `b2help-recommendation`, 2026-12-27, run 2 preliminary). They replace the common 0.25 of our scripts:
 
 | | Data [fb⁻¹] | MC [fb⁻¹] | Factor |
 |---|---|---|---|

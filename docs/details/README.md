@@ -51,7 +51,6 @@ steps, pieces and point ids, and the status labels.
 | `NEXT_REPROCESSING.md` | The full reprocessing with `light-2611-makemake`: what to settle first, new variables, changes of the selection, samples, submission, what to redo afterwards |
 | `GAP_MC.md` | Gap mode signal MC (B → D\*\*ℓν and D\*\*τν with D\*\* → D(\*)ππ, D(\*)η): samples, run steps, plan for the SR fit |
 | `../NEXT_SESSION.md` | Where the work stands, working rules, next steps (only in `docs/`) |
-| `recommendation_2611.txt` | Output of `b2help-recommendation` for the new release |
 | `B1_PIECE2_CASES.md` | Generated list of the PDG final states whose comparison with the decay file needs a look (written by `scripts/tools/pdg_review_cases.py`; do not edit by hand; `DECAY_TABLE_AND_PDG.md`, section 6.8) |
 
 ## Terms used everywhere

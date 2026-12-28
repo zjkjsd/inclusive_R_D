@@ -3092,7 +3092,7 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
 **Decision (user 2026-12-26): B.** BDT, corrections and the BBbar tuning are redone. `2_Reconstruction.py` had been changed for this on 2026-12-27; **the user wants
 the old file untouched and the changes in a new one** (2026-12-27), so that the two can be compared.
 **Lepton PID cut (user 2026-12-27, card): 0.6.** Reason: 0.9 can be applied later, 0.6 not recovered; PID studies, fake lepton sideband. Not chosen: 0.9 (smaller files).
-**Recommendations (user, `recommendation_2611.txt`, 2026-12-27):** global tag and photon bias table set in the script; timing cut of the ROE photons stays at the new variable.
+**Recommendations (user, output of `b2help-recommendation`, 2026-12-27):** global tag and photon bias table set in the script; timing cut of the ROE photons stays at the new variable.
 **Additions (user 2026-12-27; `REPROCESSING_ADDITIONS.md`, items 1-3), IMPLEMENTED 2026-12-27.** Electron p > 0.3 GeV after the brems correction (0.2 before);
 photon efficiency of the ROE in MC with a second ROE mask, `eff_mask`; fourth daughter of the D\*\*. Item 4 (generated decay as text, branch `__MCDecayString__`, MC only): on (`MC_DECAY_TEXT = True`; user 2026-12-27), because the size test gave 3.2 % of a 5000-event MC file.
 **`eff_mask` stays as it is, MC only (user 2026-12-27).** Test on 5000 generic MC events: the mean weight of the true ROE photons is 0.988; the mask drops 1.6 % of them where 1.2 % would be
@@ -3123,6 +3123,7 @@ for example on off-resonance data. **Local test (user 2026-12-28, 2000 events ea
 **Submission.** `Recon_scripts/submit_grid_2611.py`: 37 projects with the collections and MC luminosities given by the user, 7 small test projects first, off-resonance data with two files per job (user).
 **Removed (user: remove minor and test files from the current version):** `collections.txt`, `check_local_test.txt`, `check_photon_bias.py`, `check_photon_weights.py`, `test_decay_text.py` in `Recon_scripts/`; their results are in
 the docs. `.gitignore` keeps `Recon_scripts/*.txt` out from now on, because the repository is public. Kept: `check_local_test.py` (needed for the first grid files) and the older files that the user kept in CLEAN-2.
+**Also removed (user 2026-12-28, card):** `docs/details/recommendation_2611.txt`, the internal performance recommendations; the docs point to the command `b2help-recommendation`.
 **Now in:** `NEXT_REPROCESSING.md`, 4, 5.
 
 ### gap-mc: the gap mode signal MC for the SR templates (processing DECIDED 2026-12-26: reproc; SR plan PROPOSED)

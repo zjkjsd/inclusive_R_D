@@ -113,6 +113,6 @@ MC statistics: the η samples are only 1.2 times the data, fewer than the generi
 | Point | Status |
 |---|---|
 | Semitauonic gap samples for MC16rd | OPEN: email to the data-production contact drafted for the user |
-| N_Υ(4S) of the release-8 data | KNOWN (`recommendation_2611.txt`): run 1 (380.9 ± 5.5)·10⁶, run 2 (139.7 ± 2.1)·10⁶ |
+| N_Υ(4S) of the release-8 data | KNOWN (`b2help-recommendation`, 2026-12-27): run 1 (380.9 ± 5.5)·10⁶, run 2 (139.7 ± 2.1)·10⁶ |
 | The updated BFs of the working group | OPEN, needed for the weights, not for the processing |
 | Plan of section 4 | PROPOSED, to be decided point by point |
