@@ -258,7 +258,7 @@ files by these names.
 | 12 | In parallel | `python3 scripts/5b_BBbkg_c_propagation.py --tuning ${T}_tuning_${TAG}_mx.json`; `python3 scripts/10b_BBbkg_toys_b2luigi.py --tuning ${T}_tuning_${TAG}_mx.json --batch`; `python3 scripts/11_BBbkg_profile_scans.py --tuning ${T}_tuning_${TAG}_mx.json --batch`. After 5b and 10b: `python3 scripts/10_BBbkg_toys.py --merge --tuning ${T}_tuning_${TAG}_mx.json --nps ${T}_c_nps_${TAG}_mx.json` | accepted toy leftovers (`V1_ACCEPTED`) belong to the old tag |
 | 13 | SR and D\* veto templates | `python3 scripts/7_BBbkg_sr_templates.py --tuning ${T}_tuning_${TAG}_mx.json --alternative ${T}_tuning_${TAG}_bins.json --nps ${T}_c_nps_${TAG}_mx.json --scan ${T}_cutscan_${TAG}_mx.csv` | **without `--scan` it takes the scan of the old ntuples** |
 | 14 | WC-tight check | `python3 scripts/8_BBbkg_wc_tight_check.py --tuning ${T}_tuning_${TAG}_mx.json` (no data); then with `--open sidebands`, then `--open window` | the two openings only after a user decision, see below |
-| 15 | Asimov fit | `python3 scripts/15_RD_fit.py --templates ${T}_sr_templates_${TAG}_mx` | |
+| 15 | Asimov fit | `python3 scripts/15_RD_fit.py --templates ${T}_sr_templates_${TAG}_mx` | then the three cross-checks of b10-pause (log): without p\*_ℓ < 0.4 GeV, without the prior on broad + gap, tuned weights instead of c; to be coded |
 | 16 | Gap templates, MCAmbulance, HAMMER | not coded yet | |
 
 The truth files and the scripts in `scripts/mc_truth` do not read the ntuples and stay.
