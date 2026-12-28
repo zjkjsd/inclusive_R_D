@@ -449,8 +449,8 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b10-joint-fit | the final fit is one simultaneous fit of the SR and the D\* veto region; before it the D\* veto region is fitted alone, because the working group needs that result to give the permission for the final fit | AGREED (user 2026-12-26) | B10 | 8 Tuning fit |
 | b10-fit-script | the script of both fits, `scripts/15_RD_fit.py`, on Asimov data; provisional sizes of six uncertainties | IMPLEMENTED 2026-12-26, first run checked 2026-12-27 (b10-fit-run); the sizes hardly matter | B10 | 8 Tuning fit |
 | b10-fit-run | first Asimov run on the real templates: valid; R(D\*) ± 13.1 % (region alone), R(D⁺) ± 17.8 % and R(D\*) ± 12.9 % (together); but most of the R(D\*) precision comes from the assumed shape of the fake D | CHECKED 2026-12-27 | B10 | 8 Tuning fit |
-| b10-fakeD-ratio | uncertainty of the ratio window / sidebands of the fake D, the only thing the fit still takes from the MC for it: compare the lower with the upper D_M sideband in data and MC | PROPOSED 2026-12-27 | B10 | 8 Tuning fit |
-| b10-fakeD-shape | how the fit treats the shape of the fake D: free in every bin, taken from the D_M sidebands; script 7 uses the same bins in the window and the sidebands | AGREED (user 2026-12-27, option A) and IMPLEMENTED 2026-12-27; rerun of scripts 7 and 15 next | B10 | 8 Tuning fit |
+| b10-fakeD-ratio | uncertainty of the ratio window / sidebands of the fake D, the only thing the fit still takes from the MC for it: four slope parameters with a wide prior of ± 10 % (recommended), a measurement in the sidebands, or none | PROPOSED 2026-12-27, changed 2026-12-28 | B10 | 8 Tuning fit |
+| b10-fakeD-shape | how the fit treats the shape of the fake D: free in every bin, taken from the D_M sidebands; script 7 uses the same bins in the window and the sidebands | AGREED (user 2026-12-27, option A) and IMPLEMENTED 2026-12-27; rerun checked 2026-12-28 (analyst commit 3be702a): R(D\*) ± 24.2 % alone, R(D⁺) ± 19.9 % and R(D\*) ± 20.9 % together | B10 | 8 Tuning fit |
 | b10-dss-size | uncertainty of the size and shape of D\*\*ℓν + gap in the SR fit: 3 parameters (narrow 12 %, broad + gap with the factor 1.86 of the tuning, one shape term rates → tuned) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
 | reproc | all data and MC are processed again with `light-2611-makemake`, with one new script, `Recon_scripts/3_Reconstruction_2611.py`; BDT, corrections and BBbar tuning are redone | DECIDED (user 2026-12-26); script IMPLEMENTED 2026-12-27, not yet run with basf2; settings to confirm: `NEXT_REPROCESSING.md`, section 1 | user 2026-12-26 | 8 Tuning fit |
 | gap-mc | the gap mode signal MC of the working group (BELLE2-NOTE-PH-2025-031): samples, run steps, plan for the SR fit | priority STATED (user 2026-12-26); processing DECIDED (reproc); SR plan PROPOSED | user 2026-12-26 | 8 Tuning fit |
@@ -2938,7 +2938,7 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
 - The direct count of comb + hadB in the SR and the D\* veto region together (502 (e), 139 (μ), B⁺ included) is up to 10 % below the numbers above from the per-decay tables (554 and 154), which had to assume that every candidate has a known decay.
 - **NPs of the SR fit:** 18 instead of 16 (the flat transfer NP included): `bbbar_par_eig_e+mu_5` and `_9` now reach 0.30 %. The yield uncertainty of comb + hadB with all of them is 5.2 % (e), 5.4 % (μ), as before (5.1, 5.3).
 
-### b10-fakeD-ratio: how well the ratio window / sidebands of the fake D is known (PROPOSED 2026-12-27)
+### b10-fakeD-ratio: how well the ratio window / sidebands of the fake D is known (PROPOSED 2026-12-27, changed 2026-12-28)
 **Context.** With b10-fakeD-shape the fit takes the fake D of every bin from the sidebands and multiplies it with the MC ratio window / sidebands of that bin. The model has no uncertainty on this ratio but its MC statistics.
 **How much it matters** (approximate templates read back from the first report; fake D in the windows changed, sidebands not):
 
@@ -2949,7 +2949,21 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
   | slope in p_D_l, −5 % at 1 GeV to +5 % at 4 GeV | −10 % | −5 % | −14 % |
 
   A common factor is harmless; a slope of a few percent is not.
-**Proposal.** Compare the lower (D_M < 1.85) with the upper sideband (D_M > 1.9) in MissM2 and p_D_l, data against MC. The window lies between them, so the slope of the double ratio, halved, is a safe size for one constrained parameter per variable. The sidebands of CC-comb, WC-comb and WC-tight are open already; those of the SR would need the user's go-ahead. The statistics allow about ± 1.5 % on such a slope.
+**The ratio in the MC** (run 3be702a; relative to its mean). SR window: falls with MissM2, from +7 to +10 % at −4 to −2 GeV² to −3 (e) and −8 % (μ) above 6 GeV²; flat within ± 4 % in p_D_l from 1 GeV on. D\* veto region: falls with p_D_l, from +20 % at 1.0 to 1.5 GeV to −22 % above 3.5 GeV, and is 25 to 30 % low at MissM2 −4 to −2 GeV², because a random slow π⁰ is found more often in some events than in others.
+**The fit can measure slopes itself** (approximate templates; four parameters: a slope in MissM2 and one in p_D_l, for the SR window and for the D\* veto region, each shared by e and μ; −s at the low and +s at the high end):
+
+  | prior s | R(D\*), region alone | R(D⁺), together | R(D\*), together |
+  |---|---|---|---|
+  | no slopes (as now) | 23.1 % | 18.9 % | 20.6 % |
+  | ± 3 % | 24.7 | 19.9 | 22.3 |
+  | ± 5 % | 25.7 | 20.1 | 23.3 |
+  | ± 10 % | 26.6 | 20.4 | 24.3 |
+  | free | 27.2 | 20.6 | 24.8 |
+
+**Options.**
+- **A (recommended): the four slopes with a prior of ± 10 %.** *For:* the prior is as large as the slope of the MC itself in the SR, and the fit measures the slopes to 3 to 6 %; costs little; no new data. *Against:* four more parameters; only linear differences are covered.
+- **B: measure the slopes** by comparing the lower with the upper D_M sideband in data and MC (CC-comb, WC-comb, WC-tight; those of the SR need the user's go-ahead), then a prior of about ± 2 to 3 %. *Against:* one more script and run; gains at most 0.5 to 2 % (absolute); has to be redone with the new ntuples.
+- **C: no uncertainty.** Not recommended: 5 % in the MissM2 slope of the SR would move R(D⁺) by 16 %, more than half of its error, unseen.
 
 ### b10-fakeD-shape: the shape of the fake D in the fit (AGREED, user 2026-12-27: option A; IMPLEMENTED 2026-12-27)
 **Decision (user, card, 2026-12-27): option A**, the shape from the sidebands.
@@ -2959,7 +2973,21 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
 - **Bins:** all regions of a channel have the same fit bins: neighbors joined until each has 10 expected events in every window and 10 expected fake D in the sidebands. About 95 per channel, some 190 factors. Finer bins (1 instead of 10 events) gain nothing (≤ 0.1 % on the errors).
 - **Minimum:** Newton steps with the Fisher matrix instead of MIGRAD (195 free parameters); same values and errors as pyhf's own fit with MINUIT, the 191 factors included (tested). Tested too: a change of the fake D shape that is the same in window and sidebands does not move the results; toys give the expected errors.
 - **Report:** one more page per stage (fake D in the sidebands, MC ratio window / sidebands, error of the factors), `_fakeD.csv`, and "fake D from the sidebands" in the list of errors.
-**Expected with approximate templates:** R(D\*) ± 23 % (region alone); R(D⁺) ± 19 % and R(D\*) ± 21 % (together), correlation −0.2 (was −0.6). **Left:** b10-fakeD-ratio.
+**Rerun checked (2026-12-28, analyst commit 3be702a): fine.** All yields of script 7 unchanged, window and sidebands with the same bins; 106 (e) and 100 (μ) fit bins, 412 and 618 in all; both fits valid, values 15 % higher come back (1.150).
+
+  | error of ... (%) | R(D\*), region alone | R(D⁺), together | R(D\*), together |
+  |---|---|---|---|
+  | total | 24.2 | 19.9 | 20.9 |
+  | fake D from the sidebands | 21.0 | 8.8 | 16.9 |
+  | random slow π⁰ | 12.4 | 12.4 | 12.9 |
+  | MC statistics | 10.6 | 8.8 | 9.1 |
+  | data statistics | 8.6 | 7.6 | 9.3 |
+  | D\*\*ℓν and gap | 8.2 | 12.5 | 5.9 |
+  | transfer CR → SR | 6.0 | 7.1 | 8.3 |
+  | slow-π⁰ efficiency | not in it | 6.2 | 5.2 |
+
+  Correlation of R(D⁺) and R(D\*) −0.17. The factors of the fake D are known to 2.4 to 25 % (median 5.5 %). MC ratio window / sidebands: b10-fakeD-ratio.
+**Expected before, with approximate templates:** R(D\*) ± 23 % (region alone); R(D⁺) ± 19 % and R(D\*) ± 21 % (together), correlation −0.2 (was −0.6). **Left:** b10-fakeD-ratio.
 
 *As proposed on 2026-12-27:*
 **Context.** The first run (b10-fit-run) shows that the fit measures R(D\*) mostly with the fake D. The fake D holds decays B → D\*τν with a wrong D (1975 (e) and 863 (μ) events in the D_M sidebands, more than the 952 and 469 true D\*τν in the D\* veto region). They follow R(D\*) (b10-comb-signal), and they sit at higher MissM2 than the other fake D. The model has no uncertainty on the shape of the fake D, so the 120000 sideband events turn any small shape difference into a value of R(D\*).
