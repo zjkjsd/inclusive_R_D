@@ -156,7 +156,7 @@ python3 -m pytest scripts/tests/test_bbbar_pairs.py # 4 tests, ~40 s; bbbar_pair
 python3 -m pytest scripts/tests/test_rd_fit.py      # 11 tests, ~1 min; rd_fit.py and 15_RD_fit.py (made-up templates, against pyhf and cabinetry)
 python3 -m pytest scripts/tests/test_kl_sensitivity.py # 7 tests, ~5 min; kl_sensitivity.py and 16_KL_sensitivity.py (made-up templates and candidates, whole chain of scripts 5, 5b, 7, 16)
 python3 -m pytest scripts/tests/test_kl_fit.py      # 4 tests, ~1 min; kl_fit.py and 17_KL_data_fit.py (made-up samples, a known number of K_L is found again)
-python3 scripts/tests/test_reconstruction.py        # 8 tests, seconds; Recon_scripts/3_Reconstruction_2611.py with stand-ins for basf2 (data = MC selection, variables the analysis reads, truth chains), gap_samples.json
+python3 scripts/tests/test_reconstruction.py        # 9 tests, seconds; Recon_scripts/3_Reconstruction_2611.py with stand-ins for basf2 (data = MC selection, variables the analysis reads, truth chains), gap_samples.json
 ```
 
 What each test file covers: `docs/DECAY_TABLE_AND_PDG.md`, section 11; `docs/BBBAR_MODEL.md`, section 8;

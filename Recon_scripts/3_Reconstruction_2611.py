@@ -21,6 +21,7 @@ import variables.utils as vu
 import vertex as vx
 import argparse
 import stdPhotons
+import stdV0s
 
 # ------------------------------------------------------------------------------------------------------------------
 # Settings, to confirm before the first big submission (docs/NEXT_REPROCESSING.md, "To settle").
@@ -49,6 +50,10 @@ ROE_GAMMA_TIME = '[abs(clusterTimeNorm90) < 3]'
 PHOTON_EFF_TABLE = 'PhotonEfficiencyDataMCRatio'
 # extra K_L truth (tree MC_KL with every generated K_L, K_L clusters in the rest of event), all MC. On since step C1 (K_L matters)
 KL_DETAILS = True
+# K_S -> pi+ pi- candidates (tree KS), data and all MC: the K_S yield in data / MC measures the number of neutral kaons.
+# KSHORT_CUT: loose cut on top of the standard list, '' = none (for example 'significanceOfDistance > 3' if the files get too big)
+KSHORT_TREE = True
+KSHORT_CUT = ''
 # the full generated decay as text (branch __MCDecayString__ in every tree), MC only: size test decides
 MC_DECAY_TEXT = False
 
@@ -565,7 +570,7 @@ if __name__ == "__main__":
             vm.addAlias(f'B0_{name}_eff_mask', var)
             eff_vars.append(f'B0_{name}_eff_mask')
 
-    pid_vars = ['p','cosTheta','theta','phi','charge','PDG','mcPDG']
+    pid_vars = ['p','cosTheta','theta','phi','charge','PDG','mcPDG','mdstIndex']      # mdstIndex: which track (see tree KS)
     lepton_pid = ['electronIDNN','muonIDNN']
     # the data collections contain only events with the HLT hadron flag, the MC is not skimmed: store the flag, no cut
     vm.addAlias('HLT_hadron', 'SoftwareTriggerResult(software_trigger_cut&skim&accept_hadron)')
@@ -763,21 +768,39 @@ if __name__ == "__main__":
                          filename=output_file, treename='B0_wc_mu', path=main_path, basketsize=200_000)
 
 
-    ########################################### generated K_L ##########################################
+    ########################################### neutral kaons ##########################################
+    # Must stay the last modules: the event cut keeps only events with a candidate in one of the four trees. The trees below have
+    # one row per kaon; join on __experiment__, __run__, __event__ (and __production__ in MC). ROE and the trees above are not touched
+    ma.applyEventCuts('[nParticlesInList(B0:De)>0] or [nParticlesInList(B0:Dmu)>0] or \
+                      [nParticlesInList(B0:wc_De)>0] or [nParticlesInList(B0:wc_Dmu)>0]', path=main_path)
+    kaon_truth = {'index':'genParticleID', 'motherPDG':'genMotherPDG', 'GMPDG':'genMotherPDG(1)',
+                  # 1: mother, 2: grandmother, ...; 0: no such ancestor
+                  'levelDplus':'hasAncestor(411, 0)', 'levelD0':'hasAncestor(421, 0)', 'levelDs':'hasAncestor(431, 0)',
+                  'ancestorB_index':'ancestorBIndex'}
+    if KSHORT_TREE:
+        # K_S -> pi+ pi-, data and MC: standard list with vertex fit and 0.45 < M < 0.55 GeV. No track cuts. The momentum
+        # corrections are only in pions that are also in pi+:mypi. A K_S that shares a track with the B candidate: compare the mdstIndex of the tracks offline
+        stdV0s.stdKshorts(path=main_path)                                        # K_S0:merged
+        if KSHORT_CUT:
+            ma.applyCuts('K_S0:merged', KSHORT_CUT, path=main_path)
+        KS_vars = {'M':'M', 'p':'p', 'cosTheta':'cosTheta', 'phi':'phi', 'CMS_p':'useCMSFrame(p)',
+                   'distance':'distance', 'distanceSig':'significanceOfDistance', 'dr':'dr',
+                   'cosPointing':'cosAngleBetweenMomentumAndVertexVector', 'chiProb':'chiProb', 'goodBelle':'goodBelleKshort',
+                   'pi1_mdstIndex':'daughter(0, mdstIndex)', 'pi2_mdstIndex':'daughter(1, mdstIndex)'}
+        if is_mc:
+            ma.matchMCTruth('K_S0:merged', path=main_path)
+            KS_vars.update({'isSignal':'isSignal', **kaon_truth})
+        for name, var in KS_vars.items():
+            vm.addAlias(f'KS_{name}', var)
+        ma.variablesToNtuple('K_S0:merged', [f'KS_{name}' for name in KS_vars], useFloat=True, storeEventType=False,
+                             filename=output_file, treename='KS', path=main_path, basketsize=200_000)
     if is_mc and KL_DETAILS:
-        # one row per K_L of the generator, for events with a candidate in one of the four trees (join on __experiment__,
-        # __run__, __event__, __production__). Must stay the last modules: the event cut removes all other events
-        KL_vars = {'KL_index':'genParticleID', 'KL_p':'p', 'KL_cosTheta':'cosTheta', 'KL_phi':'phi', 'KL_CMS_p':'useCMSFrame(p)',
-                   'KL_motherPDG':'genMotherPDG', 'KL_GMPDG':'genMotherPDG(1)',
-                   # 1: mother, 2: grandmother, ...; 0: no such ancestor
-                   'KL_levelDplus':'hasAncestor(411, 0)', 'KL_levelD0':'hasAncestor(421, 0)', 'KL_levelDs':'hasAncestor(431, 0)',
-                   'KL_ancestorB_index':'ancestorBIndex', 'KL_seenInECL':'seenInECL', 'KL_seenInKLM':'seenInKLM',
-                   'KL_endRho':'mcDecayVertexRho', 'KL_endZ':'mcDecayVertexZ'}
+        # every K_L of the generator
+        KL_vars = {'p':'p', 'cosTheta':'cosTheta', 'phi':'phi', 'CMS_p':'useCMSFrame(p)', **kaon_truth,
+                   'seenInECL':'seenInECL', 'seenInKLM':'seenInKLM', 'endRho':'mcDecayVertexRho', 'endZ':'mcDecayVertexZ'}
         for name, var in KL_vars.items():
-            vm.addAlias(name, var)
-        ma.applyEventCuts('[nParticlesInList(B0:De)>0] or [nParticlesInList(B0:Dmu)>0] or \
-                          [nParticlesInList(B0:wc_De)>0] or [nParticlesInList(B0:wc_Dmu)>0]', path=main_path)
-        ma.variablesToNtuple('K_L0:gen', list(KL_vars), useFloat=True, storeEventType=False,
+            vm.addAlias(f'KL_{name}', var)
+        ma.variablesToNtuple('K_L0:gen', [f'KL_{name}' for name in KL_vars], useFloat=True, storeEventType=False,
                              filename=output_file, treename='MC_KL', path=main_path, basketsize=200_000)
 
 

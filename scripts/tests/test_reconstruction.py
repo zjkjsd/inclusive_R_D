@@ -55,7 +55,7 @@ def run_steering(source, argv=()):
     b2.Path = lambda: types.SimpleNamespace(add_module=lambda module: calls.append(('path.add_module', (module,), {})))
     b2.B2INFO = lambda *a: None
     b2.conditions = Recorder('conditions', calls)
-    ma, vx, photons, pi0s = (Recorder(n, calls) for n in ('ma', 'vx', 'stdPhotons', 'stdPi0s'))
+    ma, vx, photons, pi0s, v0s = (Recorder(n, calls) for n in ('ma', 'vx', 'stdPhotons', 'stdPi0s', 'stdV0s'))
     ma.getAnalysisGlobaltag = lambda: 'GT'
     vm = Recorder('vm', calls)
     collections = types.SimpleNamespace(**COLLECTIONS)
@@ -66,7 +66,7 @@ def run_steering(source, argv=()):
     package = types.ModuleType('variables')
     package.variables, package.collections, package.utils = vm, collections, utils
     fake = {'basf2': b2, 'modularAnalysis': ma, 'variables': package, 'variables.collections': collections,
-            'variables.utils': utils, 'vertex': vx, 'stdPhotons': photons, 'stdPi0s': pi0s}
+            'variables.utils': utils, 'vertex': vx, 'stdPhotons': photons, 'stdPi0s': pi0s, 'stdV0s': v0s}
     saved = {k: sys.modules.get(k) for k in fake}
     argv_saved, stdout = sys.argv, sys.stdout
     try:
@@ -101,9 +101,10 @@ def squeeze(x):
 
 def recon_calls(*argv, **settings):
     """Calls of 3_Reconstruction_2611.py; settings replace the constants at the top of the script. The second ROE mask and
-    the K_L details are off unless asked for, so that data and MC have the same steps."""
+    the kaon trees are off unless asked for, so that data and MC have the same steps."""
     settings.setdefault('PHOTON_EFF_TABLE', '')
     settings.setdefault('KL_DETAILS', False)
+    settings.setdefault('KSHORT_TREE', False)
     with open(SCRIPT) as f:
         source = f.read()
     for name, value in settings.items():
@@ -242,7 +243,7 @@ def test_settings():
         assert re.search(r'^KL_DETAILS = True$', f.read(), flags=re.M)
     kl = recon_calls(KL_DETAILS=True)
     assert list(trees(kl)) == TREES + ['MC_KL']
-    assert [c[0] for c in kl][-3:] == ['ma.applyEventCuts', 'ma.variablesToNtuple', 'b2.process']
+    assert [c[0] for c in kl if c[0] != 'vm.addAlias'][-3:] == ['ma.applyEventCuts', 'ma.variablesToNtuple', 'b2.process']
     assert set(trees(kl)['B0_e']) - set(trees(base)['B0_e']) == {'nKLcl_ROE', 'E_KLcl_ROE'}
     assert trees(recon_calls('--data_type', 'Data', KL_DETAILS=True)) == trees(recon_calls('--data_type', 'Data'))
     text = recon_calls(MC_DECAY_TEXT=True)                                        # one more call, before the trees; not in data
@@ -250,6 +251,31 @@ def test_settings():
     assert names.count('ma.printMCParticles') == 1 and len(text) == len(base) + 1 and trees(text) == trees(base)
     assert names.index('ma.printMCParticles') < names.index('ma.variablesToNtuple')
     assert 'ma.printMCParticles' not in [c[0] for c in base + recon_calls('--data_type', 'Data', MC_DECAY_TEXT=True)]
+
+
+def test_kshort_tree():
+    """K_S candidates in data and MC, after everything else; the four candidate trees stay the same and have the track indices."""
+    with open(SCRIPT) as f:
+        assert re.search(r'^KSHORT_TREE = True$', f.read(), flags=re.M)
+    truth = {'KS_isSignal', 'KS_index', 'KS_motherPDG', 'KS_GMPDG', 'KS_levelDplus', 'KS_levelD0', 'KS_levelDs', 'KS_ancestorB_index'}
+    columns = {}
+    for argv in ((), ('--data_type', 'Data')):
+        off, on = recon_calls(*argv), recon_calls(*argv, KSHORT_TREE=True)
+        t = trees(on)
+        columns[argv] = set(t['KS'])
+        assert list(t) == TREES + ['KS'] and {k: t[k] for k in TREES} == trees(off)
+        modules = [c for c in on if c[0] != 'vm.addAlias']
+        last = max(i for i, c in enumerate(modules) if c[0] == 'ma.variablesToNtuple' and c[2]['treename'] in TREES)
+        first = next(i for i, c in enumerate(modules) if c[0] == 'stdV0s.stdKshorts')
+        assert modules[last + 1][0] == 'ma.applyEventCuts' and first == last + 2     # nothing before the last candidate tree changes
+        assert set(t['KS']) <= set(aliases(on)), set(t['KS']) - set(aliases(on))
+        for tree in TREES:
+            ell = 'ell' if tree.endswith('mu') else 'ell_BFbrems'
+            assert {f'{x}_mdstIndex' for x in ('K', 'pi1', 'pi2', ell)} <= set(t[tree]), tree
+    assert columns[()] - columns[('--data_type', 'Data')] == truth and columns[('--data_type', 'Data')] < columns[()]
+    cut = [c for c in recon_calls(KSHORT_TREE=True, KSHORT_CUT='CUT') if c[0] == 'ma.applyCuts' and c[1][0] == 'K_S0:merged']
+    assert [c[1][1] for c in cut] == ['CUT']
+    assert list(trees(recon_calls(KSHORT_TREE=True, KL_DETAILS=True))) == TREES + ['KS', 'MC_KL']
 
 
 def test_photon_efficiency_mask():

@@ -5964,7 +5964,7 @@ errors (8 % in ε with the C1 numbers of 2026-12-28); one factor only if the par
 ### c2-kshort: K_S in the new ntuples (AGREED, user 2026-12-28)
 **Context/facts.** The only sign of a K_L in our data is the shape of M²miss, which other effects change too. K_S and K_L are produced equally often, and K_S → π⁺π⁻ is reconstructed. The reconstruction script has no K_S so far. **Proposal.** A small
 tree with one row per K_S candidate of the events with a candidate, data and MC (mass, momentum, flight distance, daughter tracks). Data / MC of the K_S yield is then the rate of neutral kaons per region and momentum. It does not
-test the detector response to a K_L. **Decision (user 2026-12-28, card):** yes; it goes into `Recon_scripts/3_Reconstruction_2611.py` before the local tests. **Now in:** PART_C_KL.md, 4.
+test the detector response to a K_L. **Decision (user 2026-12-28, card):** yes; it goes into `Recon_scripts/3_Reconstruction_2611.py` before the local tests. **IMPLEMENTED 2026-12-28** (tree `KS`, tested with stand-ins only). **Now in:** PART_C_KL.md, 4; NEXT_REPROCESSING.md, 2.
 
 ### C2 (K2): K_L data fit, only if C1 says it matters (AGREED, ≤ 2026-11-27; first try 2026-12-28, c2-first)
 **Context/facts.** As in C-samples. **Decision.** Joint fit of off-resonance, q² < 3 and the D\* veto region with

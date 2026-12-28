@@ -63,7 +63,7 @@ b2conditionsdb iov $TAG | grep -iE "pid.?n|neural"
 
 ## 2. What the ntuples contain in addition to the present ones
 
-Trees `B0_e`, `B0_mu`, `B0_wc_e`, `B0_wc_mu` in every file, on- and off-resonance. About 455 variables in MC and 240 in data (177 in the script
+Trees `B0_e`, `B0_mu`, `B0_wc_e`, `B0_wc_mu` in every file, on- and off-resonance. About 460 variables in MC and 240 in data (177 in the script
 before). Join event-level information on `__experiment__, __run__, __event__, __production__`.
 
 **Truth, MC only, the same for all candidates of an event**
@@ -116,6 +116,14 @@ the B, its daughters 0-4, `0_0` to `0_3`, `1_0` to `1_3`, `0_0_0` and `0_0_1`; t
 **K_L (`KL_DETAILS = True`, on since 2026-12-28, c1-run), all MC, also off-resonance:** tree `MC_KL` with one row per generated K_L of the events with a candidate (momentum, angles, mother, charm and B
 ancestor, seen in ECL or KLM, decay vertex) and `nKLcl_ROE`, `E_KLcl_ROE` (calorimeter clusters of K_L that pass the photon cuts of the ROE). About 20 bytes
 per event.
+
+**K_S (`KSHORT_TREE = True`; c2-kshort, user 2026-12-28), data and all MC:** tree `KS` with one row per K_S → π⁺π⁻ candidate of the events with a candidate. Standard list
+`stdV0s.stdKshorts` (`K_S0:merged`: V0s and pairs of tracks, vertex fit, 0.45 < M < 0.55 GeV, no track cuts), made after the four trees are written, so ROE and trees do not change.
+- Columns `KS_...`: `M`, `p`, `CMS_p`, `cosTheta`, `phi`, `distance` and `distanceSig` (vertex to IP), `dr`, `cosPointing` (momentum against flight direction), `chiProb`, `goodBelle` (old Belle selection),
+  `pi1_mdstIndex`, `pi2_mdstIndex`; MC also `isSignal`, `index`, `motherPDG`, `GMPDG` (the mother of a K_S is mostly a K⁰, so the source is the grandmother), charm and B ancestor as in `MC_KL`.
+- A K_S that shares a track with the B candidate: compare with `K_mdstIndex`, `pi1_mdstIndex`, `pi2_mdstIndex` and `ell_mdstIndex` (e trees: `ell_BFbrems_mdstIndex`), new in the four trees.
+- Joined by `__experiment__`, `__run__`, `__event__` (MC also `__production__`). `KSHORT_CUT` can add a loose cut if the files get too big.
+- The momentum corrections are only in pions that are also in `pi+:mypi`: leave the K_S mass free in the fit. Data / MC of the yield also contains the efficiency for displaced tracks.
 
 ## 3. What changes in the selection
 
@@ -204,8 +212,9 @@ Check:
 - MC: the histogram in `photon_eff` is filled, not only at one value, with (almost) nothing in the underflow; entries above 1 are photons that the method cannot correct;
 - MC: `B0_KSFWV3`, `B0_cosTBTO` and the other `my_mask` columns are not NaN, and equal those of a run with `PHOTON_EFF_TABLE = ''`; `B0_nROE_Photons_eff_mask` is never
   larger than `B0_nROE_Photons_my_mask`; compare time and file size of the two runs;
-- MC: tree `MC_KL` is there, and `nKLcl_ROE`, `E_KLcl_ROE` are not NaN. Size of each tree, and of the K_L and `eff_mask` columns:
-  `python3 -c "import ROOT as R; f=R.TFile('test_mixed_run1.root'); [print(t.GetName(), t.GetEntries(), 'entries', t.GetZipBytes(), 'bytes', sum(b.GetZipBytes() for b in t.GetListOfBranches() if 'KLcl' in b.GetName()), 'K_L', sum(b.GetZipBytes() for b in t.GetListOfBranches() if 'eff_mask' in b.GetName()), 'eff_mask') for t in (f.Get(k.GetName()) for k in f.GetListOfKeys()) if t.InheritsFrom('TTree')]"`
+- tree `KS` is there in data and MC, with a K_S peak in `KS_M`, and `isSignal` = 1 in the peak (MC); share of the file size from the command below;
+- MC: tree `MC_KL` is there, and `nKLcl_ROE`, `E_KLcl_ROE` are not NaN. Size of each tree, and of the K_L, `eff_mask` and decay text columns:
+  `python3 -c "import ROOT as R; f=R.TFile('test_mixed_run1.root'); [print(t.GetName(), t.GetEntries(), 'entries', t.GetZipBytes(), 'bytes', sum(b.GetZipBytes() for b in t.GetListOfBranches() if 'KLcl' in b.GetName()), 'K_L', sum(b.GetZipBytes() for b in t.GetListOfBranches() if 'eff_mask' in b.GetName()), 'eff_mask', sum(b.GetZipBytes() for b in t.GetListOfBranches() if 'MCDecayString' in b.GetName()), 'text') for t in (f.Get(k.GetName()) for k in f.GetListOfKeys()) if t.InheritsFrom('TTree')]"`
 - in signal and gap MC `mcB1_0_PDG` or `mcB2_0_PDG` is the generated D, D\* or D\*\*.
 
 **Submission**, in the gbasf2 shell (section 4). One collection per project; project names never used before, at most 32 characters. The CPU time has to be given:

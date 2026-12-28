@@ -128,7 +128,7 @@ Branch `__MCDecayString__` in every tree. In the script behind the setting `MC_D
 ```
 
 **A size test decides (user, 2026-12-27):** compare the output size of one MC file with `MC_DECAY_TEXT = True` and `False`. The text is stored once per candidate, and in the tree
-`MC_KL` once per K_L. Do not add `--printMCDecayTree` in this test: it replaces the short text by the long one.
+`MC_KL` once per K_L, in `KS` once per K_S candidate. Do not add `--printMCDecayTree` in this test: it replaces the short text by the long one.
 
 ## Tests, `scripts/tests/test_reconstruction.py`
 

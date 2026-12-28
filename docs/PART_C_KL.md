@@ -191,6 +191,7 @@ and ε has no prior. This is needed because the present tuning has already absor
 
 **For the new ntuples: count K_S (AGREED, user 2026-12-28, c2-kshort).** A neutral kaon becomes a K_S or a K_L with equal probability, and K_S → π⁺π⁻ can be reconstructed. The number of K_S in data and MC therefore gives the
 number of K_L directly, without M²miss, per region and momentum. It does not test how the detector responds to a K_L.
+In the script since 2026-12-28 (tree `KS`, `NEXT_REPROCESSING.md`, section 2).
 
 **Run** (analyst; script 16 first, without `--refill`: no ntuples, 10 minutes, because the fit has the four slopes of b10-fakeD-ratio since 2026-12-28; then script 17, which reads MC and data of the control regions; estimate 1-2 hours, 5-8 GB):
 
