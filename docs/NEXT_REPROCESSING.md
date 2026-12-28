@@ -16,13 +16,15 @@
 | truth of both B decays, and the whole decay as text | gap modes, form factors, D\*\* mass shapes |
 | K_L information and reconstructed K_S | Part C ([PART_C_KL](PART_C_KL.md)) |
 | correction of the photon efficiency in the rest of event | the MC finds slightly more photons than the data |
-| D\* veto region and its sidebands in ΔM | rate of random slow π⁰ |
+| D\* veto region and its sidebands in ΔM; the best D\* pair of the candidate's own D | rate of random slow π⁰; how often the veto takes another D of the event |
+| beam background, time since injection, trigger flags | comparison of run 1 and run 2, trigger efficiency |
 
 ## 3. What is still open
 
-1. The latest versions of the data and MC collections.
-2. One small grid project of each kind of sample. The local tests with generic MC and off-resonance data are fine; the other kinds are tested this way.
-3. Energy cuts for photons per detector region: there is no recommendation, so the cut stays at 0.05 GeV everywhere unless decided otherwise.
+1. One short local test of the final version: columns were added after the independent review of 2026-12-28, which found no mistake in the script.
+2. The latest versions of the data and MC collections.
+3. One small grid project of each kind of sample. The local tests with generic MC and off-resonance data are fine; the other kinds are tested this way.
+4. Energy cuts for photons per detector region: there is no recommendation, so the cut stays at 0.05 GeV everywhere unless decided otherwise.
 
 ## 4. Samples
 

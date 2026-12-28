@@ -147,6 +147,9 @@ if __name__ == "__main__":
     b2.conditions.prepend_globaltag('pid_nn_release08_v1')
     b2.conditions.prepend_globaltag(PERFORMANCE_GT) # needed for clusterTimeNorm90 and Differential Track Momentum Scale and Energy Loss Corrections
 
+    # fixed seed: a job that runs again gives the same eff_mask (basf2 combines the seed with experiment, run and event number)
+    b2.set_random_seed('inclusive_R_D')
+
     # Define the path
     main_path = b2.Path()
 
@@ -296,6 +299,9 @@ if __name__ == "__main__":
 
     vm.addAlias('massDiff_0', 'massDifference(0)')
     vm.addAlias('dis_massDiff_0','abs( massDiff_0 - 0.14065 )')
+    # DstVeto_* below is the best pair of the event, also if it has another D. This one is the best pair of the candidate's own D
+    # (window or sideband), -1: no slow pi0. It is for studies, the veto stays the one of the event
+    vm.addAlias('ownDstVeto_massDiff_0', 'ifNANgiveX(extraInfo(ownDst_massDiff_0), -1.0)')
     veto_vars = []
     # DstVeto_*: D± from the correct mass window. DstVetoSB_*: the same with D± from the D_M sidebands (fake D of the D* veto
     # region from data; do not use it to veto)
@@ -303,9 +309,14 @@ if __name__ == "__main__":
         ma.cutAndCopyList(D_list, 'D+:K2pi', cut=D_cut,path=main_path)
         ma.reconstructDecay(f'D*+:veto{sb} -> {D_list} pi0:slow', cut='', path=main_path)
 
-        # BCS and save
+        # best pair of each D (D_ownDstVeto_massDiff_0): the worst pair comes first, so the last value written to the D is the best
+        ma.rankByHighest(f'D*+:veto{sb}', 'dis_massDiff_0', outputVariable='ownDst_rank', path=main_path)
+        ma.variablesToDaughterExtraInfo(f'D*+:veto{sb}', f'D*+:veto{sb} -> ^{D_list} pi0:slow', {'massDiff_0':'ownDst_massDiff_0'},
+                                        option=2, path=main_path)
+        # best pair of the event: BCS and save
         ma.rankByLowest(f'D*+:veto{sb}', 'dis_massDiff_0', numBest=1, path=main_path)
-        veto_dict = {'massDiff_0':f'DstVeto{sb}_massDiff_0', 'daughter(1,p)':f'pi0{sb}_p', 'daughter(1,cosTheta)':f'pi0{sb}_cosTheta',}
+        veto_dict = {'massDiff_0':f'DstVeto{sb}_massDiff_0', 'daughter(1,p)':f'pi0{sb}_p', 'daughter(1,cosTheta)':f'pi0{sb}_cosTheta',
+                     'daughter(0,p)':f'DstVeto{sb}_D_p',}
         if is_mc:
             # is the pi0 real, what is its mother, and is the pair a true D* (mcPDG 413)?
             ma.matchMCTruth(f'D*+:veto{sb}', path=main_path)
@@ -574,7 +585,12 @@ if __name__ == "__main__":
     lepton_pid = ['electronIDNN','muonIDNN']
     # the data collections contain only events with the HLT hadron flag, the MC is not skimmed: store the flag, no cut
     vm.addAlias('HLT_hadron', 'SoftwareTriggerResult(software_trigger_cut&skim&accept_hadron)')
-    event_vars = ['Ecms', 'isMC', 'HLT_hadron', 'nPi0', 'nLooseLep', 'nTightLep'] + veto_vars + truth_vars
+    # beam background and injection, for the comparison of run 1 and run 2 (recommendation_2611.txt). The injection variables can be
+    # NaN: no cut and no dropna on them
+    background_vars = ['nECLOutOfTimeCrystals', 'nExtraCDCHits', 'nExtraCDCHitsPostCleaning', 'timeSinceLastInjectionMicroSeconds',
+                       'injectionInHER']
+    event_vars = ['Ecms', 'isMC', 'HLT_hadron', 'L1Trigger', 'HighLevelTrigger', 'nPi0', 'nLooseLep', 'nTightLep'] + background_vars \
+        + veto_vars + truth_vars
     
 
     # ---------------------
@@ -597,7 +613,7 @@ if __name__ == "__main__":
     D_e_vars = vu.create_aliases_for_selected(
         list_of_variables= cms_kinematics + vc.kinematics + vc.dalitz_3body + vc.inv_mass 
         + vertex_vars + general_mc_vars + Ancestor_info
-        + ['pErr','dM','BFM','A1FflightDistanceSig_IP'],
+        + ['pErr','dM','BFM','A1FflightDistanceSig_IP','ownDstVeto_massDiff_0'],
         decay_string='B0:De =norad=> ^D-:K2pi e+:goode',
         prefix=['D'])
 
@@ -635,7 +651,7 @@ if __name__ == "__main__":
     D_mu_vars = vu.create_aliases_for_selected(
         list_of_variables= cms_kinematics + vc.kinematics + vc.dalitz_3body + vc.inv_mass 
         + vertex_vars + general_mc_vars + Ancestor_info
-        + ['pErr','dM','BFM','A1FflightDistanceSig_IP'],
+        + ['pErr','dM','BFM','A1FflightDistanceSig_IP','ownDstVeto_massDiff_0'],
         decay_string='B0:Dmu =norad=> ^D-:K2pi mu+:goodmu',
         prefix=['D'])
 
@@ -715,7 +731,7 @@ if __name__ == "__main__":
     D_wc_e_vars = vu.create_aliases_for_selected(
         list_of_variables= cms_kinematics + vc.kinematics + vc.dalitz_3body + vc.inv_mass 
         + vertex_vars + general_mc_vars + Ancestor_info
-        + ['pErr','dM','BFM','A1FflightDistanceSig_IP'],
+        + ['pErr','dM','BFM','A1FflightDistanceSig_IP','ownDstVeto_massDiff_0'],
         decay_string='B0:wc_De =norad=> ^D-:K2pi e-:goode',
         prefix=['D'])
 
@@ -747,7 +763,7 @@ if __name__ == "__main__":
     D_wc_mu_vars = vu.create_aliases_for_selected(
         list_of_variables= cms_kinematics + vc.kinematics + vc.dalitz_3body + vc.inv_mass 
         + vertex_vars + general_mc_vars + Ancestor_info
-        + ['pErr','dM','BFM','A1FflightDistanceSig_IP'],
+        + ['pErr','dM','BFM','A1FflightDistanceSig_IP','ownDstVeto_massDiff_0'],
         decay_string='B0:wc_Dmu =norad=> ^D-:K2pi mu-:goodmu',
         prefix=['D'])
 
@@ -789,7 +805,8 @@ if __name__ == "__main__":
         KS_vars = {'M':'M', 'p':'p', 'cosTheta':'cosTheta', 'phi':'phi', 'CMS_p':'useCMSFrame(p)',
                    'distance':'distance', 'distanceSig':'significanceOfDistance', 'dr':'dr',
                    'cosPointing':'cosAngleBetweenMomentumAndVertexVector', 'chiProb':'chiProb', 'goodBelle':'goodBelleKshort',
-                   'pi1_mdstIndex':'daughter(0, mdstIndex)', 'pi2_mdstIndex':'daughter(1, mdstIndex)'}
+                   'pi1_mdstIndex':'daughter(0, mdstIndex)', 'pi2_mdstIndex':'daughter(1, mdstIndex)',
+                   'pi1_p':'daughter(0, p)', 'pi2_p':'daughter(1, p)'}
         if is_mc:
             ma.matchMCTruth('K_S0:merged', path=main_path)
             KS_vars.update({'isSignal':'isSignal', **kaon_truth})

@@ -3108,6 +3108,16 @@ against the source. The review found: energy cuts of the ROE photons below 0.05 
 **Open.** The settings and checks of `NEXT_REPROCESSING.md`, section 1. C1 runs first, on the present ntuples, because it decides about the extra K_L variables (C-L3).
 **Now in:** `NEXT_REPROCESSING.md`; `GAP_MC.md`.
 
+### reproc-review: independent review of the script before the first grid submission (DONE 2026-12-28; additions AGREED by the user and IMPLEMENTED 2026-12-28)
+**Context.** The user asked for a last review by reviewers who had not worked on the script: selection, corrections, missing variables, sample types, grid. Six reviewers, then three others who tried to refute
+the findings against the code and the basf2 source. **Result.** No mistake found that would force a new processing. One thing could not be seen from the source:
+**Photon energy bias table, photons outside of it.** basf2 applies the out-of-range weight of the table without a check, and its example script for such tables uses −1. **Checked by the user 2026-12-28**
+(`Recon_scripts/check_photon_bias.py`, experiments 12-35 without 34, one run each): the out-of-range weight is **1** in all 16 tables, and the other weights are 0.986 to 1.023. Nothing to change.
+**Added (user 2026-12-28).** Five background and injection variables of the recommendations; ΔM of the best D\* pair of the candidate's own D and the momentum of the D in the best pair of the event (the veto itself is
+unchanged: best pair of the event); momenta of the two pions in `KS`; `L1Trigger`, `HighLevelTrigger`; a fixed random seed, so that a job that runs again gives the same `eff_mask`.
+**Later.** The uncertainty of the photon energy correction needs a second pass over data with the tables `PhotonEnergyBiasCorrection_upper` and `_lower` (both are in the performance tag; setting `PHOTON_BIAS_TABLE`),
+for example on off-resonance data. **Not run with basf2 yet:** short local test (`NEXT_REPROCESSING.md`, section 5). **Now in:** `NEXT_REPROCESSING.md`, 2, 5.
+
 ### gap-mc: the gap mode signal MC for the SR templates (processing DECIDED 2026-12-26: reproc; SR plan PROPOSED)
 **Context.** The SL/ME working group asks for the resonant gap samples (D₀\*, D₁′ → D(\*)ππ, D(\*)η; ℓ and τ) in place of the generic phase-space gap,
 scaled to the BFs of BELLE2-NOTE-PH-2025-031. Order of the work (user, 2026-12-26): Part C, gap MC, MCAmbulance, HAMMER.

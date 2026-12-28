@@ -34,7 +34,8 @@ def show(a, name):
 def candidates(name, a, mc):
     print(f'\n  {name}: {len(a["__event__"])} candidates in {len(np.unique(ids(a), axis=0))} events, {len(a)} numeric branches')
     lepton = 'ell' if name.endswith('mu') else 'ell_BFbrems'
-    names = ['isMC', 'HLT_hadron', 'nTightLep', 'D_M', 'ell_p', 'B0_roeEextra_my_mask', 'B0_nROE_Photons_my_mask', 'B0_nROE_Tracks_my_mask',
+    names = ['isMC', 'HLT_hadron', 'L1Trigger', 'HighLevelTrigger', 'nTightLep', 'nECLOutOfTimeCrystals', 'nExtraCDCHits',
+             'nExtraCDCHitsPostCleaning', 'timeSinceLastInjectionMicroSeconds', 'injectionInHER', 'D_M', 'ell_p', 'B0_roeEextra_my_mask', 'B0_nROE_Photons_my_mask', 'B0_nROE_Tracks_my_mask',
              'B0_CMS_roeE_my_mask', 'B0_roeMbc_my_mask', 'B0_R2', 'B0_cosTBTO', 'B0_KSFWV3', 'K_central_momScale',
              f'{lepton}_central_momScale', f'{lepton}_central_Ecorrection', f'{lepton}_mdstIndex']
     if mc:
@@ -45,13 +46,21 @@ def candidates(name, a, mc):
     if mc and {'B0_nROE_Photons_eff_mask', 'B0_nROE_Photons_my_mask'} <= set(a):
         d = a['B0_nROE_Photons_eff_mask'] - a['B0_nROE_Photons_my_mask']
         print(f'    eff_mask has more photons than my_mask: {np.sum(d > 0)} candidates (must be 0), fewer: {np.sum(d < 0)}')
+    if {'D_ownDstVeto_massDiff_0', 'DstVeto_D_p'} <= set(a):
+        own, event = a['D_ownDstVeto_massDiff_0'], np.where((a['D_M'] > 1.855) & (a['D_M'] < 1.885), a['DstVeto_massDiff_0'], a['DstVetoSB_massDiff_0'])
+        D_p = np.where((a['D_M'] > 1.855) & (a['D_M'] < 1.885), a['DstVeto_D_p'], a['DstVetoSB_D_p'])
+        same, pair = np.isclose(D_p, a['D_p'], rtol=1e-5), event > 0
+        closer = pair & (own > 0) & (abs(own - 0.14065) < abs(event - 0.14065) - 1e-6)
+        print(f'    D* veto: {np.sum(pair)} candidates with a pair in the event, in {np.sum(pair & same)} it is the own D; own D without a pair: '
+              f'{np.sum(own < 0)}; own pair better than the best one: {closer.sum()} (must be 0); '
+              f'own D in the best pair but another value: {np.sum(pair & same & ~np.isclose(own, event, rtol=1e-5))} (must be 0)')
     print('    only NaN:', ' '.join(n for n, x in a.items() if np.isnan(x).all()) or 'none')
     print('    one value only:', ' '.join(f'{n}={x[0]:g}' for n, x in a.items() if np.isfinite(x).all() and (x == x[0]).all()) or 'none')
 
 
 def kshort(a, trees, mc):
     print(f'\n  KS: {len(a["KS_M"])} candidates in {len(np.unique(ids(a), axis=0))} events')
-    for n in ('KS_p', 'KS_distance', 'KS_distanceSig', 'KS_cosPointing', 'KS_chiProb', 'KS_goodBelle', 'KS_pi1_mdstIndex'):
+    for n in ('KS_p', 'KS_distance', 'KS_distanceSig', 'KS_cosPointing', 'KS_chiProb', 'KS_goodBelle', 'KS_pi1_mdstIndex', 'KS_pi1_p', 'KS_pi2_p'):
         show(a, n)
     # tracks of the B candidates of the same event
     used = {}

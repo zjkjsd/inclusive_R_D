@@ -177,7 +177,9 @@ def test_data_and_mc():
         extra = set(t_mc[tree]) - set(t_data[tree])
         assert len(extra) == 182 + 2 + 6 and all(is_event_truth(v) for v in extra), (tree, len(extra))
         assert len(t_mc[tree]) - len(set(t_mc[tree])) <= 2, tree            # p and mcPDG of the muon, as before
-        assert {'isMC', 'nTightLep', 'DstVeto_massDiff_0', 'DstVetoSB_massDiff_0'} <= set(t_data[tree]), tree
+        assert {'isMC', 'nTightLep', 'DstVeto_massDiff_0', 'DstVetoSB_massDiff_0', 'DstVeto_D_p', 'DstVetoSB_D_p',
+                'D_ownDstVeto_massDiff_0', 'L1Trigger', 'HighLevelTrigger', 'nECLOutOfTimeCrystals', 'nExtraCDCHits',
+                'nExtraCDCHitsPostCleaning', 'timeSinceLastInjectionMicroSeconds', 'injectionInHER'} <= set(t_data[tree]), tree
     assert not [c for c in data if c[0] == 'ma.fillParticleListFromMC']
     for argv, table in (((), ''), (('--data_type', 'Data'), 'TABLE')):
         photons = [c[2] for c in recon_calls(*argv, PHOTON_BIAS_TABLE='TABLE') if c[0] == 'stdPhotons.stdPhotons']
@@ -221,6 +223,22 @@ def test_order_of_the_steps():
     assert 'e+:uncorrected' in scaled and 'e+:goode' not in scaled
     files = {c[2]['filename'] for c in calls if c[0] in ('ma.variablesToHistogram', 'ma.variablesToNtuple')}
     assert len(files) == 1
+
+
+def test_dstar_veto_pairs():
+    """The best pair of each D is written to the D (worst pair first, overwritten by better ones) before only the best pair of the
+    event is kept, and before the B is built; the seed is set before the path."""
+    calls = recon_calls('--data_type', 'Data')
+    assert calls.index(('b2.set_random_seed', ('inclusive_R_D',), {})) < [c[0] for c in calls].index('ma.inputMdstList')
+    built = next(i for i, c in enumerate(calls) if c[0] == 'ma.reconstructDecay' and c[1][0].startswith('B0:De'))
+    for sb, D in (('', 'D+:good'), ('SB', 'D+:sideband')):
+        mine = [(i, c) for i, c in enumerate(calls) if c[1] and c[1][0] == f'D*+:veto{sb}']
+        assert [c[0] for _, c in mine] == ['ma.rankByHighest', 'ma.variablesToDaughterExtraInfo', 'ma.rankByLowest',
+                                           'ma.variablesToEventExtraInfo']
+        assert mine[0][1][1][1] == mine[2][1][1][1] == 'dis_massDiff_0' and mine[2][1][2] == {'numBest': 1}
+        assert 'numBest' not in mine[0][1][2]                                     # all pairs are still there
+        assert mine[1][1][1][1:] == (f'D*+:veto{sb} -> ^{D} pi0:slow', {'massDiff_0': 'ownDst_massDiff_0'}) and mine[1][1][2] == {'option': 2}
+        assert mine[-1][0] < built
 
 
 def test_settings():
@@ -277,6 +295,7 @@ def test_kshort_tree():
         for tree in TREES:
             ell = 'ell' if tree.endswith('mu') else 'ell_BFbrems'
             assert {f'{x}_mdstIndex' for x in ('K', 'pi1', 'pi2', ell)} <= set(t[tree]), tree
+    assert {'KS_pi1_p', 'KS_pi2_p'} <= columns[('--data_type', 'Data')]
     assert columns[()] - columns[('--data_type', 'Data')] == truth and columns[('--data_type', 'Data')] < columns[()]
     cut = [c for c in recon_calls(KSHORT_TREE=True, KSHORT_CUT='CUT') if c[0] == 'ma.applyCuts' and c[1][0] == 'K_S0:merged']
     assert [c[1][1] for c in cut] == ['CUT']

@@ -105,6 +105,9 @@ the B, its daughters 0-4, `0_0` to `0_3`, `1_0` to `1_3`, `0_0_0` and `0_0_1`; t
 | Variables | What | For |
 |---|---|---|
 | `DstVetoSB_massDiff_0`, `pi0SB_p`, `pi0SB_cosTheta` | the D\* veto pair for D⁺ in the D_M sidebands. Not for the veto itself: `DstVeto_massDiff_0` is unchanged and exists only for the window | fake D of the D\* veto region from data; the rate of random slow π⁰ that the D\* veto takes for real ones, the largest single part of the R(D⁺) error (b10-fit-run) |
+| `D_ownDstVeto_massDiff_0`; `DstVeto_D_p`, `DstVetoSB_D_p` | ΔM of the best D\* pair of the candidate's **own** D (window or sideband; −1: no slow π⁰), and the momentum of the D in the best pair of the event (equal to `D_p` if it is the same D). `DstVeto_massDiff_0` is the best pair of the event, also with another D, and stays the veto | how often the veto takes another D of the event (reproc-review) |
+| `nECLOutOfTimeCrystals`, `nExtraCDCHits`, `nExtraCDCHitsPostCleaning`, `timeSinceLastInjectionMicroSeconds`, `injectionInHER` | beam background and time since the last injection. The injection variables can be NaN: no cut, no `dropna` | run 1 / run 2 comparison, asked for in the recommendations |
+| `L1Trigger`, `HighLevelTrigger` | event passes any L1 trigger bit / the HLT filter. Always 1 in data, expected (almost) always 1 in MC | trigger efficiency of signal and MC for the note |
 | `electronIDNN`, `muonIDNN`, `phi` of the lepton (`ell_BFbrems_*` for e, `ell_*` for μ), `phi` of K and π | | PID studies, known φ dependence of the muon ID in data |
 | `nLooseLep`, `nTightLep` | leptons above the cut of the script, and above 0.9 | selection with 0.9 if the script uses 0.6 |
 | `central_`, `total_down_`, `total_up_` + `momScale`, `Ecorrection` of ℓ, K, π | track momentum scale and energy loss corrections, and their variations | systematics |
@@ -122,7 +125,7 @@ per event.
 **K_S (`KSHORT_TREE = True`; c2-kshort, user 2026-12-28), data and all MC:** tree `KS` with one row per K_S → π⁺π⁻ candidate of the events with a candidate. Standard list
 `stdV0s.stdKshorts` (`K_S0:merged`: V0s and pairs of tracks, vertex fit, 0.45 < M < 0.55 GeV, no track cuts), made after the four trees are written, so ROE and trees do not change.
 - Columns `KS_...`: `M`, `p`, `CMS_p`, `cosTheta`, `phi`, `distance` and `distanceSig` (vertex to IP), `dr`, `cosPointing` (momentum against flight direction), `chiProb`, `goodBelle` (old Belle selection),
-  `pi1_mdstIndex`, `pi2_mdstIndex`; MC also `isSignal`, `index`, `motherPDG`, `GMPDG` (the mother of a K_S is mostly a K⁰, so the source is the grandmother), charm and B ancestor as in `MC_KL`.
+  `pi1_mdstIndex`, `pi2_mdstIndex`, `pi1_p`, `pi2_p` (tracking correction for K_S that decay within 0.5 cm); MC also `isSignal`, `index`, `motherPDG`, `GMPDG` (the mother of a K_S is mostly a K⁰, so the source is the grandmother), charm and B ancestor as in `MC_KL`.
 - A K_S that shares a track with the B candidate: compare with `K_mdstIndex`, `pi1_mdstIndex`, `pi2_mdstIndex` and `ell_mdstIndex` (e trees: `ell_BFbrems_mdstIndex`), new in the four trees.
 - Joined by `__experiment__`, `__run__`, `__event__` (MC also `__production__`). `KSHORT_CUT` can add a loose cut if the files get too big.
 - The momentum corrections are only in pions that are also in `pi+:mypi`: leave the K_S mass free in the fit. Data / MC of the yield also contains the efficiency for displaced tracks.
@@ -214,6 +217,8 @@ cd /home/belle/zhangboy/inclusive_R_D/Recon_scripts
 - `KS`: clear K_S peak in MC (173 of 234 `goodBelle` candidates in 0.49-0.50 GeV) and data (16 of 19). `KS_distanceSig` > 3 keeps 238 of 247 true K_S and drops 61 % of the rows: a good first cut offline.
   Half of the candidates share a track with a B candidate, so the comparison of the `mdstIndex` is needed.
 
+**After the independent review (2026-12-28, reproc-review) columns were added: repeat both tests once with `-n 2000`.** To look at: the new columns are filled; the line `D* veto` has 0 where it says "must be 0".
+
 Check (`python3 check_local_test.py <files>` in `Recon_scripts` prints the numbers for most of these points):
 - no ERROR or FATAL in the log; memory (`Maximum resident set size`) below 2 GB;
 - the four trees and `event_counter/expNum` with 5000 entries; `isMC` = 1 (0 in data), `HLT_hadron` = 1 in data and not NaN in MC;
@@ -229,7 +234,8 @@ Check (`python3 check_local_test.py <files>` in `Recon_scripts` prints the numbe
 - in signal and gap MC `mcB1_0_PDG` or `mcB2_0_PDG` is the generated D, D\* or D\*\*.
 
 **Submission**, in the gbasf2 shell (section 4). One collection per project; project names never used before, at most 32 characters. The CPU time has to be given:
-`--evtpersec` = events / (20 × seconds on KEKCC), measured with one whole file of each kind (without `-n`). The value is often below 1; if gbasf2 does not accept that, use
+`--evtpersec` = events / (20 × seconds on KEKCC), measured with one whole file of each kind (without `-n`). From the test of 2026-12-28 (user time): 20000 / (20 × 101 s) = 9.9 for generic MC, 17.8 for off-resonance data. Take about half of it
+as a reserve for slower computers; signal and gap MC have more candidates per event and get a lower value. If gbasf2 does not accept the value, use
 `--cputime` = 20 × minutes for one whole file.
 
 ```bash
