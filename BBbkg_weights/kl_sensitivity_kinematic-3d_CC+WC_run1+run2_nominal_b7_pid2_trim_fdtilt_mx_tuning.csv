@@ -1,0 +1,22 @@
+parameter,eps = +30 %,eps = -20 %
+N1,2.5084,-1.3482
+N2,5.38,-3.2903
+eps,-2.1025,1.3579
+a,-0.43745,0.56168
+r_SL,-1.0388,0.26136
+r_bg,-1.4999,0.92403
+s_gap,-3.4611,2.1385
+pd_kt,0.68423,-0.33226
+pd_beta,-1.3297,1.0534
+norm_fakeD_CC-comb_e,7.2248,-4.5129
+tilt_fakeD_CC-comb_e,-4.7445,2.9185
+theta_qq_CC-comb_e,1.6801,-1.0085
+norm_fakeD_WC-comb_e,6.0008,-3.8822
+tilt_fakeD_WC-comb_e,-3.0601,1.8638
+theta_qq_WC-comb_e,0.96446,-0.52145
+norm_fakeD_CC-comb_mu,6.9994,-4.3654
+tilt_fakeD_CC-comb_mu,-3.9496,2.4945
+theta_qq_CC-comb_mu,0.91737,-0.55762
+norm_fakeD_WC-comb_mu,5.5,-3.5465
+tilt_fakeD_WC-comb_mu,-2.5541,1.601
+theta_qq_WC-comb_mu,0.68134,-0.3903
