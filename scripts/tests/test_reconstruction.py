@@ -245,6 +245,11 @@ def test_settings():
     assert [c[0] for c in kl][-3:] == ['ma.applyEventCuts', 'ma.variablesToNtuple', 'b2.process']
     assert set(trees(kl)['B0_e']) - set(trees(base)['B0_e']) == {'nKLcl_ROE', 'E_KLcl_ROE'}
     assert trees(recon_calls('--data_type', 'Data', KL_DETAILS=True)) == trees(recon_calls('--data_type', 'Data'))
+    text = recon_calls(MC_DECAY_TEXT=True)                                        # one more call, before the trees; not in data
+    names = [c[0] for c in text]
+    assert names.count('ma.printMCParticles') == 1 and len(text) == len(base) + 1 and trees(text) == trees(base)
+    assert names.index('ma.printMCParticles') < names.index('ma.variablesToNtuple')
+    assert 'ma.printMCParticles' not in [c[0] for c in base + recon_calls('--data_type', 'Data', MC_DECAY_TEXT=True)]
 
 
 def test_photon_efficiency_mask():

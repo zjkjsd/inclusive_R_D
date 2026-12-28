@@ -3071,7 +3071,7 @@ the old file untouched and the changes in a new one** (2026-12-27), so that the 
 **Lepton PID cut (user 2026-12-27, card): 0.6.** Reason: 0.9 can be applied later, 0.6 not recovered; PID studies, fake lepton sideband. Not chosen: 0.9 (smaller files).
 **Recommendations (user, `recommendation_2611.txt`, 2026-12-27):** global tag and photon bias table set in the script; timing cut of the ROE photons stays at the new variable.
 **Additions (user 2026-12-27; `REPROCESSING_ADDITIONS.md`, items 1-3), IMPLEMENTED 2026-12-27.** Electron p > 0.3 GeV after the brems correction (0.2 before);
-photon efficiency of the ROE in MC with a second ROE mask, `eff_mask`; fourth daughter of the D\*\*. Item 4 (generated decay as text): not decided.
+photon efficiency of the ROE in MC with a second ROE mask, `eff_mask`; fourth daughter of the D\*\*. Item 4 (generated decay as text): a size test decides (user 2026-12-27); in the script, off (`MC_DECAY_TEXT`).
 **Implemented (2026-12-27).** `Recon_scripts/3_Reconstruction_2611.py`, for data and every MC. Added: truth chains of both B (10 daughters each), ancestor-B variables, 10 daughter slots, `nMC_K_L`,
 event counter, D\* veto pair of the D_M sidebands and its truth, PID outputs and φ of the leptons, momentum-scale variations, number of ROE photons, `isMC`, HLT flag. Wrong-charge
 trees for every sample. Changed: tracks are corrected before the brems correction again; the undefined `my_path` (NameError) is `main_path`; `tagCurlTracks` removed (never

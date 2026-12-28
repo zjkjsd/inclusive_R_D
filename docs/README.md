@@ -45,7 +45,7 @@ steps, pieces and point ids, and the status labels.
 | `REFERENCES.md` | Register of the critical references behind the Part B decisions (Belle II notes, papers, PDG, generator) |
 | `DECAY_FILE_ISSUES_FOR_BELLE2.md` | Problems found in the Belle II decay file, written up for the collaboration |
 | `SLME_NONRESONANT_DPILNU_NOTE.md` | Note for the SL/ME working group on non-resonant B → D(\*)πℓν, with the reply |
-| `REPROCESSING_ADDITIONS.md` | Additions to `3_Reconstruction_2611.py`: electron momentum cut, photon efficiency mask, D\*\* daughter (in the script), generated decay as text (open) |
+| `REPROCESSING_ADDITIONS.md` | Additions to `3_Reconstruction_2611.py`: electron momentum cut, photon efficiency mask, D\*\* daughter (in the script), generated decay as text (off, size test) |
 | `NEXT_REPROCESSING.md` | The full reprocessing with `light-2611-makemake`: what to settle first, new variables, changes of the selection, samples, submission, what to redo afterwards |
 | `GAP_MC.md` | Gap mode signal MC (B → D\*\*ℓν and D\*\*τν with D\*\* → D(\*)ππ, D(\*)η): samples, run steps, plan for the SR fit |
 | `NEXT_SESSION.md` | Prompt to start the next working session: where the work stands, working rules, next steps |
