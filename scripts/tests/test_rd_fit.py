@@ -32,7 +32,7 @@ def _templates(shape=(4, 3)):
     for region, kind in rf.STAGES['joint']:
         for ch, f in (('e', 1.0), ('mu', 0.6)):
             t = f'{region}_{kind}_{ch}'
-            terms[t] = dict(channel=ch, region=region, interval=kind, edges=[np.linspace(0, 1, n + 1).tolist() for n in shape])
+            terms[t] = dict(channel=ch, region=region, interval=kind, edges=[np.linspace(*r, n + 1).tolist() for r, n in zip(((-4, 8), (1, 4)), shape)])
             for c, (y, a, b, veto) in TRUE.items():
                 y = f * y * (veto if region == btp.VETO else 1) * (1 if kind == 'win' else 2 if c == 'bkg_fakeD' else 0.05)
                 h = np.outer(np.exp(-((x[0] - a) / .35) ** 2), np.exp(-((x[1] - b) / .4) ** 2))
@@ -129,6 +129,30 @@ def test_bins_without_fakeD():
     assert err.max() < 0.5 and model.fit(model.expected(model.start))['valid']
 
 
+def test_ratio_slopes():
+    """Four slopes of the fake D ratio window / sidebands: their size by hand (the parts add up to the whole fake D), none in the
+    sidebands; an injected slope is found by the fit and would bias the results without them."""
+    arrays, info = _templates()
+    channels, groups = rf.build_spec(arrays, info, 'joint', QQ)
+    m, slopes = _mods(channels), [f'fakeD_slope_{v}_{r}' for v in rf.SLOPES for r in ('SR', btp.VETO)]
+    has = {k: {n for n in x if n in slopes} for k, x in m.items()}
+    for (t, s), x in has.items():
+        assert x == ({f'fakeD_slope_{v}_{info["terms"][t]["region"]}' for v in rf.SLOPES} if s.startswith('bkg_fakeD') and '_win_' in t else set())
+    t = 'SR_win_e'
+    u = 0.1 * np.array([-0.75, -0.25, 0.25, 0.75])[:, None] * np.ones((1, 3))
+    want = np.bincount(groups[t].ravel(), (btp.template(arrays, t, 'bkg_fakeD')[0] * u).ravel())
+    data = {s['name']: np.array(s['data']) for c in channels if c['name'] == t for s in c['samples']}
+    got = sum(np.array(m[t, s]['fakeD_slope_missm2_SR']['data']['hi_data']) - data[s] for s in data if s.startswith('bkg_fakeD'))
+    assert np.allclose(got, want)
+    model = rf.Model(channels)
+    y = model.expected(model.point(fakeD_slope_missm2_SR=0.8))
+    r = model.fit(y)
+    k = [model.index(n) for n in slopes]
+    assert r['valid'] and (r['error'][k] < 1).all() and 0 < r['value'][k[0]] < 0.8 + 1e-6 and r['nll'] < 0.5 * 0.8 ** 2 + 1e-6
+    held = np.sqrt(np.diag(model.expected_cov(fixed=slopes)))
+    assert all(r['error'][model.index(n)] > held[model.index(n)] for n in rf.RESULT['joint'])
+
+
 def test_against_pyhf():
     """The same minimum, values and errors as pyhf's own fit of the full workspace (staterror as parameters), on fluctuated
     data; the expected errors agree with those of the fit of Asimov data."""
@@ -147,7 +171,7 @@ def test_against_pyhf():
     pyhf.set_backend('numpy', pyhf.optimize.minuit_optimizer(tolerance=0.01, maxiter=1000000))
     par, twice = pyhf.infer.mle.fit(obs, full, return_uncertainties=True, return_fitted_val=True)
     par = np.asarray(par)
-    for n in rf.RESULT['joint'] + ('mu_Dlnu', 'random_pi0', 'bbbar_transfer'):
+    for n in rf.RESULT['joint'] + ('mu_Dlnu', 'random_pi0', 'bbbar_transfer', 'fakeD_slope_missm2_SR'):
         v, e = par[full.config.par_slice(n)][0]
         i = model.index(n)
         assert abs(mine['value'][i] - v) < 0.03 * e and abs(mine['error'][i] / e - 1) < 0.03, (n, mine['value'][i], v, mine['error'][i], e)
@@ -165,6 +189,17 @@ def test_against_pyhf():
     for c in model.order:
         p[full.config.par_slice(f'staterror_{c}')] = g[model.slices[c]]
     assert best(p) <= best(par[:, 0]) + 1e-3
+    # the errors against the information matrix of the full model, every MC factor a parameter
+    x0 = np.array(full.config.suggested_init())
+    at = lambda i, d: np.asarray(full.expected_actualdata(x0 + d * (np.arange(len(x0)) == i)))
+    J = np.array([(at(i, 1e-3) - at(i, -1e-3)) / 2e-3 for i in range(len(x0))])
+    prior = np.zeros(len(x0))
+    for n in full.config.par_order:
+        q = full.config.param_set(n)
+        if q.constrained:
+            prior[full.config.par_slice(n)] = 1 / np.square(getattr(q, 'sigmas', np.ones(q.n_parameters)))
+    exact = np.linalg.inv((J / full.expected_actualdata(x0)) @ J.T + np.diag(prior))[np.ix_(where, where)]
+    assert np.allclose(model.expected_cov(), exact, atol=1e-3 * np.abs(exact).max())
     asimov = model.fit(model.expected(model.start))
     assert np.allclose(asimov['value'], model.start, atol=2e-3)
     err = np.sqrt(np.diag(model.expected_cov()))
@@ -252,7 +287,7 @@ def test_fakeD_from_sidebands():
         data[model.slices[t]] += (0.1 * x - 0.05) * fake[model.slices[t]]
     r = model.fit(data)
     assert r['valid'] and all(abs(r['value'][model.index(n)] - 1) < 1e-3 for n in names) and abs(r['nll']) < 1e-4
-    held = model.expected_cov(fixed={n for n, s in zip(model.names, model.shape) if s})
+    held = model.expected_cov(fixed={n for n, s in zip(model.names, model.shape) if s or n.startswith('fakeD_slope')})
     J = model.jacobian(model.start)
     bias = (held @ (J / (lam + (lam * model.delta) ** 2)) @ (data - lam))[model.index('mu_RDst')]
     assert abs(bias) > 0.05
@@ -281,8 +316,8 @@ def test_against_cabinetry():
     st = rp.stage_info(arrays, info, 'joint', QQ, channels, groups, model, model.fit(lam))
     mine = rp.cabinetry_results(st)
     i = [list(theirs.labels).index(n) for n in mine.labels]
-    assert np.allclose(theirs.bestfit[i], mine.bestfit, atol=0.01) and np.allclose(theirs.uncertainty[i] / mine.uncertainty, 1, atol=0.02)
-    assert np.allclose(theirs.corr_mat[np.ix_(i, i)], mine.corr_mat, atol=0.02)
+    assert np.allclose(theirs.bestfit[i], mine.bestfit, atol=0.01) and np.allclose(theirs.uncertainty[i] / mine.uncertainty, 1, atol=0.05)      # HESSE; exact: test_against_pyhf
+    assert np.allclose(theirs.corr_mat[np.ix_(i, i)], mine.corr_mat, atol=0.05)
     a = cabinetry.model_utils.prediction(full, fit_results=theirs)
     b, d = rp.cabinetry_prediction(st)
     assert a.model.config.channels == b.model.config.channels and np.allclose(d, data[:len(d)])

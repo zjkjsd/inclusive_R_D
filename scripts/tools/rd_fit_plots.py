@@ -175,6 +175,7 @@ def page_overview(meta, info, stages, contents):
     sizes = {'random_pi0': 'random slow pi0 into the D* veto region (chosen by Claude, to be settled)',
              'slow_pi0_eff': 'slow pi0 efficiency of a real D* (chosen by Claude, to be settled)', 'fakeL_size': 'fake leptons (chosen by Claude, to be settled)',
              'Dsstaunu_size': 'D** tau nu (chosen by Claude, to be settled)', 'fakeTracks_size': 'fake tracks (user 2026-12-03)',
+             'fakeD_slope': 'fake D, slopes of the ratio window / sidebands in MissM2 and p_D_l (user 2026-12-28)',
              'RD_SM': 'R(D+) in step 1: error of the SM value (user, BBbar model)'}
     text = [f'{100 * rf.SIZES[k]:5.1f} %  {v}' for k, v in sizes.items()]
     text += [f'{100 * v:5.1f} %  continuum yield, {CH[c]} (script 5a, off-resonance)' for c, v in meta['qq_width'].items()]
@@ -416,7 +417,7 @@ def page_fakeD(arrays, info, st):
     where = 'SR' if st['stage'] == 'joint' else r'$D^\ast$ veto region'
     fig = _page(f'{STAGE[st["stage"]]}: shape of the fake D',
                 'Every bin of the fit has one free factor on the fake D, the same in the window and in the sidebands. Left: expected fake D in the sidebands, which fix the factors. '
-                f'Middle: the only input of the MC, the ratio window ({where}) / sidebands in the bin, relative to the ratio of the whole channel. Right: error of the factor after the fit.')
+                f'Middle: the input of the MC, the ratio window ({where}) / sidebands in the bin, relative to the ratio of the whole channel (its slopes: fakeD_slope_*). Right: error of the factor after the fit.')
     chs = list(dict.fromkeys(tab.channel))
     axes = fig.subplots(len(chs), 3, squeeze=False, gridspec_kw=dict(left=0.07, right=0.97, bottom=0.08, top=0.83, hspace=0.35, wspace=0.22))
     for row, ch in zip(axes, chs):

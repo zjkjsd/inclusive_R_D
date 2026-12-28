@@ -151,7 +151,7 @@ python3 scripts/tests/test_bbbar_b2luigi.py          # 3 tests, need b2luigi >= 
 python3 scripts/tests/test_bbbar_diagnostics.py      # 28 tests, seconds; 6_BBbkg_diagnostics.py (selection, blinding, --inputs, --grid, --truth, --modes, --cands, --cutflow, --tracks, MERGE-20, --from-csv, PDF)
 python3 scripts/tests/test_pid_tables.py            # 5 tests, seconds; 1_create_PIDweights.py with a stand-in framework, utilities.lepton_efficiency_table; one needs sysvar (basf2), skipped without
 python3 -m pytest scripts/tests/test_bbbar_pairs.py # 4 tests, ~40 s; bbbar_pairs.py and 14_BBbkg_pair_truth.py (labels, fingerprints, verdict, outputs)
-python3 -m pytest scripts/tests/test_rd_fit.py      # 10 tests, ~1 min; rd_fit.py and 15_RD_fit.py (made-up templates, against pyhf and cabinetry)
+python3 -m pytest scripts/tests/test_rd_fit.py      # 11 tests, ~1 min; rd_fit.py and 15_RD_fit.py (made-up templates, against pyhf and cabinetry)
 python3 -m pytest scripts/tests/test_kl_sensitivity.py # 7 tests, ~5 min; kl_sensitivity.py and 16_KL_sensitivity.py (made-up templates and candidates, whole chain of scripts 5, 5b, 7, 16)
 python3 scripts/tests/test_reconstruction.py        # 8 tests, seconds; Recon_scripts/3_Reconstruction_2611.py with stand-ins for basf2 (data = MC selection, variables the analysis reads, truth chains), gap_samples.json
 ```

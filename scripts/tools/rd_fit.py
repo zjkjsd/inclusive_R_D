@@ -12,7 +12,8 @@ R(D*) / 0.254. Signal = mu_Dlnu x mu_RD x MC yield; the D(*) tau nu parts of the
 
 Fake D (b10-fakeD-shape, user 2026-12-27): one free factor per bin and channel (pyhf shapefactor shape_fakeD_<ch>), the same in the D_M
 windows and in the sidebands. The sideband data so give its yield and shape; the MC gives only the ratio window / sidebands in every
-bin, and the part of the fake D that follows R(D+) and R(D*).
+bin, and the part of the fake D that follows R(D+) and R(D*). Four constrained slopes of this ratio (b10-fakeD-ratio, user 2026-12-28):
+in MissM2 and in p_D_l, for the SR window and for the D* veto region, shared by e and mu (ratio_slope).
 
 Constrained parameters (mean 0, width 1): the BBbar NPs and the flat transfer NP of select_nps, the three of D**lnu + gap
 (dss_modifiers) and those of SIZES below. PROVISIONAL (not decided with the user): the widths of SIZES marked so.
@@ -26,8 +27,7 @@ events in every D_M window and MIN_EVENTS expected fake D in the sidebands, whic
 MC statistics: one factor per bin, as pyhf's staterror; for a given set of the other parameters its best value has a closed
 form (_gamma), so the fit does not vary hundreds of parameters. The likelihood is the same as pyhf's.
 
-Not in the model yet: form factors, an uncertainty of the fake D ratio window / sidebands (b10-fakeD-ratio), lepton ID and tracking
-corrections, the momentum dependence of the slow pi0 efficiency.
+Not in the model yet: form factors, lepton ID and tracking corrections, the momentum dependence of the slow pi0 efficiency.
 """
 import json
 
@@ -48,9 +48,11 @@ SIZES = {
     'Dsstaunu_size': 0.30,   # D** tau nu: the error of R(D1), R(D2*) (PROVISIONAL for the sum)
     'fakeL_size': 0.20,      # fake leptons, per channel: PROVISIONAL (the PID fake-rate errors are a to-do)
     'fakeTracks_size': bio.FAKE_TRACKS_WIDTH,                   # as in the tuning (user 2026-12-03), per channel
+    'fakeD_slope': 0.10,     # fake D, ratio window / sidebands: change at the two ends of SLOPES (user 2026-12-28)
     'random_pi0': 0.20,      # how often a random slow pi0 puts an event into the D* veto region: PROVISIONAL, wide on purpose
     'slow_pi0_eff': 0.10,    # efficiency of the slow pi0 of a real D*: PROVISIONAL, stage joint only
 }
+SLOPES = {'missm2': (0, -4.0, 8.0), 'pDl': (1, 1.0, 4.0)}        # axis, range over which the ratio goes from -size to +size
 GROUPS = {                                                      # for the list of what the error is made of
     'BBbar model': lambda n: n.startswith('bbbar_') and not n.startswith('bbbar_transfer'),
     'BBbar transfer CR to SR': lambda n: n.startswith('bbbar_transfer'),
@@ -58,6 +60,7 @@ GROUPS = {                                                      # for the list o
     'D** tau nu': lambda n: n == 'Dsstaunu_size',
     'R(D+) at the SM value': lambda n: n == 'RD_SM',
     'fake leptons, fake tracks, continuum': lambda n: n.startswith(('fakeL', 'fakeTracks', 'qq_')),
+    'fake D, slopes of window / sidebands': lambda n: n.startswith('fakeD_slope_'),
     'random slow pi0': lambda n: n == 'random_pi0',
     'slow pi0 efficiency': lambda n: n == 'slow_pi0_eff',
 }
@@ -124,6 +127,17 @@ def common_groups(total, info, min_events=MIN_EVENTS):
     return out
 
 
+def ratio_slope(arrays, info, term, name, var, groups, weights=None, follow=btp.FOLLOW):
+    """Change of a fake D sample (the rest or a part, see bbbar_templates.pieces) in the fit bins of a D_M window at +1 sigma of a slope of
+    the ratio window / sidebands: from -size at the low to +size at the high end of the range of SLOPES[var], constant outside."""
+    axis, lo, hi = SLOPES[var]
+    e = np.asarray(info['terms'][term]['edges'][axis], float)
+    u = np.clip((e[1:] + e[:-1] - lo - hi) / (hi - lo), -1, 1)
+    h = next(nom for n, nom, *_ in btp.pieces(arrays, info, term, 'bkg_fakeD', weights, follow) if n == name)
+    change = SIZES['fakeD_slope'] * h * (u[:, None] if axis == 0 else u)
+    return np.bincount(groups.ravel(), change.ravel(), groups.max() + 1)
+
+
 def term_names(stage, channels):
     return [bio.term_name(region, kind, ch) for region, kind in STAGES[stage] for ch in channels]
 
@@ -157,6 +171,11 @@ def build_spec(arrays, info, stage, qq_width, weights=None, follow=btp.FOLLOW, m
                 mods = [_normsys('RD_SM', 1 + SIZES['RD_SM']) if m['name'] == 'mu_RD' else m for m in mods]
             if comp == 'bkg_fakeD':
                 mods.append(dict(name=SHAPE + ch, type='shapefactor', data=None))
+                if info['terms'][t]['interval'] == 'win':
+                    for var in SLOPES:
+                        n, d = np.array(s['data']), ratio_slope(arrays, info, t, s['name'], var, groups[t], weights, follow)
+                        mods.append(dict(name=f'fakeD_slope_{var}_{region}', type='histosys',
+                                         data=dict(hi_data=(n + d).tolist(), lo_data=(n - d).tolist())))
             if comp in ('bkg_fakeL', 'bkg_fakeTracks'):
                 n = comp[len('bkg_'):] + '_size'
                 mods.append(_normsys(f'{n}_{ch}', 1 + SIZES[n]))

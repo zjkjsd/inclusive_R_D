@@ -449,7 +449,7 @@ section 11 (Part C, from PLAN_C_KL_CHECK and C_KL_CHECK_REVIEW) added 2026-12-05
 | b10-joint-fit | the final fit is one simultaneous fit of the SR and the D\* veto region; before it the D\* veto region is fitted alone, because the working group needs that result to give the permission for the final fit | AGREED (user 2026-12-26) | B10 | 8 Tuning fit |
 | b10-fit-script | the script of both fits, `scripts/15_RD_fit.py`, on Asimov data; provisional sizes of six uncertainties | IMPLEMENTED 2026-12-26, first run checked 2026-12-27 (b10-fit-run); the sizes hardly matter | B10 | 8 Tuning fit |
 | b10-fit-run | first Asimov run on the real templates: valid; R(D\*) ± 13.1 % (region alone), R(D⁺) ± 17.8 % and R(D\*) ± 12.9 % (together); but most of the R(D\*) precision comes from the assumed shape of the fake D | CHECKED 2026-12-27 | B10 | 8 Tuning fit |
-| b10-fakeD-ratio | uncertainty of the ratio window / sidebands of the fake D, the only thing the fit still takes from the MC for it: four slope parameters with a wide prior of ± 10 % (recommended), a measurement in the sidebands, or none | PROPOSED 2026-12-27, changed 2026-12-28 | B10 | 8 Tuning fit |
+| b10-fakeD-ratio | uncertainty of the ratio window / sidebands of the fake D, the only thing the fit still takes from the MC for it: four slope parameters with a wide prior of ± 10 %, which the fit measures itself | AGREED (user 2026-12-28, option A) and IMPLEMENTED 2026-12-28; rerun of script 15 next | B10 | 8 Tuning fit |
 | b10-fakeD-shape | how the fit treats the shape of the fake D: free in every bin, taken from the D_M sidebands; script 7 uses the same bins in the window and the sidebands | AGREED (user 2026-12-27, option A) and IMPLEMENTED 2026-12-27; rerun checked 2026-12-28 (analyst commit 3be702a): R(D\*) ± 24.2 % alone, R(D⁺) ± 19.9 % and R(D\*) ± 20.9 % together | B10 | 8 Tuning fit |
 | b10-dss-size | uncertainty of the size and shape of D\*\*ℓν + gap in the SR fit: 3 parameters (narrow 12 %, broad + gap with the factor 1.86 of the tuning, one shape term rates → tuned) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
 | reproc | all data and MC are processed again with `light-2611-makemake`, with one new script, `Recon_scripts/3_Reconstruction_2611.py`; BDT, corrections and BBbar tuning are redone | DECIDED (user 2026-12-26); script IMPLEMENTED 2026-12-27, not yet run with basf2; settings to confirm: `NEXT_REPROCESSING.md`, section 1 | user 2026-12-26 | 8 Tuning fit |
@@ -2939,7 +2939,13 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
 - The direct count of comb + hadB in the SR and the D\* veto region together (502 (e), 139 (μ), B⁺ included) is up to 10 % below the numbers above from the per-decay tables (554 and 154), which had to assume that every candidate has a known decay.
 - **NPs of the SR fit:** 18 instead of 16 (the flat transfer NP included): `bbbar_par_eig_e+mu_5` and `_9` now reach 0.30 %. The yield uncertainty of comb + hadB with all of them is 5.2 % (e), 5.4 % (μ), as before (5.1, 5.3).
 
-### b10-fakeD-ratio: how well the ratio window / sidebands of the fake D is known (PROPOSED 2026-12-27, changed 2026-12-28)
+### b10-fakeD-ratio: how well the ratio window / sidebands of the fake D is known (AGREED, user 2026-12-28: option A; IMPLEMENTED 2026-12-28)
+**Decision (user, card, 2026-12-28): option A**, four slopes with a prior of ± 10 %.
+**Implemented** (`rd_fit.ratio_slope`, `SLOPES`, `SIZES['fakeD_slope']`): pyhf histosys `fakeD_slope_missm2_SR`, `fakeD_slope_pDl_SR`, `fakeD_slope_missm2_DstVeto`, `fakeD_slope_pDl_DstVeto`, on the fake D (all parts) of the D_M windows, shared by e and μ. +1σ: −10 % at MissM2 = −4 GeV² (p_D_l = 1 GeV) to +10 % at 8 GeV² (4 GeV), linear between, constant outside. Only script 15 has to run again.
+**Expected with approximate templates:** R(D\*) ± 26.6 % alone; R(D⁺) ± 20.4 %, R(D\*) ± 24.3 % together. The fit measures the slopes to 3 % (SR) and 5 to 6 % (D\* veto region). A slope of 5 % in the data then moves the results by at most 2.4 %; without the parameters by up to 16 %.
+**Tested:** the size by hand; same result as pyhf's own fit; the errors equal those of the exact information matrix with every MC factor as a parameter (HESSE of cabinetry is up to 4 % off).
+
+*As proposed:*
 **Context.** With b10-fakeD-shape the fit takes the fake D of every bin from the sidebands and multiplies it with the MC ratio window / sidebands of that bin. The model has no uncertainty on this ratio but its MC statistics.
 **How much it matters** (approximate templates read back from the first report; fake D in the windows changed, sidebands not):
 
