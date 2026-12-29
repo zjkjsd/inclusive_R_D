@@ -3144,7 +3144,9 @@ present photon energy cuts, no beam background, no photon MVA): 27-29 % of the r
 
 **Decision.** No cut in the reconstruction. The photons of the π⁰ of the best pair are saved, because the random slow π⁰ is the largest single part of the R(D⁺) error (b10-fit-run) and the columns cannot be added later
 without a new processing. **Later, offline:** compare real and random π⁰ in MC (`pi0_isSignal`, `pi0_genMotherPDG`, `DstVeto_mcPDG`) for a few cuts; 50 MeV is a natural first value, because the photon MVAs were trained
-above 50 MeV. The available π⁰ efficiency corrections hold only for the standard lists, so a new cut needs its own check in data. **Now in:** `NEXT_REPROCESSING.md`, 2.
+above 50 MeV. The available π⁰ efficiency corrections hold only for the standard lists, so a new cut needs its own check in data. **Local run (user 2026-12-29, 5000 events each of MC and off-resonance data):** no error; the columns are
+filled exactly where ΔM is, and their ranges are those of the cuts (mass 0.105-0.150 GeV, energy above 0.025 GeV, MVA outputs above 0.5 and 0.1). The two photons are ordered by position, not by energy: in this run
+`gamma1` is never in the forward and `gamma2` never in the backward endcap, so a cut must always be applied to both. **Now in:** `NEXT_REPROCESSING.md`, 2.
 
 ### gap-mc: the gap mode signal MC for the SR templates (processing DECIDED 2026-12-26: reproc; SR plan PROPOSED)
 **Context.** The SL/ME working group asks for the resonant gap samples (D₀\*, D₁′ → D(\*)ππ, D(\*)η; ℓ and τ) in place of the generic phase-space gap,
