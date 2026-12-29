@@ -3132,6 +3132,20 @@ give no thresholds per region. **Consequences.** The cut also holds for `eff_mas
 differs from the present ntuples (the BDT is trained again anyway). **Check.** `check_local_test.py --compare` on the same events with the old and new cuts (user, 2026-12-28, 20000 events of MC and of off-resonance data): no candidate lost or new, about 2 % fewer photons, `roeEextra` 0.01 GeV lower.
 The small grid test projects stay valid if they ran with the old cuts: they test the samples and the grid. **Now in:** `NEXT_REPROCESSING.md`, 1, 5.
 
+### slow-pi0-photons: tighter photon cuts for the slow π⁰ of the D\* veto? (user 2026-12-29: save the columns; IMPLEMENTED, selection unchanged)
+**Question (user).** A cut of 100 MeV on the photons of the slow π⁰ in the endcaps, in the reconstruction. **Facts.** Generator-level toy of B → D\*ℓν, D\*τν with D\*⁺ → D⁺π⁰ (HQET shape, 6 % energy resolution,
+present photon energy cuts, no beam background, no photon MVA): 27-29 % of the real slow π⁰ have a photon in an endcap; median photon energy there 0.10 (forward) and 0.065-0.07 GeV (backward).
+
+  | cut in both endcaps | real slow π⁰ kept | kept, if a photon is in an endcap |
+  |---|---|---|
+  | 50 MeV | 97 % | 89-90 % |
+  | 60 MeV | 93-94 % | 75-78 % |
+  | 100 MeV | 81-82 % | 29-36 % |
+
+**Decision.** No cut in the reconstruction. The photons of the π⁰ of the best pair are saved, because the random slow π⁰ is the largest single part of the R(D⁺) error (b10-fit-run) and the columns cannot be added later
+without a new processing. **Later, offline:** compare real and random π⁰ in MC (`pi0_isSignal`, `pi0_genMotherPDG`, `DstVeto_mcPDG`) for a few cuts; 50 MeV is a natural first value, because the photon MVAs were trained
+above 50 MeV. The available π⁰ efficiency corrections hold only for the standard lists, so a new cut needs its own check in data. **Now in:** `NEXT_REPROCESSING.md`, 2.
+
 ### gap-mc: the gap mode signal MC for the SR templates (processing DECIDED 2026-12-26: reproc; SR plan PROPOSED)
 **Context.** The SL/ME working group asks for the resonant gap samples (D₀\*, D₁′ → D(\*)ππ, D(\*)η; ℓ and τ) in place of the generic phase-space gap,
 scaled to the BFs of BELLE2-NOTE-PH-2025-031. Order of the work (user, 2026-12-26): Part C, gap MC, MCAmbulance, HAMMER.

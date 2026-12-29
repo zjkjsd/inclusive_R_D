@@ -175,7 +175,7 @@ def test_data_and_mc():
     for tree in TREES:
         assert not set(t_data[tree]) - set(t_mc[tree]), tree
         extra = set(t_mc[tree]) - set(t_data[tree])
-        assert len(extra) == 182 + 2 + 6 and all(is_event_truth(v) for v in extra), (tree, len(extra))
+        assert len(extra) == 182 + 2 + 10 and all(is_event_truth(v) for v in extra), (tree, len(extra))
         assert len(t_mc[tree]) - len(set(t_mc[tree])) <= 2, tree            # p and mcPDG of the muon, as before
         assert {'isMC', 'nTightLep', 'DstVeto_massDiff_0', 'DstVetoSB_massDiff_0', 'DstVeto_D_p', 'DstVetoSB_D_p',
                 'D_ownDstVeto_massDiff_0', 'L1Trigger', 'HighLevelTrigger', 'nECLOutOfTimeCrystals', 'nExtraCDCHits',
@@ -239,6 +239,13 @@ def test_dstar_veto_pairs():
         assert 'numBest' not in mine[0][1][2]                                     # all pairs are still there
         assert mine[1][1][1][1:] == (f'D*+:veto{sb} -> ^{D} pi0:slow', {'massDiff_0': 'ownDst_massDiff_0'}) and mine[1][1][2] == {'option': 2}
         assert mine[-1][0] < built
+        for data_type, n in (('Data', 4), ('MC', 5)):                             # photons of the pi0 of the best pair, truth in MC only
+            saved = next(c[1][1] for c in recon_calls('--data_type', data_type) if c[0] == 'ma.variablesToEventExtraInfo'
+                         and c[1][0] == f'D*+:veto{sb}')
+            assert saved['daughter(1,InvM)'] == f'pi0{sb}_InvM' and saved['daughter(1,daughter(1,E))'] == f'pi0{sb}_gamma2_E'
+            assert sum('_gamma' in v for v in saved.values()) == 2 * n and len(set(saved.values())) == len(saved)
+            for tree in TREES:
+                assert set(saved.values()) <= set(trees(recon_calls('--data_type', data_type))[tree])
 
 
 def test_settings():

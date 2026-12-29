@@ -318,6 +318,10 @@ if __name__ == "__main__":
         ma.rankByLowest(f'D*+:veto{sb}', 'dis_massDiff_0', numBest=1, path=main_path)
         veto_dict = {'massDiff_0':f'DstVeto{sb}_massDiff_0', 'daughter(1,p)':f'pi0{sb}_p', 'daughter(1,cosTheta)':f'pi0{sb}_cosTheta',
                      'daughter(0,p)':f'DstVeto{sb}_D_p',}
+        # photons of this pi0 and its mass before the mass fit, to test tighter pi0 cuts offline (clusterReg: 1 forward, 2 barrel, 3 backward)
+        veto_dict['daughter(1,InvM)'] = f'pi0{sb}_InvM'
+        gamma_vars = ['E', 'clusterReg', 'beamBackgroundSuppression', 'fakePhotonSuppression'] + (['mcPDG'] if is_mc else [])
+        veto_dict.update({f'daughter(1,daughter({i},{v}))':f'pi0{sb}_gamma{i+1}_{v}' for i in (0, 1) for v in gamma_vars})
         if is_mc:
             # is the pi0 real, what is its mother, and is the pair a true D* (mcPDG 413)?
             ma.matchMCTruth(f'D*+:veto{sb}', path=main_path)

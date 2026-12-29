@@ -47,6 +47,13 @@ def candidates(name, a, mc):
     if mc and {'B0_nROE_Photons_eff_mask', 'B0_nROE_Photons_my_mask'} <= set(a):
         d = a['B0_nROE_Photons_eff_mask'] - a['B0_nROE_Photons_my_mask']
         print(f'    eff_mask has more photons than my_mask: {np.sum(d > 0)} candidates (must be 0), fewer: {np.sum(d < 0)}')
+    if 'pi0_gamma1_E' in a:
+        for sb in ('', 'SB'):
+            cut = a[f'pi0{sb}_gamma1_E'] > 0
+            for n in ['InvM'] + [f'gamma{i}_{v}' for i in (1, 2) for v in ('E', 'clusterReg', 'beamBackgroundSuppression', 'fakePhotonSuppression')]:
+                show({f'pi0{sb}_{n}': a[f'pi0{sb}_{n}'][cut]}, f'pi0{sb}_{n}')
+            print(f'    pi0{sb}: {cut.sum()} candidates with a slow pi0; ΔM saved but no photon, or the reverse: '
+                  f'{np.sum(cut != (a[f"DstVeto{sb}_massDiff_0"] > 0))} (must be 0)')
     if {'D_ownDstVeto_massDiff_0', 'DstVeto_D_p'} <= set(a):
         own, event = a['D_ownDstVeto_massDiff_0'], np.where((a['D_M'] > 1.855) & (a['D_M'] < 1.885), a['DstVeto_massDiff_0'], a['DstVetoSB_massDiff_0'])
         D_p = np.where((a['D_M'] > 1.855) & (a['D_M'] < 1.885), a['DstVeto_D_p'], a['DstVetoSB_D_p'])

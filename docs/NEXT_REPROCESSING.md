@@ -18,6 +18,7 @@
 | photon energy cuts in the rest of event per detector region: 0.08 GeV forward, 0.05 barrel, 0.06 backward (before: 0.05 everywhere) | less beam background in the endcaps; for the working group review. Small effect: about 2 % fewer photons, no candidate lost |
 | correction of the photon efficiency in the rest of event | the MC finds slightly more photons than the data |
 | D\* veto region and its sidebands in ΔM; the best D\* pair of the candidate's own D | rate of random slow π⁰; how often the veto takes another D of the event |
+| energies, regions and background classifiers of the two photons of the slow π⁰ | test tighter cuts for the slow π⁰ offline |
 | beam background, time since injection, trigger flags | comparison of run 1 and run 2, trigger efficiency |
 
 ## 3. What is still open
