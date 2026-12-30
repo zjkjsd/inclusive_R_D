@@ -1,6 +1,6 @@
 # The final fit: R(D⁺) and R(D\*)
 
-*Status: works on the MC expectation (Asimov); no data have been used. Paused until the new ntuples exist. Last updated: 2026-12-28.
+*Status: works on the MC expectation (Asimov); no data have been used. Step 2 is new and waits for its first run. The rest is paused until the new ntuples exist. Last updated: 2026-12-30.
 Technical version: [details/BBBAR_FIT](details/BBBAR_FIT.md), sections 7.4 and 7.5. Code: `scripts/15_RD_fit.py`.*
 
 ## 1. What is fitted
@@ -21,6 +21,17 @@ R(D⁺) and R(D\*) are free parameters of the fit, so they come out directly wit
 
 **Why τ decays inside the backgrounds matter.** Some fake D, comb and hadB events also contain a B → Dτν or D\*τν decay. If R(D⁺) is larger in nature, these events are more frequent too.
 So they follow the fitted R(D⁺) and R(D\*).
+
+### The three steps
+
+| Step | What is fitted (always with the sidebands) | Result | Why |
+|---|---|---|---|
+| 1 | D\* veto region alone | R(D\*) | the working group needs it before the final fit |
+| 2 | signal region + D\* veto region **as one region** | R(D⁺) | cross-check: the slow π⁰ is not used |
+| 3 | all regions, each on its own | **R(D⁺) and R(D\*)** | the main result |
+
+Without the split, step 2 cannot measure R(D\*). It takes the world average, 0.280 ± 0.011 ([HFLAV 2026](https://hflav-eos.web.cern.ch/hflav-eos/semi/ichep26/html/RDsDsstar/RDRDs.html)).
+If steps 2 and 3 agree, the treatment of the slow π⁰ can be trusted. Step 2 uses the signal region, so on data it can only run together with step 3.
 
 ## 2. Expected events in the signal region
 
@@ -46,10 +57,11 @@ So they follow the fitted R(D⁺) and R(D\*).
 
 | Fit | R(D⁺) | R(D\*) |
 |---|---|---|
-| D\* veto region alone | fixed | ± 29 % |
-| all regions together | **± 22 %** | ± 25 % |
+| Step 1: D\* veto region alone | fixed | ± 29 % |
+| Step 2: no split in ΔM | about ± 25 % (rough estimate, run open) | world average |
+| Step 3: all regions together | **± 22 %** | ± 25 % |
 
-What limits R(D⁺), each part in % (they add in quadrature only approximately):
+What limits step 3, each part in % (they add in quadrature only approximately):
 
 | Source | R(D⁺) | R(D\*) |
 |---|---|---|
@@ -71,6 +83,8 @@ Not included yet: form factors, corrections for lepton identification and tracki
 
 ## 5. What is next
 
-1. Repeat the fit with the new ntuples, and three cross-checks: without electrons and muons below 0.4 GeV, without outside knowledge of the gap size, and with the tuned weights on all components.
-2. Fit the **data of the D\* veto region alone**, after an explicit go-ahead. The working group needs this result to permit the final fit.
-3. The final fit of all regions.
+1. On the present ntuples: the first run of step 2, and a test whether the Dℓν and D\*ℓν decays inside the backgrounds should follow the fitted yields too.
+2. Repeat the fit with the new ntuples, and three cross-checks: without electrons and muons below 0.4 GeV, without outside knowledge of the gap size, and with the tuned weights on all components.
+   The D\*\*ℓν and gap decays inside the backgrounds then get templates of their own, so that the same decay has the same rate everywhere.
+3. Fit the **data of the D\* veto region alone**, after an explicit go-ahead. The working group needs this result to permit the final fit.
+4. The final fit of all regions, with step 2 as a cross-check.

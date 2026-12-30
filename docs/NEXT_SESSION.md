@@ -1,6 +1,6 @@
 # Where the work stands, and how we work
 
-*Last updated: 2026-12-28. Read [README](README.md) first for the overview. This page is kept short: replace it when the work moves on. Earlier versions are in the git history,
+*Last updated: 2026-12-30. Read [README](README.md) first for the overview. This page is kept short: replace it when the work moves on. Earlier versions are in the git history,
 and every decision with its date is in [details/DECISIONS_LOG](details/DECISIONS_LOG.md).*
 
 ## 1. State
@@ -9,7 +9,7 @@ and every decision with its date is in [details/DECISIONS_LOG](details/DECISIONS
 |---|---|---|
 | Part A, signal region | done on the present ntuples | repeat with the new ones |
 | Part B, BB̄ model | final (22 parameters); blind test in WC-tight passed | repeat with the new ones |
-| Final fit | works on the MC expectation: R(D⁺) ± 22 %, R(D\*) ± 25 % | **paused** until the new ntuples exist; then three cross-checks (log: b10-pause) |
+| Final fit | works on the MC expectation: R(D⁺) ± 22 %, R(D\*) ± 25 % | **analyst:** run script 15 once more (new step 2 without the ΔM split, test of linked backgrounds; log: b10-nosplit, b10-linked-test). Then **paused** until the new ntuples exist (b10-pause) |
 | Part C, K_L | a 20-30 % error would matter; the data say +1 ± 4 % on average; ±10 % as uncertainty for now | **paused** until the new ntuples exist; then K_S and the K_L sources ([PART_C_KL](PART_C_KL.md), section 4) |
 | Reprocessing | independent review and local test of the script done, fine | **analyst:** one small grid project of each kind (`submit_grid_2611.py test --submit`) ([NEXT_REPROCESSING](NEXT_REPROCESSING.md), section 5) |
 | Gap modes | semileptonic samples ready | processed with everything else; ask for the τ samples |

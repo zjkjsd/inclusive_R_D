@@ -113,6 +113,45 @@ def test_spec():
         rf.build_spec(arrays, dict(info, terms={t: d for t, d in info['terms'].items() if d['region'] == 'SR'}), 'veto', QQ)
 
 
+def test_full_window():
+    """Stage full: the window is the sum of the SR and the D* veto region, nothing in it depends on the slow pi0, R(D*) is constrained to the
+    error of the world average, and the injected R(D+) comes back."""
+    arrays, info = _templates()
+    info['normsys'][btp.TRANSFER_YIELD_NP]['DstVeto_win_e'] = 0.09
+    del arrays['SR_win_mu|bkg_continuum|weights|none'], arrays['SR_win_mu|bkg_continuum|weights_sumw2|none']     # only in one of the two
+    a, i = rf.add_full(arrays, info)
+    assert set(i['terms']) - set(info['terms']) == {'Full_win_e', 'Full_win_mu'} and 'Full_win_e' not in info['terms']
+    for k in (k for k in a if k.startswith('Full_')):
+        assert np.allclose(a[k], sum(arrays.get(k.replace('Full', r), 0.0) for r in ('SR', btp.VETO)))
+    assert set(a) - set(arrays) == {k.replace('SR_win', 'Full_win') for k in arrays if k.startswith('SR_win')} | {
+        k.replace('DstVeto_win', 'Full_win') for k in arrays if k.startswith('DstVeto_win')}
+    y = [sum(arrays[f'{r}_win_e|{c}|nominal'].sum() for c in btp.COMPONENTS) for r in ('SR', btp.VETO)]
+    assert np.isclose(i['normsys'][btp.TRANSFER_YIELD_NP]['Full_win_e'], (0.045 * y[0] + 0.09 * y[1]) / sum(y))
+    again = rf.add_full(a, i)
+    assert again[1] == i and all((again[0][k] == a[k]).all() for k in a) and set(rf.add_full(arrays, i)[0]) == set(a)
+    channels, groups = rf.build_spec(arrays, info, 'full', QQ)
+    m, model = _mods(channels), rf.Model(channels)
+    assert [c['name'] for c in channels] == ['Full_win_e', 'Full_win_mu', 'SR_sb_e', 'SR_sb_mu']
+    names = {n for x in m.values() for n in x}
+    assert not names & {'random_pi0', 'slow_pi0_eff', 'mu_RDst', 'RD_SM'}
+    assert {n for n in names if n.startswith('fakeD_slope')} == {'fakeD_slope_missm2_Full', 'fakeD_slope_pDl_Full'}
+    for s in (DSTTAU, 'bkg_fakeD_Dsttaunu', 'bkg_combinatorial_Dsttaunu'):
+        assert np.isclose((m['Full_win_e', s]['RDst_WA']['data']['hi'] - 1) * rf.R_SM['mu_RDst'], rf.RDST_WA[1])
+    both = rf.Model(rf.build_spec(arrays, info, 'joint', QQ, min_events=0)[0])
+    one, _ = rf.build_spec(arrays, info, 'full', QQ, min_events=0)
+    one = rf.Model(one)
+    p, q = both.expected(both.point(mu_RD=1.3)), one.expected(one.point(mu_RD=1.3))
+    assert np.allclose(q[one.slices['Full_win_e']], p[both.slices['SR_win_e']] + p[both.slices['DstVeto_win_e']])
+    p, q = both.expected(both.point(mu_RDst=rf.RDST_WA[0] / rf.R_SM['mu_RDst'])), one.expected(one.point(RDst_WA=rf.wa_point()))
+    assert np.allclose(q[one.slices['Full_win_e']], p[both.slices['SR_win_e']] + p[both.slices['DstVeto_win_e']])
+    r = model.fit(model.expected(model.point(mu_RD=1.3)))
+    assert r['valid'] and abs(r['value'][model.index('mu_RD')] - 1.3) < 1e-3 and abs(r['value'][model.index('RDst_WA')]) < 1e-3
+    assert np.allclose(rf.data_from(arrays, info, groups, model), model.expected(model.start))
+    broken = dict(info, terms={t: dict(d, edges=[d['edges'][0], [1, 2, 3, 5]]) if t == 'DstVeto_win_e' else d for t, d in info['terms'].items()})
+    with pytest.raises(ValueError, match='rerun script 7'):
+        rf.build_spec(arrays, broken, 'full', QQ)
+
+
 def test_bins_without_fakeD():
     """Template bins without fake D in the sidebands join their neighbors: every factor of the fake D is measured."""
     arrays, info = _templates()
@@ -214,7 +253,8 @@ def test_error_budget():
         model = rf.Model(rf.build_spec(arrays, info, stage, QQ)[0])
         for n, b in rf.error_budget(model, names).items():
             assert 0 < b['data statistics'] < b['total'] and all(0 <= v < b['total'] for k, v in b.items() if k != 'total')
-            assert ('R(D+) at the SM value' in b) == (stage == 'veto') and b['random slow pi0'] > 0
+            assert ('R(D+) at the SM value' in b) == (stage == 'veto') and ('R(D*) at the world average' in b) == (stage == 'full')
+            assert b['random slow pi0'] > 0 if stage != 'full' else not {'random slow pi0', 'slow pi0 efficiency'} & set(b)
     bad = [dict(c, samples=[dict(s, modifiers=s['modifiers'] + [rf._normsys('unknown', 1.1)]) for s in c['samples']])
            for c in rf.build_spec(arrays, info, 'veto', QQ)[0]]
     with pytest.raises(ValueError, match='without a group'):
@@ -344,20 +384,26 @@ def test_script(tmp_path, capsys):
     s15.OUT_DIR, s15.PLOT_DIR = str(tmp_path), str(tmp_path / 'plots')
     s15.main(['--templates', base + '.npz', '--workspace', str(tmp_path / 'ws')])
     doc = json.load(open(tmp_path / 'rdfit_toy.json'))
-    assert doc['meta']['data'] == 'Asimov only' and set(doc['stages']) == {'veto', 'joint'}
+    assert doc['meta']['data'] == 'Asimov only' and list(doc['stages']) == ['veto', 'full', 'joint']
     for stage, res in doc['stages'].items():
         for r in res['shifted']:
             assert r['valid']
-            if r['model'] == 'nominal':
+            if r['shifted'] == 'RDst_WA':                        # more D* tau nu than the constraint wants: counted as D tau nu
+                assert stage == 'full' and r['value'] > 1.002
+            elif r['model'] == 'nominal':
                 assert abs(r['value'] - r['truth']) < 0.02 * r['error']
             elif r['shifted'] == r['parameter']:
                 assert r['value'] > r['truth'] + 0.002
+        assert ('RDst_WA' in {r['shifted'] for r in res['shifted']}) == (stage == 'full')
+        assert res['linked']['valid'] and set(res['linked']['error']) == set(rf.RESULT[stage])
+        for y, d in res['linked']['shift'].items():              # the parts are 5 % more frequent, the nominal fit does not know it
+            assert abs(d[y] - 0.05) < 0.02 and all(1e-6 < abs(d[n]) < 0.05 for n in rf.RESULT[stage])
         assert os.path.getsize(tmp_path / 'ws' / f'rdfit_{stage}_workspace.json') > 1000
     tab = pd.read_csv(tmp_path / 'rdfit_toy_parameters.csv')
-    assert set(tab.stage) == {'veto', 'joint'} and (tab[~tab.free].error <= 1.0001).all()
+    assert set(tab.stage) == {'veto', 'full', 'joint'} and (tab[~tab.free].error <= 1.0001).all()
     text = capsys.readouterr().out
-    assert os.path.getsize(tmp_path / 'plots' / 'rdfit_toy.pdf') > 1000 and 'made of' in text and '(37 pages)' in text
-    assert 'cabinetry is not installed' in text or (os.path.getsize(tmp_path / 'plots' / 'rdfit_toy_cabinetry.pdf') > 1000 and '(24 pages' in text)
+    assert os.path.getsize(tmp_path / 'plots' / 'rdfit_toy.pdf') > 1000 and 'made of' in text and '(50 pages)' in text
+    assert 'cabinetry is not installed' in text or (os.path.getsize(tmp_path / 'plots' / 'rdfit_toy_cabinetry.pdf') > 1000 and '(34 pages' in text)
     c = pd.read_csv(tmp_path / 'rdfit_toy_correlation_joint.csv', index_col=0)
     assert list(c.index) == list(c.columns) and np.allclose(np.diag(c), 1) and np.allclose(c, c.T) and 'mu_RD' in c
     assert not any(n.startswith('shape_') for n in c) and not tab.parameter.str.startswith('shape_').any()
@@ -366,7 +412,7 @@ def test_script(tmp_path, capsys):
     assert abs(fake.fakeD_SR_sb.sum() / arrays['SR_sb_e|bkg_fakeD|weights|tuned'].sum() - 1) < 1e-4 and (fake.error > 0).all()
     assert (fake.error > 0.99 / np.sqrt(fake.all_SR_sb + fake.all_SR_win + fake.all_DstVeto_win)).all()
     samples = pd.read_csv(tmp_path / 'rdfit_toy_samples.csv')
-    assert set(samples.stage) == {'veto', 'joint'} and {'normfactor', 'shapefactor', 'normsys', 'histosys', 'staterror'} == set(samples.type)
+    assert set(samples.stage) == {'veto', 'full', 'joint'} and {'normfactor', 'shapefactor', 'normsys', 'histosys', 'staterror'} == set(samples.type)
     with pytest.raises(SystemExit, match='needs --tag'):
         s15.main(['--templates', base, '--asimov-from', base])
     s15.main(['--templates', base, '--stages', 'veto', '--asimov-from', base, '--tag', 'same'])

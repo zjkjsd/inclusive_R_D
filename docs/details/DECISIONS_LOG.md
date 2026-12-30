@@ -1,6 +1,6 @@
 # Decisions log: inclusive tagged R(D+), Part B (BBbar background model) and Part C (K_L check)
 
-Last updated: 2026-12-28 (docs-short). Created 2026-12-05 from the older record files; about five lines per entry.
+Last updated: 2026-12-30 (b10-nosplit). Created 2026-12-05 from the older record files; about five lines per entry.
 
 ## How to read
 
@@ -47,7 +47,7 @@ Last updated: 2026-12-28 (docs-short). Created 2026-12-05 from the older record 
   HFLAV D\*\*ℓν, SM R(D(\*)), gap rates, r_SL, r_bg; global form factors.
 - **Code and fit (6-8).** M1-M3 classes and weights; M4 source table (2377 sources); M5 linear propagation
   (expected σ(s_gap) 0.095 joint); M6 tuning. Final model with 22 parameters (trim, minimal); WC-tight check passed (v5-window-run);
-  Asimov fit of R(D⁺) and R(D\*) works (b10-fakeD-ratio), paused until the new ntuples exist (b10-pause).
+  Asimov fit of R(D⁺) and R(D\*) works (b10-fakeD-ratio), paused until the new ntuples exist (b10-pause); a cross-check fit without the ΔM split added as step 2 (b10-nosplit).
 - **Documentation (9-10).** Reorganized by topic 2026-12-05; number mismatches traced (MM1-MM8).
 - **Part C (11).** K_L is a global question, not a comb parameter; sensitivity C1 (MC only) first, data fit C2 only if
   it matters, output C3 as a global correction or systematic. C1: it matters (c1-run); C2: first run not usable (c2-run).
@@ -450,6 +450,8 @@ Last updated: 2026-12-28 (docs-short). Created 2026-12-05 from the older record 
 | b10-fit-run | first Asimov run on the real templates: valid; R(D\*) ± 13.1 % (region alone), R(D⁺) ± 17.8 % and R(D\*) ± 12.9 % (together); but most of the R(D\*) precision comes from the assumed shape of the fake D | CHECKED 2026-12-27 | B10 | 8 Tuning fit |
 | b10-fakeD-ratio | uncertainty of the ratio window / sidebands of the fake D, the only thing the fit still takes from the MC for it: four slope parameters with a wide prior of ± 10 %, which the fit measures itself | AGREED (user 2026-12-28, option A) and IMPLEMENTED 2026-12-28; rerun checked 2026-12-28, fine | B10 | 8 Tuning fit |
 | b10-pause | when to do the remaining cross-checks of the R(D) fit: with the new ntuples; B10 pauses on the present ones | AGREED (user 2026-12-28) | B10 | 8 Tuning fit |
+| b10-nosplit | cross-check fit of R(D⁺) without the split in ΔM (SR + D\* veto region as one window), R(D\*) constrained to the world average: new step 2 of script 15; the joint fit becomes step 3 | AGREED (user 2026-12-30) and IMPLEMENTED 2026-12-30; run of script 15 open | B10 | 8 Tuning fit |
+| b10-linked-test | Asimov test with the Dℓν and D\*ℓν parts of the backgrounds linked to the fitted yields; D\*\*ℓν and gap parts of the backgrounds as templates of their own with the new ntuples | AGREED (user 2026-12-30); test IMPLEMENTED 2026-12-30, split planned | B10 | 8 Tuning fit |
 | b10-fakeD-shape | how the fit treats the shape of the fake D: free in every bin, taken from the D_M sidebands; script 7 uses the same bins in the window and the sidebands | AGREED (user 2026-12-27, option A) and IMPLEMENTED 2026-12-27; rerun checked 2026-12-28 (analyst commit 3be702a): R(D\*) ± 24.2 % alone, R(D⁺) ± 19.9 % and R(D\*) ± 20.9 % together | B10 | 8 Tuning fit |
 | b10-dss-size | uncertainty of the size and shape of D\*\*ℓν + gap in the SR fit: 3 parameters (narrow 12 %, broad + gap with the factor 1.86 of the tuning, one shape term rates → tuned) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
 | reproc | all data and MC are processed again with `light-2611-makemake`, with one new script, `Recon_scripts/3_Reconstruction_2611.py`; BDT, corrections and BBbar tuning are redone | DECIDED (user 2026-12-26); script IMPLEMENTED 2026-12-27, not yet run with basf2; settings to confirm: `NEXT_REPROCESSING.md`, section 1 | user 2026-12-26 | 8 Tuning fit |
@@ -2947,6 +2949,24 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
 - Fake D has the most, but the share is the same in the window and in the D_M sidebands (1.60 against 1.49 % in e, 1.05 against 0.96 % in μ), so the sidebands absorb a change: 86 events (e), of which 80 follow from the sidebands. As expected.
 - The direct count of comb + hadB in the SR and the D\* veto region together (502 (e), 139 (μ), B⁺ included) is up to 10 % below the numbers above from the per-decay tables (554 and 154), which had to assume that every candidate has a known decay.
 - **NPs of the SR fit:** 18 instead of 16 (the flat transfer NP included): `bbbar_par_eig_e+mu_5` and `_9` now reach 0.30 %. The yield uncertainty of comb + hadB with all of them is 5.2 % (e), 5.4 % (μ), as before (5.1, 5.3).
+
+### b10-nosplit: cross-check fit without the split in ΔM, the new step 2 (AGREED, user 2026-12-30; IMPLEMENTED 2026-12-30)
+**Question (user, 2026-12-29):** the slow π⁰ is one of the largest uncertainties of the final fit. Can a step before it fit the whole SR (SR + D\* veto region, no cut on ΔM) and the sidebands, with R(D\*) held?
+**Decision (user, 2026-12-30):** yes, as a cross-check; R(D\*) constrained to the world average with its error; Asimov test now, on the present ntuples. **Order of the steps:** 1 D\* veto region alone, 2 this fit, 3 SR and D\* veto region together (before: step 2), which stays the main result.
+**On data only together with the final fit:** it uses the SR, so it needs the permission of the working group too.
+**World average:** R(D\*) = 0.280 ± 0.011, R(D) = 0.359 ± 0.024, correlation −0.37 ([HFLAV, ICHEP 2026](https://hflav-eos.web.cern.ch/hflav-eos/semi/ichep26/html/RDsDsstar/RDRDs.html), checked 2026-12-30).
+**Implemented** (stage `full`): `rd_fit.add_full` adds the templates of the SR and the D\* veto region of script 7 (yields, sumw2, variations; every candidate of the D_M window is in one of the two), so only script 15 has to run again. No `random_pi0` and `slow_pi0_eff`; two fake D slopes instead of four; `RDst_WA` (normsys) instead of `mu_RDst`.
+- **Center of the constraint:** ± 0.011 around 0.254, the rate in the Asimov data; else the constraint itself would pull the fit. For the data the center has to be moved to 0.280 (not coded yet). The script also fits Asimov data with the true R(D\*) at 0.280 and the constraint left at 0.254: the bias of a wrong center.
+- **Sidebands:** candidates with ΔM in the veto range are missing there (3.3 % of the fake D; script 7 does not write them). This leaves a very small dependence on the slow π⁰: 20 % more random π⁰ move R(D⁺) by 0.4 %. With the new ntuples script 7 should write them too.
+**Expected with approximate templates** (read back from the maps of the last report; step 3 gets ± 23.8 % there, the real run gave 21.6 %): R(D⁺) ± 25 %, no slow π⁰ part, D\*\*ℓν + gap 21 % (step 3: 17.5 %), the constraint 2.3 %; a true R(D\*) of 0.280 with the constraint at 0.254 gives +5.5 %.
+**Why not more precise than step 3:** the veto removes 12 % of the signal but about 25 % of most backgrounds and half of D\*ℓν and D\*τν, so the two regions help the fit to tell D\*\*ℓν and gap modes from the signal. Without the split this is lost.
+**Tested:** sum of the regions in every array, modifiers, constraint, injected R(D⁺) comes back; script 16 (K_L) keeps its two fits.
+
+### b10-linked-test: Dℓν and D\*ℓν inside the backgrounds (AGREED, user 2026-12-30; test IMPLEMENTED 2026-12-30)
+**Question (user, 2026-12-30):** should all semileptonic decays inside fake D, fake leptons and BB̄ background follow the fitted yields, not only the τ modes (b10-comb-signal)?
+**1. Test, now:** script 15 fits every step a second time with the parts `Dlnu` and `Dstlnu` of comb, hadB, fake D and fake leptons linked to `mu_Dlnu` and `mu_Dstlnu` (`follow=tuple(PARTS)`), and fits Asimov data in which one of the decays is 5 % more frequent everywhere with the normal model (`linked_test`; last page of the report). The normal fit stays unlinked: the fitted yields also absorb differences of efficiency and luminosity, which the tuning has already (b10-comb-signal).
+  Expected with approximate templates: errors equal within 0.1 %, shifts below 1 %.
+**2. With the new ntuples:** script 7 gives the D\*\*ℓν (narrow, broad) and gap parts of the backgrounds templates of their own (`PARTS` has only D and D\*), so that they follow `dss_narrow_size` and `dss_broad_gap_size`. Reason: the same decay has two rates in one fit now, the tuned one in comb + hadB (gap and broad × 0.36) and the measured one in the SR templates. Goes with the cross-check "tuned weights on all components" (b10-pause, 3).
 
 ### b10-pause: remaining cross-checks of the R(D) fit with the new ntuples (AGREED, user 2026-12-28)
 **Decision (user, card, 2026-12-28):** the cross-checks are done with the reprocessed ntuples, not now; B10 pauses on the present ntuples. **Why:** the present numbers are a rehearsal, the fit works from start to end, every check would have to be repeated, and Part C and the gap MC have priority.

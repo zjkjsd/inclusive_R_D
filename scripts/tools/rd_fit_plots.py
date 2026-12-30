@@ -20,7 +20,10 @@ INK, MUTED, GRID = '#191919', '#666666', '#d9d9d9'
 E_MU = {'e': '#257de0', 'mu': '#f47230'}
 CH = {'e': 'e', 'mu': 'μ'}
 POI = {'mu_RD': '$R(D^+)$', 'mu_RDst': r'$R(D^\ast)$'}
-STAGE = {'veto': r'Step 1, $D^\ast$ veto region alone', 'joint': r'Step 2, SR and $D^\ast$ veto region together'}
+STAGE = {'veto': r'Step 1, $D^\ast$ veto region alone', 'full': r'Step 2 (cross-check), no $\Delta M$ split',
+         'joint': r'Step 3, SR and $D^\ast$ veto region together'}
+REGION = {'SR': 'SR', btp.VETO: r'$D^\ast$ veto region', rf.FULL: r'SR + $D^\ast$ veto region'}
+CUT = {'SR': ', without the D* veto region', btp.VETO: ' and 0.135 < dM < 0.145', rf.FULL: ', no cut on dM'}
 # stack from bottom to top; the colors are the fixed order of a palette checked for color-blind readers (neighbors stay apart)
 STACK = [('comb + hadB', btp.COMPONENTS, '#257de0'), ('fake D', ('bkg_fakeD',), '#f47230'),
          ('fake lepton, fake tracks, continuum', ('bkg_fakeL', 'bkg_fakeTracks', 'bkg_continuum'), '#00b894'),
@@ -34,8 +37,7 @@ TAU_SLICE = (3.0, 2.3)                              # MissM2 above, p_D_l below:
 
 def term_title(info, t):
     d = info['terms'][t]
-    region = r'$D^\ast$ veto region' if d['region'] == btp.VETO else 'SR'
-    return f'{region}, $D_M$ {"window" if d["interval"] == "win" else "sidebands"}, {CH[d["channel"]]}'
+    return f'{REGION[d["region"]]}, $D_M$ {"window" if d["interval"] == "win" else "sidebands"}, {CH[d["channel"]]}'
 
 
 # ------------------------------------------------------------------------------------------------
@@ -165,7 +167,7 @@ def page_overview(meta, info, stages, contents):
         d = info['terms'][t]
         st = next(s for s in stages.values() if t in s['model'].order)
         sl = st['model'].slices[t]
-        rows.append((t, d.get('cut', '') + (' and 0.135 < dM < 0.145' if d['region'] == btp.VETO else ', without the D* veto region'),
+        rows.append((t, d.get('cut', '') + CUT[d['region']],
                      ' x '.join(str(len(e) - 1) for e in d['edges']), str(sl.stop - sl.start), f'{st["lam"][st["fine"].slices[t]].sum():,.0f}'))
     w = [max(len(r[k]) for r in rows + [('region', 'cut', 'template bins', 'fit bins', 'events')]) for k in range(5)]
     _mono(fig, 0.06, y - 0.04, '\n'.join('  '.join(x.ljust(n) if k < 2 else x.rjust(n) for k, (x, n) in enumerate(zip(r, w)))
@@ -176,14 +178,15 @@ def page_overview(meta, info, stages, contents):
              'slow_pi0_eff': 'slow pi0 efficiency of a real D* (chosen by Claude, to be settled)', 'fakeL_size': 'fake leptons (chosen by Claude, to be settled)',
              'Dsstaunu_size': 'D** tau nu (chosen by Claude, to be settled)', 'fakeTracks_size': 'fake tracks (user 2026-12-03)',
              'fakeD_slope': 'fake D, slopes of the ratio window / sidebands in MissM2 and p_D_l (user 2026-12-28)',
-             'RD_SM': 'R(D+) in step 1: error of the SM value (user, BBbar model)'}
+             'RD_SM': 'R(D+) in step 1: error of the SM value (user, BBbar model)',
+             'RDst_WA': f'R(D*) in step 2: error of the world average, {rf.RDST_WA[0]:.3f} +- {rf.RDST_WA[1]} (HFLAV ICHEP 2026)'}
     text = [f'{100 * rf.SIZES[k]:5.1f} %  {v}' for k, v in sizes.items()]
     text += [f'{100 * v:5.1f} %  continuum yield, {CH[c]} (script 5a, off-resonance)' for c, v in meta['qq_width'].items()]
     text += [f'{100 * btp.DSS_NARROW_SIZE:5.1f} %  narrow D** l nu (b10-dss-size)', f' ×÷ {btp.BROAD_GAP_FACTOR:.2f}  broad D** l nu + gap (b10-dss-size)']
     _mono(fig, 0.06, y - 0.03, '\n'.join(text), 7.5)
     fig.text(0.66, 0.885, 'Contents', fontsize=10.5, weight='bold', va='top')
     for k, (title, p) in enumerate(contents):
-        fig.text(0.665, 0.857 - 0.0205 * k, f'{p:3d}   {title}', fontsize=8, va='top', color=INK)
+        fig.text(0.665, 0.857 - min(0.0205, 0.83 / len(contents)) * k, f'{p:3d}   {title}', fontsize=8, va='top', color=INK)
     return fig
 
 
@@ -299,8 +302,7 @@ def page_modifiers(info, st, region, kind):
             return f'×÷ {1 + r.up.iloc[0]:.2f}', color[kind_]
         return '/'.join(dict.fromkeys(f'{100 * v:+.1f}'.replace('.0', '') for v in r.up)) + ' %', color[kind_]
     data = [[cell(s, n) for n in cols] for s in samples]
-    name = r'$D^\ast$ veto region' if region == btp.VETO else 'SR'
-    fig = _page(f'{STAGE[st["stage"]]}: modifiers in the {name}, $D_M$ {"window" if kind == "win" else "sidebands"}',
+    fig = _page(f'{STAGE[st["stage"]]}: modifiers in the {REGION[region]}, $D_M$ {"window" if kind == "win" else "sidebands"}',
                 f'free: normfactor without a constraint (several on one sample multiply); free/bin: one free factor per bin, shared by the regions of the channel. Gray: normsys, change of the yield at +1σ. Blue: histosys; "{BB_SHAPES}" are '
                 f'the {n_bb} shape parameters of the BBbar model, for the others the number is half the summed change of the bins. ×÷: log-normal factor. Two numbers: e/μ.')
     ax = fig.add_axes([0.21, 0.03, 0.75, 0.73])
@@ -311,11 +313,10 @@ def page_modifiers(info, st, region, kind):
 def page_effects(info, st, axis):
     """Relative change of all expected events per bin for +1 sigma of every constrained parameter."""
     from matplotlib.lines import Line2D
-    region = (('SR', 'win') if st['stage'] == 'joint' else (btp.VETO, 'win'))
+    region = rf.STAGES[st['stage']][0]
     terms = [t for t in st['fine'].order if (info['terms'][t]['region'], info['terms'][t]['interval']) == region]
     m = st['fine']
     names = [n for n, f in zip(st['model'].names, st['model'].free) if not f]
-    where = r'$D^\ast$ veto region' if region[0] == btp.VETO else 'SR'
     fig = _page(f'{STAGE[st["stage"]]}: effect of every constrained parameter, {"$M^2_{miss}$" if axis == 0 else "$|p^*_D| + |p^*_l|$"}',
                 'Change of the sum of all samples in the window at +1σ (before the fit), in % of the expected events per bin. The vertical scales differ. '
                 'Bins with fewer than 10 expected events are left out.')
@@ -341,7 +342,7 @@ def page_effects(info, st, axis):
         ax.axis('off')
     for ax in axes[:, 0]:
         ax.set_ylabel('change [%]', fontsize=7)
-    fig.text(0.5, 0.025, f'{AXIS[axis]}, {where} window', ha='center', fontsize=9)
+    fig.text(0.5, 0.025, f'{AXIS[axis]}, {REGION[region[0]]}, $D_M$ window', ha='center', fontsize=9)
     lines = [Line2D([], [], color=E_MU[info['terms'][t]['channel']], lw=1.6, label=CH[info['terms'][t]['channel']]) for t in terms]
     fig.legend(handles=lines, loc='lower right', bbox_to_anchor=(0.98, 0.012), ncol=2, fontsize=9, frameon=False)
     return fig
@@ -369,6 +370,9 @@ def page_result(st, budget, shifted):
         last = (s['shifted'], s['model'])
         tests.append(f'{s["parameter"]:10s}{s["truth"]:6.2f}{s["value"]:8.3f}{s["error"]:7.3f}  {"follow" if s["model"] == "nominal" else "held"}'
                      + ('' if s['valid'] else '  NOT VALID'))
+    if st['stage'] == 'full':
+        tests += ['', f'Last line: true R(D*) = {rf.RDST_WA[0]:.3f} (world average) while', f'the constraint stays at {rf.R_SM["mu_RDst"]} +- {rf.RDST_WA[1]}. In the fit of the',
+                  'data the constraint is centered at the world average.']
     _mono(fig, 0.60, 0.87, '\n'.join(tests), 8.5)
     axes = fig.subplots(1, len(names), squeeze=False, gridspec_kw=dict(left=0.27, right=0.95, bottom=0.08, top=0.50, wspace=0.12))[0]
     parts = [k for k in budget[names[0]] if k != 'total']
@@ -386,6 +390,26 @@ def page_result(st, budget, shifted):
         ax.set_xlabel('relative error [%]', fontsize=8)
         _clean(ax)
         ax.tick_params(axis='y', labelsize=8.5, length=0, labelleft=ax is axes[0])
+    return fig
+
+
+def page_linked(stages, results):
+    """The test of script 15 with the D l nu and D* l nu parts of the backgrounds linked to the fitted yields."""
+    fig = _page(r'Test: should $D\ell\nu$ and $D^\ast\ell\nu$ inside the backgrounds follow the fitted yields?',
+                'Some comb, hadB, fake D and fake lepton events contain a B → Dℓν or B → D*ℓν decay. In the fit these parts stay at the rate of the tuned BB model, because the '
+                'fitted yields also take up differences of efficiency and luminosity. Test: the error of the results if they follow the fitted yields ("linked"), and the shift of the '
+                'normal fit if one of the two decays is more frequent than expected everywhere, in the backgrounds too.')
+    truth = next(iter(results.values()))['linked']['truth']
+    cols = ['error,\nnot linked (used)', 'error,\nlinked', f'shift if Dℓν is\n{100 * (truth - 1):.0f} % more frequent', f'shift if D*ℓν is\n{100 * (truth - 1):.0f} % more frequent']
+    rows, cells = [], []
+    for stage in stages:
+        r = results[stage]
+        for n in rf.RESULT[stage]:
+            rows.append(f'Step {rf.STEP[stage]}: {POI[n]}')
+            cells.append([f'{100 * r["budget"][n]["total"]:.2f} %', f'{100 * r["linked"]["error"][n]:.2f} %'] +
+                         [f'{100 * r["linked"]["shift"][y][n]:+.2f} %' + ('' if r['linked']['valid'] else ' (fit not valid)') for y in ('mu_Dlnu', 'mu_Dstlnu')])
+    ax = fig.add_axes([0.2, 0.72 - 0.05 * len(rows), 0.7, 0.05 * len(rows)])
+    _table(ax, cells, rows, cols, size=9)
     return fig
 
 
@@ -413,8 +437,7 @@ def page_fakeD(arrays, info, st):
     blue = LinearSegmentedColormap.from_list('b', ['#ffffff', '#cce3fd', '#6aabf1', '#257de0', '#0e3d7e'])
     both = LinearSegmentedColormap.from_list('d', ['#1757ac', '#84b9f3', '#efefef', '#f3a3a3', '#c22f30'])
     tab = shape_table(arrays, info, st)
-    win = 'SR_win' if st['stage'] == 'joint' else f'{btp.VETO}_win'
-    where = 'SR' if st['stage'] == 'joint' else r'$D^\ast$ veto region'
+    win, where = '_'.join(rf.STAGES[st['stage']][0]), REGION[rf.STAGES[st['stage']][0][0]]
     fig = _page(f'{STAGE[st["stage"]]}: shape of the fake D',
                 'Every bin of the fit has one free factor on the fake D, the same in the window and in the sidebands. Left: expected fake D in the sidebands, which fix the factors. '
                 f'Middle: the input of the MC, the ratio window ({where}) / sidebands in the bin, relative to the ratio of the whole channel (its slopes: fakeD_slope_*). Right: error of the factor after the fit.')
@@ -569,7 +592,7 @@ def write_report(path, arrays, info, stages, results, meta):
     from matplotlib.backends.backend_pdf import PdfPages
     pages = [('Samples and expected events', lambda: page_samples(arrays, info, stages))] + pages_templates(arrays, info, stages)
     for stage, st in stages.items():
-        k = 'Step 1' if stage == 'veto' else 'Step 2'
+        k = f'Step {rf.STEP[stage]}'
         for region, kind in rf.STAGES[stage]:
             pages.append((f'{k}: modifiers, {region} {"window" if kind == "win" else "sidebands"}',
                           lambda st=st, r=region, i=kind: page_modifiers(info, st, r, i)))
@@ -580,6 +603,7 @@ def write_report(path, arrays, info, stages, results, meta):
                   (f'{k}: pulls and impacts', lambda st=st: page_pulls(st)),
                   (f'{k}: correlation matrix', lambda st=st: page_correlation(st))]
         pages += [(f'{k}: projections, {t}', lambda st=st, t=t: page_projection(arrays, info, st, t)) for t in st['model'].order]
+    pages.append(('Test: Dℓν and D*ℓν in the backgrounds', lambda: page_linked(stages, results)))
     os.makedirs(os.path.dirname(path), exist_ok=True)
     contents = [(title, n + 2) for n, (title, _) in enumerate(pages)]
     with PdfPages(path) as pdf:

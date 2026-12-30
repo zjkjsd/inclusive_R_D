@@ -111,7 +111,7 @@ def run(arrays, info, qq_width, sr, cr, meta_cr, tag, out_dir=None, plot_dir=Non
     """Everything after the ntuples (tested on made-up samples)."""
     eps = ks.EPS
     rows, stages = [], {}
-    for stage in rf.STAGES:
+    for stage in ('veto', 'joint'):                             # not the cross-check fit of step 2
         s = stages[stage] = ks.Shifts(arrays, info, qq_width, stage, sr, cr, meta_cr)
         for v in VARIANTS:
             t0, new = time.time(), []

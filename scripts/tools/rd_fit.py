@@ -1,19 +1,21 @@
 """The fit of R(D*) and R(D+) (step B10 f; b10-joint-fit, user 2026-12-26): the pyhf model from the templates of script 7,
 the fit and its expected errors. Driver: scripts/15_RD_fit.py; docs/details/BBBAR_FIT.md, section 7.5.
 
-Two stages with the same model:
+Three stages with the same model:
   veto   the D* veto region (D_M window) and the D_M sidebands of the SR selection: R(D*); no SR window, R(D+) held at
          0.296 +- 15 %. This is the result shown to the working group before the final fit.
-  joint  the SR window too: R(D+) and R(D*) free. SR blind: Asimov data only.
+  full   cross-check (b10-nosplit, user 2026-12-30): the SR and the D* veto region added up to one window (no cut on deltaM, so the slow pi0
+         plays no role) and the sidebands: R(D+); R(D*) constrained to the world average (RDST_WA). SR blind: Asimov data only.
+  joint  the main result: the SR window too, R(D+) and R(D*) free. SR blind: Asimov data only.
 
-Free factors (pyhf normfactors): mu_Dlnu, mu_Dstlnu (yields of D l nu and D* l nu), mu_RD = R(D+) / 0.296 (joint), mu_RDst =
-R(D*) / 0.254. Signal = mu_Dlnu x mu_RD x MC yield; the D(*) tau nu parts of the backgrounds follow mu_RD and mu_RDst
+Free factors (pyhf normfactors): mu_Dlnu, mu_Dstlnu (yields of D l nu and D* l nu), mu_RD = R(D+) / 0.296 (full, joint), mu_RDst =
+R(D*) / 0.254 (veto, joint). Signal = mu_Dlnu x mu_RD x MC yield; the D(*) tau nu parts of the backgrounds follow mu_RD and mu_RDst
 (bbbar_templates.pieces; b10-comb-signal).
 
 Fake D (b10-fakeD-shape, user 2026-12-27): one free factor per bin and channel (pyhf shapefactor shape_fakeD_<ch>), the same in the D_M
 windows and in the sidebands. The sideband data so give its yield and shape; the MC gives only the ratio window / sidebands in every
 bin, and the part of the fake D that follows R(D+) and R(D*). Four constrained slopes of this ratio (b10-fakeD-ratio, user 2026-12-28):
-in MissM2 and in p_D_l, for the SR window and for the D* veto region, shared by e and mu (ratio_slope).
+in MissM2 and in p_D_l, for the SR window and for the D* veto region, shared by e and mu (ratio_slope); in stage full two.
 
 Constrained parameters (mean 0, width 1): the BBbar NPs and the flat transfer NP of select_nps, the three of D**lnu + gap
 (dss_modifiers) and those of SIZES below. PROVISIONAL (not decided with the user): the widths of SIZES marked so.
@@ -37,14 +39,20 @@ import bbbar_io as bio
 import bbbar_templates as btp
 
 R_SM = {'mu_RD': 0.296, 'mu_RDst': 0.254}                       # the rates behind the templates (HFLAV 2023 SM)
-RESULT = {'veto': ('mu_RDst',), 'joint': ('mu_RD', 'mu_RDst')}
-STAGES = {'veto': (('DstVeto', 'win'), ('SR', 'sb')), 'joint': (('SR', 'win'), ('DstVeto', 'win'), ('SR', 'sb'))}
+RDST_WA = (0.280, 0.011)                                         # world average of R(D*), HFLAV ICHEP 2026
+RESULT = {'veto': ('mu_RDst',), 'full': ('mu_RD',), 'joint': ('mu_RD', 'mu_RDst')}
+FULL = 'Full'                                                   # region: SR + D* veto region (add_full)
+STAGES = {'veto': (('DstVeto', 'win'), ('SR', 'sb')), 'full': ((FULL, 'win'), ('SR', 'sb')),
+          'joint': (('SR', 'win'), ('DstVeto', 'win'), ('SR', 'sb'))}      # the window of the result first; in the order of the steps
+STEP = {stage: k + 1 for k, stage in enumerate(STAGES)}
 MIN_EVENTS = 10                                                 # expected events per fit bin (in the sidebands: fake D)
 SHAPE = 'shape_fakeD_'                                          # + channel: the free factors of the fake D, one per fit bin
 DST = (r'$D^\ast\tau\nu$', r'$D^\ast\ell\nu$')
 DSSTAU = r'$D^{\ast\ast}\tau\nu$'
 SIZES = {
     'RD_SM': 0.15,           # R(D+) in stage veto: the error used in the BBbar model
+    'RDst_WA': RDST_WA[1] / R_SM['mu_RDst'],                    # R(D*) in stage full: the error of the world average, +- 0.011; centered
+                                                                # at the rate of the templates (= of the Asimov data), see wa_point
     'Dsstaunu_size': 0.30,   # D** tau nu: the error of R(D1), R(D2*) (PROVISIONAL for the sum)
     'fakeL_size': 0.20,      # fake leptons, per channel: PROVISIONAL (the PID fake-rate errors are a to-do)
     'fakeTracks_size': bio.FAKE_TRACKS_WIDTH,                   # as in the tuning (user 2026-12-03), per channel
@@ -59,6 +67,7 @@ GROUPS = {                                                      # for the list o
     'D**lnu and gap': lambda n: n.startswith('dss_'),
     'D** tau nu': lambda n: n == 'Dsstaunu_size',
     'R(D+) at the SM value': lambda n: n == 'RD_SM',
+    'R(D*) at the world average': lambda n: n == 'RDst_WA',
     'fake leptons, fake tracks, continuum': lambda n: n.startswith(('fakeL', 'fakeTracks', 'qq_')),
     'fake D, slopes of window / sidebands': lambda n: n.startswith('fakeD_slope_'),
     'random slow pi0': lambda n: n == 'random_pi0',
@@ -110,6 +119,31 @@ def merged(arrays, terms, groups):
 # ------------------------------------------------------------------------------------------------
 # the pyhf model
 # ------------------------------------------------------------------------------------------------
+def add_full(arrays, info):
+    """(arrays, info) with the terms Full_win_<ch>: the SR and the D* veto region added up (yields, sumw2, variations). Every candidate of
+    the D_M window is in one of the two regions (bbbar_io.split_dst_veto), so the sum is the SR selection without a cut on deltaM. A flat
+    uncertainty of comb + hadB is the same parameter in both regions: its size in the sum is the mean weighted by their yields.
+    Nothing happens where the arrays have the terms already or a region is missing."""
+    arrays, info = dict(arrays), dict(info, terms=dict(info['terms']), normsys={n: dict(p) for n, p in info.get('normsys', {}).items()})
+    for ch in dict.fromkeys(d['channel'] for d in info['terms'].values()):
+        both, new = [bio.term_name(r, 'win', ch) for r in ('SR', btp.VETO)], bio.term_name(FULL, 'win', ch)
+        if any(k.startswith(f'{new}|') for k in arrays) or not set(both) <= set(info['terms']):
+            continue
+        a, b = (info['terms'][t]['edges'] for t in both)
+        if any(len(x) != len(y) or not np.allclose(x, y) for x, y in zip(a, b)):
+            raise ValueError(f'channel {ch}: the SR and the D* veto region have different bins: rerun script 7')
+        info['terms'][new] = dict(info['terms'][both[0]], region=FULL)
+        for t in both:
+            for key in [k for k in arrays if k.split('|')[0] == t]:
+                k = new + key[len(t):]
+                arrays[k] = arrays.get(k, 0.0) + np.asarray(arrays[key], float)
+        y = [sum(float(np.sum(arrays.get(f'{t}|{c}|nominal', 0.0))) for c in btp.COMPONENTS) for t in both]
+        for per in info['normsys'].values():
+            if set(both) & set(per):
+                per[new] = sum(per.get(t, 0.0) * v for t, v in zip(both, y)) / sum(y)
+    return arrays, info
+
+
 def _normsys(name, hi, lo=None):
     return dict(name=name, type='normsys', data=dict(hi=hi, lo=2 - hi if lo is None else lo))
 
@@ -145,6 +179,8 @@ def term_names(stage, channels):
 def build_spec(arrays, info, stage, qq_width, weights=None, follow=btp.FOLLOW, min_events=MIN_EVENTS):
     """(channels of a pyhf spec, {term: fit-bin index}) of a stage. info: select_nps' result; qq_width {channel: relative error
     of the continuum yield} (5a at the SR cut); weights, follow: the switches of bbbar_templates."""
+    if any(region == FULL for region, _ in STAGES[stage]):
+        arrays, info = add_full(arrays, info)
     chs = list(dict.fromkeys(d['channel'] for d in info['terms'].values()))
     terms = term_names(stage, chs)
     lost = [t for t in terms if t not in info['terms']]
@@ -169,6 +205,8 @@ def build_spec(arrays, info, stage, qq_width, weights=None, follow=btp.FOLLOW, m
             comp, mods = btp.base_component(s['name']), list(s['modifiers'])
             if stage == 'veto':                                 # R(D+) is not measured here
                 mods = [_normsys('RD_SM', 1 + SIZES['RD_SM']) if m['name'] == 'mu_RD' else m for m in mods]
+            if stage == 'full':                                 # nor R(D*) here
+                mods = [_normsys('RDst_WA', 1 + SIZES['RDst_WA']) if m['name'] == 'mu_RDst' else m for m in mods]
             if comp == 'bkg_fakeD':
                 mods.append(dict(name=SHAPE + ch, type='shapefactor', data=None))
                 if info['terms'][t]['interval'] == 'win':
@@ -183,7 +221,7 @@ def build_spec(arrays, info, stage, qq_width, weights=None, follow=btp.FOLLOW, m
                 mods.append(_normsys(f'qq_{ch}', 1 + qq_width[ch]))
             if comp == DSSTAU:
                 mods.append(_normsys('Dsstaunu_size', 1 + SIZES['Dsstaunu_size']))
-            if info['terms'][t]['interval'] == 'win':           # events that move between the D* veto region and the SR
+            if info['terms'][t]['interval'] == 'win' and region != FULL:   # events that move between the D* veto region and the SR
                 n = 'slow_pi0_eff' if comp in DST else 'random_pi0'
                 if region == btp.VETO:
                     size = SIZES[n]
@@ -196,10 +234,15 @@ def build_spec(arrays, info, stage, qq_width, weights=None, follow=btp.FOLLOW, m
     return out, groups
 
 
+def wa_point():
+    """Value of the parameter RDst_WA at which R(D*) is the world average (pyhf's normsys is exponential above 1)."""
+    return float(np.log(RDST_WA[0] / R_SM['mu_RDst']) / np.log(1 + SIZES['RDst_WA']))
+
+
 def data_from(arrays, info, groups, model, weights=None):
     """Asimov data of `model` from other templates: the expected events of `arrays` (a second template file with the same terms
     and bins, e.g. all MC with the K_L weight of Part C, or a new gap sample) in the fit bins `groups` of build_spec."""
-    out = []
+    arrays, out = add_full(arrays, info)[0], []
     for t in model.order:
         comps = [c for c in info['components'] + info['other_components'] if f'{t}|{c}|weights|none' in arrays]
         h = sum(np.asarray(btp.template(arrays, t, c, weights)[0], float) for c in comps) if comps else None

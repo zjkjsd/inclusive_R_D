@@ -1,12 +1,12 @@
-"""Step B10 f (b10-joint-fit, user 2026-12-26): the fit of R(D*) in the D* veto region and of R(D+) and R(D*) in the SR and the
-D* veto region together, on Asimov data. Model and method: scripts/tools/rd_fit.py and docs/details/BBBAR_FIT.md, section 7.5.
+"""Step B10 f (b10-joint-fit, user 2026-12-26; b10-nosplit, user 2026-12-30): the fit of R(D*) and R(D+) in three steps, on Asimov data. Model and method: scripts/tools/rd_fit.py and docs/details/BBBAR_FIT.md, section 7.5.
 
 Run by the analyst after script 7, on its template files (no ntuples; a few minutes):
 
     python3 scripts/15_RD_fit.py --templates BBbkg_weights/bbbar_sr_templates_<tag>
 
-Stage veto: D* veto region + D_M sidebands, R(D*) (the result for the working group). Stage joint: SR + D* veto region + sidebands,
-R(D+) and R(D*). Default: both. The shape and yield of the fake D come from the sidebands, bin by bin (b10-fakeD-shape, user 2026-12-27); this
+Step 1, stage veto: D* veto region + D_M sidebands, R(D*) (the result for the working group). Step 2, stage full: SR and D* veto region
+without the cut on deltaM between them + sidebands, R(D+), with R(D*) constrained to the world average: a cross-check that does not use the
+slow pi0. Step 3, stage joint: SR + D* veto region + sidebands, R(D+) and R(D*), the main result. Default: all. The shape and yield of the fake D come from the sidebands, bin by bin (b10-fakeD-shape, user 2026-12-27); this
 needs template files with the same bins in the window and the sidebands (script 7 since 2026-12-27). ONLY ASIMOV DATA: the script
 reads no data, neither of the SR nor of the D* veto region.
 
@@ -14,7 +14,11 @@ For every stage it prints and writes
   * the expected errors of R(D*) (and R(D+)) and what they are made of, and the correlations;
   * the other parameters: expected error, for the constrained ones relative to their prior (small = measured by this fit);
   * tests with other true values: Asimov data with R(D+) and R(D*) 15 % above the nominal values, fitted with the same model
-    (must return them), and with the D(*) tau nu parts of the backgrounds held at the nominal rates (the bias this would give).
+    (must return them), and with the D(*) tau nu parts of the backgrounds held at the nominal rates (the bias this would give);
+    step 2 also with the true R(D*) at the world average while the constraint stays at the nominal value;
+  * the D l nu and D* l nu decays inside comb, hadB, fake D and fake leptons (b10-linked-test, user 2026-12-30): the errors if these
+    parts follow the fitted yields mu_Dlnu and mu_Dstlnu, and the bias of the nominal fit, where they do not, if one of these decays is
+    5 % more frequent everywhere.
 
 --asimov-from BASE --tag NAME: also fits Asimov data made from a second template file of script 7 with the nominal model and gives
 the shift of R(D+) and R(D*), e.g. templates with every MC event weighted by (1 + eps)^nMC_K_L (Part C, step C1).
@@ -45,6 +49,7 @@ import rd_fit_plots as rp         # noqa: E402
 OUT_DIR = os.path.join(ROOT, 'BBbkg_weights')
 PLOT_DIR = os.path.join(ROOT, 'Notebooks', 'Plotting', 'plots', 'rd_fit')
 SHIFT = 1.15                                      # true values of the tests, relative to the nominal ones
+LINKED_SHIFT = 1.05                               # true rate of D l nu or D* l nu in linked_test
 
 
 def shifted_fits(arrays, info, stage, qq_width, model):
@@ -61,7 +66,24 @@ def shifted_fits(arrays, info, stage, qq_width, model):
                 i = m.index(q)
                 rows.append(dict(shifted=n, model=lab, parameter=q, truth=SHIFT if q == n else 1.0, value=float(r['value'][i]),
                                  error=float(r['error'][i]), valid=r['valid']))
+    if 'RDst_WA' in model.names:                  # the true R(D*) is the world average, the constraint stays at the nominal value
+        r, i = model.fit(model.expected(model.point(RDst_WA=rf.wa_point()))), model.index('mu_RD')
+        rows.append(dict(shifted='RDst_WA', model='nominal', parameter='mu_RD', truth=1.0, value=float(r['value'][i]), error=float(r['error'][i]),
+                         valid=r['valid']))
     return rows
+
+
+def linked_test(arrays, info, stage, qq_width, model):
+    """The D l nu and D* l nu parts of the backgrounds linked to the fitted yields (they are not in the nominal fit): {error: {result: error
+    of the linked fit}, shift: {yield: {result: shift of the nominal fit when the decay is LINKED_SHIFT more frequent everywhere}}, valid}."""
+    linked, names = rf.Model(rf.build_spec(arrays, info, stage, qq_width, follow=tuple(btp.PARTS))[0]), rf.RESULT[stage]
+    err = np.sqrt(np.diag(linked.expected_cov()))
+    out = dict(truth=LINKED_SHIFT, error={n: float(err[linked.index(n)]) for n in names}, shift={}, valid=True)
+    for y in ('mu_Dlnu', 'mu_Dstlnu'):
+        r = model.fit(linked.expected(linked.point(**{y: LINKED_SHIFT})))
+        out['shift'][y] = {n: float(r['value'][model.index(n)] - 1) for n in names + (y,)}
+        out['valid'] &= r['valid']
+    return out
 
 
 def alternative_fit(arrays, info, groups, model, names):
@@ -79,7 +101,7 @@ def run_stage(arrays, info, stage, qq_width, workspace_dir=None, alternative=Non
     channels, groups = rf.build_spec(arrays, info, stage, qq_width)
     model = rf.Model(channels)
     names = rf.RESULT[stage]
-    print(f'\n=== stage {stage}: {", ".join(model.order)}; {len(model.delta)} bins, {len(model.names)} parameters '
+    print(f'\n=== step {rf.STEP[stage]}, stage {stage}: {", ".join(model.order)}; {len(model.delta)} bins, {len(model.names)} parameters '
           f'({int(model.free.sum())} free, {int(model.shape.sum())} of them the fake D per bin)')
     budget = rf.error_budget(model, names)
     fit = model.fit(model.expected(model.start))
@@ -104,6 +126,13 @@ def run_stage(arrays, info, stage, qq_width, workspace_dir=None, alternative=Non
     shifts = shifted_fits(arrays, info, stage, qq_width, model)
     print(f'Asimov data with one rate at {SHIFT} x its nominal value:')
     print(pd.DataFrame(shifts).round(4).to_string(index=False))
+    if stage == 'full':
+        print(f'RDst_WA: the true R(D*) is the world average {rf.RDST_WA[0]:.3f}, the constraint stays at {rf.R_SM["mu_RDst"]} +- {rf.RDST_WA[1]}')
+    linked = linked_test(arrays, info, stage, qq_width, model)
+    print('D l nu and D* l nu in the backgrounds linked to the fitted yields:' + ('' if linked['valid'] else '  FIT NOT VALID'))
+    for n in names:
+        print(f'    {n}: error {100 * budget[n]["total"]:.2f} % not linked (nominal), {100 * linked["error"][n]:.2f} % linked; shift of the nominal fit if '
+              + ', '.join(f'{y} is {100 * (LINKED_SHIFT - 1):.0f} % higher everywhere {100 * d[n]:+.2f} %' for y, d in linked['shift'].items()))
     other = alternative_fit(alternative, info, groups, model, names) if alternative is not None else None
     if other:
         print('Asimov data from the other templates (relative to the nominal rates): '
@@ -116,7 +145,7 @@ def run_stage(arrays, info, stage, qq_width, workspace_dir=None, alternative=Non
         with open(path, 'w') as f:
             json.dump(rf.workspace(channels, {c: lam[model.slices[c]] for c in model.order}, stage), f)
         print(f'wrote {path} (do not commit)')
-    res = dict(channels=model.order, bins=len(model.delta), fit=dict(valid=fit['valid'], nll=fit['nll']), budget=budget, shifted=shifts,
+    res = dict(channels=model.order, bins=len(model.delta), fit=dict(valid=fit['valid'], nll=fit['nll']), budget=budget, shifted=shifts, linked=linked,
                expected={n: dict(value=rf.R_SM[n], error=rf.R_SM[n] * budget[n]['total']) for n in names})
     if other:
         res['asimov_from'] = other
@@ -128,6 +157,8 @@ def run_stage(arrays, info, stage, qq_width, workspace_dir=None, alternative=Non
 def run(arrays, info, qq_width, tag, stages=tuple(rf.STAGES), out_dir=None, plot_dir=None, inputs=None, workspace_dir=None,
         alternative=None):
     """Everything after the loading (tested on synthetic templates)."""
+    alternative = rf.add_full(alternative, info)[0] if alternative is not None else None
+    arrays, info = rf.add_full(arrays, info)
     print(f'BBbar NPs in the fit: {len(info["nps"]) + 1}; continuum yield errors: '
           + ', '.join(f'{ch} {100 * w:.1f} %' for ch, w in qq_width.items()))
     res, tabs, info_ = {}, [], {}
@@ -136,7 +167,7 @@ def run(arrays, info, qq_width, tag, stages=tuple(rf.STAGES), out_dir=None, plot
         tabs.append(tab)
     base = os.path.join(out_dir or OUT_DIR, f'rdfit_{tag}')
     doc = dict(meta=dict(written_by='scripts/15_RD_fit.py', date=datetime.date.today().isoformat(), data='Asimov only', inputs=inputs or {},
-                         sizes=rf.SIZES, qq_width=qq_width, min_events=rf.MIN_EVENTS, nps=info['nps']), stages=res)
+                         sizes=rf.SIZES, world_average_RDst=rf.RDST_WA, qq_width=qq_width, min_events=rf.MIN_EVENTS, nps=info['nps']), stages=res)
     with open(base + '.json', 'w') as f:
         json.dump(doc, f, indent=1)
     pd.concat(tabs, ignore_index=True).to_csv(base + '_parameters.csv', index=False)
