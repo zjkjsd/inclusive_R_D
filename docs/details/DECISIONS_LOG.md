@@ -451,6 +451,7 @@ Last updated: 2026-12-30 (b10-nosplit). Created 2026-12-05 from the older record
 | b10-fakeD-ratio | uncertainty of the ratio window / sidebands of the fake D, the only thing the fit still takes from the MC for it: four slope parameters with a wide prior of ± 10 %, which the fit measures itself | AGREED (user 2026-12-28, option A) and IMPLEMENTED 2026-12-28; rerun checked 2026-12-28, fine | B10 | 8 Tuning fit |
 | b10-pause | when to do the remaining cross-checks of the R(D) fit: with the new ntuples; B10 pauses on the present ones | AGREED (user 2026-12-28) | B10 | 8 Tuning fit |
 | b10-nosplit | cross-check fit of R(D⁺) without the split in ΔM (SR + D\* veto region as one window), R(D\*) constrained to the world average: new step 2 of script 15; the joint fit becomes step 3 | AGREED (user 2026-12-30) and IMPLEMENTED 2026-12-30; run checked 2026-12-30, fine: R(D⁺) ± 27.8 % | B10 | 8 Tuning fit |
+| b10-stat | correction: most of the expected error of R(D⁺) is statistical; "data statistics 7.6 %" is only the part with everything else known | finding, 2027-01-01 | B10 | 8 Tuning fit |
 | b10-linked-test | Asimov test with the Dℓν and D\*ℓν parts of the backgrounds linked to the fitted yields; D\*\*ℓν and gap parts of the backgrounds as templates of their own with the new ntuples | AGREED (user 2026-12-30); test run and checked 2026-12-30: no link needed (shifts below 1 %); split planned | B10 | 8 Tuning fit |
 | b10-fakeD-shape | how the fit treats the shape of the fake D: free in every bin, taken from the D_M sidebands; script 7 uses the same bins in the window and the sidebands | AGREED (user 2026-12-27, option A) and IMPLEMENTED 2026-12-27; rerun checked 2026-12-28 (analyst commit 3be702a): R(D\*) ± 24.2 % alone, R(D⁺) ± 19.9 % and R(D\*) ± 20.9 % together | B10 | 8 Tuning fit |
 | b10-dss-size | uncertainty of the size and shape of D\*\*ℓν + gap in the SR fit: 3 parameters (narrow 12 %, broad + gap with the factor 1.86 of the tuning, one shape term rates → tuned) | AGREED and IMPLEMENTED 2026-12-26 | B10 | 8 Tuning fit |
@@ -2978,6 +2979,20 @@ The parts have the rate parameters of the signals, `mu_RD` = R(D⁺) / 0.296 and
   True R(D\*) at 0.280 with the constraint at 0.254: +5.7 % on R(D⁺). R(D⁺) 15 % higher comes back (1.150); with the τ parts of the backgrounds held 1.168.
 **Why not more precise than step 3:** the veto removes 12 % of the signal but about 25 % of most backgrounds and half of D\*ℓν and D\*τν, so the two regions help the fit to tell D\*\*ℓν and gap modes from the signal. Without the split this is lost.
 **Tested:** sum of the regions in every array, modifiers, constraint, injected R(D⁺) comes back; script 16 (K_L) keeps its two fits.
+
+### b10-stat: how much of the error is statistical (finding, 2027-01-01)
+**Correction.** The docs said "the data themselves are not the limit", because "data statistics" is only 7.6 % of 21.6 % (R(D⁺), step 3). That was misleading, as a question of the user on the MC statistics showed: 7.6 % is the error with all other parameters known. In the real fit the same data also determine the backgrounds (fake D per bin, gap size, rate of random slow π⁰ to 1.4 % from a prior of 20 %), and these errors shrink with more data too.
+**Check:** without MC statistics √(21.59² − 9.60²) = 19.3 %; 21.6 / 19.3 = 1.12 = √1.25, the factor of a purely statistical error with 4× MC.
+**Luminosity** (approximate templates; they give 23.8 % where the real ones give 21.6 %, so only the ratio counts):
+
+  | data and MC | R(D⁺), step 2 | R(D⁺), step 3 | R(D\*), step 3 |
+  |---|---|---|---|
+  | × 1 | 25.4 | 23.8 | 24.4 |
+  | × 2 | 20.4 | 18.2 (× 0.76) | 18.0 |
+  | × 4 | 16.3 | 13.9 (× 0.58) | 13.3 |
+  | × 2, the MC stays | 21.5 | 19.5 | 19.4 |
+
+  Purely statistical would be × 0.71 and × 0.50. This assumes that the model describes the data; effects without a parameter (form factors, K_L, tracking, lepton ID) do not shrink and are not in it.
 
 ### b10-linked-test: Dℓν and D\*ℓν inside the backgrounds (AGREED, user 2026-12-30; test IMPLEMENTED 2026-12-30)
 **Question (user, 2026-12-30):** should all semileptonic decays inside fake D, fake leptons and BB̄ background follow the fitted yields, not only the τ modes (b10-comb-signal)?

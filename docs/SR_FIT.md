@@ -1,6 +1,6 @@
 # The final fit: R(D⁺) and R(D\*)
 
-*Status: works on the MC expectation (Asimov); no data have been used. Paused until the new ntuples exist. Last updated: 2026-12-30.
+*Status: works on the MC expectation (Asimov); no data have been used. Paused until the new ntuples exist. Last updated: 2027-01-01.
 Technical version: [details/BBBAR_FIT](details/BBBAR_FIT.md), sections 7.4 and 7.5. Code: `scripts/15_RD_fit.py`.*
 
 ## 1. What is fitted
@@ -63,7 +63,7 @@ If steps 2 and 3 agree, the treatment of the slow π⁰ can be trusted. Step 2 u
 
 Step 2 has no uncertainty from the slow π⁰, but it is less precise: without the split, the D\*\*ℓν and gap modes (23 %) and the fake D (22 %) are harder to tell from the signal.
 
-What limits step 3, each part in % (they add in quadrature only approximately):
+What limits step 3, each part in %. A part is what the total error loses, in quadrature, when its source is known perfectly. "Data statistics" is different: it is the error that is left when **all** systematic parameters and the MC are known perfectly. The parts are correlated and do not add up.
 
 | Source | R(D⁺) | R(D\*) |
 |---|---|---|
@@ -79,7 +79,10 @@ What limits step 3, each part in % (they add in quadrature only approximately):
 | fake leptons, fake tracks, continuum | 4 | 5 |
 | D\*\*τν | 1.5 | 1.4 |
 
-**The message:** the data themselves are not the limit. The largest gains can come from the gap modes (new MC samples), from the random slow π⁰ (its rate can be measured with the new ntuples), and from more MC.
+**The message:** most of the error is statistical. It is much larger than 8 % because the same data must also determine the backgrounds: the fake D in every bin, the size of the gap modes, the rate of random slow π⁰.
+With twice the data and twice the MC the error on R(D⁺) would fall from 22 % to about 16 %, with four times to about 13 % (estimate).
+
+More data, more MC, and outside knowledge of the gap modes (new MC samples) and of the random slow π⁰ (its rate in the new ntuples) all help.
 
 Not included yet: form factors, corrections for lepton identification and tracking, and K_L.
 
